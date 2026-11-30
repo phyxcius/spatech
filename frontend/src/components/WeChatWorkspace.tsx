@@ -35,6 +35,7 @@ import {
   ShieldCheck,
   Smile,
   Sparkles,
+  Store,
   Sun,
   Tag,
   UserCheck,
@@ -89,6 +90,7 @@ interface WeChatWorkspaceProps {
   chatTargetSignal?: ChatTargetSignal | null;
   onUnreadCountChange?: (count: number) => void;
   onRequestChatsTab?: () => void;
+  onOpenBusinessCatalog?: (negocioId: number) => void;
 }
 
 interface ConversationSummary {
@@ -151,6 +153,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
   chatTargetSignal = null,
   onUnreadCountChange,
   onRequestChatsTab,
+  onOpenBusinessCatalog,
 }) => {
   const [messages, setMessages] = useState<WeChatMessage[]>([]);
   const [unreadByConv, setUnreadByConv] = useState<Record<string, number>>({});
@@ -829,14 +832,31 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                   </p>
                 </div>
               </div>
-              <button
-                type="button"
-                onClick={() => onNavigateOperationalView('CONCIERGE')}
-                className="min-h-[38px] px-3 rounded-xl bg-[#04334B] dark:bg-[#F5C400] text-[#F5C400] dark:text-[#04334B] text-xs font-bold shrink-0 flex items-center gap-1.5"
-              >
-                <Sparkles className="w-3.5 h-3.5" />
-                <span>Disco Solar</span>
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                {activeConvId.startsWith('negocio_') && onOpenBusinessCatalog && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const bizId = Number(activeConvId.replace('negocio_', ''));
+                      if (Number.isFinite(bizId) && bizId > 0) {
+                        onOpenBusinessCatalog(bizId);
+                      }
+                    }}
+                    className="min-h-[38px] px-3 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold shrink-0 flex items-center gap-1.5"
+                  >
+                    <Store className="w-3.5 h-3.5" />
+                    <span>Ver catálogo</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => onNavigateOperationalView('CONCIERGE')}
+                  className="min-h-[38px] px-3 rounded-xl bg-[#04334B] dark:bg-[#F5C400] text-[#F5C400] dark:text-[#04334B] text-xs font-bold shrink-0 flex items-center gap-1.5"
+                >
+                  <Sparkles className="w-3.5 h-3.5" />
+                  <span>Disco Solar</span>
+                </button>
+              </div>
             </div>
 
             {/* Burbujas de mensajes */}

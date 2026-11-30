@@ -11,10 +11,11 @@ import {
   Search,
   ShieldCheck,
   Star,
+  Zap,
 } from 'lucide-react';
 import { apiFetch } from '../lib/api.ts';
 import { haversineKm } from '../lib/cuscoMarkets.ts';
-import { subscribeFirebaseRtdbPath } from '../lib/firebaseRtdb.ts';
+import { subscribeFirebaseRootPath, subscribeFirebaseRtdbPath } from '../lib/firebaseRtdb.ts';
 import { emitCenterNotification } from '../lib/notifications.ts';
 import {
   ESTADO_LABELS,
@@ -26,6 +27,7 @@ import {
 } from '../types.ts';
 import { CuscoGeoMap } from './CuscoGeoMap.tsx';
 import { PinKeypadCard } from './DispatchAndRouteModules.tsx';
+import { PerforatedTicketSummary } from './DynamicRubroFields.tsx';
 import {
   buildComprobanteFromOrder,
   ElectronicInvoiceModal,
@@ -55,6 +57,14 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
   const [riderFeedback, setRiderFeedback] = useState<{ ok: boolean; msg: string } | null>(null);
   const [invoiceData, setInvoiceData] = useState<ComprobanteElectronico | null>(null);
   const [loadingInvoice, setLoadingInvoice] = useState(false);
+  const [tappWebhookLoading, setTappWebhookLoading] = useState(false);
+  const [tappStatusInfo, setTappStatusInfo] = useState<{
+    status?: string;
+    gateway?: string;
+    transaction_id?: string | null;
+    merchant_tapp_id?: string | null;
+    expires_at?: string | null;
+  } | null>(null);
 
   const prevEstadoRef = useRef<string | null>(null);
 
@@ -74,11 +84,18 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
     const unsubPedido = subscribeFirebaseRtdbPath(`pedidos/${pedido.codigo}`, () => {
       void fetchOrder(pedido.codigo, true);
     });
+    const isTapp = pedido.metodo_pago === 'TAPP' || pedido.pago_gateway === 'TAPP_BCRP';
+    const unsubTappRoot = isTapp
+      ? subscribeFirebaseRootPath(`orders/biz_${pedido.negocio_id}/${pedido.codigo}`, () => {
+          void fetchOrder(pedido.codigo, true);
+        })
+      : () => {};
     return () => {
       clearInterval(id);
       unsubPedido();
+      unsubTappRoot();
     };
-  }, [pedido?.codigo, pedido?.estado]);
+  }, [pedido?.codigo, pedido?.estado, pedido?.negocio_id, pedido?.metodo_pago, pedido?.pago_gateway]);
 
   async function fetchOrder(code: string, silent = false) {
     const clean = code.trim().toUpperCase();
@@ -94,10 +111,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
         puntos_cliente: number;
       }>(`/api/public/pedidos/${encodeURIComponent(clean)}`);
 
-      if (
-        prevEstadoRef.current &&
-        prevEstadoRef.current !== res.pedido.estado
-      ) {
+      if (prevEstadoRef.current && prevEstadoRef.current !== res.pedido.estado) {
         const ms = Math.max(1, Math.round(performance.now() - t0));
         emitCenterNotification({
           id: `track-${res.pedido.codigo}-${res.pedido.estado}`,
@@ -125,10 +139,66 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
       setLogs(res.notificaciones_whatsapp);
       setHasReview(Boolean(res.resena));
       setPuntos(res.puntos_cliente);
+
+      if (res.pedido.metodo_pago === 'TAPP' || res.pedido.pago_gateway === 'TAPP_BCRP') {
+        apiFetch<{
+          pago_estado?: string;
+          pago_gateway?: string;
+          pago_referencia?: string | null;
+          transaction?: {
+            transaction_id?: string | null;
+            merchant_tapp_id?: string | null;
+            expires_at?: string | null;
+          } | null;
+        }>(`/api/public/tapp/status/${encodeURIComponent(res.pedido.codigo)}`)
+          .then((tRes) =>
+            setTappStatusInfo({
+              status: tRes.pago_estado,
+              gateway: tRes.pago_gateway,
+              transaction_id: tRes.pago_referencia || tRes.transaction?.transaction_id || null,
+              merchant_tapp_id: tRes.transaction?.merchant_tapp_id || null,
+              expires_at: tRes.transaction?.expires_at || null,
+            })
+          )
+          .catch(() => {});
+      } else {
+        setTappStatusInfo(null);
+      }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'No encontramos ese código de pedido');
     } finally {
       if (!silent) setLoading(false);
+    }
+  }
+
+  async function handleSimulateTappSettlement() {
+    if (!pedido) return;
+    setTappWebhookLoading(true);
+    setErrorMsg(null);
+    try {
+      await apiFetch('/api/tapp/webhook', {
+        method: 'POST',
+        body: {
+          orderReference: pedido.codigo,
+          transactionId: pedido.pago_referencia || tappStatusInfo?.transaction_id || undefined,
+          status: 'SETTLED',
+        },
+      });
+      emitCenterNotification({
+        id: `tapp-settled-${pedido.codigo}`,
+        sender: 'TAPP BCRP · La Chuspa',
+        title: `Pago TAPP Confirmado · ${pedido.codigo}`,
+        subtitle: `${formatSoles(pedido.monto_centavos)} acreditado`,
+        detail: 'Confirmación instantánea BCRP recibida vía webhook.',
+        tone: 'success',
+        placement: 'top',
+        sound: 'payment',
+      });
+      await fetchOrder(pedido.codigo, true);
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'No se pudo confirmar el pago TAPP');
+    } finally {
+      setTappWebhookLoading(false);
     }
   }
 
@@ -182,13 +252,13 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
 
   return (
     <div className="space-y-8 pb-24 md:pb-12">
-      <section className="rounded-3xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#121620] p-6 sm:p-8 space-y-5">
+      <section className="rounded-3xl chuspa-paper-card p-6 sm:p-8 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
           <div>
-            <p className="text-xs uppercase tracking-[0.2em] text-[#9A7B2C] dark:text-[#D4AF37]">
+            <p className="text-xs uppercase tracking-[0.16em] font-bold text-[#8A6820]">
               Seguimiento en Tiempo Real
             </p>
-            <h1 className="font-display text-3xl sm:text-4xl font-semibold mt-1">
+            <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#1C252C] mt-1">
               Consulta tu solicitud
             </h1>
           </div>
@@ -197,22 +267,22 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
               e.preventDefault();
               fetchOrder(codigoInput);
             }}
-            className="flex gap-2 w-full sm:w-auto"
+            className="flex gap-2.5 w-full sm:w-auto"
           >
             <div className="relative flex-1 sm:w-64">
-              <Search className="w-4 h-4 text-[#8A8F99] absolute left-3.5 top-3.5" />
+              <Search className="w-4 h-4 text-[#5A6570] absolute left-3.5 top-3.5" />
               <input
                 type="text"
                 value={codigoInput}
                 onChange={(e) => setCodigoInput(e.target.value)}
                 placeholder="PED-CUSCO-1234"
-                className="w-full min-h-[44px] pl-10 pr-3 rounded-xl border border-black/15 dark:border-white/15 bg-[#F8F7F4] dark:bg-[#0B0E14] text-sm font-mono-tabular uppercase"
+                className="w-full min-h-[46px] pl-10 pr-3 rounded-xl border border-[#D5CBB8] bg-white text-sm font-mono-tabular uppercase text-[#1C252C]"
               />
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="min-h-[44px] px-5 rounded-xl bg-[#14213D] dark:bg-[#D4AF37] text-white dark:text-[#0B0E14] text-xs font-semibold whitespace-nowrap shrink-0"
+              className="min-h-[46px] px-5 rounded-xl bg-[#04334B] hover:bg-[#064666] text-white text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 chuspa-tactile-btn"
             >
               {loading ? 'Buscando...' : 'Buscar'}
             </button>
@@ -220,63 +290,110 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
         </div>
 
         {errorMsg && (
-          <div className="rounded-xl border border-[#C81E5B]/40 bg-[#C81E5B]/10 px-4 py-3 text-xs text-[#C81E5B]">
+          <div className="rounded-xl border border-[#C81E5B]/35 bg-rose-50 px-4 py-3 text-xs font-medium text-[#C81E5B]">
             {errorMsg}
           </div>
         )}
 
         {!pedido ? (
-          <div className="py-12 text-center text-sm text-[#6A717E] dark:text-[#98A0AD]">
-            Ingresa tu código de pedido o realiza una solicitud desde la pestaña Concierge para ver el seguimiento en vivo y la vista previa de WhatsApp.
+          <div className="py-12 text-center text-sm text-[#5A6570]">
+            Ingresa tu código de pedido o realiza una solicitud desde Inicio para ver el seguimiento en vivo y tus notificaciones WhatsApp.
           </div>
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
             <div className="lg:col-span-7 space-y-6">
-              {/* Tarjeta principal del pedido */}
-              <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-[#F8F7F4] dark:bg-[#0B0E14] p-6 space-y-5">
+              {/* Ticket principal perforado del pedido */}
+              <div className="rounded-3xl chuspa-cream-card p-5 sm:p-6 space-y-5">
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div>
-                    <p className="font-mono-tabular text-xs text-[#9A7B2C] dark:text-[#E5C158]">
-                      {pedido.codigo} · {RUBRO_LABELS[pedido.categoria]}
-                    </p>
-                    <h2 className="font-display text-2xl sm:text-3xl font-semibold mt-1">
-                      {pedido.item_nombre}
-                    </h2>
-                    <p className="text-xs text-[#6A717E] dark:text-[#98A0AD] mt-1">
-                      {pedido.negocio_nombre} · {pedido.metodo_pago} ·{' '}
-                      <span className="font-mono-tabular font-semibold text-[#14171F] dark:text-[#F4F1EA]">
-                        {formatSoles(pedido.monto_centavos)}
-                      </span>
-                      {pedido.pago_estado && (
-                        <span className="ml-2 inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/15 text-emerald-700 dark:text-emerald-300">
-                          Pago: {pedido.pago_estado}
-                          {pedido.pago_referencia ? ` · #${pedido.pago_referencia}` : ''}
-                        </span>
-                      )}
-                    </p>
-                    {pedido.cliente_documento_numero && (
-                      <p className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-mono-tabular font-semibold text-emerald-700 dark:text-emerald-300">
-                        <BadgeCheck className="w-3.5 h-3.5" />
-                        Titular: {pedido.cliente_nombre} · {pedido.cliente_documento_tipo || 'DNI'}{' '}
-                        {pedido.cliente_documento_numero}{' '}
-                        {pedido.categoria === 'TRANSPORTE'
-                          ? '(Pasajero verificado · Sin facturación electrónica)'
-                          : pedido.cliente_documento_tipo === 'RUC'
-                          ? '(Factura)'
-                          : '(Boleta)'}
-                      </p>
-                    )}
+                  <div className="min-w-0 flex-1 space-y-2">
+                    <PerforatedTicketSummary
+                      title={pedido.item_nombre}
+                      businessName={pedido.negocio_nombre || 'Comercio La Chuspa'}
+                      categoryLabel={RUBRO_LABELS[pedido.categoria]}
+                      code={pedido.codigo}
+                      totalCentavos={pedido.monto_centavos}
+                      lines={[
+                        { label: 'Método de pago', value: pedido.metodo_pago },
+                        ...(pedido.pago_estado
+                          ? [
+                              {
+                                label: 'Estado del pago',
+                                value: `${pedido.pago_estado}${
+                                  pedido.pago_referencia ? ` · #${pedido.pago_referencia}` : ''
+                                }`,
+                              },
+                            ]
+                          : []),
+                        ...(pedido.cliente_documento_numero
+                          ? [
+                              {
+                                label: `${pedido.cliente_documento_tipo || 'DNI'} Titular`,
+                                value: `${pedido.cliente_nombre} · ${pedido.cliente_documento_numero}`,
+                              },
+                            ]
+                          : []),
+                      ]}
+                      footerNote={
+                        pedido.cliente_documento_numero
+                          ? pedido.categoria === 'TRANSPORTE'
+                            ? 'Pasajero verificado · Servicio de taxi sin facturación electrónica.'
+                            : pedido.cliente_documento_tipo === 'RUC'
+                              ? 'Comprobante tributario asignado: Factura Electrónica SUNAT.'
+                              : 'Comprobante tributario asignado: Boleta de Venta Electrónica.'
+                          : undefined
+                      }
+                    />
                   </div>
 
                   <button
                     type="button"
                     onClick={() => fetchOrder(pedido.codigo)}
-                    className="min-h-[44px] px-3.5 rounded-xl border border-black/10 dark:border-white/10 text-xs flex items-center gap-1.5"
+                    className="min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] bg-white text-[#1C252C] text-xs font-bold flex items-center gap-1.5 chuspa-tactile-btn"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>Actualizar</span>
                   </button>
                 </div>
+
+                {(pedido.metodo_pago === 'TAPP' || pedido.pago_gateway === 'TAPP_BCRP') && (
+                  <div
+                    className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                      pedido.pago_estado === 'PAGADO'
+                        ? 'border-emerald-300 bg-emerald-50/70'
+                        : 'border-[#F59E0B] bg-[#FFFDF4]'
+                    }`}
+                  >
+                    <div className="space-y-1 text-xs">
+                      <p className="font-bold flex items-center gap-1.5 text-[#1C252C]">
+                        <Zap className="w-4 h-4 text-[#C2410C]" />
+                        <span>
+                          Estado TAPP (BCRP):{' '}
+                          {pedido.pago_estado === 'PAGADO'
+                            ? 'PAGADO / SETTLED'
+                            : pedido.pago_estado || tappStatusInfo?.status || 'PENDIENTE_AUTORIZACION'}
+                        </span>
+                      </p>
+                      <p className="text-xs font-mono-tabular text-[#5A6570]">
+                        Ref: {pedido.pago_referencia || tappStatusInfo?.transaction_id || 'Generando...'}
+                        {tappStatusInfo?.merchant_tapp_id
+                          ? ` · Comercio: ${tappStatusInfo.merchant_tapp_id}`
+                          : ''}
+                      </p>
+                    </div>
+                    {pedido.pago_estado !== 'PAGADO' && (
+                      <button
+                        type="button"
+                        disabled={tappWebhookLoading}
+                        onClick={handleSimulateTappSettlement}
+                        className="min-h-[44px] px-4 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold whitespace-nowrap shrink-0 chuspa-tactile-btn disabled:opacity-60"
+                      >
+                        {tappWebhookLoading
+                          ? 'Confirmando...'
+                          : 'Confirmar Pago TAPP (Webhook Sandbox)'}
+                      </button>
+                    )}
+                  </div>
+                )}
 
                 {/* Mapa en Vivo A -> B + Ubicación del Conductor acercándose (Modo Cliente Taxi) */}
                 {pedido.categoria === 'TRANSPORTE' && (() => {
@@ -286,7 +403,10 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                   const dLng = pedido.destino_lng ?? -71.9388;
                   const cLat = pedido.conductor_lat ?? pedido.unidad_lat ?? undefined;
                   const cLng = pedido.conductor_lng ?? pedido.unidad_lng ?? undefined;
-                  const isOnBoard = pedido.pin_validado === 1 || pedido.viaje_etapa === 'EN_RUTA_DESTINO' || pedido.viaje_etapa === 'LLEGADO_DESTINO';
+                  const isOnBoard =
+                    pedido.pin_validado === 1 ||
+                    pedido.viaje_etapa === 'EN_RUTA_DESTINO' ||
+                    pedido.viaje_etapa === 'LLEGADO_DESTINO';
                   const hasArrived = pedido.viaje_etapa === 'LLEGADO_DESTINO';
                   const activeStartLat = isOnBoard && typeof cLat === 'number' ? cLat : oLat;
                   const activeStartLng = isOnBoard && typeof cLng === 'number' ? cLng : oLng;
@@ -303,15 +423,15 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                   return (
                     <div className="space-y-2.5">
                       <div
-                        className={`rounded-2xl border px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs ${
+                        className={`rounded-2xl border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs ${
                           hasArrived
-                            ? 'border-emerald-500/45 bg-emerald-500/12'
+                            ? 'border-emerald-300 bg-emerald-50'
                             : isOnBoard
-                              ? 'border-indigo-500/40 bg-indigo-500/10'
-                              : 'border-blue-500/30 bg-blue-500/8'
+                              ? 'border-indigo-300 bg-indigo-50'
+                              : 'border-[#D5CBB8] bg-white'
                         }`}
                       >
-                        <div className="flex items-center gap-2 font-semibold text-blue-700 dark:text-blue-300">
+                        <div className="flex items-center gap-2 font-bold text-[#04334B]">
                           <CarFront className="w-4 h-4 shrink-0" />
                           <span>
                             {hasArrived
@@ -323,7 +443,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                                   : 'Buscando ubicación del conductor'}
                           </span>
                         </div>
-                        <span className="font-mono-tabular font-bold text-[#14171F] dark:text-white">
+                        <span className="font-mono-tabular font-bold text-[#1C252C]">
                           {hasArrived
                             ? 'En Destino B · Listo para finalizar'
                             : isOnBoard
@@ -364,19 +484,19 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                   );
                 })()}
 
-                {/* PIN secreto 4 cajas + advertencia + simulador Vista Rider */}
+                {/* PIN secreto 4 cajas en tarjeta de pergamino cálido + vista Rider */}
                 {clientPin && initialCodigo === pedido.codigo && pedido.estado !== 'CANCELADO' && (
-                  <div className="rounded-2xl border-2 border-[#D4AF37]/60 bg-[#0D1117] text-slate-100 p-5 space-y-4 shadow-xl">
+                  <div className="rounded-2xl border-2 border-[#D9AA00] bg-[#FFFDF4] text-[#1C252C] p-5 space-y-4 shadow-sm">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-10 h-10 rounded-xl bg-[#D4AF37]/15 border border-[#D4AF37]/40 flex items-center justify-center shrink-0">
-                          <ShieldCheck className="w-5 h-5 text-[#D4AF37]" />
+                        <div className="w-11 h-11 rounded-xl bg-[#F5C400]/25 border border-[#D9AA00] flex items-center justify-center shrink-0">
+                          <ShieldCheck className="w-5 h-5 text-[#8A6820]" />
                         </div>
                         <div>
-                          <p className="text-[11px] uppercase tracking-widest font-bold text-[#D4AF37]">
+                          <p className="text-[11px] uppercase tracking-widest font-bold text-[#8A6820]">
                             Código de Entrega (4 Dígitos)
                           </p>
-                          <p className="text-xs text-slate-300">
+                          <p className="text-xs text-[#5A6570]">
                             {pedido.conductor_nombre
                               ? `Unidad asignada: ${pedido.conductor_nombre} (${pedido.placa || 'Cusco'})`
                               : `Repartidor verificado · ${pedido.negocio_nombre}`}
@@ -388,7 +508,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                         {clientPin.split('').slice(0, 4).map((digit, i) => (
                           <div
                             key={i}
-                            className="w-11 h-12 rounded-xl bg-[#07090E] border-2 border-[#D4AF37]/60 flex items-center justify-center font-mono-tabular text-2xl font-black text-amber-300"
+                            className="w-11 h-12 rounded-xl bg-white border-2 border-[#D9AA00] flex items-center justify-center font-mono-tabular text-2xl font-black text-[#04334B] shadow-xs"
                           >
                             {digit}
                           </div>
@@ -396,10 +516,10 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                       </div>
                     </div>
 
-                    <div className="rounded-xl bg-amber-500/10 border border-amber-500/30 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs text-amber-200">
+                    <div className="rounded-xl bg-white border border-[#E6DFD3] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5A6570]">
                       <span className="flex items-center gap-2">
-                        <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0" />
-                        <span>⚠️ No des este código antes de revisar tu entrega o completar el viaje.</span>
+                        <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0" />
+                        <span>No entregues este código antes de revisar tu pedido o completar el viaje.</span>
                       </span>
                       <button
                         type="button"
@@ -407,7 +527,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                           setShowRiderPreview((v) => !v);
                           setRiderFeedback(null);
                         }}
-                        className="text-[11px] font-bold text-amber-300 hover:underline shrink-0 flex items-center gap-1"
+                        className="text-xs font-bold text-[#04334B] hover:underline shrink-0 flex items-center gap-1"
                       >
                         <KeyRound className="w-3.5 h-3.5" />
                         <span>{showRiderPreview ? 'Ocultar Rider' : 'Vista Rider'}</span>
@@ -425,12 +545,12 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                             if (riderPinInput === clientPin) {
                               setRiderFeedback({
                                 ok: true,
-                                msg: '✓ PIN correcto. El socio puede liquidar y liberar el fondo en garantía.',
+                                msg: 'PIN correcto. El socio puede liquidar y liberar el fondo en garantía.',
                               });
                             } else {
                               setRiderFeedback({
                                 ok: false,
-                                msg: '✕ PIN incorrecto. Verifica los 4 dígitos con el cliente.',
+                                msg: 'PIN incorrecto. Verifica los 4 dígitos con el cliente.',
                               });
                             }
                           }}
@@ -439,8 +559,8 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                           <div
                             className={`rounded-xl px-3.5 py-2 text-xs font-semibold border ${
                               riderFeedback.ok
-                                ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                                : 'border-red-500/40 bg-red-500/10 text-red-300'
+                                ? 'border-emerald-300 bg-emerald-50 text-[#15803D]'
+                                : 'border-rose-300 bg-rose-50 text-[#C81E5B]'
                             }`}
                           >
                             {riderFeedback.msg}
@@ -452,11 +572,11 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                 )}
 
                 {/* Línea de estados */}
-                <div className="space-y-2">
-                  <div className="flex items-center justify-between text-xs font-medium">
+                <div className="space-y-2.5 bg-white rounded-2xl border border-[#E6DFD3] p-4">
+                  <div className="flex items-center justify-between text-xs font-bold text-[#1C252C]">
                     <span>Estado actual: {ESTADO_LABELS[pedido.estado]}</span>
                     {pedido.eta_min && pedido.estado === 'CONFIRMADO_PREPARACION' && (
-                      <span className="font-mono-tabular text-[#D4AF37]">
+                      <span className="font-mono-tabular text-[#8A6820]">
                         Llegada estimada: {pedido.eta_min} min
                       </span>
                     )}
@@ -467,15 +587,15 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                       return (
                         <div key={lbl} className="space-y-1.5">
                           <div
-                            className={`h-1.5 rounded-full ${
+                            className={`h-2 rounded-full ${
                               pedido.estado === 'CANCELADO'
-                                ? 'bg-[#C81E5B]/40'
+                                ? 'bg-rose-200'
                                 : active
-                                ? 'bg-[#D4AF37]'
-                                : 'bg-black/10 dark:bg-white/10'
+                                ? 'bg-[#D9AA00]'
+                                : 'bg-[#ECE6DA]'
                             }`}
                           />
-                          <p className="text-[11px] text-[#6A717E] dark:text-[#98A0AD]">{lbl}</p>
+                          <p className="text-xs font-medium text-[#5A6570]">{lbl}</p>
                         </div>
                       );
                     })}
@@ -485,12 +605,12 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                 {/* Cancelación del cliente con teléfono */}
                 {(pedido.estado === 'PENDIENTE_CONFIRMACION' ||
                   pedido.estado === 'CONFIRMADO_PREPARACION') && (
-                  <div className="pt-2 border-t border-black/10 dark:border-white/10">
+                  <div className="pt-2 chuspa-ticket-divider">
                     {!showCancelBox ? (
                       <button
                         type="button"
                         onClick={() => setShowCancelBox(true)}
-                        className="min-h-[44px] text-xs font-medium text-[#C81E5B] hover:underline"
+                        className="min-h-[44px] text-xs font-bold text-[#C81E5B] hover:underline"
                       >
                         Cancelar este pedido
                       </button>
@@ -502,18 +622,18 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                           value={cancelPhone}
                           onChange={(e) => setCancelPhone(e.target.value)}
                           placeholder="Confirma tu WhatsApp del pedido"
-                          className="flex-1 min-h-[44px] px-3.5 rounded-xl border border-black/15 dark:border-white/15 bg-white dark:bg-[#121620] text-xs"
+                          className="flex-1 min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs text-[#1C252C]"
                         />
                         <button
                           type="submit"
-                          className="min-h-[44px] px-4 rounded-xl bg-[#C81E5B] text-white text-xs font-semibold"
+                          className="min-h-[44px] px-4 rounded-xl bg-[#C81E5B] text-white text-xs font-bold chuspa-tactile-btn"
                         >
                           Confirmar cancelación
                         </button>
                         <button
                           type="button"
                           onClick={() => setShowCancelBox(false)}
-                          className="min-h-[44px] px-3 rounded-xl border border-black/15 dark:border-white/15 text-xs"
+                          className="min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs font-semibold text-[#1C252C]"
                         >
                           Volver
                         </button>
@@ -524,14 +644,14 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
 
                 {/* Reseña verificada y Comprobante Electrónico al completar */}
                 {pedido.estado === 'ENTREGADO_PAGADO' && (
-                  <div className="pt-4 border-t border-black/10 dark:border-white/10 space-y-3">
+                  <div className="pt-4 chuspa-ticket-divider space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="flex items-center gap-1.5 text-[#1FA855] font-semibold">
+                      <span className="flex items-center gap-1.5 text-[#15803D] font-bold">
                         <CheckCircle2 className="w-4 h-4" />
                         Servicio concretado
                       </span>
                       <div className="flex items-center gap-3">
-                        <span className="font-mono-tabular text-[#D4AF37]">
+                        <span className="font-mono-tabular font-bold text-[#8A6820]">
                           Puntos acumulados: {puntos} pts
                         </span>
                         {pedido.categoria !== 'TRANSPORTE' ? (
@@ -551,7 +671,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                                 setLoadingInvoice(false);
                               }
                             }}
-                            className="min-h-[38px] px-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5"
+                            className="min-h-[42px] px-4 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-xs font-bold inline-flex items-center gap-1.5 chuspa-tactile-btn"
                           >
                             <Printer className="w-3.5 h-3.5" />
                             <span>
@@ -563,30 +683,30 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                             </span>
                           </button>
                         ) : (
-                          <span className="text-[11px] text-[#6A717E] dark:text-[#98A0AD]">
+                          <span className="text-xs text-[#5A6570]">
                             Viaje en taxi · Sin facturación electrónica
                           </span>
                         )}
                       </div>
                     </div>
                     {hasReview ? (
-                      <p className="text-xs text-[#6A717E] dark:text-[#98A0AD]">
+                      <p className="text-xs text-[#5A6570]">
                         Gracias por registrar tu reseña verificada.
                       </p>
                     ) : (
-                      <form onSubmit={handleSubmitReview} className="space-y-2.5">
-                        <p className="text-xs font-medium">Califica tu experiencia</p>
+                      <form onSubmit={handleSubmitReview} className="space-y-2.5 bg-white rounded-2xl border border-[#E6DFD3] p-4">
+                        <p className="text-xs font-bold text-[#1C252C]">Califica tu experiencia</p>
                         <div className="flex items-center gap-1.5">
                           {[1, 2, 3, 4, 5].map((n) => (
                             <button
                               key={n}
                               type="button"
                               onClick={() => setReviewScore(n)}
-                              className="min-h-[44px] min-w-[44px] rounded-xl border border-black/10 dark:border-white/10 flex items-center justify-center"
+                              className="min-h-[44px] min-w-[44px] rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] flex items-center justify-center"
                             >
                               <Star
                                 className={`w-4 h-4 ${
-                                  n <= reviewScore ? 'fill-[#D4AF37] text-[#D4AF37]' : 'text-[#8A8F99]'
+                                  n <= reviewScore ? 'fill-[#D9AA00] text-[#D9AA00]' : 'text-[#8A949E]'
                                 }`}
                               />
                             </button>
@@ -598,7 +718,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                           value={reviewPhone}
                           onChange={(e) => setReviewPhone(e.target.value)}
                           placeholder="Confirma tu WhatsApp"
-                          className="w-full min-h-[44px] px-3.5 rounded-xl border border-black/15 dark:border-white/15 bg-white dark:bg-[#121620] text-xs"
+                          className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs text-[#1C252C]"
                         />
                         <input
                           type="text"
@@ -606,11 +726,11 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                           value={reviewText}
                           onChange={(e) => setReviewText(e.target.value)}
                           placeholder="Comentario breve sobre el servicio"
-                          className="w-full min-h-[44px] px-3.5 rounded-xl border border-black/15 dark:border-white/15 bg-white dark:bg-[#121620] text-xs"
+                          className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs text-[#1C252C]"
                         />
                         <button
                           type="submit"
-                          className="min-h-[44px] px-5 rounded-xl bg-[#14213D] dark:bg-[#D4AF37] text-white dark:text-[#0B0E14] text-xs font-semibold"
+                          className="min-h-[44px] px-5 rounded-xl bg-[#04334B] text-white text-xs font-bold chuspa-tactile-btn"
                         >
                           Publicar Reseña Verificada
                         </button>
@@ -622,34 +742,32 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
             </div>
 
             {/* Vista previa de mensajes WhatsApp */}
-            <div className="lg:col-span-5 rounded-2xl border border-black/10 dark:border-white/10 bg-[#F8F7F4] dark:bg-[#0B0E14] p-6 space-y-4">
+            <div className="lg:col-span-5 rounded-3xl chuspa-notebook-pad p-5 sm:p-6 space-y-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                  <MessageSquare className="w-4 h-4 text-[#1FA855]" />
-                  <h3 className="text-sm font-semibold">Notificaciones WhatsApp</h3>
+                  <MessageSquare className="w-4 h-4 text-[#07C160]" />
+                  <h3 className="text-sm font-bold text-[#1C252C]">Notificaciones WhatsApp</h3>
                 </div>
-                <span className="text-[11px] font-mono-tabular text-[#1FA855]">
+                <span className="text-xs font-mono-tabular font-semibold text-[#15803D]">
                   Cloud API Ready
                 </span>
               </div>
               <div className="space-y-3">
                 {logs.length === 0 ? (
-                  <p className="text-xs text-[#6A717E] dark:text-[#98A0AD]">
-                    Sin mensajes registrados aún.
-                  </p>
+                  <p className="text-xs text-[#5A6570]">Sin mensajes registrados aún.</p>
                 ) : (
                   logs.map((log) => (
                     <div
                       key={log.id}
-                      className="rounded-2xl border border-[#1FA855]/25 bg-white dark:bg-[#121620] p-3.5 space-y-1"
+                      className="rounded-2xl border border-[#D5CBB8] bg-white p-3.5 space-y-1 shadow-xs"
                     >
-                      <div className="flex items-center justify-between text-[11px] text-[#6A717E] dark:text-[#98A0AD]">
-                        <span className="font-mono-tabular text-[#1FA855]">{log.plantilla}</span>
+                      <div className="flex items-center justify-between text-xs text-[#5A6570]">
+                        <span className="font-mono-tabular font-semibold text-[#15803D]">
+                          {log.plantilla}
+                        </span>
                         <span>{log.estado}</span>
                       </div>
-                      <p className="text-xs leading-relaxed text-[#14171F] dark:text-[#F4F1EA]">
-                        {log.mensaje}
-                      </p>
+                      <p className="text-xs leading-relaxed text-[#1C252C]">{log.mensaje}</p>
                     </div>
                   ))
                 )}

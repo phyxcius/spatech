@@ -216,6 +216,53 @@ export async function hydrateDatabaseFromFirebaseRtdb(db: DatabaseSync): Promise
   }
 }
 
+export async function syncTappOrderAndWebhookToRtdb(opts: {
+  businessKey: string;
+  orderCode: string;
+  orderPayload: Record<string, unknown>;
+  txId: string;
+  webhookPayload: Record<string, unknown>;
+}): Promise<void> {
+  if (process.env.NODE_ENV === 'test' || process.env.DISABLE_FIREBASE_SYNC === 'true') {
+    return;
+  }
+  const baseUrl = getRtdbBaseUrl();
+  if (!baseUrl) return;
+  try {
+    const safeBiz = encodeURIComponent(opts.businessKey);
+    const safeOrder = encodeURIComponent(opts.orderCode);
+    const safeTx = encodeURIComponent(opts.txId);
+    await Promise.all([
+      fetch(`${baseUrl}/orders/${safeBiz}/${safeOrder}.json`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(opts.orderPayload),
+        signal: AbortSignal.timeout(5000),
+      }),
+      fetch(`${baseUrl}/webhooks_log/${safeTx}.json`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(opts.webhookPayload),
+        signal: AbortSignal.timeout(5000),
+      }),
+      fetch(`${baseUrl}/lachuspa/pedidos/${safeOrder}.json`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          pago_gateway: opts.orderPayload.payment_gateway || 'TAPP_BCRP',
+          pago_referencia: opts.orderPayload.transaction_id || opts.txId,
+          pago_estado:
+            opts.orderPayload.pago_estado ||
+            (opts.orderPayload.payment_status === 'APPROVED' ? 'PAGADO' : 'PENDIENTE_AUTORIZACION'),
+        }),
+        signal: AbortSignal.timeout(5000),
+      }),
+    ]);
+  } catch {
+    // Non-blocking
+  }
+}
+
 export async function syncSnapshotToFirebaseRtdb(db: DatabaseSync): Promise<void> {
   if (process.env.NODE_ENV === 'test' || process.env.DISABLE_FIREBASE_SYNC === 'true') {
     return;
@@ -236,7 +283,9 @@ export async function syncSnapshotToFirebaseRtdb(db: DatabaseSync): Promise<void
                   saldo, saldo_retenido, calificacion, horario_apertura, horario_cierre, abierto_24h,
                   metodos_pago_aceptados, auto_aceptar_pedidos, alerta_voz_activa, tarifa_minima_centavos, radio_cobertura_km,
                   tipo_persona, documento_tipo, documento_numero, razon_social, tipo_negocio, modalidades_venta, estado_regla, motivo_estado,
-                  mp_public_key, mp_access_token, yape_numero, plin_numero, banco_nombre, banco_titular, banco_cuenta, banco_cci
+                  mp_public_key, mp_access_token, yape_numero, plin_numero, banco_nombre, banco_titular, banco_cuenta, banco_cci,
+                  tapp_id, tapp_tipo_id, tapp_verificado_bcrp, tapp_proveedor_acceso,
+                  CASE WHEN tapp_proveedor_api_key IS NOT NULL AND TRIM(tapp_proveedor_api_key) != '' THEN 1 ELSE 0 END AS tapp_configurado
            FROM negocios`
         )
         .all() as Array<Record<string, any>>;
@@ -367,6 +416,8 @@ export async function syncSnapshotToFirebaseRtdb(db: DatabaseSync): Promise<void
         negociosMap[n.codigo] = {
           ...safeNegocio,
           mp_yape_configurado: Boolean(mp_access_token && String(mp_access_token).trim()),
+          tapp_verificado_bcrp: Boolean(n.tapp_verificado_bcrp),
+          tapp_configurado: Boolean(n.tapp_configurado),
           pin_salt: salt,
           pin_hash: pinHash,
         };

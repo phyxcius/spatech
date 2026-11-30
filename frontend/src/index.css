@@ -6,17 +6,24 @@
     --font-display: 'Cormorant Garamond', Georgia, serif;
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+    --chuspa-canvas: #faf8f5;
+    --chuspa-cream: #fdfbf7;
+    --chuspa-paper: #ffffff;
+    --chuspa-hairline: #e6dfd3;
+    --chuspa-hairline-strong: #d5cbb8;
     --chuspa-navy: #04334b;
-    --chuspa-navy-deep: #032638;
     --chuspa-cobalt: #1565f5;
     --chuspa-gold: #f5c400;
-    --chuspa-ink: #0b2538;
-    --chuspa-muted: #516478;
-    --chuspa-border: #d8e2ec;
+    --chuspa-amber: #b45309;
+    --chuspa-ink: #1c252c;
+    --chuspa-muted: #5a6570;
+    --chuspa-border: #e6dfd3;
   }
 
   body {
     font-family: var(--font-sans);
+    background-color: var(--chuspa-canvas);
+    color: var(--chuspa-ink);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -50,7 +57,7 @@
 
 .leaflet-container {
   font-family: var(--font-sans) !important;
-  background: #e5e3df !important;
+  background: #ebe6dd !important;
   z-index: 1;
 }
 
@@ -113,23 +120,84 @@
   animation: chuspa-glow-spin 3.8s linear infinite;
 }
 
-/* Superficies limpias y elevación fintech inspiradas en diseño Azul Marino, Cobalto y Dorado */
+/* Esqueuomorfismo Híbrido Moderno: fichas físicas de papel, libretas y recibos recortados */
+.chuspa-paper-card {
+  background-color: #ffffff;
+  border: 1px solid #e6dfd3;
+  box-shadow:
+    0 1px 2px rgba(28, 37, 44, 0.04),
+    0 10px 24px -14px rgba(105, 84, 46, 0.16);
+}
+
+.chuspa-cream-card {
+  background-color: #fdfbf7;
+  border: 1px solid #e6dfd3;
+  box-shadow:
+    0 1px 2px rgba(28, 37, 44, 0.04),
+    0 8px 18px -12px rgba(105, 84, 46, 0.14);
+}
+
+.chuspa-notebook-pad {
+  background-color: #fdfbf7;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    transparent 0px,
+    transparent 31px,
+    rgba(213, 203, 184, 0.28) 32px
+  );
+  border: 1px solid #e6dfd3;
+}
+
+.chuspa-ticket-card {
+  background-color: #fdfbf7;
+  border: 1px solid #dfd6c7;
+  box-shadow:
+    0 2px 6px rgba(28, 37, 44, 0.05),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+}
+
+.chuspa-ticket-divider {
+  border-top: 1px dashed #cfc3af;
+}
+
+.chuspa-tactile-btn {
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 150ms ease;
+  box-shadow:
+    0 2px 0 rgba(28, 37, 44, 0.14),
+    0 6px 14px -6px rgba(28, 37, 44, 0.16);
+}
+
+.chuspa-tactile-btn:active:not(:disabled) {
+  transform: translateY(1.5px);
+  box-shadow:
+    0 0 0 rgba(28, 37, 44, 0.12),
+    0 2px 6px -4px rgba(28, 37, 44, 0.16);
+}
+
+/* Compatibilidad con clases previas manteniendo estética cálida y limpia */
 .chuspa-google-border {
   position: relative;
+  border-color: #e6dfd3;
   box-shadow:
-    0 1px 3px rgba(4, 51, 75, 0.06),
-    0 12px 28px -12px rgba(4, 51, 75, 0.14);
+    0 1px 3px rgba(28, 37, 44, 0.05),
+    0 12px 28px -14px rgba(105, 84, 46, 0.16);
 }
 
 .chuspa-google-btn {
   position: relative;
+  transition: transform 120ms ease, box-shadow 120ms ease;
   box-shadow:
-    0 2px 6px rgba(4, 51, 75, 0.14),
-    0 6px 16px -6px rgba(21, 101, 245, 0.22);
+    0 2px 0 rgba(28, 37, 44, 0.14),
+    0 6px 16px -6px rgba(28, 37, 44, 0.18);
+}
+
+.chuspa-google-btn:active:not(:disabled) {
+  transform: translateY(1.5px);
 }
 
 .chuspa-edge-scroll::-webkit-scrollbar {
   width: 4px;
+  height: 4px;
 }
 
 .chuspa-edge-scroll::-webkit-scrollbar-track {
@@ -137,7 +205,7 @@
 }
 
 .chuspa-edge-scroll::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.24);
+  background: rgba(145, 130, 108, 0.35);
   border-radius: 9999px;
 }
 

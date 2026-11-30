@@ -121,7 +121,7 @@ export function initDatabase(dbPath = path.resolve(process.cwd(), 'data', 'lachu
       item_nombre TEXT NOT NULL,
       transcripcion TEXT NOT NULL DEFAULT '',
       monto_centavos INTEGER NOT NULL CHECK(monto_centavos > 0),
-      metodo_pago TEXT NOT NULL CHECK(metodo_pago IN ('Yape','Plin','Efectivo','Tarjeta')),
+      metodo_pago TEXT NOT NULL CHECK(metodo_pago IN ('Yape','Plin','TAPP','Efectivo','Tarjeta')),
       estado TEXT NOT NULL CHECK(estado IN ('PENDIENTE_CONFIRMACION','CONFIRMADO_PREPARACION','ENTREGADO_PAGADO','CANCELADO')),
       cliente_nombre TEXT NOT NULL,
       cliente_telefono TEXT NOT NULL,
@@ -379,6 +379,36 @@ export function initDatabase(dbPath = path.resolve(process.cwd(), 'data', 'lachu
       leido_usuario INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
+
+    CREATE TABLE IF NOT EXISTS pac_config (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      proveedor TEXT NOT NULL DEFAULT 'gmoney' CHECK(proveedor IN ('gmoney','niubiz_tapp','kasnet')),
+      tapp_alias_plataforma TEXT NOT NULL DEFAULT 'lachuspa.cusco@bcp',
+      api_base_url TEXT NOT NULL DEFAULT '',
+      api_key TEXT NOT NULL DEFAULT '',
+      webhook_secret TEXT NOT NULL DEFAULT '',
+      baas_activo INTEGER NOT NULL DEFAULT 0,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS tapp_transacciones (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      transaction_id TEXT UNIQUE NOT NULL,
+      order_reference TEXT NOT NULL,
+      pedido_id INTEGER REFERENCES pedidos_ordenes(id),
+      negocio_id INTEGER NOT NULL REFERENCES negocios(id),
+      merchant_tapp_id TEXT NOT NULL,
+      payer_tapp_id TEXT NOT NULL,
+      amount_centavos INTEGER NOT NULL CHECK(amount_centavos > 0),
+      metodo_tapp TEXT NOT NULL DEFAULT 'request_to_pay',
+      proveedor TEXT NOT NULL DEFAULT 'gmoney',
+      idempotency_key TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'PENDING_APPROVAL',
+      expires_at TEXT NOT NULL,
+      paid_at TEXT,
+      webhook_payload_json TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
   `);
 
   // Migración idempotente para bases SQLite existentes
@@ -422,6 +452,11 @@ export function initDatabase(dbPath = path.resolve(process.cwd(), 'data', 'lachu
     ['banco_titular', 'TEXT'],
     ['banco_cuenta', 'TEXT'],
     ['banco_cci', 'TEXT'],
+    ['tapp_id', 'TEXT'],
+    ['tapp_tipo_id', "TEXT NOT NULL DEFAULT 'alias'"],
+    ['tapp_verificado_bcrp', 'INTEGER NOT NULL DEFAULT 0'],
+    ['tapp_proveedor_acceso', "TEXT NOT NULL DEFAULT 'gmoney'"],
+    ['tapp_proveedor_api_key', 'TEXT'],
   ]);
 
   ensureCols('servicios_catalogo', [
@@ -477,6 +512,43 @@ export function initDatabase(dbPath = path.resolve(process.cwd(), 'data', 'lachu
     SET abierto_24h = 1, horario_apertura = '00:00', horario_cierre = '23:59'
     WHERE codigo IN ('NEG-FA-01', 'NEG-HO-01') AND abierto_24h = 0 AND horario_apertura = '07:00';
   `);
+
+  // Migrar CHECK constraint de pedidos_ordenes si una BD SQLite previa aún no incluye 'TAPP'
+  const pedidosSqlRow = db
+    .prepare("SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'pedidos_ordenes'")
+    .get() as { sql?: string } | undefined;
+  if (pedidosSqlRow?.sql && !pedidosSqlRow.sql.includes("'TAPP'")) {
+    const newSql = pedidosSqlRow.sql
+      .replace(
+        "CREATE TABLE pedidos_ordenes",
+        "CREATE TABLE pedidos_ordenes_new"
+      )
+      .replace(
+        "CREATE TABLE IF NOT EXISTS pedidos_ordenes",
+        "CREATE TABLE pedidos_ordenes_new"
+      )
+      .replace(
+        "CHECK(metodo_pago IN ('Yape','Plin','Efectivo','Tarjeta'))",
+        "CHECK(metodo_pago IN ('Yape','Plin','TAPP','Efectivo','Tarjeta'))"
+      );
+    const cols = (db.prepare('PRAGMA table_info(pedidos_ordenes)').all() as Array<{ name: string }>)
+      .map((c) => c.name)
+      .join(', ');
+    db.exec('PRAGMA foreign_keys = OFF;');
+    try {
+      db.exec('BEGIN;');
+      db.exec(newSql);
+      db.exec(`INSERT INTO pedidos_ordenes_new (${cols}) SELECT ${cols} FROM pedidos_ordenes;`);
+      db.exec('DROP TABLE pedidos_ordenes;');
+      db.exec('ALTER TABLE pedidos_ordenes_new RENAME TO pedidos_ordenes;');
+      db.exec('COMMIT;');
+    } catch (err) {
+      db.exec('ROLLBACK;');
+      throw err;
+    } finally {
+      db.exec('PRAGMA foreign_keys = ON;');
+    }
+  }
 
   ensureUniversalOficiosCatalog(db);
 

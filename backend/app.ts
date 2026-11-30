@@ -19,6 +19,11 @@ import {
   registerUserAuthRoutes,
   type DocumentLookupOutput,
 } from './userAuth.ts';
+import {
+  buildTappRubroPreset,
+  normalizeTappAlias,
+  registerTappRoutes,
+} from './tapp.ts';
 
 function safeParseJson<T>(raw: unknown): T | null {
   if (typeof raw !== 'string' || !raw.trim()) return null;
@@ -115,8 +120,10 @@ function maskSecretPreview(raw: string): string {
 }
 
 function sanitizeNegocioForOwner(negocio: NegocioRow) {
-  const { mp_access_token, panel_ia_json, ...rest } = negocio;
+  const { mp_access_token, tapp_proveedor_api_key, panel_ia_json, ...rest } = negocio;
   const rawToken = (mp_access_token || '').trim();
+  const rawTappKey = (tapp_proveedor_api_key || '').trim();
+  const tappIntegration = buildTappRubroPreset(negocio);
   return {
     ...rest,
     en_linea: negocio.en_linea === 1,
@@ -133,6 +140,13 @@ function sanitizeNegocioForOwner(negocio: NegocioRow) {
     banco_titular: negocio.banco_titular || '',
     banco_cuenta: negocio.banco_cuenta || '',
     banco_cci: negocio.banco_cci || '',
+    tapp_id: (negocio.tapp_id || '').trim() || normalizeTappAlias(negocio.nombre),
+    tapp_tipo_id: negocio.tapp_tipo_id || 'alias',
+    tapp_verificado_bcrp: negocio.tapp_verificado_bcrp === 1,
+    tapp_proveedor_acceso: negocio.tapp_proveedor_acceso || 'gmoney',
+    tapp_configurado: Boolean(rawTappKey),
+    tapp_api_key_masked: maskSecretPreview(rawTappKey),
+    tapp_integration: tappIntegration,
     saldo_libre: negocio.saldo - negocio.saldo_retenido,
   };
 }
@@ -291,20 +305,29 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
     if (process.env.APP_URL) {
       defaultAllowedOrigins.push(process.env.APP_URL.replace(/\/$/, ''));
     }
-    const configuredOrigins = (process.env.CORS_ORIGINS || process.env.CORS_ORIGIN || '')
+    const configuredOrigins = (
+      process.env.CORS_ALLOWED_ORIGINS ||
+      process.env.CORS_ORIGINS ||
+      process.env.CORS_ORIGIN ||
+      ''
+    )
       .split(',')
       .map((s) => s.trim().replace(/\/$/, ''))
       .filter(Boolean);
     const allowedSet = new Set([...defaultAllowedOrigins, ...configuredOrigins]);
 
     if (reqOrigin) {
-      if (allowedSet.has(reqOrigin) || !isAuthRoute) {
+      const normalizedOrigin = reqOrigin.replace(/\/$/, '');
+      if (allowedSet.has(normalizedOrigin) || !isAuthRoute) {
         res.setHeader('Access-Control-Allow-Origin', reqOrigin);
         res.setHeader('Vary', 'Origin');
       }
     }
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS');
-    res.setHeader('Access-Control-Allow-Headers', 'Content-Type,Authorization');
+    res.setHeader(
+      'Access-Control-Allow-Headers',
+      'Content-Type,Authorization,X-Idempotency-Key,x-webhook-secret,x-signature,x-tapp-signature'
+    );
     if (req.method === 'OPTIONS') {
       res.status(204).end();
       return;
@@ -894,6 +917,8 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
     lookupPeruDocument: lookupPeruDocumentServer,
   });
 
+  registerTappRoutes(app, { db, publicLimiter });
+
   app.get('/api/public/directorio', publicLimiter, (_req, res) => {
     const rawNegocios = db
       .prepare(`
@@ -905,7 +930,9 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
                modalidades_venta, panel_ia_json, estado_regla, motivo_estado,
                mp_public_key,
                CASE WHEN mp_access_token IS NOT NULL AND TRIM(mp_access_token) != '' THEN 1 ELSE 0 END AS mp_yape_configurado,
-               yape_numero, plin_numero, banco_nombre, banco_titular, banco_cuenta, banco_cci
+               yape_numero, plin_numero, banco_nombre, banco_titular, banco_cuenta, banco_cci,
+               tapp_id, tapp_tipo_id, tapp_verificado_bcrp, tapp_proveedor_acceso,
+               CASE WHEN tapp_proveedor_api_key IS NOT NULL AND TRIM(tapp_proveedor_api_key) != '' THEN 1 ELSE 0 END AS tapp_configurado
         FROM negocios
         WHERE activo = 1
         ORDER BY rubro ASC, calificacion DESC
@@ -914,6 +941,11 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
     const negocios = rawNegocios.map((n) => ({
       ...n,
       mp_yape_configurado: Boolean(n.mp_yape_configurado),
+      tapp_id: String(n.tapp_id || '').trim() || normalizeTappAlias(String(n.nombre || '')),
+      tapp_tipo_id: n.tapp_tipo_id || 'alias',
+      tapp_verificado_bcrp: Boolean(n.tapp_verificado_bcrp),
+      tapp_proveedor_acceso: n.tapp_proveedor_acceso || 'gmoney',
+      tapp_configurado: Boolean(n.tapp_configurado),
       panel_ia: safeParseJson(n.panel_ia_json),
     }));
     const rawServicios = db
@@ -952,9 +984,10 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
       const numericId = /^\d+$/.test(rawRef) ? Number(rawRef) : -1;
       const negocio = db
         .prepare(
-          `SELECT id, codigo, nombre, razon_social, rubro, telefono, metodos_pago_aceptados,
+          `SELECT id, codigo, nombre, razon_social, rubro, tipo_negocio, oficio_especifico, telefono, metodos_pago_aceptados,
                   mp_public_key, mp_access_token, yape_numero, plin_numero,
-                  banco_nombre, banco_titular, banco_cuenta, banco_cci
+                  banco_nombre, banco_titular, banco_cuenta, banco_cci,
+                  tapp_id, tapp_tipo_id, tapp_verificado_bcrp, tapp_proveedor_acceso, tapp_proveedor_api_key
            FROM negocios WHERE (id = ? OR codigo = ?) AND activo = 1`
         )
         .get(numericId, rawRef.toUpperCase()) as unknown as NegocioRow | undefined;
@@ -965,6 +998,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
       const fallbackAcc = (process.env.MP_ACCESS_TOKEN_FALLBACK || '').trim();
       const pubKey = (negocio.mp_public_key || fallbackPub || '').trim();
       const hasToken = Boolean((negocio.mp_access_token || fallbackAcc || '').trim());
+      const resolvedTappId = (negocio.tapp_id || '').trim() || normalizeTappAlias(negocio.nombre);
       res.json({
         negocio_id: negocio.id,
         codigo: negocio.codigo,
@@ -977,6 +1011,12 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         banco_titular: negocio.banco_titular || negocio.razon_social || negocio.nombre,
         banco_cuenta: negocio.banco_cuenta || '194-28940123-0-91',
         banco_cci: negocio.banco_cci || '002-194-002894012391-18',
+        tapp_id: resolvedTappId,
+        tapp_tipo_id: negocio.tapp_tipo_id || 'alias',
+        tapp_verificado_bcrp: negocio.tapp_verificado_bcrp === 1,
+        tapp_proveedor_acceso: negocio.tapp_proveedor_acceso || 'gmoney',
+        tapp_configurado: Boolean((negocio.tapp_proveedor_api_key || '').trim()),
+        tapp_integration: buildTappRubroPreset({ ...negocio, tapp_id: resolvedTappId }),
       });
     } catch (err) {
       next(err);
@@ -1020,6 +1060,154 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         db,
       });
       res.json({ panel_ia });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Setup universal de negocio / oficio: normaliza con IA o heurística local, persiste oficios nuevos en SQLite y retorna schema dinámico + preset TAPP
+  app.post('/api/business/setup', publicLimiter, async (req, res, next) => {
+    try {
+      const rawDesc =
+        typeof req.body?.description === 'string' && req.body.description.trim()
+          ? req.body.description
+          : typeof req.body?.rubro_usuario === 'string'
+            ? req.body.rubro_usuario
+            : '';
+      const cleanDesc = rawDesc.trim().slice(0, 180);
+      if (cleanDesc.length < 2) {
+        throw new HttpError(400, 'Describe el giro, negocio u oficio (mínimo 2 caracteres).');
+      }
+
+      const nombre = typeof req.body?.nombre === 'string' ? req.body.nombre.trim().slice(0, 120) : undefined;
+      const zona = typeof req.body?.zona === 'string' ? req.body.zona.trim().slice(0, 120) : undefined;
+      const rubroHint = RUBROS.includes(req.body?.rubro_base) ? (req.body.rubro_base as Rubro) : undefined;
+
+      const geminiKey = (process.env.GEMINI_API_KEY || '').trim();
+      let panelIa: any = null;
+      let aiUsed = false;
+
+      if (geminiKey && geminiKey !== 'MY_GEMINI_API_KEY' && process.env.NODE_ENV !== 'test') {
+        try {
+          panelIa = await generateAiBusinessPanelConfig({
+            rubro_usuario: cleanDesc,
+            nombre,
+            descripcion: cleanDesc,
+            zona,
+            db,
+          });
+          aiUsed = true;
+        } catch {
+          panelIa = null;
+        }
+      }
+
+      const normRes = await normalizeOficioWithAi(db, cleanDesc);
+      const oficio = normRes.oficio;
+
+      if (!panelIa) {
+        const baseRubro: Rubro = rubroHint || oficio.rubro_base || 'RESTAURANTE';
+        const fallbackUnits =
+          oficio.modalidades_disponibles.length > 0
+            ? oficio.modalidades_disponibles
+            : ['Unidad', 'Servicio', 'Por hora', 'Por proyecto'];
+
+        const campos =
+          oficio.atributos_clave.length > 0
+            ? oficio.atributos_clave.map((a) => ({
+                key: a.clave,
+                label: a.etiqueta,
+                tipo:
+                  a.tipo_dato === 'numero'
+                    ? ('number' as const)
+                    : a.tipo_dato === 'seleccion'
+                      ? ('select' as const)
+                      : a.tipo_dato === 'booleano'
+                        ? ('boolean' as const)
+                        : ('text' as const),
+                placeholder: a.etiqueta,
+                ...(a.opciones ? { opciones: a.opciones } : {}),
+              }))
+            : [
+                {
+                  key: 'detalle_servicio',
+                  label: 'Detalle / Medida',
+                  tipo: 'text' as const,
+                  placeholder: 'Ej: Talla, medida, cantidad o alcance',
+                },
+              ];
+
+        const savedOficio = upsertOficioCatalogo(
+          db,
+          {
+            ...oficio,
+            rubro_base: baseRubro,
+            modalidades_disponibles: fallbackUnits,
+          },
+          normRes.created ? 'ia_universal_local' : oficio.generado_por
+        );
+
+        panelIa = {
+          rubro_base: baseRubro,
+          rubro_usuario: cleanDesc,
+          rubro_titulo: savedOficio.nombre_oficial,
+          macro_categoria: savedOficio.macro_categoria,
+          oficio_especifico: savedOficio.nombre_oficial,
+          oficio_id: savedOficio.oficio_id,
+          sinonimos: savedOficio.sinonimos,
+          tipo_tarifa_sugerida: savedOficio.tipo_tarifa_sugerida,
+          subtitulo_panel: `Panel adaptado para ${savedOficio.nombre_oficial} (${savedOficio.macro_categoria}).`,
+          badge_panel: `Panel IA · ${savedOficio.macro_categoria.split(',')[0]}`,
+          tema_color: { primaryHex: '#1D4ED8', accentHex: '#D4AF37' },
+          terminologia: {
+            clienteLabel: 'Cliente',
+            pedidoLabel: 'Orden / Solicitud',
+            catalogoLabel: `Catálogo de ${savedOficio.nombre_oficial.split('/')[0].trim()}`,
+            nuevoItemBtn: 'Agregar Ítem',
+          },
+          unidades_medida: fallbackUnits,
+          campos_especificos: campos,
+          modulos_panel: [
+            {
+              id: 'calc_setup',
+              titulo: `Ficha Operativa · ${savedOficio.nombre_oficial.split('/')[0].trim()}`,
+              descripcion: 'Medidas, unidades de venta y especificaciones listas para clientes en Cusco.',
+              tipo_herramienta: 'CALCULADORA_MEDIDAS',
+            },
+          ],
+          catalogo_inicial: [
+            {
+              nombre: `Servicio Principal · ${savedOficio.nombre_oficial.split('/')[0].trim()}`,
+              descripcion: `Atención estándar en ${zona || 'Cusco'} con tarifa clara.`,
+              precio_centavos: 4500,
+              unidad_medida: fallbackUnits[0] || 'Servicio',
+              stock: 20,
+              duracion_min: 45,
+            },
+          ],
+          generado_por: normRes.ai_used ? 'gemini' : 'ia_estatico',
+          updated_at: new Date().toISOString(),
+        };
+      }
+
+      const tappPreset = buildTappRubroPreset({
+        nombre: nombre || panelIa.rubro_titulo,
+        rubro: panelIa.rubro_base,
+        tipo_negocio: panelIa.rubro_titulo,
+        oficio_especifico: panelIa.oficio_especifico || oficio.nombre_oficial,
+      });
+
+      res.status(200).json({
+        ok: true,
+        oficio,
+        oficio_created: normRes.created,
+        ai_used: aiUsed || normRes.ai_used,
+        panel_ia: panelIa,
+        unidades_medida: panelIa.unidades_medida || [],
+        campos_especificos: panelIa.campos_especificos || [],
+        modulos_panel: panelIa.modulos_panel || [],
+        tapp_preset: tappPreset,
+      });
     } catch (err) {
       next(err);
     }
@@ -1148,16 +1336,25 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           ? 'YAPE_PASARELA'
           : metodo_pago === 'Plin'
             ? 'PLIN_CODIGO'
-            : metodo_pago === 'Tarjeta'
-              ? 'TARJETA_TRANSFERENCIA'
-              : 'EFECTIVO';
+            : metodo_pago === 'TAPP'
+              ? 'TAPP_BCRP'
+              : metodo_pago === 'Tarjeta'
+                ? 'TARJETA_TRANSFERENCIA'
+                : 'EFECTIVO';
       const pagoEstado =
         metodo_pago === 'Tarjeta'
           ? 'TRANSFERENCIA_CONFIRMADA'
+          : metodo_pago === 'TAPP'
+            ? 'PENDIENTE_AUTORIZACION'
+            : pagoOtp
+              ? 'CODIGO_AUTORIZADO'
+              : 'PENDIENTE';
+      const pagoRef =
+        metodo_pago === 'TAPP'
+          ? 'TAPP-SOLICITUD'
           : pagoOtp
-            ? 'CODIGO_AUTORIZADO'
-            : 'PENDIENTE';
-      const pagoRef = pagoOtp ? `${metodo_pago.toUpperCase()}-${pagoPhone.slice(-4) || '0000'}-OK` : null;
+            ? `${metodo_pago.toUpperCase()}-${pagoPhone.slice(-4) || '0000'}-OK`
+            : null;
 
       const insertRes = db
         .prepare(`
@@ -1291,16 +1488,25 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           ? 'YAPE_PASARELA'
           : metodo_pago === 'Plin'
             ? 'PLIN_CODIGO'
-            : metodo_pago === 'Tarjeta'
-              ? 'TARJETA_TRANSFERENCIA'
-              : 'EFECTIVO';
+            : metodo_pago === 'TAPP'
+              ? 'TAPP_BCRP'
+              : metodo_pago === 'Tarjeta'
+                ? 'TARJETA_TRANSFERENCIA'
+                : 'EFECTIVO';
       const pagoEstado =
         metodo_pago === 'Tarjeta'
           ? 'TRANSFERENCIA_CONFIRMADA'
+          : metodo_pago === 'TAPP'
+            ? 'PENDIENTE_AUTORIZACION'
+            : pagoOtp
+              ? 'CODIGO_AUTORIZADO'
+              : 'PENDIENTE';
+      const pagoRef =
+        metodo_pago === 'TAPP'
+          ? 'TAPP-SOLICITUD'
           : pagoOtp
-            ? 'CODIGO_AUTORIZADO'
-            : 'PENDIENTE';
-      const pagoRef = pagoOtp ? `${metodo_pago.toUpperCase()}-${pagoPhone.slice(-4) || '0000'}-OK` : null;
+            ? `${metodo_pago.toUpperCase()}-${pagoPhone.slice(-4) || '0000'}-OK`
+            : null;
 
       const insertRes = db
         .prepare(`
@@ -1482,16 +1688,25 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           ? 'YAPE_PASARELA'
           : metodo_pago === 'Plin'
             ? 'PLIN_CODIGO'
-            : metodo_pago === 'Tarjeta'
-              ? 'TARJETA_TRANSFERENCIA'
-              : 'EFECTIVO';
+            : metodo_pago === 'TAPP'
+              ? 'TAPP_BCRP'
+              : metodo_pago === 'Tarjeta'
+                ? 'TARJETA_TRANSFERENCIA'
+                : 'EFECTIVO';
       const pagoEstado =
         metodo_pago === 'Tarjeta'
           ? 'TRANSFERENCIA_CONFIRMADA'
+          : metodo_pago === 'TAPP'
+            ? 'PENDIENTE_AUTORIZACION'
+            : pagoOtp
+              ? 'CODIGO_AUTORIZADO'
+              : 'PENDIENTE';
+      const pagoRef =
+        metodo_pago === 'TAPP'
+          ? 'TAPP-SOLICITUD'
           : pagoOtp
-            ? 'CODIGO_AUTORIZADO'
-            : 'PENDIENTE';
-      const pagoRef = pagoOtp ? `${metodo_pago.toUpperCase()}-${pagoPhone.slice(-4) || '0000'}-OK` : null;
+            ? `${metodo_pago.toUpperCase()}-${pagoPhone.slice(-4) || '0000'}-OK`
+            : null;
 
       const insertRes = db
         .prepare(`
@@ -1714,6 +1929,144 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         status: 'error',
         message: 'Error interno del servidor al procesar Yape.',
       });
+    }
+  });
+
+  // Webhook unificado de pagos (Mercado Pago Yape / Pasarela La Chuspa)
+  app.post('/api/payments/webhook', publicLimiter, async (req, res, next) => {
+    try {
+      const mpWebhookSecret = (process.env.MP_WEBHOOK_SECRET || '').trim();
+      if (mpWebhookSecret) {
+        const directSecret = String(req.headers['x-webhook-secret'] || '').trim();
+        const sigHeader = String(req.headers['x-signature'] || '').trim();
+        let authorized = Boolean(directSecret && timingSafeEqualString(directSecret, mpWebhookSecret));
+
+        if (!authorized && sigHeader) {
+          const dataId = String(req.body?.data?.id || req.query['data.id'] || req.body?.payment_id || '').trim();
+          const v1Match = /v1=([a-f0-9]+)/i.exec(sigHeader);
+          const tsMatch = /ts=([^,]+)/i.exec(sigHeader);
+          if (v1Match && tsMatch && dataId) {
+            const manifest = `id:${dataId};ts:${tsMatch[1].trim()};`;
+            const expectedV1 = crypto.createHmac('sha256', mpWebhookSecret).update(manifest).digest('hex');
+            authorized = timingSafeEqualString(v1Match[1].toLowerCase(), expectedV1.toLowerCase());
+          } else {
+            const bodyHmac = crypto
+              .createHmac('sha256', mpWebhookSecret)
+              .update(JSON.stringify(req.body ?? {}))
+              .digest('hex');
+            authorized =
+              timingSafeEqualString(sigHeader, bodyHmac) ||
+              timingSafeEqualString(sigHeader, `sha256=${bodyHmac}`);
+          }
+        }
+
+        if (!authorized) {
+          throw new HttpError(401, 'Firma o secreto de webhook de pagos inválido.');
+        }
+      }
+
+      const rawPaymentId = String(
+        req.body?.data?.id || req.body?.payment_id || req.body?.paymentId || req.query['data.id'] || ''
+      ).trim();
+      const rawOrderRef = String(
+        req.body?.order_reference ||
+          req.body?.orderReference ||
+          req.body?.external_reference ||
+          req.body?.orderId ||
+          ''
+      )
+        .trim()
+        .toUpperCase();
+
+      if (!rawPaymentId && !rawOrderRef) {
+        throw new HttpError(400, 'Se requiere data.id/payment_id o order_reference/orderId.');
+      }
+
+      const ordNumId = /^\d+$/.test(rawOrderRef) ? Number(rawOrderRef) : -1;
+      let order = rawOrderRef
+        ? (db
+            .prepare('SELECT * FROM pedidos_ordenes WHERE codigo = ? OR id = ?')
+            .get(rawOrderRef, ordNumId) as unknown as PedidoRow | undefined)
+        : undefined;
+
+      if (!order && rawPaymentId) {
+        order = db
+          .prepare('SELECT * FROM pedidos_ordenes WHERE pago_referencia = ? ORDER BY id DESC LIMIT 1')
+          .get(rawPaymentId) as unknown as PedidoRow | undefined;
+      }
+
+      if (!order) {
+        throw new HttpError(404, 'Orden de pago no encontrada para el webhook.');
+      }
+
+      const negocio = db
+        .prepare('SELECT * FROM negocios WHERE id = ?')
+        .get(order.negocio_id) as unknown as NegocioRow | undefined;
+
+      let resolvedStatus = String(req.body?.status || '').trim().toLowerCase();
+
+      // Reconciliación activa contra Mercado Pago si hay token del negocio y no llegó estado explícito
+      if (!resolvedStatus && rawPaymentId && process.env.NODE_ENV !== 'test') {
+        const mpToken = (negocio?.mp_access_token || process.env.MP_ACCESS_TOKEN_FALLBACK || '').trim();
+        if (mpToken && /^\d+$/.test(rawPaymentId)) {
+          try {
+            const mpLookup = await fetch(`https://api.mercadopago.com/v1/payments/${encodeURIComponent(rawPaymentId)}`, {
+              headers: { Authorization: `Bearer ${mpToken}` },
+              signal: AbortSignal.timeout(10000),
+            });
+            if (mpLookup.ok) {
+              const mpBody = (await mpLookup.json().catch(() => ({}))) as Record<string, any>;
+              if (typeof mpBody.status === 'string') {
+                resolvedStatus = mpBody.status.toLowerCase();
+              }
+            }
+          } catch {
+            // mantiene respaldo de conciliación local
+          }
+        }
+      }
+
+      if (!resolvedStatus) {
+        resolvedStatus = 'approved';
+      }
+
+      const pagoEstado =
+        resolvedStatus === 'approved' || resolvedStatus === 'paid' || resolvedStatus === 'settled'
+          ? 'PAGADO'
+          : resolvedStatus === 'rejected' || resolvedStatus === 'cancelled'
+            ? 'RECHAZADO'
+            : 'PENDIENTE_AUTORIZACION';
+
+      const paymentRef = rawPaymentId || order.pago_referencia || `MP-WBH-${Date.now()}`;
+      db.prepare(`
+        UPDATE pedidos_ordenes
+        SET pago_gateway = COALESCE(pago_gateway, 'MERCADOPAGO_YAPE'),
+            pago_referencia = ?,
+            pago_estado = ?,
+            updated_at = datetime('now')
+        WHERE id = ?
+      `).run(paymentRef, pagoEstado, order.id);
+
+      if (pagoEstado === 'PAGADO') {
+        const amountPen = (Number(order.monto_centavos || 0) / 100).toFixed(2);
+        logWhatsAppNotification(
+          db,
+          order.cliente_telefono,
+          'pago_webhook_aprobado',
+          order.codigo,
+          `Pago confirmado por S/ ${amountPen} en ${negocio?.nombre || 'La Chuspa'}. Ref: #${paymentRef}.`
+        );
+      }
+
+      res.status(200).json({
+        received: true,
+        payment_id: paymentRef,
+        order_reference: order.codigo,
+        status: resolvedStatus,
+        pago_estado: pagoEstado,
+      });
+    } catch (err) {
+      next(err);
     }
   });
 
@@ -2416,6 +2769,11 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         banco_titular,
         banco_cuenta,
         banco_cci,
+        tapp_id,
+        tapp_tipo_id,
+        tapp_verificado_bcrp,
+        tapp_proveedor_acceso,
+        tapp_proveedor_api_key,
       } = req.body || {};
       if (!RUBROS.includes(rubro)) throw new HttpError(400, 'Rubro inválido');
       if (typeof nombre !== 'string' || nombre.trim().length < 2) {
@@ -2547,6 +2905,25 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         typeof banco_cci === 'string' && banco_cci.trim()
           ? banco_cci.trim().slice(0, 60)
           : null;
+      const nextTappId =
+        typeof tapp_id === 'string' && tapp_id.trim()
+          ? tapp_id.trim().slice(0, 80)
+          : normalizeTappAlias(nombre.trim());
+      const nextTappTipoId =
+        tapp_tipo_id === 'dni' || tapp_tipo_id === 'ruc' || tapp_tipo_id === 'telefono'
+          ? tapp_tipo_id
+          : 'alias';
+      const nextTappVerificadoBcrp = tapp_verificado_bcrp ? 1 : 0;
+      const nextTappProveedor =
+        tapp_proveedor_acceso === 'niubiz_tapp' ||
+        tapp_proveedor_acceso === 'kasnet' ||
+        tapp_proveedor_acceso === 'otro'
+          ? tapp_proveedor_acceso
+          : 'gmoney';
+      const nextTappApiKey =
+        typeof tapp_proveedor_api_key === 'string' && tapp_proveedor_api_key.trim()
+          ? tapp_proveedor_api_key.trim().slice(0, 260)
+          : null;
 
       const codigo = generateCode(`NEG-${rubro.slice(0, 2)}`);
       const { hash, salt } = hashPin(cleanPin);
@@ -2558,9 +2935,10 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
             tipo_persona, documento_tipo, documento_numero, razon_social,
             tipo_negocio, macro_categoria, oficio_especifico, oficio_id,
             modalidades_venta, panel_ia_json, estado_regla,
-            mp_public_key, mp_access_token, yape_numero, plin_numero, banco_nombre, banco_titular, banco_cuenta, banco_cci
+            mp_public_key, mp_access_token, yape_numero, plin_numero, banco_nombre, banco_titular, banco_cuenta, banco_cci,
+            tapp_id, tapp_tipo_id, tapp_verificado_bcrp, tapp_proveedor_acceso, tapp_proveedor_api_key
           )
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVO', ?, ?, ?, ?, ?, ?, ?, ?)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1, 0, 0, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'ACTIVO', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `)
         .run(
           codigo,
@@ -2590,7 +2968,12 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           nextBancoNombre,
           nextBancoTitular,
           nextBancoCuenta,
-          nextBancoCci
+          nextBancoCci,
+          nextTappId,
+          nextTappTipoId,
+          nextTappVerificadoBcrp,
+          nextTappProveedor,
+          nextTappApiKey
         );
       const id = Number(insertRes.lastInsertRowid);
       db.prepare('INSERT INTO seguridad_credenciales (negocio_id, pin_hash, pin_salt) VALUES (?, ?, ?)').run(
@@ -2873,6 +3256,12 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         banco_titular,
         banco_cuenta,
         banco_cci,
+        tapp_id,
+        tapp_tipo_id,
+        tapp_verificado_bcrp,
+        tapp_proveedor_acceso,
+        tapp_proveedor_api_key,
+        clear_tapp_api_key,
       } = req.body || {};
 
       const nextNombre =
@@ -3033,6 +3422,35 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         banco_cci !== undefined
           ? String(banco_cci || '').trim().slice(0, 60) || null
           : current.banco_cci ?? null;
+      const nextTappId =
+        tapp_id !== undefined
+          ? String(tapp_id || '').trim().slice(0, 80) || null
+          : current.tapp_id ?? null;
+      const nextTappTipoId =
+        tapp_tipo_id === 'alias' ||
+        tapp_tipo_id === 'dni' ||
+        tapp_tipo_id === 'ruc' ||
+        tapp_tipo_id === 'telefono'
+          ? tapp_tipo_id
+          : current.tapp_tipo_id || 'alias';
+      const nextTappVerificadoBcrp =
+        typeof tapp_verificado_bcrp === 'boolean'
+          ? tapp_verificado_bcrp
+            ? 1
+            : 0
+          : current.tapp_verificado_bcrp ?? 0;
+      const nextTappProveedor =
+        tapp_proveedor_acceso === 'gmoney' ||
+        tapp_proveedor_acceso === 'niubiz_tapp' ||
+        tapp_proveedor_acceso === 'kasnet' ||
+        tapp_proveedor_acceso === 'otro'
+          ? tapp_proveedor_acceso
+          : current.tapp_proveedor_acceso || 'gmoney';
+      const nextTappApiKey = clear_tapp_api_key
+        ? null
+        : typeof tapp_proveedor_api_key === 'string' && tapp_proveedor_api_key.trim()
+          ? tapp_proveedor_api_key.trim().slice(0, 260)
+          : current.tapp_proveedor_api_key ?? null;
 
       db.prepare(`
         UPDATE negocios
@@ -3043,7 +3461,8 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
             tipo_negocio = ?, macro_categoria = ?, oficio_especifico = ?, oficio_id = ?,
             modalidades_venta = ?, panel_ia_json = ?,
             mp_public_key = ?, mp_access_token = ?, yape_numero = ?, plin_numero = ?,
-            banco_nombre = ?, banco_titular = ?, banco_cuenta = ?, banco_cci = ?
+            banco_nombre = ?, banco_titular = ?, banco_cuenta = ?, banco_cci = ?,
+            tapp_id = ?, tapp_tipo_id = ?, tapp_verificado_bcrp = ?, tapp_proveedor_acceso = ?, tapp_proveedor_api_key = ?
         WHERE id = ?
       `).run(
         nextNombre,
@@ -3079,6 +3498,11 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         nextBancoTitular,
         nextBancoCuenta,
         nextBancoCci,
+        nextTappId,
+        nextTappTipoId,
+        nextTappVerificadoBcrp,
+        nextTappProveedor,
+        nextTappApiKey,
         negocioId
       );
 

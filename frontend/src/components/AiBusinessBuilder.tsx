@@ -48,44 +48,45 @@ export const AiBusinessBuilder: React.FC<AiBusinessBuilderProps> = ({
 }) => {
   const [rubroPrompt, setRubroPrompt] = useState(value?.rubro_usuario || '');
   const [loading, setLoading] = useState(false);
-  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [customUnitInput, setCustomUnitInput] = useState('');
 
   async function generateWithAi(customPrompt?: string) {
     const target = (customPrompt ?? rubroPrompt).trim();
     if (target.length < 2) {
-      setErrorMsg('Escribe el rubro de tu negocio (ej: Ferretería, Hotel, Empleos, Piñatería).');
+      setStatusMsg('Escribe el rubro o oficio de tu negocio (ej: Ferretería, Sastre, Hotel, Pintor).');
       return;
     }
     setRubroPrompt(target);
     setLoading(true);
-    setErrorMsg(null);
+    setStatusMsg(null);
     try {
-      const res = await apiFetch<{ panel_ia: AiBusinessPanelSchema }>(
-        '/api/public/ai/generar-panel-rubro',
-        {
-          method: 'POST',
-          body: {
-            rubro_usuario: target,
-            nombre: nombreComercial || undefined,
-            zona: zona || 'Cusco, Perú',
-          },
-        }
-      );
+      const res = await apiFetch<{
+        ok?: boolean;
+        oficio_created?: boolean;
+        panel_ia: AiBusinessPanelSchema;
+      }>('/api/business/setup', {
+        method: 'POST',
+        body: {
+          description: target,
+          rubro_usuario: target,
+          nombre: nombreComercial || undefined,
+          zona: zona || 'Cusco, Perú',
+        },
+      });
       if (res?.panel_ia) {
         onChange(res.panel_ia);
+        if (res.oficio_created) {
+          setStatusMsg('Nuevo oficio registrado automáticamente en el catálogo universal.');
+        }
       }
-    } catch (err) {
+    } catch {
       const fallback = buildClientFallbackPanelForRubro({
         rubro_usuario: target,
         nombre: nombreComercial,
       });
       onChange(fallback);
-      setErrorMsg(
-        err instanceof Error && err.message.includes('GEMINI_API_KEY')
-          ? 'Modo diseñador multi-rubro local aplicado (configura GEMINI_API_KEY en el servidor para diseño Gemini en la nube).'
-          : null
-      );
+      setStatusMsg('Modo diseñador multi-rubro aplicado localmente.');
     } finally {
       setLoading(false);
     }
@@ -113,20 +114,20 @@ export const AiBusinessBuilder: React.FC<AiBusinessBuilderProps> = ({
   }
 
   return (
-    <div className="rounded-2xl border border-[#2563EB]/35 bg-gradient-to-br from-[#EEF4FF] via-white to-[#FFFBEB] dark:from-[#0C162E] dark:via-[#0B101E] dark:to-[#17120A] p-4 space-y-3.5 shadow-md">
-      <div className="flex items-start justify-between gap-2">
+    <div className="rounded-3xl chuspa-paper-card p-5 space-y-4">
+      <div className="flex flex-wrap items-start justify-between gap-2">
         <div>
-          <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-[#2563EB] dark:text-[#60A5FA] flex items-center gap-1.5">
-            <Cpu className="w-3.5 h-3.5" />
+          <p className="text-[11px] uppercase tracking-[0.14em] font-bold text-[#8A6820] flex items-center gap-1.5">
+            <Cpu className="w-3.5 h-3.5 text-[#04334B]" />
             <span>Agente IA Multi-Rubro · Constructor de Panel</span>
           </p>
-          <h3 className="text-sm font-bold text-[#14171F] dark:text-white mt-0.5">
-            Describe cualquier negocio del mundo y la IA arma tu panel y unidades
+          <h3 className="text-base font-bold text-[#1C252C] mt-0.5">
+            Describe cualquier negocio u oficio y armamos tu ficha, unidades y catálogo
           </h3>
         </div>
         {value && (
-          <span className="px-2 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/35 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 shrink-0">
-            {value.generado_por === 'gemini' ? 'Gemini AI' : 'IA Multi-Rubro'}
+          <span className="text-[11px] font-bold text-[#15803D] shrink-0">
+            {value.generado_por === 'gemini' ? 'Gemini AI activo' : 'IA Multi-Rubro activa'}
           </span>
         )}
       </div>
@@ -138,140 +139,128 @@ export const AiBusinessBuilder: React.FC<AiBusinessBuilderProps> = ({
             type="button"
             disabled={loading}
             onClick={() => void generateWithAi(preset)}
-            className="px-2.5 py-1 rounded-lg border border-black/10 dark:border-white/10 bg-white/90 dark:bg-[#131C33] text-[11px] font-semibold text-[#14171F] dark:text-[#E2E8F0] hover:border-[#2563EB] transition-colors"
+            className="min-h-[36px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-semibold text-[#1C252C] hover:border-[#04334B] hover:bg-white transition-colors chuspa-tactile-btn"
           >
             {preset}
           </button>
         ))}
       </div>
 
-      <div className="flex flex-col sm:flex-row gap-2">
+      <div className="flex flex-col sm:flex-row gap-2.5">
         <input
           type="text"
           value={rubroPrompt}
           onChange={(e) => setRubroPrompt(e.target.value)}
-          placeholder='Ej: "Sastre", "Gasfitero", "Pintor", "Albañil", "Técnico de celulares", "Ferretería"...'
-          className="flex-1 min-h-[42px] px-3.5 rounded-xl border border-[#2563EB]/30 bg-white dark:bg-[#0B0E14] text-xs sm:text-sm text-[#14171F] dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#2563EB]"
+          placeholder='Ej: "Sastre", "Gasfitero", "Pintor", "Albañil", "Ferretería", "Hotel"...'
+          className="flex-1 min-h-[46px] px-4 rounded-xl border border-[#D5CBB8] bg-white text-sm text-[#1C252C] focus:outline-none focus:border-[#04334B]"
         />
         <button
           type="button"
           disabled={loading}
           onClick={() => void generateWithAi()}
-          className="min-h-[42px] px-4 rounded-xl bg-gradient-to-r from-[#2563EB] via-[#4285F4] to-[#D4AF37] text-white text-xs font-bold flex items-center justify-center gap-1.5 shrink-0 shadow chuspa-google-btn disabled:opacity-60"
+          className="min-h-[46px] px-5 rounded-xl bg-[#04334B] hover:bg-[#064666] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shrink-0 chuspa-tactile-btn disabled:opacity-60"
         >
-          <Wand2 className="w-3.5 h-3.5" />
+          <Wand2 className="w-4 h-4 text-[#F5C400]" />
           <span>{loading ? 'Construyendo panel...' : 'Diseñar Panel con IA'}</span>
         </button>
       </div>
 
-      {errorMsg && (
-        <p className="text-[11px] text-amber-700 dark:text-amber-300 bg-amber-500/10 border border-amber-500/25 rounded-xl px-3 py-2">
-          {errorMsg}
+      {statusMsg && (
+        <p className="text-xs text-[#8A6820] bg-[#FFFDF4] border border-[#E6DFD3] rounded-xl px-3.5 py-2.5 font-medium">
+          {statusMsg}
         </p>
       )}
 
       {value && (
-        <div className="rounded-xl border border-black/10 dark:border-white/10 bg-white/90 dark:bg-[#0B0E14]/90 p-3.5 space-y-3">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-black/8 dark:border-white/8 pb-2.5">
+        <div className="rounded-2xl chuspa-notebook-pad p-4 space-y-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-3 chuspa-ticket-divider">
             <div className="space-y-0.5">
-              <p className="text-[10px] uppercase tracking-wider font-bold text-[#9A7B2C] dark:text-[#E5C158]">
+              <p className="text-[11px] uppercase tracking-[0.12em] font-bold text-[#8A6820]">
                 {value.badge_panel}
               </p>
-              <p className="text-sm font-bold text-[#14171F] dark:text-white">
-                {value.rubro_titulo}
-              </p>
-              <p className="text-[11px] text-[#6A717E] dark:text-[#98A0AD]">
-                {value.subtitulo_panel}
-              </p>
+              <p className="text-base font-bold text-[#1C252C]">{value.rubro_titulo}</p>
+              <p className="text-xs text-[#5A6570]">{value.subtitulo_panel}</p>
               {(value.macro_categoria || value.tipo_tarifa_sugerida) && (
-                <div className="flex flex-wrap items-center gap-1.5 pt-1 text-[10px]">
-                  {value.macro_categoria && (
-                    <span className="px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-bold">
-                      {value.macro_categoria}
-                    </span>
-                  )}
-                  {value.tipo_tarifa_sugerida && (
-                    <span className="px-2 py-0.5 rounded bg-[#2563EB]/10 text-[#1E40AF] dark:text-[#93C5FD] font-semibold">
-                      Tarifa: {OFICIO_TARIFA_LABELS[value.tipo_tarifa_sugerida] || value.tipo_tarifa_sugerida}
-                    </span>
-                  )}
-                </div>
+                <p className="pt-1 text-xs font-medium text-[#04334B]">
+                  {value.macro_categoria || 'Oficio universal'}
+                  {value.tipo_tarifa_sugerida
+                    ? ` · Tarifa: ${OFICIO_TARIFA_LABELS[value.tipo_tarifa_sugerida] || value.tipo_tarifa_sugerida}`
+                    : ''}
+                </p>
               )}
             </div>
-            <div className="flex items-center gap-1.5 text-[10px] font-mono-tabular">
+            <div className="flex items-center gap-1.5">
               <span
-                className="w-4 h-4 rounded border border-white shadow"
+                className="w-5 h-5 rounded-lg border border-[#D5CBB8] shadow-xs"
                 style={{ backgroundColor: value.tema_color.primaryHex }}
               />
               <span
-                className="w-4 h-4 rounded border border-white shadow"
+                className="w-5 h-5 rounded-lg border border-[#D5CBB8] shadow-xs"
                 style={{ backgroundColor: value.tema_color.accentHex }}
               />
             </div>
           </div>
 
           {/* Unidades de medida generadas */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <span className="text-[11px] font-bold text-[#14171F] dark:text-white flex items-center gap-1">
-                <Ruler className="w-3.5 h-3.5 text-[#2563EB]" />
-                <span>Unidades y Medidas Activas ({value.unidades_medida.length})</span>
-              </span>
-            </div>
+          <div className="space-y-2">
+            <span className="text-xs font-bold text-[#1C252C] flex items-center gap-1.5">
+              <Ruler className="w-4 h-4 text-[#04334B]" />
+              <span>Unidades y medidas activas ({value.unidades_medida.length})</span>
+            </span>
             <div className="flex flex-wrap gap-1.5">
               {value.unidades_medida.map((unit) => (
                 <span
                   key={unit}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-[#2563EB]/10 border border-[#2563EB]/25 text-[10px] font-semibold text-[#1E40AF] dark:text-[#93C5FD]"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white border border-[#D5CBB8] text-xs font-semibold text-[#1C252C]"
                 >
-                  <Check className="w-2.5 h-2.5" />
+                  <Check className="w-3 h-3 text-[#15803D]" />
                   {unit}
                 </span>
               ))}
             </div>
-            <div className="flex gap-1.5 pt-1">
+            <div className="flex gap-2 pt-1">
               <input
                 type="text"
                 value={customUnitInput}
                 onChange={(e) => setCustomUnitInput(e.target.value)}
                 placeholder="Añadir otra medida (ej: Tonelada, Pulgada 3/4, Amperio...)"
-                className="flex-1 min-h-[34px] px-2.5 rounded-lg border border-black/15 dark:border-white/15 bg-[#F8F7F4] dark:bg-[#111624] text-[11px]"
+                className="flex-1 min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs text-[#1C252C]"
               />
               <button
                 type="button"
                 onClick={handleAddCustomUnit}
-                className="min-h-[34px] px-3 rounded-lg bg-[#14213D] dark:bg-[#D4AF37] text-white dark:text-[#0B0E14] text-[11px] font-bold flex items-center gap-1"
+                className="min-h-[42px] px-3.5 rounded-xl bg-[#04334B] text-white text-xs font-bold flex items-center gap-1 chuspa-tactile-btn"
               >
-                <Plus className="w-3 h-3" />
+                <Plus className="w-3.5 h-3.5" />
                 <span>Agregar</span>
               </button>
             </div>
           </div>
 
           {/* Campos técnicos y módulos */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-[11px]">
-            <div className="rounded-xl border border-black/8 dark:border-white/8 p-2.5 space-y-1">
-              <p className="font-bold text-[#14171F] dark:text-white flex items-center gap-1">
-                <Layers className="w-3 h-3 text-emerald-500" />
-                <span>Campos de Producto ({value.campos_especificos.length})</span>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <div className="rounded-xl border border-[#E6DFD3] bg-white p-3 space-y-1">
+              <p className="font-bold text-[#1C252C] flex items-center gap-1.5">
+                <Layers className="w-3.5 h-3.5 text-[#15803D]" />
+                <span>Campos de producto ({value.campos_especificos.length})</span>
               </p>
               {value.campos_especificos.map((c) => (
-                <p key={c.key} className="text-[10px] text-[#6A717E] dark:text-[#98A0AD]">
-                  • <span className="font-semibold text-[#14171F] dark:text-[#E2E8F0]">{c.label}</span>
+                <p key={c.key} className="text-[11px] text-[#5A6570]">
+                  • <span className="font-semibold text-[#1C252C]">{c.label}</span>
                   {c.unidad ? ` (${c.unidad})` : ''}
                   {c.tipo === 'boolean' ? ' [Sí/No]' : ''}
                 </p>
               ))}
             </div>
 
-            <div className="rounded-xl border border-black/8 dark:border-white/8 p-2.5 space-y-1">
-              <p className="font-bold text-[#14171F] dark:text-white flex items-center gap-1">
-                <Sparkles className="w-3 h-3 text-[#D4AF37]" />
-                <span>Módulos del Panel ({value.modulos_panel.length})</span>
+            <div className="rounded-xl border border-[#E6DFD3] bg-white p-3 space-y-1">
+              <p className="font-bold text-[#1C252C] flex items-center gap-1.5">
+                <Sparkles className="w-3.5 h-3.5 text-[#8A6820]" />
+                <span>Módulos del panel ({value.modulos_panel.length})</span>
               </p>
               {value.modulos_panel.map((m) => (
-                <p key={m.id} className="text-[10px] text-[#6A717E] dark:text-[#98A0AD]">
-                  • <span className="font-semibold text-[#14171F] dark:text-[#E2E8F0]">{m.titulo}</span>
+                <p key={m.id} className="text-[11px] text-[#5A6570]">
+                  • <span className="font-semibold text-[#1C252C]">{m.titulo}</span>
                 </p>
               ))}
             </div>
@@ -279,23 +268,21 @@ export const AiBusinessBuilder: React.FC<AiBusinessBuilderProps> = ({
 
           {/* Catálogo inicial auto-generado */}
           {value.catalogo_inicial.length > 0 && (
-            <div className="space-y-1.5">
-              <p className="text-[11px] font-bold text-[#14171F] dark:text-white">
-                Catálogo Inicial Sugerido ({value.catalogo_inicial.length} ítems listos al crear):
+            <div className="space-y-2">
+              <p className="text-xs font-bold text-[#1C252C]">
+                Catálogo inicial sugerido ({value.catalogo_inicial.length} ítems listos al crear):
               </p>
-              <div className="space-y-1.5 max-h-44 overflow-y-auto pr-1">
+              <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                 {value.catalogo_inicial.map((item, idx) => (
                   <div
                     key={`${item.nombre}-${idx}`}
-                    className="flex items-center justify-between gap-2 rounded-lg border border-black/8 dark:border-white/8 px-2.5 py-1.5 text-[11px]"
+                    className="flex items-center justify-between gap-2 rounded-xl border border-[#E6DFD3] bg-white px-3 py-2 text-xs"
                   >
                     <div className="min-w-0">
-                      <p className="font-semibold truncate text-[#14171F] dark:text-white">
-                        {item.nombre}
-                      </p>
-                      <p className="text-[10px] text-[#6A717E] dark:text-[#98A0AD]">
+                      <p className="font-semibold truncate text-[#1C252C]">{item.nombre}</p>
+                      <p className="text-[11px] text-[#5A6570]">
                         Por {item.unidad_medida} · Stock {item.stock} ·{' '}
-                        <span className="font-mono-tabular font-bold text-emerald-600 dark:text-emerald-400">
+                        <span className="font-mono-tabular font-bold text-[#15803D]">
                           {formatSoles(item.precio_centavos)}
                         </span>
                       </p>
@@ -304,9 +291,9 @@ export const AiBusinessBuilder: React.FC<AiBusinessBuilderProps> = ({
                       type="button"
                       onClick={() => handleRemoveStarterItem(idx)}
                       title="Quitar ítem inicial"
-                      className="p-1.5 rounded-lg text-rose-500 hover:bg-rose-500/10 shrink-0"
+                      className="min-h-[36px] min-w-[36px] rounded-lg text-[#C81E5B] hover:bg-rose-50 flex items-center justify-center shrink-0"
                     >
-                      <Trash2 className="w-3.5 h-3.5" />
+                      <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
                 ))}
@@ -347,35 +334,22 @@ export const AiDynamicToolsBar: React.FC<AiDynamicToolsBarProps> = ({ panelIa })
   );
 
   return (
-    <section
-      style={{ borderColor: `${panelIa.tema_color.primaryHex}55` }}
-      className="rounded-3xl border bg-white dark:bg-[#0D1322] p-5 space-y-4 shadow-lg"
-    >
+    <section className="rounded-3xl chuspa-paper-card p-5 space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <p
-            style={{ color: panelIa.tema_color.primaryHex }}
-            className="text-[11px] uppercase tracking-[0.16em] font-bold flex items-center gap-1.5"
-          >
+          <p className="text-[11px] uppercase tracking-[0.14em] font-bold text-[#8A6820] flex items-center gap-1.5">
             <Sparkles className="w-3.5 h-3.5" />
             <span>{panelIa.badge_panel}</span>
           </p>
-          <h2 className="font-display text-xl font-semibold text-[#14171F] dark:text-white">
+          <h2 className="font-display text-2xl font-bold text-[#1C252C]">
             {panelIa.rubro_titulo}
           </h2>
-          <p className="text-xs text-[#6A717E] dark:text-[#98A0AD]">{panelIa.subtitulo_panel}</p>
+          <p className="text-xs text-[#5A6570]">{panelIa.subtitulo_panel}</p>
         </div>
 
-        <div className="flex flex-wrap gap-1.5">
-          {panelIa.unidades_medida.slice(0, 8).map((u) => (
-            <span
-              key={u}
-              className="px-2 py-0.5 rounded-lg border border-black/10 dark:border-white/10 text-[10px] font-semibold text-[#555B66] dark:text-[#CBD5E1]"
-            >
-              {u}
-            </span>
-          ))}
-        </div>
+        <p className="text-xs font-medium text-[#5A6570]">
+          {panelIa.unidades_medida.slice(0, 6).join(' · ')}
+        </p>
       </div>
 
       {/* Módulos de negocio generados por IA */}
@@ -383,13 +357,13 @@ export const AiDynamicToolsBar: React.FC<AiDynamicToolsBarProps> = ({ panelIa })
         {panelIa.modulos_panel.map((mod) => (
           <div
             key={mod.id}
-            className="rounded-2xl border border-black/10 dark:border-white/10 bg-[#F8F7F4] dark:bg-[#12192D] p-3.5 space-y-1"
+            className="rounded-2xl chuspa-cream-card p-3.5 space-y-1"
           >
-            <p className="text-xs font-bold text-[#14171F] dark:text-white flex items-center gap-1.5">
-              <Calculator className="w-3.5 h-3.5 text-[#4285F4]" />
+            <p className="text-xs font-bold text-[#1C252C] flex items-center gap-1.5">
+              <Calculator className="w-3.5 h-3.5 text-[#04334B]" />
               <span>{mod.titulo}</span>
             </p>
-            <p className="text-[11px] text-[#6A717E] dark:text-[#98A0AD]">{mod.descripcion}</p>
+            <p className="text-xs text-[#5A6570]">{mod.descripcion}</p>
           </div>
         ))}
       </div>
@@ -397,36 +371,36 @@ export const AiDynamicToolsBar: React.FC<AiDynamicToolsBarProps> = ({ panelIa })
       {/* Herramientas interactivas reales cuando el rubro maneja medidas/volumen/amperaje */}
       {hasCalc && (
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-3 pt-1">
-          <div className="rounded-2xl border border-[#2563EB]/25 bg-[#2563EB]/5 p-3 space-y-2">
-            <p className="text-[11px] font-bold text-[#1E40AF] dark:text-[#93C5FD]">
+          <div className="rounded-2xl border border-[#D5CBB8] bg-[#FAF8F5] p-3.5 space-y-2">
+            <p className="text-xs font-bold text-[#04334B]">
               Conversor Longitud (m / in / ft)
             </p>
-            <div className="flex gap-1.5">
+            <div className="flex gap-2">
               <input
                 type="number"
                 step="0.1"
                 value={lengthInput}
                 onChange={(e) => setLengthInput(e.target.value)}
-                className="w-24 min-h-[34px] px-2.5 rounded-lg border border-black/15 dark:border-white/15 bg-white dark:bg-[#0B0E14] text-xs font-mono-tabular"
+                className="w-24 min-h-[38px] px-2.5 rounded-xl border border-[#D5CBB8] bg-white text-xs font-mono-tabular text-[#1C252C]"
               />
               <select
                 value={lengthUnit}
                 onChange={(e) => setLengthUnit(e.target.value as 'm' | 'in' | 'ft')}
-                className="flex-1 min-h-[34px] px-2 rounded-lg border border-black/15 dark:border-white/15 bg-white dark:bg-[#0B0E14] text-xs"
+                className="flex-1 min-h-[38px] px-2 rounded-xl border border-[#D5CBB8] bg-white text-xs text-[#1C252C]"
               >
                 <option value="m">Metros (m)</option>
                 <option value="in">Pulgadas (in)</option>
                 <option value="ft">Pies (ft)</option>
               </select>
             </div>
-            <p className="text-[11px] font-mono-tabular text-[#14171F] dark:text-[#E2E8F0]">
+            <p className="text-xs font-mono-tabular text-[#1C252C]">
               = {meters.toFixed(2)} m · {inches.toFixed(2)} in · {feet.toFixed(2)} ft
             </p>
           </div>
 
-          <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-3 space-y-2">
-            <p className="text-[11px] font-bold text-emerald-700 dark:text-emerald-300">
-              Cubicación / Volumen (m³ · Cubos · Litros)
+          <div className="rounded-2xl border border-[#D5CBB8] bg-[#FAF8F5] p-3.5 space-y-2">
+            <p className="text-xs font-bold text-[#15803D]">
+              Cubicación / Volumen (m³ · Litros)
             </p>
             <div className="grid grid-cols-3 gap-1.5">
               <input
@@ -435,7 +409,7 @@ export const AiDynamicToolsBar: React.FC<AiDynamicToolsBarProps> = ({ panelIa })
                 value={volL}
                 onChange={(e) => setVolL(e.target.value)}
                 placeholder="Largo m"
-                className="min-h-[34px] px-2 rounded-lg border border-black/15 dark:border-white/15 bg-white dark:bg-[#0B0E14] text-xs font-mono-tabular"
+                className="min-h-[38px] px-2 rounded-xl border border-[#D5CBB8] bg-white text-xs font-mono-tabular text-[#1C252C]"
               />
               <input
                 type="number"
@@ -443,7 +417,7 @@ export const AiDynamicToolsBar: React.FC<AiDynamicToolsBarProps> = ({ panelIa })
                 value={volW}
                 onChange={(e) => setVolW(e.target.value)}
                 placeholder="Ancho m"
-                className="min-h-[34px] px-2 rounded-lg border border-black/15 dark:border-white/15 bg-white dark:bg-[#0B0E14] text-xs font-mono-tabular"
+                className="min-h-[38px] px-2 rounded-xl border border-[#D5CBB8] bg-white text-xs font-mono-tabular text-[#1C252C]"
               />
               <input
                 type="number"
@@ -451,16 +425,16 @@ export const AiDynamicToolsBar: React.FC<AiDynamicToolsBarProps> = ({ panelIa })
                 value={volH}
                 onChange={(e) => setVolH(e.target.value)}
                 placeholder="Alto m"
-                className="min-h-[34px] px-2 rounded-lg border border-black/15 dark:border-white/15 bg-white dark:bg-[#0B0E14] text-xs font-mono-tabular"
+                className="min-h-[38px] px-2 rounded-xl border border-[#D5CBB8] bg-white text-xs font-mono-tabular text-[#1C252C]"
               />
             </div>
-            <p className="text-[11px] font-mono-tabular text-[#14171F] dark:text-[#E2E8F0]">
-              = {cubicMeters.toFixed(2)} m³ (cubos) · {liters.toFixed(0)} L
+            <p className="text-xs font-mono-tabular text-[#1C252C]">
+              = {cubicMeters.toFixed(2)} m³ · {liters.toFixed(0)} L
             </p>
           </div>
 
-          <div className="rounded-2xl border border-amber-500/25 bg-amber-500/5 p-3 space-y-2">
-            <p className="text-[11px] font-bold text-amber-700 dark:text-amber-300">
+          <div className="rounded-2xl border border-[#D5CBB8] bg-[#FAF8F5] p-3.5 space-y-2">
+            <p className="text-xs font-bold text-[#8A6820]">
               Carga Eléctrica (Amperios A = W / V)
             </p>
             <div className="grid grid-cols-2 gap-1.5">
@@ -469,17 +443,17 @@ export const AiDynamicToolsBar: React.FC<AiDynamicToolsBarProps> = ({ panelIa })
                 value={watts}
                 onChange={(e) => setWatts(e.target.value)}
                 placeholder="Watts (W)"
-                className="min-h-[34px] px-2 rounded-lg border border-black/15 dark:border-white/15 bg-white dark:bg-[#0B0E14] text-xs font-mono-tabular"
+                className="min-h-[38px] px-2 rounded-xl border border-[#D5CBB8] bg-white text-xs font-mono-tabular text-[#1C252C]"
               />
               <input
                 type="number"
                 value={volts}
                 onChange={(e) => setVolts(e.target.value)}
                 placeholder="Voltios (V)"
-                className="min-h-[34px] px-2 rounded-lg border border-black/15 dark:border-white/15 bg-white dark:bg-[#0B0E14] text-xs font-mono-tabular"
+                className="min-h-[38px] px-2 rounded-xl border border-[#D5CBB8] bg-white text-xs font-mono-tabular text-[#1C252C]"
               />
             </div>
-            <p className="text-[11px] font-mono-tabular text-[#14171F] dark:text-[#E2E8F0]">
+            <p className="text-xs font-mono-tabular text-[#1C252C]">
               = {amps.toFixed(2)} Amperios (A)
             </p>
           </div>

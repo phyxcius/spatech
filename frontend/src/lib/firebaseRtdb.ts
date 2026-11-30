@@ -8,6 +8,9 @@ import {
   type OficioNormalizado,
   type PedidoPublico,
   type Rubro,
+  type TappIntegrationPreset,
+  type TappProveedorAcceso,
+  type TappTipoId,
 } from '../types.ts';
 import { buildClientFallbackPanelForRubro } from './aiPanelBuilder.ts';
 import {
@@ -103,6 +106,121 @@ export function subscribeFirebaseRtdbPath(
   };
 }
 
+export function subscribeFirebaseRootPath(
+  rootPath: string,
+  onChange: () => void
+): () => void {
+  if (typeof window === 'undefined' || typeof EventSource === 'undefined') {
+    return () => {};
+  }
+  const clean = rootPath.replace(/^\/+/, '');
+  const streamUrl = `${FIREBASE_RTDB_URL}/${clean}.json`;
+  let es: EventSource | null = null;
+  let initialized = false;
+  try {
+    es = new EventSource(streamUrl);
+    const handler = () => {
+      if (!initialized) {
+        initialized = true;
+        return;
+      }
+      onChange();
+    };
+    es.addEventListener('put', handler);
+    es.addEventListener('patch', handler);
+  } catch {
+    return () => {};
+  }
+  return () => {
+    try {
+      es?.close();
+    } catch {
+      // ignore
+    }
+  };
+}
+
+function normalizeClientTappAlias(rawName: string): string {
+  const clean = (rawName || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, '.')
+    .replace(/^\.+|\.+$/g, '')
+    .slice(0, 32);
+  return clean ? `${clean}@bcp` : 'negocio.cusco@bcp';
+}
+
+export function buildClientTappPreset(input: {
+  nombre?: string | null;
+  rubro?: string | null;
+  tipo_negocio?: string | null;
+  oficio_especifico?: string | null;
+  tapp_id?: string | null;
+}): TappIntegrationPreset {
+  const nombre = (input.nombre || 'Comercio La Chuspa').trim() || 'Comercio La Chuspa';
+  const rubro = (input.rubro || 'RESTAURANTE').trim().toUpperCase();
+  const oficioRaw = (input.oficio_especifico || input.tipo_negocio || '').trim();
+  const oficio = oficioRaw || rubro;
+  const oficioLower = oficioRaw.toLowerCase();
+  const normText = `${rubro} ${oficio}`.toLowerCase();
+  const tappId = (input.tapp_id || '').trim() || normalizeClientTappAlias(nombre);
+
+  const isHotelOrTour =
+    rubro === 'HOTEL' ||
+    rubro === 'TURISMO' ||
+    /hotel|hosped|hostal|tour|agencia|alojam|glamping|lodge/.test(normText);
+
+  const isImmediateSale =
+    !isHotelOrTour &&
+    (rubro === 'FARMACIA' ||
+      /restaur|poller|pizzer|cafe|cafet|bodega|minimarket|market|farmac|botica|pinater|licorer|panader|tienda|comida|gastronom/.test(
+        oficioLower
+      ) ||
+      (!oficioLower && rubro === 'RESTAURANTE'));
+
+  if (isHotelOrTour) {
+    return {
+      negocio: { nombre, rubro_detectado: `${rubro} (${oficio})`, tapp_id_configurado: tappId },
+      tapp_integration: {
+        metodo_principal: 'cobro_recurrente',
+        tiempo_expiracion_solicitud: '24 horas',
+        limite_monto_sugerido: 5000,
+        mensajes_cliente: {
+          solicitud_enviada: `Reserva en ${nombre}: confirma tu cobro seguro TAPP (BCRP) desde tu app BCP hasta S/ 5,000 sin comisiones.`,
+          pago_confirmado: `¡Reserva pagada vía TAPP! ${nombre} ya confirmó tu estadía o experiencia en Cusco.`,
+        },
+      },
+    };
+  }
+  if (isImmediateSale) {
+    return {
+      negocio: { nombre, rubro_detectado: `${rubro} (${oficio})`, tapp_id_configurado: tappId },
+      tapp_integration: {
+        metodo_principal: 'request_to_pay',
+        tiempo_expiracion_solicitud: '10 minutos',
+        limite_monto_sugerido: 5000,
+        mensajes_cliente: {
+          solicitud_enviada: `Tienes una solicitud de cobro TAPP de ${nombre}. Confirma con 1 clic en tu app BCP antes de 10 minutos.`,
+          pago_confirmado: `¡Pago TAPP recibido en ${nombre}! Tu pedido entra a preparación inmediata.`,
+        },
+      },
+    };
+  }
+  return {
+    negocio: { nombre, rubro_detectado: `${rubro} · ${oficio}`, tapp_id_configurado: tappId },
+    tapp_integration: {
+      metodo_principal: 'request_to_pay',
+      tiempo_expiracion_solicitud: '48 horas',
+      limite_monto_sugerido: 5000,
+      mensajes_cliente: {
+        solicitud_enviada: `Tienes una solicitud de cobro TAPP de ${nombre} (${oficio}). Aprueba tu pago seguro BCRP desde tu app bancaria.`,
+        pago_confirmado: `¡Pago TAPP acreditado para ${nombre}! Tu servicio u orden queda confirmado.`,
+      },
+    },
+  };
+}
+
 interface RtdbNegocio {
   id: number;
   codigo: string;
@@ -144,6 +262,11 @@ interface RtdbNegocio {
   banco_titular?: string | null;
   banco_cuenta?: string | null;
   banco_cci?: string | null;
+  tapp_id?: string | null;
+  tapp_tipo_id?: TappTipoId | null;
+  tapp_verificado_bcrp?: boolean;
+  tapp_proveedor_acceso?: TappProveedorAcceso | null;
+  tapp_configurado?: boolean;
   estado_regla?: EstadoRegla;
   motivo_estado?: string | null;
   pin_salt: string;
@@ -286,6 +409,28 @@ interface RtdbSnapshot {
   resenas?: Record<string, unknown>;
   documentos?: Record<string, PeruDocumentLookupResult>;
   oficios_catalogo?: Record<string, OficioNormalizado> | OficioNormalizado[];
+  pac_config?: {
+    proveedor: TappProveedorAcceso;
+    tapp_alias_plataforma: string;
+    api_base_url: string;
+    baas_activo: boolean;
+    updated_at: string;
+  };
+  tapp_transacciones?: Record<string, {
+    transaction_id: string;
+    order_reference: string;
+    negocio_id: number;
+    merchant_tapp_id: string;
+    payer_tapp_id: string;
+    amount_centavos: number;
+    metodo_tapp: string;
+    proveedor: string;
+    idempotency_key: string;
+    status: string;
+    expires_at: string;
+    paid_at?: string | null;
+    created_at: string;
+  }>;
   cuentas_usuarios?: Record<string, {
     id: number;
     wechat_id: string;
@@ -350,6 +495,21 @@ async function hashPinBrowser(pin: string, salt?: string): Promise<{ salt: strin
 async function rtdbFetch<T>(nodePath: string, method: 'GET' | 'PUT' | 'PATCH' | 'POST' = 'GET', data?: unknown): Promise<T> {
   const clean = nodePath.replace(/^\/+/, '');
   const url = `${FIREBASE_RTDB_URL}/lachuspa/${clean}.json`;
+  const res = await fetch(url, {
+    method,
+    headers: { 'Content-Type': 'application/json' },
+    ...(data !== undefined ? { body: JSON.stringify(data) } : {}),
+  });
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    throw new Error(`Error de Firebase RTDB (${res.status}): ${errText || res.statusText}`);
+  }
+  return (await res.json()) as T;
+}
+
+async function rtdbRootFetch<T>(rootPath: string, method: 'GET' | 'PUT' | 'PATCH' = 'GET', data?: unknown): Promise<T> {
+  const clean = rootPath.replace(/^\/+/, '');
+  const url = `${FIREBASE_RTDB_URL}/${clean}.json`;
   const res = await fetch(url, {
     method,
     headers: { 'Content-Type': 'application/json' },
@@ -1698,6 +1858,45 @@ export async function handleFirebaseRtdbRequest<T>(
     return { panel_ia } as T;
   }
 
+  if (cleanPath === '/api/business/setup' && method === 'POST') {
+    const desc = String(payload.description || payload.rubro_usuario || '').trim();
+    if (desc.length < 2) {
+      throw new Error('Describe el giro, negocio u oficio (mínimo 2 caracteres).');
+    }
+    const panel_ia = buildClientFallbackPanelForRubro({
+      rubro_usuario: desc,
+      nombre: typeof payload.nombre === 'string' ? payload.nombre : undefined,
+      descripcion: desc,
+    });
+    const tapp_preset = buildClientTappPreset({
+      nombre: (typeof payload.nombre === 'string' && payload.nombre.trim()) || panel_ia.rubro_titulo,
+      rubro: panel_ia.rubro_base,
+      tipo_negocio: panel_ia.rubro_titulo,
+      oficio_especifico: panel_ia.oficio_especifico || panel_ia.rubro_titulo,
+    });
+    return {
+      ok: true,
+      oficio: {
+        oficio_id: panel_ia.oficio_id || 'oficio_personalizado',
+        nombre_oficial: panel_ia.oficio_especifico || panel_ia.rubro_titulo,
+        macro_categoria: panel_ia.macro_categoria || 'Servicios Generales',
+        rubro_base: panel_ia.rubro_base,
+        sinonimos: panel_ia.sinonimos || [],
+        modalidades_disponibles: panel_ia.unidades_medida,
+        tipo_tarifa_sugerida: panel_ia.tipo_tarifa_sugerida || 'por_servicio_fijo',
+        atributos_clave: [],
+        etiquetas_busqueda: [],
+      },
+      oficio_created: false,
+      ai_used: false,
+      panel_ia,
+      unidades_medida: panel_ia.unidades_medida,
+      campos_especificos: panel_ia.campos_especificos,
+      modulos_panel: panel_ia.modulos_panel,
+      tapp_preset,
+    } as T;
+  }
+
   if (cleanPath === '/api/public/directorio') {
     return {
       negocios: toArray(snap.negocios).map(({ pin_hash: _ph, pin_salt: _ps, ...pub }) => ({
@@ -1710,6 +1909,11 @@ export async function handleFirebaseRtdbRequest<T>(
         banco_titular: pub.banco_titular || pub.razon_social || pub.nombre,
         banco_cuenta: pub.banco_cuenta || '194-28940123-0-91',
         banco_cci: pub.banco_cci || '002-194-002894012391-18',
+        tapp_id: (pub.tapp_id || '').trim() || normalizeClientTappAlias(pub.nombre),
+        tapp_tipo_id: pub.tapp_tipo_id || 'alias',
+        tapp_verificado_bcrp: Boolean(pub.tapp_verificado_bcrp),
+        tapp_proveedor_acceso: pub.tapp_proveedor_acceso || 'gmoney',
+        tapp_configurado: Boolean(pub.tapp_configurado),
       })),
       servicios: toArray(snap.servicios),
       unidades: toArray(snap.unidades),
@@ -1728,6 +1932,7 @@ export async function handleFirebaseRtdbRequest<T>(
       (n) => (n.id === numId || n.codigo === rawRef.toUpperCase()) && n.activo !== 0
     );
     if (!biz) throw new Error('Negocio no encontrado en Firebase RTDB.');
+    const resolvedTapp = (biz.tapp_id || '').trim() || normalizeClientTappAlias(biz.nombre);
     return {
       negocio_id: biz.id,
       codigo: biz.codigo,
@@ -1740,6 +1945,214 @@ export async function handleFirebaseRtdbRequest<T>(
       banco_titular: biz.banco_titular || biz.razon_social || biz.nombre,
       banco_cuenta: biz.banco_cuenta || '194-28940123-0-91',
       banco_cci: biz.banco_cci || '002-194-002894012391-18',
+      tapp_id: resolvedTapp,
+      tapp_tipo_id: biz.tapp_tipo_id || 'alias',
+      tapp_verificado_bcrp: Boolean(biz.tapp_verificado_bcrp),
+      tapp_proveedor_acceso: biz.tapp_proveedor_acceso || 'gmoney',
+      tapp_configurado: Boolean(biz.tapp_configurado),
+      tapp_integration: buildClientTappPreset({ ...biz, tapp_id: resolvedTapp }),
+    } as T;
+  }
+
+  if (cleanPath === '/api/public/tapp/rubro-preset' && method === 'GET') {
+    const params = new URLSearchParams(queryStr);
+    const rawBiz = (params.get('businessId') || '').trim();
+    if (rawBiz) {
+      const numId = /^\d+$/.test(rawBiz) ? Number(rawBiz) : -1;
+      const biz = toArray(snap.negocios).find(
+        (n) => (n.id === numId || n.codigo === rawBiz.toUpperCase()) && n.activo !== 0
+      );
+      if (!biz) throw new Error('Negocio no encontrado.');
+      return { preset: buildClientTappPreset(biz) } as T;
+    }
+    return {
+      preset: buildClientTappPreset({
+        nombre: params.get('nombre'),
+        rubro: params.get('rubro'),
+        tipo_negocio: params.get('tipo_negocio'),
+        oficio_especifico: params.get('oficio'),
+        tapp_id: params.get('tapp_id'),
+      }),
+    } as T;
+  }
+
+  if (cleanPath === '/api/tapp/request-to-pay' && method === 'POST') {
+    const rawBiz = String(payload.businessId || '').trim();
+    const rawOrder = String(payload.orderId || '').trim();
+    const customerTappId = String(payload.customerTappId || '').trim();
+    if (!rawBiz || !rawOrder || customerTappId.length < 3) {
+      throw new Error('Completa businessId, orderId y tu Alias / ID TAPP.');
+    }
+    if (
+      rawBiz.toUpperCase().includes('EMERGENCIA') ||
+      rawOrder.toUpperCase().startsWith('EMG-') ||
+      rawOrder.toUpperCase().startsWith('SOS-')
+    ) {
+      throw new Error('La pasarela TAPP no aplica para emergencias SOS.');
+    }
+    const numId = /^\d+$/.test(rawBiz) ? Number(rawBiz) : -1;
+    const biz = toArray(snap.negocios).find(
+      (n) => (n.id === numId || n.codigo === rawBiz.toUpperCase()) && n.activo !== 0
+    );
+    const pedidosList = Object.values(snap.pedidos || {});
+    const ordNum = /^\d+$/.test(rawOrder) ? Number(rawOrder) : -1;
+    const order = pedidosList.find(
+      (p) => (p.id === ordNum || p.codigo === rawOrder.toUpperCase()) && (!biz || p.negocio_id === biz.id)
+    );
+    if (!biz || !order) throw new Error('Orden o comercio no encontrado para Request to Pay TAPP.');
+    const amountCentavos = Number(order.monto_centavos || 0);
+    if (amountCentavos <= 0 || amountCentavos > 500000) {
+      throw new Error('El monto debe ser mayor a S/ 0.00 y hasta S/ 5,000.00 (límite BCRP).');
+    }
+    const preset = buildClientTappPreset(biz);
+    const merchantTappId = (biz.tapp_id || '').trim() || normalizeClientTappAlias(biz.nombre);
+    const txId = `TAPP-${Date.now()}-${Math.floor(1000 + Math.random() * 9000)}`;
+    const idempotencyKey =
+      typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
+        ? crypto.randomUUID()
+        : `idemp-${Date.now()}`;
+    const expiresAt = new Date(Date.now() + 10 * 60 * 1000).toISOString();
+    const txObj = {
+      transaction_id: txId,
+      order_reference: order.codigo,
+      negocio_id: biz.id,
+      merchant_tapp_id: merchantTappId,
+      payer_tapp_id: customerTappId,
+      amount_centavos: amountCentavos,
+      metodo_tapp: preset.tapp_integration.metodo_principal,
+      proveedor: biz.tapp_proveedor_acceso || 'gmoney',
+      idempotency_key: idempotencyKey,
+      status: 'PENDING_APPROVAL',
+      expires_at: expiresAt,
+      created_at: new Date().toISOString(),
+    };
+    const amountDecimal = Number((amountCentavos / 100).toFixed(2));
+    await Promise.all([
+      rtdbFetch(`tapp_transacciones/${txId}`, 'PUT', txObj),
+      rtdbFetch(`pedidos/${order.codigo}`, 'PATCH', {
+        pago_gateway: 'TAPP_BCRP',
+        pago_referencia: txId,
+        pago_estado: 'PENDIENTE_AUTORIZACION',
+      }),
+      rtdbRootFetch(`orders/${encodeURIComponent(biz.codigo)}/${encodeURIComponent(order.codigo)}`, 'PATCH', {
+        orderId: order.codigo,
+        businessId: biz.codigo,
+        amount: amountDecimal,
+        currency: 'PEN',
+        payment_gateway: 'TAPP_BCRP',
+        payment_status: 'PENDING_APPROVAL',
+        transaction_id: txId,
+        updated_at: new Date().toISOString(),
+      }).catch(() => {}),
+    ]);
+    return {
+      success: true,
+      mode: 'SANDBOX_TAPP',
+      message: preset.tapp_integration.mensajes_cliente.solicitud_enviada,
+      transaction_id: txId,
+      order_reference: order.codigo,
+      merchant_tapp_id: merchantTappId,
+      payer_tapp_id: customerTappId,
+      amount: amountDecimal,
+      amount_centavos: amountCentavos,
+      status: 'PENDING_APPROVAL',
+      pago_estado: 'PENDIENTE_AUTORIZACION',
+      expires_at: expiresAt,
+      proveedor: txObj.proveedor,
+      idempotency_key: idempotencyKey,
+    } as T;
+  }
+
+  if (cleanPath === '/api/tapp/webhook' && method === 'POST') {
+    const rawTxId = String(payload.transactionId || payload.transaction_id || '').trim();
+    const rawOrderRef = String(payload.orderReference || payload.order_reference || '').trim().toUpperCase();
+    const rawStatus = String(payload.status || 'SETTLED').trim().toUpperCase();
+    const txMap = snap.tapp_transacciones || {};
+    const txMatch = rawTxId
+      ? txMap[rawTxId]
+      : Object.values(txMap).find((t) => t.order_reference === rawOrderRef);
+    const orderCode = rawOrderRef || txMatch?.order_reference || '';
+    const order = orderCode ? snap.pedidos?.[orderCode] : undefined;
+    if (!txMatch && !order) throw new Error('Transacción u orden TAPP no encontrada.');
+    const normalizedStatus =
+      rawStatus === 'SETTLED' || rawStatus === 'APPROVED' || rawStatus === 'PAID'
+        ? 'SETTLED'
+        : rawStatus === 'EXPIRED'
+          ? 'EXPIRED'
+          : 'REJECTED';
+    const nextPagoEstado =
+      normalizedStatus === 'SETTLED' ? 'PAGADO' : normalizedStatus === 'EXPIRED' ? 'EXPIRADO' : 'RECHAZADO';
+    const effectiveTxId = txMatch?.transaction_id || rawTxId || `TAPP-WBH-${Date.now()}`;
+    const paidAt = normalizedStatus === 'SETTLED' ? new Date().toISOString() : null;
+    const biz = order ? toArray(snap.negocios).find((n) => n.id === order.negocio_id) : undefined;
+    await Promise.all([
+      ...(txMatch
+        ? [rtdbFetch(`tapp_transacciones/${effectiveTxId}`, 'PATCH', { status: normalizedStatus, paid_at: paidAt })]
+        : []),
+      ...(order
+        ? [
+            rtdbFetch(`pedidos/${order.codigo}`, 'PATCH', {
+              pago_gateway: 'TAPP_BCRP',
+              pago_referencia: effectiveTxId,
+              pago_estado: nextPagoEstado,
+            }),
+            rtdbRootFetch(
+              `orders/${encodeURIComponent(biz?.codigo || `NEG-${order.negocio_id}`)}/${encodeURIComponent(order.codigo)}`,
+              'PATCH',
+              {
+                payment_gateway: 'TAPP_BCRP',
+                payment_status: normalizedStatus === 'SETTLED' ? 'APPROVED' : normalizedStatus,
+                pago_estado: nextPagoEstado,
+                transaction_id: effectiveTxId,
+                paid_at: paidAt,
+                updated_at: new Date().toISOString(),
+              }
+            ).catch(() => {}),
+          ]
+        : []),
+      rtdbRootFetch(`webhooks_log/${encodeURIComponent(effectiveTxId)}`, 'PUT', {
+        event: `TAPP_WEBHOOK_${normalizedStatus}`,
+        transaction_id: effectiveTxId,
+        order_reference: order?.codigo || orderCode,
+        status: normalizedStatus,
+        pago_estado: nextPagoEstado,
+        paid_at: paidAt,
+        timestamp: new Date().toISOString(),
+      }).catch(() => {}),
+    ]);
+    return {
+      received: true,
+      transaction_id: effectiveTxId,
+      order_reference: order?.codigo || orderCode,
+      status: normalizedStatus,
+      pago_estado: nextPagoEstado,
+      paid_at: paidAt,
+    } as T;
+  }
+
+  const tappStatusMatch = cleanPath.match(/^\/api\/public\/tapp\/status\/([^/]+)$/);
+  if (tappStatusMatch && method === 'GET') {
+    const ref = decodeURIComponent(tappStatusMatch[1]).trim().toUpperCase();
+    const order = snap.pedidos?.[ref];
+    const tx = Object.values(snap.tapp_transacciones || {}).find(
+      (t) => t.order_reference === ref || t.transaction_id === ref
+    );
+    if (!order && !tx) throw new Error('Orden o transacción TAPP no encontrada.');
+    return {
+      order_reference: order?.codigo || tx?.order_reference || ref,
+      pago_gateway: order?.pago_gateway || 'TAPP_BCRP',
+      pago_estado:
+        order?.pago_estado ||
+        (tx?.status === 'SETTLED'
+          ? 'PAGADO'
+          : tx?.status === 'EXPIRED'
+            ? 'EXPIRADO'
+            : tx?.status === 'REJECTED'
+              ? 'RECHAZADO'
+              : 'PENDIENTE_AUTORIZACION'),
+      pago_referencia: order?.pago_referencia || tx?.transaction_id || null,
+      amount_centavos: order?.monto_centavos ?? tx?.amount_centavos ?? 0,
+      transaction: tx || null,
     } as T;
   }
 
@@ -1747,6 +2160,39 @@ export async function handleFirebaseRtdbRequest<T>(
     throw new Error(
       'El cobro automático Yape con Access Token requiere el backend Node.js activo (POST /api/payments/yape).'
     );
+  }
+
+  if (cleanPath === '/api/payments/webhook' && method === 'POST') {
+    const rawOrderRef = String(
+      payload.order_reference || payload.orderReference || payload.external_reference || payload.orderId || ''
+    )
+      .trim()
+      .toUpperCase();
+    const rawPaymentId = String(payload?.data?.id || payload.payment_id || payload.paymentId || '').trim();
+    const order = rawOrderRef ? snap.pedidos?.[rawOrderRef] : undefined;
+    if (!order) {
+      throw new Error('Orden de pago no encontrada en Firebase RTDB.');
+    }
+    const rawStatus = String(payload.status || 'approved').toLowerCase();
+    const pagoEstado =
+      rawStatus === 'approved' || rawStatus === 'paid' || rawStatus === 'settled'
+        ? 'PAGADO'
+        : rawStatus === 'rejected' || rawStatus === 'cancelled'
+          ? 'RECHAZADO'
+          : 'PENDIENTE_AUTORIZACION';
+    const paymentRef = rawPaymentId || order.pago_referencia || `MP-RTDB-${Date.now()}`;
+    await rtdbFetch(`pedidos/${order.codigo}`, 'PATCH', {
+      pago_gateway: order.pago_gateway || 'MERCADOPAGO_YAPE',
+      pago_referencia: paymentRef,
+      pago_estado: pagoEstado,
+    });
+    return {
+      received: true,
+      payment_id: paymentRef,
+      order_reference: order.codigo,
+      status: rawStatus,
+      pago_estado: pagoEstado,
+    } as T;
   }
 
   if (cleanPath === '/api/public/divisas') {
@@ -2043,13 +2489,22 @@ export async function handleFirebaseRtdbRequest<T>(
           ? 'YAPE_PASARELA'
           : metodoTaxi === 'Plin'
           ? 'PLIN_CODIGO'
+          : metodoTaxi === 'TAPP'
+          ? 'TAPP_BCRP'
           : metodoTaxi === 'Tarjeta'
           ? 'TARJETA_TRANSFERENCIA'
           : 'EFECTIVO',
-      pago_referencia: pagoOtpTaxi ? `${metodoTaxi.toUpperCase()}-${pagoPhoneTaxi.slice(-4) || '0000'}-OK` : null,
+      pago_referencia:
+        metodoTaxi === 'TAPP'
+          ? 'TAPP-SOLICITUD'
+          : pagoOtpTaxi
+          ? `${metodoTaxi.toUpperCase()}-${pagoPhoneTaxi.slice(-4) || '0000'}-OK`
+          : null,
       pago_estado:
         metodoTaxi === 'Tarjeta'
           ? 'TRANSFERENCIA_CONFIRMADA'
+          : metodoTaxi === 'TAPP'
+          ? 'PENDIENTE_AUTORIZACION'
           : pagoOtpTaxi
           ? 'CODIGO_AUTORIZADO'
           : 'PENDIENTE',
@@ -2145,13 +2600,22 @@ export async function handleFirebaseRtdbRequest<T>(
           ? 'YAPE_PASARELA'
           : metodoPed === 'Plin'
           ? 'PLIN_CODIGO'
+          : metodoPed === 'TAPP'
+          ? 'TAPP_BCRP'
           : metodoPed === 'Tarjeta'
           ? 'TARJETA_TRANSFERENCIA'
           : 'EFECTIVO',
-      pago_referencia: pagoOtpPed ? `${metodoPed.toUpperCase()}-${pagoPhonePed.slice(-4) || '0000'}-OK` : null,
+      pago_referencia:
+        metodoPed === 'TAPP'
+          ? 'TAPP-SOLICITUD'
+          : pagoOtpPed
+          ? `${metodoPed.toUpperCase()}-${pagoPhonePed.slice(-4) || '0000'}-OK`
+          : null,
       pago_estado:
         metodoPed === 'Tarjeta'
           ? 'TRANSFERENCIA_CONFIRMADA'
+          : metodoPed === 'TAPP'
+          ? 'PENDIENTE_AUTORIZACION'
           : pagoOtpPed
           ? 'CODIGO_AUTORIZADO'
           : 'PENDIENTE',
@@ -2235,13 +2699,22 @@ export async function handleFirebaseRtdbRequest<T>(
           ? 'YAPE_PASARELA'
           : metodoMkt === 'Plin'
           ? 'PLIN_CODIGO'
+          : metodoMkt === 'TAPP'
+          ? 'TAPP_BCRP'
           : metodoMkt === 'Tarjeta'
           ? 'TARJETA_TRANSFERENCIA'
           : 'EFECTIVO',
-      pago_referencia: pagoOtpMkt ? `${metodoMkt.toUpperCase()}-${pagoPhoneMkt.slice(-4) || '0000'}-OK` : null,
+      pago_referencia:
+        metodoMkt === 'TAPP'
+          ? 'TAPP-SOLICITUD'
+          : pagoOtpMkt
+          ? `${metodoMkt.toUpperCase()}-${pagoPhoneMkt.slice(-4) || '0000'}-OK`
+          : null,
       pago_estado:
         metodoMkt === 'Tarjeta'
           ? 'TRANSFERENCIA_CONFIRMADA'
+          : metodoMkt === 'TAPP'
+          ? 'PENDIENTE_AUTORIZACION'
           : pagoOtpMkt
           ? 'CODIGO_AUTORIZADO'
           : 'PENDIENTE',
@@ -2435,6 +2908,24 @@ export async function handleFirebaseRtdbRequest<T>(
       banco_titular: typeof payload.banco_titular === 'string' ? payload.banco_titular.trim() || null : null,
       banco_cuenta: typeof payload.banco_cuenta === 'string' ? payload.banco_cuenta.trim() || null : null,
       banco_cci: typeof payload.banco_cci === 'string' ? payload.banco_cci.trim() || null : null,
+      tapp_id:
+        typeof payload.tapp_id === 'string' && payload.tapp_id.trim()
+          ? payload.tapp_id.trim()
+          : normalizeClientTappAlias(nombre),
+      tapp_tipo_id:
+        payload.tapp_tipo_id === 'dni' ||
+        payload.tapp_tipo_id === 'ruc' ||
+        payload.tapp_tipo_id === 'telefono'
+          ? payload.tapp_tipo_id
+          : 'alias',
+      tapp_verificado_bcrp: Boolean(payload.tapp_verificado_bcrp),
+      tapp_proveedor_acceso:
+        payload.tapp_proveedor_acceso === 'niubiz_tapp' ||
+        payload.tapp_proveedor_acceso === 'kasnet' ||
+        payload.tapp_proveedor_acceso === 'otro'
+          ? payload.tapp_proveedor_acceso
+          : 'gmoney',
+      tapp_configurado: Boolean(typeof payload.tapp_proveedor_api_key === 'string' && payload.tapp_proveedor_api_key.trim()),
       estado_regla: 'ACTIVO',
       motivo_estado: null,
       pin_salt: hashed.salt,
@@ -2574,6 +3065,13 @@ export async function handleFirebaseRtdbRequest<T>(
           banco_titular: biz.banco_titular || '',
           banco_cuenta: biz.banco_cuenta || '',
           banco_cci: biz.banco_cci || '',
+          tapp_id: (biz.tapp_id || '').trim() || normalizeClientTappAlias(biz.nombre),
+          tapp_tipo_id: biz.tapp_tipo_id || 'alias',
+          tapp_verificado_bcrp: Boolean(biz.tapp_verificado_bcrp),
+          tapp_proveedor_acceso: biz.tapp_proveedor_acceso || 'gmoney',
+          tapp_configurado: Boolean(biz.tapp_configurado),
+          tapp_api_key_masked: '',
+          tapp_integration: buildClientTappPreset(biz),
           estado_regla: biz.estado_regla || 'ACTIVO',
           motivo_estado: biz.motivo_estado || null,
           saldo: biz.saldo,
@@ -2635,6 +3133,19 @@ export async function handleFirebaseRtdbRequest<T>(
         ...(typeof payload.banco_titular === 'string' ? { banco_titular: payload.banco_titular.trim() || null } : {}),
         ...(typeof payload.banco_cuenta === 'string' ? { banco_cuenta: payload.banco_cuenta.trim() || null } : {}),
         ...(typeof payload.banco_cci === 'string' ? { banco_cci: payload.banco_cci.trim() || null } : {}),
+        ...(typeof payload.tapp_id === 'string' ? { tapp_id: payload.tapp_id.trim() || null } : {}),
+        ...(payload.tapp_tipo_id === 'alias' || payload.tapp_tipo_id === 'dni' || payload.tapp_tipo_id === 'ruc' || payload.tapp_tipo_id === 'telefono'
+          ? { tapp_tipo_id: payload.tapp_tipo_id }
+          : {}),
+        ...(typeof payload.tapp_verificado_bcrp === 'boolean' ? { tapp_verificado_bcrp: payload.tapp_verificado_bcrp } : {}),
+        ...(payload.tapp_proveedor_acceso === 'gmoney' || payload.tapp_proveedor_acceso === 'niubiz_tapp' || payload.tapp_proveedor_acceso === 'kasnet' || payload.tapp_proveedor_acceso === 'otro'
+          ? { tapp_proveedor_acceso: payload.tapp_proveedor_acceso }
+          : {}),
+        ...(payload.clear_tapp_api_key
+          ? { tapp_configurado: false }
+          : typeof payload.tapp_proveedor_api_key === 'string' && payload.tapp_proveedor_api_key.trim()
+            ? { tapp_configurado: true }
+            : {}),
       };
       await rtdbFetch(`negocios/${biz.codigo}`, 'PATCH', updates);
       if (typeof updates.oficio_especifico === 'string' && updates.oficio_especifico) {
@@ -3742,6 +4253,62 @@ export async function handleFirebaseRtdbRequest<T>(
         hasTokenFacturacion: Boolean(nextFacturacion),
         tokenFacturacionPreview: mask(nextFacturacion),
         updatedAt: new Date().toISOString(),
+      } as T;
+    }
+
+    if (cleanPath === '/api/admin/pac-config' && method === 'GET') {
+      const cfg = snap.pac_config || {
+        proveedor: 'gmoney' as TappProveedorAcceso,
+        tapp_alias_plataforma: 'lachuspa.cusco@bcp',
+        api_base_url: '',
+        baas_activo: false,
+        updated_at: new Date().toISOString(),
+      };
+      return {
+        config: {
+          ...cfg,
+          has_api_key: false,
+          api_key_masked: '',
+          has_webhook_secret: false,
+          webhook_secret_masked: '',
+          webhook_endpoint: '/api/tapp/webhook',
+        },
+      } as T;
+    }
+
+    if (cleanPath === '/api/admin/pac-config' && method === 'PUT') {
+      const prev = snap.pac_config || {
+        proveedor: 'gmoney' as TappProveedorAcceso,
+        tapp_alias_plataforma: 'lachuspa.cusco@bcp',
+        api_base_url: '',
+        baas_activo: false,
+        updated_at: new Date().toISOString(),
+      };
+      const nextCfg = {
+        proveedor:
+          payload.proveedor === 'niubiz_tapp' || payload.proveedor === 'kasnet' || payload.proveedor === 'gmoney'
+            ? (payload.proveedor as TappProveedorAcceso)
+            : prev.proveedor,
+        tapp_alias_plataforma:
+          typeof payload.tapp_alias_plataforma === 'string' && payload.tapp_alias_plataforma.trim()
+            ? payload.tapp_alias_plataforma.trim()
+            : prev.tapp_alias_plataforma,
+        api_base_url:
+          typeof payload.api_base_url === 'string' ? payload.api_base_url.trim() : prev.api_base_url,
+        baas_activo: typeof payload.baas_activo === 'boolean' ? payload.baas_activo : prev.baas_activo,
+        updated_at: new Date().toISOString(),
+      };
+      await rtdbFetch('pac_config', 'PUT', nextCfg);
+      return {
+        ok: true,
+        config: {
+          ...nextCfg,
+          has_api_key: false,
+          api_key_masked: '',
+          has_webhook_secret: false,
+          webhook_secret_masked: '',
+          webhook_endpoint: '/api/tapp/webhook',
+        },
       } as T;
     }
   }

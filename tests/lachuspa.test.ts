@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import http from 'node:http';
 import test from 'node:test';
 import { createApp } from '../backend/app.ts';
@@ -2370,10 +2371,334 @@ test('20. Chat sincronizado Usuario <-> Negocio + Notificaciones WhatsApp + Foto
   }
 });
 
+test('21. Pasarela TAPP (BCP/BCRP) y PAC GMoney: configuración privada por negocio, presets por rubro, Request to Pay, SSRF guard, webhook firmado y cero fugas de secretos', async () => {
+  const { db, server, req } = await startTestServer();
+  try {
+    const loginAdmin = await req('POST', '/api/admin/login', { pin: '998877' });
+    assert.equal(loginAdmin.status, 200);
+    const adminToken = loginAdmin.data.token as string;
 
+    const loginRest = await req('POST', '/api/negocio/login', { codigo: 'NEG-RE-01', pin: '5792' });
+    assert.equal(loginRest.status, 200);
+    const restId = loginRest.data.negocio.id as number;
+    const restToken = loginRest.data.token as string;
 
+    // 1. Comercio configura TAPP con llave secreta PAC
+    const saveTapp = await req(
+      'PUT',
+      `/api/negocio/${restId}/configuracion`,
+      {
+        metodos_pago_aceptados: 'Yape,Plin,TAPP,Efectivo,Tarjeta',
+        tapp_id: 'sastreria.imperial@bcp',
+        tapp_tipo_id: 'alias',
+        tapp_verificado_bcrp: true,
+        tapp_proveedor_acceso: 'gmoney',
+        tapp_proveedor_api_key: 'SEC_KEY_RECAUDACION_998877',
+      },
+      restToken
+    );
+    assert.equal(saveTapp.status, 200);
 
+    // El resumen del dueño expone preview enmascarado y preset TAPP, pero nunca el secreto completo
+    const resOwner = await req('GET', `/api/negocio/${restId}/resumen`, undefined, restToken);
+    assert.equal(resOwner.status, 200);
+    assert.equal(resOwner.data.negocio.tapp_id, 'sastreria.imperial@bcp');
+    assert.equal(resOwner.data.negocio.tapp_configurado, true);
+    assert.equal(resOwner.data.negocio.tapp_verificado_bcrp, true);
+    assert.ok(String(resOwner.data.negocio.tapp_api_key_masked || '').includes('••••'));
+    assert.equal(resOwner.data.negocio.tapp_proveedor_api_key, undefined);
+    assert.equal(resOwner.data.negocio.tapp_integration.tapp_integration.limite_monto_sugerido, 5000);
 
+    // Directorio público y pago-config NUNCA filtran la API key del comercio
+    const pubDir = await req('GET', '/api/public/directorio');
+    assert.equal(pubDir.status, 200);
+    const dirBiz = pubDir.data.negocios.find((n: any) => n.id === restId);
+    assert.ok(dirBiz);
+    assert.equal(dirBiz.tapp_id, 'sastreria.imperial@bcp');
+    assert.equal(dirBiz.tapp_configurado, true);
+    assert.equal(dirBiz.tapp_proveedor_api_key, undefined);
 
+    const pagoCfg = await req('GET', `/api/public/negocios/${restId}/pago-config`);
+    assert.equal(pagoCfg.status, 200);
+    assert.equal(pagoCfg.data.tapp_id, 'sastreria.imperial@bcp');
+    assert.equal(pagoCfg.data.tapp_proveedor_api_key, undefined);
 
+    // 2. Presets por rubro diferenciados (Hotel/Turismo vs Restaurante vs Oficio)
+    const presetHotel = await req(
+      'GET',
+      '/api/public/tapp/rubro-preset?rubro=HOTEL&nombre=Hotel%20Andino'
+    );
+    assert.equal(presetHotel.status, 200);
+    assert.equal(presetHotel.data.preset.tapp_integration.metodo_principal, 'cobro_recurrente');
+    assert.equal(presetHotel.data.preset.tapp_integration.tiempo_expiracion_solicitud, '24 horas');
 
+    const presetSastre = await req(
+      'GET',
+      '/api/public/tapp/rubro-preset?rubro=RESTAURANTE&oficio_especifico=Sastre&nombre=Sastreria%20Imperial'
+    );
+    assert.equal(presetSastre.status, 200);
+    assert.equal(presetSastre.data.preset.tapp_integration.tiempo_expiracion_solicitud, '48 horas');
+
+    // 3. Crear orden con metodo_pago TAPP + ejecutar Request-to-Pay (emergencias bloqueadas)
+    const blockEmergency = await req('POST', '/api/tapp/request-to-pay', {
+      businessId: 'EMERGENCIA',
+      orderId: 'EMG-001',
+      customerTappId: 'cliente@bcp',
+    });
+    assert.equal(blockEmergency.status, 400);
+
+    const plato = pubDir.data.servicios.find((s: any) => s.negocio_id === restId);
+    assert.ok(plato);
+    const orderRes = await req('POST', '/api/public/pedidos', {
+      negocio_id: restId,
+      servicio_id: plato.id,
+      categoria: 'RESTAURANTE',
+      metodo_pago: 'TAPP',
+      cliente_nombre: 'TURISTA TAPP',
+      cliente_telefono: '+51984665544',
+      cliente_documento_tipo: 'DNI',
+      cliente_documento_numero: '44556677',
+      cliente_documento_verificado: true,
+    });
+    assert.equal(orderRes.status, 201);
+    const orderCode = orderRes.data.pedido.codigo as string;
+
+    const rtpRes = await req('POST', '/api/tapp/request-to-pay', {
+      businessId: restId,
+      orderId: orderCode,
+      customerTappId: 'turista@bcp',
+    });
+    assert.equal(rtpRes.status, 200);
+    assert.equal(rtpRes.data.success, true);
+    assert.equal(rtpRes.data.pago_estado, 'PENDIENTE_AUTORIZACION');
+    assert.equal(rtpRes.data.merchant_tapp_id, 'sastreria.imperial@bcp');
+    const txId = rtpRes.data.transaction_id as string;
+
+    // 4. Admin PAC Config: requiere auth, rechaza URL SSRF local y acepta HTTPS + Webhook Secret
+    const noAuthPac = await req('GET', '/api/admin/pac-config');
+    assert.equal(noAuthPac.status, 401);
+
+    const ssrfPac = await req(
+      'PUT',
+      '/api/admin/pac-config',
+      { api_base_url: 'http://127.0.0.1:9999/internal' },
+      adminToken
+    );
+    assert.equal(ssrfPac.status, 400);
+
+    const okPac = await req(
+      'PUT',
+      '/api/admin/pac-config',
+      {
+        proveedor: 'gmoney',
+        tapp_alias_plataforma: 'lachuspa.cusco@bcp',
+        api_base_url: 'https://sandbox.pac.gmoney.com.pe/v1',
+        api_key: 'gm_test_secret_123456',
+        webhook_secret: 'whsec_cusco_tapp_2026',
+        baas_activo: true,
+      },
+      adminToken
+    );
+    assert.equal(okPac.status, 200);
+    assert.equal(okPac.data.config.has_api_key, true);
+    assert.equal(okPac.data.config.has_webhook_secret, true);
+
+    // 5. Webhook TAPP rechaza secreto inválido (401) y liquida con secreto válido (200)
+    const badWebhook = await req('POST', '/api/tapp/webhook', {
+      transactionId: txId,
+      orderReference: orderCode,
+      status: 'SETTLED',
+    });
+    assert.equal(badWebhook.status, 401);
+
+    // Usar fetch directo con header x-webhook-secret válido
+    const addr = server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+    const validWbhResp = await fetch(`http://127.0.0.1:${port}/api/tapp/webhook`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-webhook-secret': 'whsec_cusco_tapp_2026',
+      },
+      body: JSON.stringify({
+        transactionId: txId,
+        orderReference: orderCode,
+        status: 'SETTLED',
+      }),
+    });
+    assert.equal(validWbhResp.status, 200);
+    const validWbhJson = (await validWbhResp.json()) as any;
+    assert.equal(validWbhJson.status, 'SETTLED');
+    assert.equal(validWbhJson.pago_estado, 'PAGADO');
+
+    const statusAfter = await req('GET', `/api/public/tapp/status/${orderCode}`);
+    assert.equal(statusAfter.status, 200);
+    assert.equal(statusAfter.data.pago_estado, 'PAGADO');
+
+    const waPaidLog = db
+      .prepare("SELECT * FROM log_procesos_notificaciones WHERE plantilla = 'pago_tapp_aprobado' AND pedido_codigo = ?")
+      .get(orderCode) as { mensaje?: string } | undefined;
+    assert.ok(waPaidLog && String(waPaidLog.mensaje || '').includes('Pago TAPP'));
+  } finally {
+    server.close();
+  }
+});
+
+test('22. CORS GitHub Pages, /api/business/setup universal y /api/payments/webhook con firma HMAC', async () => {
+  const prevWebhookSecret = process.env.MP_WEBHOOK_SECRET;
+  const { db, server, req } = await startTestServer();
+  try {
+    const addr = server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    // 1. CORS preflight desde https://phyxcius.github.io
+    const preflight = await fetch(`${baseUrl}/api/payments/webhook`, {
+      method: 'OPTIONS',
+      headers: {
+        Origin: 'https://phyxcius.github.io',
+        'Access-Control-Request-Method': 'POST',
+        'Access-Control-Request-Headers': 'Content-Type, X-Idempotency-Key, x-webhook-secret, x-signature',
+      },
+    });
+    assert.equal(preflight.status, 204);
+    assert.equal(preflight.headers.get('access-control-allow-origin'), 'https://phyxcius.github.io');
+    const allowHeaders = (preflight.headers.get('access-control-allow-headers') || '').toLowerCase();
+    assert.ok(allowHeaders.includes('x-idempotency-key'));
+    assert.ok(allowHeaders.includes('x-webhook-secret'));
+    assert.ok(allowHeaders.includes('x-signature'));
+    assert.ok(allowHeaders.includes('x-tapp-signature'));
+
+    // 2. Setup universal /api/business/setup con oficio nuevo persistido en oficios_catalogo
+    const setupRes = await req('POST', '/api/business/setup', {
+      description: 'Tapicero de Muebles Coloniales',
+      nombre: 'Tapicería San Blas',
+      zona: 'San Blas, Cusco',
+    });
+    assert.equal(setupRes.status, 200);
+    assert.equal(setupRes.data.ok, true);
+    assert.ok(Array.isArray(setupRes.data.unidades_medida) && setupRes.data.unidades_medida.length > 0);
+    assert.ok(Array.isArray(setupRes.data.campos_especificos) && setupRes.data.campos_especificos.length > 0);
+    assert.ok(Array.isArray(setupRes.data.modulos_panel) && setupRes.data.modulos_panel.length > 0);
+    assert.ok(setupRes.data.panel_ia && setupRes.data.panel_ia.rubro_titulo);
+    assert.ok(setupRes.data.tapp_preset && setupRes.data.tapp_preset.tapp_integration);
+
+    const oficioId = setupRes.data.oficio?.oficio_id;
+    assert.ok(oficioId);
+    const savedOficio = db
+      .prepare('SELECT oficio_id, nombre_oficial FROM oficios_catalogo WHERE oficio_id = ?')
+      .get(oficioId) as { oficio_id?: string; nombre_oficial?: string } | undefined;
+    assert.ok(savedOficio && savedOficio.oficio_id === oficioId);
+
+    // 3. Crear orden para validar /api/payments/webhook con MP_WEBHOOK_SECRET y firma HMAC
+    const loginRest = await req('POST', '/api/negocio/login', { codigo: 'NEG-RE-01', pin: '5792' });
+    assert.equal(loginRest.status, 200);
+    const restId = loginRest.data.negocio.id as number;
+    const dir = await req('GET', '/api/public/directorio');
+    assert.equal(dir.status, 200);
+    const plato = dir.data.servicios.find((s: any) => s.negocio_id === restId);
+    assert.ok(plato);
+
+    const ordRes = await req('POST', '/api/public/pedidos', {
+      negocio_id: restId,
+      servicio_id: plato.id,
+      categoria: 'RESTAURANTE',
+      metodo_pago: 'Yape',
+      cliente_nombre: 'CLIENTE WEBHOOK',
+      cliente_telefono: '+51984771122',
+      cliente_documento_tipo: 'DNI',
+      cliente_documento_numero: '41223344',
+      cliente_documento_verificado: true,
+    });
+    assert.equal(ordRes.status, 201);
+    const orderCode = ordRes.data.pedido.codigo as string;
+
+    process.env.MP_WEBHOOK_SECRET = 'mp_test_webhook_secret_2026';
+
+    // Sin secreto ni firma -> 401
+    const unauthWbh = await req('POST', '/api/payments/webhook', {
+      data: { id: '99887766' },
+      order_reference: orderCode,
+      status: 'approved',
+    });
+    assert.equal(unauthWbh.status, 401);
+
+    // Con x-webhook-secret inválido -> 401
+    const badSecretWbh = await fetch(`${baseUrl}/api/payments/webhook`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-webhook-secret': 'wrong_secret',
+      },
+      body: JSON.stringify({
+        data: { id: '99887766' },
+        order_reference: orderCode,
+        status: 'approved',
+      }),
+    });
+    assert.equal(badSecretWbh.status, 401);
+
+    // Con firma HMAC Mercado Pago x-signature: ts=...,v1=... -> 200 y PAGADO
+    const ts = '1732900000';
+    const paymentId = '99887766';
+    const manifest = `id:${paymentId};ts:${ts};`;
+    const v1 = crypto
+      .createHmac('sha256', 'mp_test_webhook_secret_2026')
+      .update(manifest)
+      .digest('hex');
+
+    const hmacWbh = await fetch(`${baseUrl}/api/payments/webhook`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Origin: 'https://phyxcius.github.io',
+        'x-signature': `ts=${ts},v1=${v1}`,
+      },
+      body: JSON.stringify({
+        data: { id: paymentId },
+        order_reference: orderCode,
+        status: 'approved',
+      }),
+    });
+    assert.equal(hmacWbh.status, 200);
+    assert.equal(hmacWbh.headers.get('access-control-allow-origin'), 'https://phyxcius.github.io');
+    const hmacJson = (await hmacWbh.json()) as any;
+    assert.equal(hmacJson.received, true);
+    assert.equal(hmacJson.pago_estado, 'PAGADO');
+    assert.equal(hmacJson.order_reference, orderCode);
+
+    // Verificar estado en BD + log WhatsApp
+    const dbOrd = db
+      .prepare('SELECT pago_estado, pago_referencia FROM pedidos_ordenes WHERE codigo = ?')
+      .get(orderCode) as { pago_estado?: string; pago_referencia?: string } | undefined;
+    assert.equal(dbOrd?.pago_estado, 'PAGADO');
+    assert.equal(dbOrd?.pago_referencia, paymentId);
+
+    const waLog = db
+      .prepare("SELECT * FROM log_procesos_notificaciones WHERE plantilla = 'pago_webhook_aprobado' AND pedido_codigo = ?")
+      .get(orderCode) as { mensaje?: string } | undefined;
+    assert.ok(waLog && String(waLog.mensaje || '').includes('Pago confirmado'));
+
+    // También validar x-webhook-secret directo en un nuevo evento (p. ej. pendiente/aprobado)
+    const directWbh = await fetch(`${baseUrl}/api/payments/webhook`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-webhook-secret': 'mp_test_webhook_secret_2026',
+      },
+      body: JSON.stringify({
+        data: { id: paymentId },
+        order_reference: orderCode,
+        status: 'approved',
+      }),
+    });
+    assert.equal(directWbh.status, 200);
+  } finally {
+    if (prevWebhookSecret === undefined) {
+      delete process.env.MP_WEBHOOK_SECRET;
+    } else {
+      process.env.MP_WEBHOOK_SECRET = prevWebhookSecret;
+    }
+    server.close();
+  }
+});

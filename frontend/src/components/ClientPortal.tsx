@@ -70,6 +70,8 @@ import {
   VITE_MP_PUBLIC_KEY,
 } from '../lib/mercadopago.ts';
 import { IncaSolarDiscButton } from './RealisticHumanoidWidget.tsx';
+import { RevolutSwitcherBar, type SwitcherCardItem } from './RevolutMerchantSwitcher.tsx';
+import { DynamicRubroFields, PerforatedTicketSummary } from './DynamicRubroFields.tsx';
 import { TaxiInDriveFlow } from './TaxiInDriveFlow.tsx';
 import {
   YapePlinTransferCheckoutBox,
@@ -85,6 +87,7 @@ interface ClientPortalProps {
   openSosSignal?: number;
   initialCoords?: { lat: number; lng: number; gpsVerificado?: boolean } | null;
   externalPromptSignal?: { seq: number; query: string; categoria?: Rubro } | null;
+  openBusinessCatalogSignal?: { seq: number; negocioId: number } | null;
   onOpenBusinessChat?: (
     negocioId: number,
     negocioName: string,
@@ -136,6 +139,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   openSosSignal = 0,
   initialCoords = null,
   externalPromptSignal = null,
+  openBusinessCatalogSignal = null,
   onOpenBusinessChat,
 }) => {
   const [subTab, setSubTab] = useState<ClientTab>('CONCIERGE');
@@ -214,6 +218,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   const [metodoPago, setMetodoPago] = useState<MetodoPago>('Yape');
   const [pagoTelefono, setPagoTelefono] = useState('');
   const [pagoCodigoAprobacion, setPagoCodigoAprobacion] = useState('');
+  const [payerTappId, setPayerTappId] = useState('');
   const [transferConfirmed, setTransferConfirmed] = useState(false);
   const [selectedPagoConfig, setSelectedPagoConfig] = useState<NegocioPagoInfo | null>(null);
   const [pendingPaymentOrder, setPendingPaymentOrder] = useState<{
@@ -335,7 +340,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     setTransferConfirmed(false);
     const digits = clienteTelefono.replace(/\D/g, '');
     const localNine = digits.length >= 9 ? digits.slice(-9) : '';
-    setPagoTelefono(/^9\d{8}$/.test(localNine) ? localNine : '');
+    const validPhone = /^9\d{8}$/.test(localNine) ? localNine : '';
+    setPagoTelefono(validPhone);
+    setPayerTappId((prev) => prev.trim() || validPhone);
     if (!selectedOption) {
       setSelectedPagoConfig(null);
       return;
@@ -351,6 +358,11 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         banco_titular: fromDir.banco_titular,
         banco_cuenta: fromDir.banco_cuenta,
         banco_cci: fromDir.banco_cci,
+        tapp_id: fromDir.tapp_id,
+        tapp_tipo_id: fromDir.tapp_tipo_id,
+        tapp_verificado_bcrp: fromDir.tapp_verificado_bcrp,
+        tapp_proveedor_acceso: fromDir.tapp_proveedor_acceso,
+        tapp_configurado: fromDir.tapp_configurado,
       });
     }
     if (selectedOption.negocio_id > 0 && String(selectedOption.categoria) !== 'EMERGENCIA') {
@@ -465,6 +477,79 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       }
     }
   }, [externalPromptSignal?.seq]);
+
+  useEffect(() => {
+    if (!openBusinessCatalogSignal || openBusinessCatalogSignal.seq <= 0) return;
+    const targetId = openBusinessCatalogSignal.negocioId;
+    let cancelled = false;
+    (async () => {
+      let dirList = directorio;
+      let srvList = allServicios;
+      if (!dirList.some((b) => b.id === targetId)) {
+        try {
+          const res = await apiFetch<{
+            negocios?: DirectorioNegocio[];
+            servicios?: ServicioCatalogo[];
+          }>('/api/public/directorio');
+          if (cancelled) return;
+          if (Array.isArray(res?.negocios)) {
+            dirList = res.negocios;
+            setDirectorio(dirList);
+          }
+          if (Array.isArray(res?.servicios)) {
+            srvList = res.servicios;
+            setAllServicios(srvList);
+          }
+        } catch {
+          // Non-blocking fallback
+        }
+      }
+      if (cancelled) return;
+      const biz = dirList.find((b) => b.id === targetId);
+      if (!biz) return;
+      const bizSvcs = srvList.filter(
+        (s) => s.negocio_id === biz.id && (s.disponible ?? 1) === 1
+      );
+      const minPrice = bizSvcs.reduce(
+        (min, s) => (min === 0 || s.precio_centavos < min ? s.precio_centavos : min),
+        0
+      );
+      const drawerOption: ConciergeOpcion = {
+        tipo: 'CATALOGO',
+        es_negocio: true,
+        total_productos: bizSvcs.length,
+        negocio_id: biz.id,
+        negocio_nombre: biz.nombre,
+        categoria: biz.rubro,
+        titulo: biz.nombre,
+        descripcion: biz.descripcion || `${RUBRO_LABELS[biz.rubro]} en ${biz.zona}`,
+        zona: biz.zona,
+        lat: biz.lat,
+        lng: biz.lng,
+        abierto_ahora: biz.en_linea === 1,
+        horario: 'Horario verificado',
+        calificacion: biz.calificacion || 4.8,
+        eta_min: 15,
+        precio_centavos: minPrice,
+        mejor_precio: true,
+        disponible: biz.en_linea === 1,
+        oficio_especifico: biz.oficio_especifico,
+        oficio_id: biz.oficio_id || undefined,
+      };
+      setSubTab('CONCIERGE');
+      setConciergeMode('CATALOG');
+      setActiveCategory(biz.rubro);
+      setModoResultado('NEGOCIOS');
+      setRubroSolicitado(biz.oficio_especifico || RUBRO_LABELS[biz.rubro]);
+      setOpciones((prev) =>
+        prev.some((o) => o.negocio_id === biz.id) ? prev : [drawerOption, ...prev]
+      );
+      setSelectedBusinessDrawer(drawerOption);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [openBusinessCatalogSignal?.seq]);
 
   useEffect(() => {
     if (openAssistantSignal > 0) {
@@ -892,6 +977,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
     const cleanPayPhone = pagoTelefono.replace(/\D/g, '').slice(0, 9);
     const cleanPayCode = pagoCodigoAprobacion.replace(/\D/g, '').slice(0, 6);
+    const cleanPayerTappId = payerTappId.trim();
     if (metodoPago === 'Yape' || metodoPago === 'Plin') {
       if (!isValidPeruYapePhone(cleanPayPhone)) {
         setSheetError(`Ingresa tu celular ${metodoPago} de 9 dígitos (empezando en 9).`);
@@ -899,6 +985,17 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       }
       if (!isValidApprovalCode(cleanPayCode)) {
         setSheetError(`Ingresa el código de aprobación ${metodoPago} de 6 dígitos.`);
+        return;
+      }
+    } else if (metodoPago === 'TAPP') {
+      if (cleanPayerTappId.length < 3) {
+        setSheetError(
+          'Ingresa tu ID TAPP (@bcp, DNI, RUC o celular de 9 dígitos) para enviar la solicitud Request to Pay.'
+        );
+        return;
+      }
+      if (selectedOption.precio_centavos > 500000) {
+        setSheetError('Las solicitudes Request to Pay de TAPP permiten hasta S/ 5,000.00 por operación.');
         return;
       }
     } else if (metodoPago === 'Tarjeta' && !transferConfirmed) {
@@ -1014,11 +1111,40 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         }
       }
 
+      if (metodoPago === 'TAPP') {
+        const tappRes = await apiFetch<{
+          success?: boolean;
+          transaction_id: string;
+          pago_estado?: string;
+          status?: string;
+        }>('/api/tapp/request-to-pay', {
+          method: 'POST',
+          body: {
+            businessId: orderResult.pedido.negocio_id,
+            orderId: orderResult.pedido.codigo,
+            customerTappId: cleanPayerTappId,
+          },
+        });
+        orderResult = {
+          ...orderResult,
+          pedido: {
+            ...orderResult.pedido,
+            pago_gateway: 'TAPP_BCRP',
+            pago_referencia: tappRes.transaction_id,
+            pago_estado: tappRes.pago_estado || 'PENDIENTE_AUTORIZACION',
+          },
+        };
+      }
+
       const ms = Math.max(1, Math.round(performance.now() - t0));
       setPendingPaymentOrder(null);
       setSelectedOption(null);
 
-      const isPaidMethod = metodoPago === 'Yape' || metodoPago === 'Plin' || metodoPago === 'Tarjeta';
+      const isPaidMethod =
+        metodoPago === 'Yape' ||
+        metodoPago === 'Plin' ||
+        metodoPago === 'TAPP' ||
+        metodoPago === 'Tarjeta';
       emitCenterNotification({
         id: `order-confirm-${orderResult.pedido.codigo}`,
         sender: selectedOption.negocio_nombre,
@@ -1245,27 +1371,139 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     }
   }
 
+  const switcherItems: SwitcherCardItem[] = [
+    {
+      id: 'sw-taxi',
+      eyebrow: 'Movilidad Cusco',
+      title: 'Taxi InDrive',
+      subtitle: 'Unidades GPS cercanas',
+      metric: 'Tarifa justa',
+      active: subTab === 'CONCIERGE' && conciergeMode === 'TAXI_INDRIVE',
+      icon: <CarFront className="w-4 h-4" />,
+      onClick: () => {
+        setSubTab('CONCIERGE');
+        handleSearch('Quiero un taxi al aeropuerto', 'TRANSPORTE', true);
+        notifyDocumentAlertIfNeeded('Taxi InDrive', false);
+      },
+    },
+    {
+      id: 'sw-markets',
+      eyebrow: 'Compras & Víveres',
+      title: 'Markets Abiertos',
+      subtitle: 'Compara precios locales',
+      metric: 'En vivo',
+      active: subTab === 'CONCIERGE' && conciergeMode === 'MARKET_MAP',
+      icon: <Store className="w-4 h-4" />,
+      onClick: () => {
+        setSubTab('CONCIERGE');
+        handleSearch('leche, atún y arroz', undefined, true);
+        notifyDocumentAlertIfNeeded('Markets Abiertos', false);
+      },
+    },
+    {
+      id: 'sw-botica',
+      eyebrow: 'Salud 24h',
+      title: 'Boticas & Soroche',
+      subtitle: 'Oxígeno y medicamentos',
+      metric: '15 min',
+      active: subTab === 'CONCIERGE' && conciergeMode === 'CATALOG' && activeCategory === 'FARMACIA',
+      icon: <Pill className="w-4 h-4" />,
+      onClick: () => {
+        setSubTab('CONCIERGE');
+        setSelectedRubro('FARMACIA');
+        setQuery('Quiero una farmacia abierta');
+        handleSearch('Quiero una farmacia abierta', 'FARMACIA');
+      },
+    },
+    {
+      id: 'sw-gastro',
+      eyebrow: 'Gastronomía',
+      title: 'Restaurantes',
+      subtitle: 'Cocina cusqueña y menús',
+      metric: 'Abiertos hoy',
+      active: subTab === 'CONCIERGE' && conciergeMode === 'CATALOG' && activeCategory === 'RESTAURANTE',
+      icon: <Utensils className="w-4 h-4" />,
+      onClick: () => {
+        setSubTab('CONCIERGE');
+        setSelectedRubro('RESTAURANTE');
+        setQuery('Quiero un restaurante abierto');
+        handleSearch('Quiero un restaurante abierto', 'RESTAURANTE');
+      },
+    },
+    {
+      id: 'sw-oficios',
+      eyebrow: 'Oficios & Técnicos',
+      title: 'Sastre, Gasfitero, Más',
+      subtitle: 'Cualquier oficio del mundo',
+      metric: 'A domicilio',
+      active: subTab === 'OFICIOS',
+      icon: <Wrench className="w-4 h-4" />,
+      onClick: () => setSubTab('OFICIOS'),
+    },
+    {
+      id: 'sw-butacas',
+      eyebrow: 'Rutas & Tours',
+      title: 'Butacas VIP',
+      subtitle: 'Vinicunca y rutas Cusco',
+      metric: 'Desde S/ 45',
+      active: subTab === 'BUTACAS',
+      icon: <Ticket className="w-4 h-4" />,
+      onClick: () => setSubTab('BUTACAS'),
+    },
+    {
+      id: 'sw-divisas',
+      eyebrow: 'Cambio Seguro',
+      title: 'Divisas USD/EUR',
+      subtitle: 'Bloquea tasa 60 min',
+      metric: 'Sin colas',
+      active: subTab === 'DIVISAS',
+      icon: <ArrowLeftRight className="w-4 h-4" />,
+      onClick: () => setSubTab('DIVISAS'),
+    },
+  ];
+
   const isCompactSphere = subTab === 'CONCIERGE' && conciergeMode !== 'SPHERE_IDLE';
 
   return (
     <div className="space-y-6 pb-24 md:pb-12">
       {/* ==================================================================== */}
-      {/* ENTRADA IMPERIAL CUSCO CON DISCO SOLAR INCA CENTRADO                 */}
+      {/* SELECTOR SUPERIOR DESLIZABLE ESTILO REVOLUT + ACCESOS RÁPIDOS        */}
       {/* ==================================================================== */}
-      <section className="rounded-3xl border border-[#F5C400]/35 dark:border-[#F5C400]/20 bg-white dark:bg-[#052030] transition-all shadow-[0_14px_40px_-14px_rgba(4,51,75,0.2)] overflow-hidden">
-        {/* Vitrina Imperial Cusco: Disco Solar Inca al centro para sorprender a turistas */}
+      <RevolutSwitcherBar
+        heading="Acceso rápido por servicio"
+        subheading="Desliza las tarjetas para cambiar de rubro al instante"
+        items={switcherItems}
+        rightAction={
+          <button
+            type="button"
+            onClick={() => setSosOpen(true)}
+            className="min-h-[38px] px-3 rounded-xl border border-rose-300 bg-rose-50 text-xs font-bold text-[#C81E5B] flex items-center gap-1.5 chuspa-tactile-btn"
+          >
+            <ShieldAlert className="w-3.5 h-3.5" />
+            <span>Emergencia SOS</span>
+          </button>
+        }
+      />
+
+      {/* ==================================================================== */}
+      {/* ENTRADA IMPERIAL CUSCO CÁLIDA CON DISCO SOLAR INCA CENTRADO          */}
+      {/* ==================================================================== */}
+      <section className="rounded-3xl chuspa-paper-card overflow-hidden">
         <div
-          className="px-5 sm:px-8 pt-6 pb-7 text-center text-white relative border-b border-[#F5C400]/35"
+          className="px-5 sm:px-8 pt-7 pb-8 text-center relative border-b border-[#E6DFD3]"
           style={{
             backgroundImage:
-              'radial-gradient(circle at 50% 42%, rgba(245, 196, 0, 0.22), transparent 60%), linear-gradient(180deg, #04334B 0%, #063E5B 55%, #032638 100%)',
+              'radial-gradient(circle at 50% 38%, rgba(245, 196, 0, 0.24), transparent 62%), linear-gradient(180deg, #FDFBF7 0%, #FBF5E4 55%, #FAF8F5 100%)',
           }}
         >
           <div className="max-w-2xl mx-auto flex flex-col items-center gap-4">
             <div className="space-y-1">
-              <p className="font-display text-xl sm:text-2xl font-bold tracking-wide text-[#F5C400]">
-                Cusco Imperial Concierge
+              <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-[#8A6820]">
+                Asistente Inteligente Cusco
               </p>
+              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#04334B]">
+                Cusco Imperial Concierge
+              </h1>
               {conciergeMode !== 'SPHERE_IDLE' && subTab === 'CONCIERGE' && (
                 <button
                   type="button"
@@ -1279,9 +1517,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                       'Presiona el Disco Solar Inca y dime qué necesitas en Cusco: taxi, farmacia, restaurante, tour o market.'
                     );
                   }}
-                  className="text-xs font-semibold text-sky-200 hover:text-[#F5C400] hover:underline"
+                  className="text-xs font-bold text-[#04334B] hover:underline"
                 >
-                  Volver al inicio →
+                  ← Volver a la vista inicial
                 </button>
               )}
             </div>
@@ -1301,31 +1539,31 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
             <div className="space-y-1.5 max-w-xl">
               {lastTranscript && (
-                <p className="text-[11px] font-mono-tabular text-[#F5C400]">
+                <p className="text-xs font-mono-tabular font-semibold text-[#8A6820]">
                   Escuché: «{lastTranscript}»
                 </p>
               )}
               <div className="flex items-center justify-center gap-2">
-                <p className="text-xs sm:text-sm text-slate-100 font-medium leading-relaxed">
+                <p className="text-sm sm:text-base text-[#1C252C] font-medium leading-relaxed">
                   {replyText}
                 </p>
                 <button
                   type="button"
                   onClick={() => speakSpanish(replyText)}
                   aria-label="Escuchar voz"
-                  className="w-8 h-8 rounded-full border border-[#F5C400]/40 bg-white/10 text-[#F5C400] flex items-center justify-center shrink-0 hover:bg-white/20"
+                  className="w-9 h-9 rounded-full border border-[#D5CBB8] bg-white text-[#04334B] flex items-center justify-center shrink-0 hover:border-[#04334B] shadow-xs"
                 >
-                  <Volume2 className="w-3.5 h-3.5" />
+                  <Volume2 className="w-4 h-4" />
                 </button>
               </div>
               {lastResponseMs !== null && (
-                <p className="text-[10px] font-mono-tabular text-sky-200/80">
+                <p className="text-[11px] font-mono-tabular text-[#5A6570]">
                   Respuesta en {lastResponseMs} ms
                 </p>
               )}
             </div>
 
-            {/* Buscador centrado bajo el Disco Solar Inca */}
+            {/* Buscador táctil centrado bajo el Disco Solar Inca */}
             <form
               onSubmit={(e) => {
                 e.preventDefault();
@@ -1335,21 +1573,21 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               className="flex flex-col sm:flex-row gap-2.5 w-full max-w-xl pt-1"
             >
               <div className="relative flex-1 flex items-center">
-                <Search className="w-4 h-4 text-[#1565F5] absolute left-4 pointer-events-none" />
+                <Search className="w-4 h-4 text-[#04334B] absolute left-4 pointer-events-none" />
                 <input
                   ref={inputRef}
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder='Ej: "Taxi al aeropuerto", "Farmacia abierta", "Pastillas soroche"'
-                  className="w-full min-h-[48px] pl-11 pr-12 rounded-2xl border border-white/25 bg-white text-sm text-[#0B2538] placeholder:text-[#516478] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C400] shadow-md"
+                  placeholder='Ej: "Taxi al aeropuerto", "Farmacia abierta", "Sastre en San Blas"'
+                  className="w-full min-h-[50px] pl-11 pr-12 rounded-2xl border border-[#D5CBB8] bg-white text-sm sm:text-base text-[#1C252C] placeholder:text-[#5A6570] focus:outline-none focus:border-[#04334B] shadow-xs"
                 />
                 <button
                   type="button"
                   onClick={() => handleVoiceCapture()}
                   aria-label="Dictar por voz"
                   className={`absolute right-2 w-9 h-9 rounded-xl flex items-center justify-center ${
-                    voiceActive ? 'bg-[#E11D48] text-white' : 'text-[#1565F5] hover:bg-[#1565F5]/10'
+                    voiceActive ? 'bg-[#E11D48] text-white' : 'text-[#04334B] hover:bg-[#FAF8F5]'
                   }`}
                 >
                   {voiceActive ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
@@ -1358,107 +1596,103 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               <button
                 type="submit"
                 disabled={loading}
-                className="min-h-[48px] px-7 rounded-2xl bg-gradient-to-r from-[#F5C400] via-[#FFD83B] to-[#E5B200] hover:brightness-95 text-[#04334B] text-sm font-extrabold whitespace-nowrap shrink-0 transition-all shadow-md"
+                className="min-h-[50px] px-7 rounded-2xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-sm font-extrabold whitespace-nowrap shrink-0 chuspa-tactile-btn"
               >
-                {loading ? 'Solicitando...' : 'Solicitar'}
+                {loading ? 'Buscando...' : 'Solicitar'}
               </button>
             </form>
           </div>
         </div>
 
-        {/* Cuerpo inferior de accesos rápidos dentro de la tarjeta */}
-        <div className="p-5 sm:p-6">
+        {/* Cuerpo inferior de fichas físicas y accesos directos */}
+        <div className="p-5 sm:p-6 bg-[#FDFBF7]">
         {!isCompactSphere && (
           <div className="w-full space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <button
                 type="button"
                 onClick={() => runVoiceCommand('Quiero un taxi al aeropuerto', 'TRANSPORTE')}
-                className="min-h-[62px] px-5 py-3.5 rounded-2xl border border-[#1565F5]/30 bg-white dark:bg-[#031622] hover:border-[#1565F5] hover:bg-[#EBF3FF]/50 text-left flex items-center justify-between gap-3 transition-colors shadow-xs"
+                className="min-h-[66px] px-5 py-3.5 rounded-2xl border border-[#D5CBB8] bg-white hover:border-[#04334B] text-left flex items-center justify-between gap-3 transition-colors chuspa-tactile-btn"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#04334B] text-[#F5C400] flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 rounded-xl bg-[#04334B] text-[#F5C400] flex items-center justify-center shrink-0">
                     <CarFront className="w-5 h-5" />
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-[#0B2538] dark:text-white">
-                      Solicitar Taxi
-                    </p>
-                    <p className="text-[11px] text-[#516478] dark:text-slate-400">
+                    <p className="text-sm font-bold text-[#1C252C]">Solicitar Taxi</p>
+                    <p className="text-xs text-[#5A6570]">
                       Activa el mapa en vivo con unidades cercanas
                     </p>
                   </div>
                 </div>
-                <Compass className="w-4 h-4 text-[#1565F5] shrink-0" />
+                <Compass className="w-4 h-4 text-[#04334B] shrink-0" />
               </button>
 
               <button
                 type="button"
                 onClick={() => runVoiceCommand('Comprar leche, atún y arroz en market abierto')}
-                className="min-h-[62px] px-5 py-3.5 rounded-2xl border border-[#D8E2EC] dark:border-white/15 bg-white dark:bg-[#031622] hover:border-[#1565F5] hover:bg-[#EBF3FF]/50 text-left flex items-center justify-between gap-3 transition-colors shadow-xs"
+                className="min-h-[66px] px-5 py-3.5 rounded-2xl border border-[#D5CBB8] bg-white hover:border-[#04334B] text-left flex items-center justify-between gap-3 transition-colors chuspa-tactile-btn"
               >
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-[#1565F5] text-white flex items-center justify-center shrink-0">
+                  <div className="w-11 h-11 rounded-xl bg-[#F5C400] text-[#04334B] border border-[#D9AA00] flex items-center justify-center shrink-0">
                     <Store className="w-5 h-5" />
                   </div>
                   <div>
-                    <p className="text-sm font-bold text-[#0B2538] dark:text-white">
-                      Pedir en Markets Abiertos
-                    </p>
-                    <p className="text-[11px] text-[#516478] dark:text-slate-400">
-                      Activa el mapa con tiendas y víveres disponibles
+                    <p className="text-sm font-bold text-[#1C252C]">Pedir en Markets Abiertos</p>
+                    <p className="text-xs text-[#5A6570]">
+                      Compara precios de tiendas y bodegas
                     </p>
                   </div>
                 </div>
-                <ShoppingBasket className="w-4 h-4 text-[#1565F5] shrink-0" />
+                <ShoppingBasket className="w-4 h-4 text-[#04334B] shrink-0" />
               </button>
             </div>
 
-            {/* Comandos de voz rápidos para Otros Negocios */}
+            {/* Comandos rápidos para Otros Negocios */}
             <div className="flex flex-wrap items-center justify-center gap-2">
               <button
                 type="button"
                 onClick={() => runVoiceCommand('Quiero un restaurante abierto', 'RESTAURANTE')}
-                className="min-h-[38px] px-3.5 rounded-xl border border-[#D8E2EC] dark:border-white/15 bg-[#F7FAFC] dark:bg-[#031622] text-xs font-semibold text-[#0B2538] dark:text-slate-200 flex items-center gap-1.5 hover:border-[#1565F5]"
+                className="min-h-[40px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs font-semibold text-[#1C252C] flex items-center gap-1.5 hover:border-[#04334B] chuspa-tactile-btn"
               >
-                <Utensils className="w-3.5 h-3.5 text-[#1565F5]" />
-                <span>«Restaurantes»</span>
+                <Utensils className="w-3.5 h-3.5 text-[#C2410C]" />
+                <span>Restaurantes</span>
               </button>
               <button
                 type="button"
                 onClick={() => runVoiceCommand('Quiero una farmacia abierta', 'FARMACIA')}
-                className="min-h-[38px] px-3.5 rounded-xl border border-[#D8E2EC] dark:border-white/15 bg-[#F7FAFC] dark:bg-[#031622] text-xs font-semibold text-[#0B2538] dark:text-slate-200 flex items-center gap-1.5 hover:border-[#1565F5]"
+                className="min-h-[40px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs font-semibold text-[#1C252C] flex items-center gap-1.5 hover:border-[#04334B] chuspa-tactile-btn"
               >
-                <Pill className="w-3.5 h-3.5 text-[#1565F5]" />
-                <span>«Farmacias 24h»</span>
+                <Pill className="w-3.5 h-3.5 text-[#15803D]" />
+                <span>Farmacias 24h</span>
               </button>
               <button
                 type="button"
                 onClick={() => runVoiceCommand('Quiero reservar tour privado a Machu Picchu', 'TURISMO')}
-                className="min-h-[38px] px-3.5 rounded-xl border border-[#D8E2EC] dark:border-white/15 bg-[#F7FAFC] dark:bg-[#031622] text-xs font-semibold text-[#0B2538] dark:text-slate-200 flex items-center gap-1.5 hover:border-[#1565F5]"
+                className="min-h-[40px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs font-semibold text-[#1C252C] flex items-center gap-1.5 hover:border-[#04334B] chuspa-tactile-btn"
               >
-                <Sparkles className="w-3.5 h-3.5 text-[#F5C400]" />
-                <span>«Tours Cusco»</span>
+                <Sparkles className="w-3.5 h-3.5 text-[#8A6820]" />
+                <span>Tours Cusco</span>
               </button>
               <button
                 type="button"
                 onClick={() => runVoiceCommand('Reservar habitación de hotel oxigenada', 'HOTEL')}
-                className="min-h-[38px] px-3.5 rounded-xl border border-[#D8E2EC] dark:border-white/15 bg-[#F7FAFC] dark:bg-[#031622] text-xs font-semibold text-[#0B2538] dark:text-slate-200 flex items-center gap-1.5 hover:border-[#1565F5]"
+                className="min-h-[40px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs font-semibold text-[#1C252C] flex items-center gap-1.5 hover:border-[#04334B] chuspa-tactile-btn"
               >
-                <Hotel className="w-3.5 h-3.5 text-[#1565F5]" />
-                <span>«Hoteles»</span>
+                <Hotel className="w-3.5 h-3.5 text-[#04334B]" />
+                <span>Hoteles</span>
               </button>
               <button
                 type="button"
                 onClick={() => runVoiceCommand('Quiero cambiar dólares en casa de cambio')}
-                className="min-h-[38px] px-3.5 rounded-xl border border-[#D8E2EC] dark:border-white/15 bg-[#F7FAFC] dark:bg-[#031622] text-xs font-semibold text-[#0B2538] dark:text-slate-200 flex items-center gap-1.5 hover:border-[#1565F5]"
+                className="min-h-[40px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs font-semibold text-[#1C252C] flex items-center gap-1.5 hover:border-[#04334B] chuspa-tactile-btn"
               >
-                <ArrowLeftRight className="w-3.5 h-3.5 text-[#1565F5]" />
-                <span>«Cambiar Dólares»</span>
+                <ArrowLeftRight className="w-3.5 h-3.5 text-[#04334B]" />
+                <span>Cambiar Dólares</span>
               </button>
             </div>
 
-            {/* Barra compacta GPS / Voz / SOS */}
+            {/* Barra compacta GPS / Voz */}
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
               <button
                 type="button"
@@ -1466,16 +1700,16 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   setSphereExpanded(true);
                   setTimeout(() => inputRef.current?.focus(), 60);
                 }}
-                className="min-h-[38px] px-3.5 rounded-xl border border-[#D8E2EC] dark:border-white/15 bg-white dark:bg-[#031622] text-xs font-semibold text-[#0B2538] dark:text-slate-200 hover:border-[#1565F5]"
+                className="min-h-[40px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs font-semibold text-[#1C252C] hover:border-[#04334B]"
               >
                 Escribir otro pedido
               </button>
               <button
                 type="button"
                 onClick={requestGps}
-                className="min-h-[38px] px-3.5 rounded-xl border border-[#D8E2EC] dark:border-white/15 bg-white dark:bg-[#031622] text-xs font-semibold text-[#0B2538] dark:text-slate-200 flex items-center gap-1.5 hover:border-[#1565F5]"
+                className="min-h-[40px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs font-semibold text-[#1C252C] flex items-center gap-1.5 hover:border-[#04334B]"
               >
-                <MapPin className="w-3.5 h-3.5 text-[#1565F5]" />
+                <MapPin className="w-3.5 h-3.5 text-[#15803D]" />
                 <span>{gpsStatus === 'live' ? 'GPS Activo' : 'Activar mi GPS'}</span>
               </button>
               <button
@@ -1486,29 +1720,21 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   if (next) speakSpanish(replyText);
                   else stopSpeaking();
                 }}
-                className={`min-h-[38px] px-3.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 ${
+                className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 ${
                   speakReplies
-                    ? 'border-[#1565F5]/40 bg-[#EBF3FF] dark:bg-[#1565F5]/15 text-[#1565F5] dark:text-[#60A5FA]'
-                    : 'border-[#D8E2EC] dark:border-white/15 text-[#516478]'
+                    ? 'border-[#04334B] bg-[#FFFDF4] text-[#04334B]'
+                    : 'border-[#D5CBB8] bg-white text-[#5A6570]'
                 }`}
               >
                 <Volume2 className="w-3.5 h-3.5" />
                 <span>{speakReplies ? 'Voz Activa' : 'Voz Silenciada'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setSosOpen(true)}
-                className="min-h-[38px] px-3.5 rounded-xl border border-rose-500/40 bg-rose-50 dark:bg-rose-950/30 text-xs font-bold text-rose-700 dark:text-rose-300 flex items-center gap-1.5 hover:bg-rose-100"
-              >
-                <ShieldAlert className="w-3.5 h-3.5" />
-                <span>Emergencia SOS</span>
               </button>
             </div>
           </div>
         )}
 
         {/* Barra de acceso rápido a los módulos complementarios */}
-        <div className="mt-4 pt-4 border-t border-[#D8E2EC] dark:border-white/10 flex items-center gap-2 overflow-x-auto pb-1">
+        <div className="mt-4 pt-4 chuspa-ticket-divider flex items-center gap-2 overflow-x-auto pb-1">
           <button
             type="button"
             onClick={() => {
@@ -1516,10 +1742,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               handleSearch('Quiero un taxi al aeropuerto', 'TRANSPORTE', true);
               notifyDocumentAlertIfNeeded('Taxi InDrive', false);
             }}
-            className={`min-h-[38px] px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 border ${
+            className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 border ${
               subTab === 'CONCIERGE' && conciergeMode === 'TAXI_INDRIVE'
                 ? 'border-[#04334B] bg-[#04334B] text-[#F5C400]'
-                : 'border-[#D8E2EC] dark:border-white/15 bg-[#F7FAFC] dark:bg-[#031622] text-[#0B2538] dark:text-slate-300 hover:border-[#1565F5]'
+                : 'border-[#D5CBB8] bg-white text-[#1C252C] hover:border-[#04334B]'
             }`}
           >
             <CarFront className="w-3.5 h-3.5" />
@@ -1533,10 +1759,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               handleSearch('leche, atún y arroz', undefined, true);
               notifyDocumentAlertIfNeeded('Markets Abiertos', false);
             }}
-            className={`min-h-[38px] px-3 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 border ${
+            className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 border ${
               subTab === 'CONCIERGE' && conciergeMode === 'MARKET_MAP'
-                ? 'border-[#1565F5] bg-[#1565F5] text-white'
-                : 'border-[#D8E2EC] dark:border-white/15 bg-[#F7FAFC] dark:bg-[#031622] text-[#0B2538] dark:text-slate-300 hover:border-[#1565F5]'
+                ? 'border-[#04334B] bg-[#04334B] text-[#F5C400]'
+                : 'border-[#D5CBB8] bg-white text-[#1C252C] hover:border-[#04334B]'
             }`}
           >
             <Store className="w-3.5 h-3.5" />
@@ -1563,10 +1789,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                     handleSearch(sc.prompt || '', sc.rubro);
                   }
                 }}
-                className={`min-h-[38px] px-3 rounded-xl text-xs font-medium flex items-center gap-1.5 whitespace-nowrap shrink-0 border transition-colors ${
+                className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 border transition-colors ${
                   active
                     ? 'bg-[#04334B] text-[#F5C400] border-[#04334B]'
-                    : 'border-[#D8E2EC] dark:border-white/15 bg-[#F7FAFC] dark:bg-[#031622] text-[#0B2538] dark:text-slate-300 hover:border-[#1565F5]'
+                    : 'border-[#D5CBB8] bg-white text-[#1C252C] hover:border-[#04334B]'
                 }`}
               >
                 {sc.icon}
@@ -2399,28 +2625,28 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         };
 
         return (
-          <section className="rounded-3xl border border-black/10 dark:border-white/10 bg-[#0D1117] text-slate-100 p-6 sm:p-8 space-y-6 shadow-2xl">
+          <section className="rounded-3xl chuspa-paper-card text-[#1C252C] p-6 sm:p-8 space-y-6">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
-                <p className="text-[10px] uppercase tracking-[0.2em] text-amber-400 font-bold">
+                <p className="text-[11px] uppercase tracking-[0.16em] text-[#8A6820] font-bold">
                   Cotizador Turístico & Mapa de Cabina en Tiempo Real
                 </p>
-                <h2 className="font-display text-2xl sm:text-3xl font-semibold text-white mt-1">
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#1C252C] mt-1">
                   Reserva de Butacas VIP & Tours Cusco
                 </h2>
-                <p className="text-xs sm:text-sm text-slate-400">
+                <p className="text-xs sm:text-sm text-[#5A6570]">
                   Compara operador directo vs agencia completa y elige tu asiento exacto (Ventana / Pasillo).
                 </p>
               </div>
-              <div className="flex items-center gap-3 text-[11px] bg-[#07090E] border border-white/10 px-3.5 py-2 rounded-xl">
-                <span className="flex items-center gap-1.5 text-emerald-300">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-emerald-500/40 border border-emerald-400" /> Libre
+              <div className="flex items-center gap-3 text-xs bg-[#FAF8F5] border border-[#E6DFD3] px-3.5 py-2 rounded-xl">
+                <span className="flex items-center gap-1.5 text-[#15803D] font-semibold">
+                  <span className="w-3 h-3 rounded-sm bg-emerald-100 border border-[#15803D]" /> Libre
                 </span>
-                <span className="flex items-center gap-1.5 text-amber-300">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-amber-400" /> Tu Elección
+                <span className="flex items-center gap-1.5 text-[#8A6820] font-semibold">
+                  <span className="w-3 h-3 rounded-sm bg-[#F5C400] border border-[#D9AA00]" /> Tu Elección
                 </span>
-                <span className="flex items-center gap-1.5 text-slate-400">
-                  <span className="w-2.5 h-2.5 rounded-sm bg-slate-700" /> Ocupado
+                <span className="flex items-center gap-1.5 text-[#5A6570] font-semibold">
+                  <span className="w-3 h-3 rounded-sm bg-[#E2DDD3]" /> Ocupado
                 </span>
               </div>
             </div>
@@ -2433,24 +2659,24 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   setSelectedSeatRoute(vinicuncaRoute);
                   setSelectedSeatNum(null);
                 }}
-                className={`rounded-2xl border p-4 text-left transition-all ${
+                className={`rounded-2xl border p-4 text-left transition-all chuspa-tactile-btn ${
                   tourPackage === 'DIRECTO' && activeRoute.id === 999
-                    ? 'border-emerald-500/70 bg-emerald-500/10'
-                    : 'border-white/10 bg-[#07090E] hover:border-white/25'
+                    ? 'border-[#15803D] bg-[#F2FBF5] ring-2 ring-[#15803D]/25'
+                    : 'border-[#E6DFD3] bg-[#FDFBF7] hover:border-[#C5B9A3]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#15803D]">
                     Solo Traslado Directo
                   </span>
-                  <span className="font-mono-tabular text-xl font-black text-emerald-400">
+                  <span className="font-mono-tabular text-xl font-black text-[#15803D]">
                     S/ 45.00
                   </span>
                 </div>
-                <p className="font-display text-lg font-semibold text-white mt-2">
+                <p className="font-display text-lg font-bold text-[#1C252C] mt-2">
                   Transportes Cordillera Andina
                 </p>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-[#5A6570] mt-0.5">
                   Ida y vuelta Plaza Regocijo ⇄ Cusipata · Van Sprinter reclinable · Ideal si llevas equipo propio.
                 </p>
               </button>
@@ -2462,24 +2688,24 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   setSelectedSeatRoute(vinicuncaRoute);
                   setSelectedSeatNum(null);
                 }}
-                className={`rounded-2xl border p-4 text-left transition-all ${
+                className={`rounded-2xl border p-4 text-left transition-all chuspa-tactile-btn ${
                   tourPackage === 'AGENCY' && activeRoute.id === 999
-                    ? 'border-amber-500/70 bg-amber-500/10'
-                    : 'border-white/10 bg-[#07090E] hover:border-white/25'
+                    ? 'border-[#04334B] bg-[#FFFDF4] ring-2 ring-[#F5C400]/70'
+                    : 'border-[#E6DFD3] bg-[#FDFBF7] hover:border-[#C5B9A3]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#8A6820]">
                     Full Agency Todo Incluido
                   </span>
-                  <span className="font-mono-tabular text-xl font-black text-amber-400">
+                  <span className="font-mono-tabular text-xl font-black text-[#04334B]">
                     S/ 85.00
                   </span>
                 </div>
-                <p className="font-display text-lg font-semibold text-white mt-2">
+                <p className="font-display text-lg font-bold text-[#1C252C] mt-2">
                   Q&apos;eswachaka Perú Tours
                 </p>
-                <p className="text-xs text-slate-400 mt-0.5">
+                <p className="text-xs text-[#5A6570] mt-0.5">
                   Transporte VIP + Desayuno buffet + Almuerzo andino + Guía oficial + Bastones y oxígeno.
                 </p>
               </button>
@@ -2496,11 +2722,11 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   }}
                   className={`min-h-[44px] px-4 py-2 rounded-xl border text-left text-xs transition-colors ${
                     activeRoute.id === r.id
-                      ? 'border-[#D4AF37] bg-[#D4AF37]/15 text-amber-200'
-                      : 'border-white/10 bg-[#07090E] text-slate-400 hover:border-white/25'
+                      ? 'border-[#04334B] bg-[#FFFDF4] text-[#04334B] font-bold'
+                      : 'border-[#E6DFD3] bg-[#FAF8F5] text-[#5A6570] hover:border-[#C5B9A3]'
                   }`}
                 >
-                  <div className="font-semibold text-white">{r.ruta}</div>
+                  <div className="font-bold text-[#1C252C]">{r.ruta}</div>
                   <div className="font-mono-tabular text-[11px]">
                     {r.codigo_ruta} · {r.salida_at} · {formatSoles(r.precio_centavos)}
                   </div>
@@ -2509,37 +2735,37 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             </div>
 
             {seatSuccess && (
-              <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-5 flex flex-wrap items-center justify-between gap-4">
+              <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-5 flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <p className="text-xs text-emerald-400 font-bold uppercase">
+                  <p className="text-xs text-[#15803D] font-bold uppercase">
                     ✓ Butaca apartada con garantía
                   </p>
-                  <p className="text-sm font-semibold text-white">
+                  <p className="text-sm font-bold text-[#1C252C]">
                     {seatSuccess.nota || `Ruta ${seatSuccess.codigo_ruta}`} · Asiento #{seatSuccess.asiento_numero}
                   </p>
                 </div>
-                <div className="font-mono-tabular text-xl font-black text-amber-300 bg-[#07090E] px-4 py-2 rounded-xl border border-emerald-500/30">
+                <div className="font-mono-tabular text-xl font-black text-[#04334B] bg-white px-4 py-2 rounded-xl border border-emerald-300">
                   PIN Abordaje: {seatSuccess.cliente_pin}
                 </div>
               </div>
             )}
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <div className="lg:col-span-6 rounded-3xl border border-white/10 p-5 bg-[#07090E] space-y-4">
-                <div className="flex items-center justify-between text-xs text-slate-400">
+              <div className="lg:col-span-6 rounded-3xl border border-[#E6DFD3] p-5 bg-[#FAF8F5] space-y-4">
+                <div className="flex items-center justify-between text-xs text-[#5A6570] font-medium">
                   <span>{activeRoute.unidad}</span>
-                  <span className="font-mono-tabular text-amber-300">
+                  <span className="font-mono-tabular font-bold text-[#04334B]">
                     {activeRoute.total_asientos - activeRoute.asientos_ocupados.length} libres
                   </span>
                 </div>
 
                 {activeRoute.id === 999 ? (
-                  <div className="max-w-xs mx-auto space-y-2.5 border border-white/10 rounded-3xl p-4 bg-[#0D1117]">
-                    <div className="grid grid-cols-4 gap-2 pb-2.5 border-b border-white/10">
-                      <div className="col-span-2 h-12 rounded-xl bg-slate-800/80 border border-slate-700 flex items-center justify-center text-[11px] font-bold text-slate-400">
-                        🧑‍✈️ Chofer
+                  <div className="max-w-xs mx-auto space-y-2.5 border border-[#D5CBB8] rounded-3xl p-4 bg-white shadow-xs">
+                    <div className="grid grid-cols-4 gap-2 pb-2.5 border-b border-[#E6DFD3]">
+                      <div className="col-span-2 h-12 rounded-xl bg-[#FAF8F5] border border-[#E6DFD3] flex items-center justify-center text-[11px] font-bold text-[#5A6570]">
+                        Chofer
                       </div>
-                      <div className="flex items-center justify-center text-[9px] text-slate-500">
+                      <div className="flex items-center justify-center text-[10px] font-semibold text-[#5A6570]">
                         Guía
                       </div>
                       {[1].map((num) => {
@@ -2553,10 +2779,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                             onClick={() => setSelectedSeatNum(num)}
                             className={`h-12 rounded-xl font-mono-tabular text-xs font-bold border transition-all ${
                               occupied
-                                ? 'bg-slate-800/50 border-slate-700 text-slate-600 cursor-not-allowed line-through'
+                                ? 'bg-[#ECE6DA] border-[#D5CBB8] text-[#8A949E] cursor-not-allowed line-through'
                                 : chosen
-                                ? 'bg-amber-400 border-amber-300 text-slate-950 scale-105'
-                                : 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/25'
+                                ? 'bg-[#F5C400] border-[#D9AA00] text-[#04334B] scale-105'
+                                : 'bg-emerald-50 border-emerald-400 text-[#15803D] hover:bg-emerald-100'
                             }`}
                           >
                             #{num}
@@ -2582,17 +2808,17 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                               onClick={() => setSelectedSeatNum(num)}
                               className={`h-12 rounded-xl font-mono-tabular text-xs font-bold border transition-all ${
                                 occupied
-                                  ? 'bg-slate-800/50 border-slate-700 text-slate-600 cursor-not-allowed line-through'
+                                  ? 'bg-[#ECE6DA] border-[#D5CBB8] text-[#8A949E] cursor-not-allowed line-through'
                                   : chosen
-                                  ? 'bg-amber-400 border-amber-300 text-slate-950 scale-105'
-                                  : 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/25'
+                                  ? 'bg-[#F5C400] border-[#D9AA00] text-[#04334B] scale-105'
+                                  : 'bg-emerald-50 border-emerald-400 text-[#15803D] hover:bg-emerald-100'
                               }`}
                             >
                               #{num}
                             </button>
                           );
                         })}
-                        <div className="text-center text-[9px] font-bold tracking-widest text-slate-500">
+                        <div className="text-center text-[9px] font-bold tracking-widest text-[#8A949E]">
                           PASILLO
                         </div>
                         {row.slice(1).map((num) => {
@@ -2606,10 +2832,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                               onClick={() => setSelectedSeatNum(num)}
                               className={`h-12 rounded-xl font-mono-tabular text-xs font-bold border transition-all ${
                                 occupied
-                                  ? 'bg-slate-800/50 border-slate-700 text-slate-600 cursor-not-allowed line-through'
+                                  ? 'bg-[#ECE6DA] border-[#D5CBB8] text-[#8A949E] cursor-not-allowed line-through'
                                   : chosen
-                                  ? 'bg-amber-400 border-amber-300 text-slate-950 scale-105'
-                                  : 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/25'
+                                  ? 'bg-[#F5C400] border-[#D9AA00] text-[#04334B] scale-105'
+                                  : 'bg-emerald-50 border-emerald-400 text-[#15803D] hover:bg-emerald-100'
                               }`}
                             >
                               #{num}
@@ -2619,7 +2845,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                       </div>
                     ))}
 
-                    <div className="grid grid-cols-4 gap-2 pt-2 border-t border-white/10">
+                    <div className="grid grid-cols-4 gap-2 pt-2 border-t border-[#E6DFD3]">
                       {[11, 12, 13, 14].map((num) => {
                         const occupied = activeRoute.asientos_ocupados.includes(num);
                         const chosen = selectedSeatNum === num;
@@ -2631,10 +2857,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                             onClick={() => setSelectedSeatNum(num)}
                             className={`h-12 rounded-xl font-mono-tabular text-xs font-bold border transition-all ${
                               occupied
-                                ? 'bg-slate-800/50 border-slate-700 text-slate-600 cursor-not-allowed line-through'
+                                ? 'bg-[#ECE6DA] border-[#D5CBB8] text-[#8A949E] cursor-not-allowed line-through'
                                 : chosen
-                                ? 'bg-amber-400 border-amber-300 text-slate-950 scale-105'
-                                : 'bg-emerald-500/15 border-emerald-500/50 text-emerald-300 hover:bg-emerald-500/25'
+                                ? 'bg-[#F5C400] border-[#D9AA00] text-[#04334B] scale-105'
+                                : 'bg-emerald-50 border-emerald-400 text-[#15803D] hover:bg-emerald-100'
                             }`}
                           >
                             #{num}
@@ -2655,12 +2881,12 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                             type="button"
                             disabled={occupied}
                             onClick={() => setSelectedSeatNum(num)}
-                            className={`min-h-[48px] rounded-xl font-mono-tabular text-xs font-semibold border transition-colors ${
+                            className={`min-h-[48px] rounded-xl font-mono-tabular text-xs font-bold border transition-colors ${
                               occupied
-                                ? 'bg-white/5 border-transparent text-slate-600 cursor-not-allowed line-through'
+                                ? 'bg-[#ECE6DA] border-[#D5CBB8] text-[#8A949E] cursor-not-allowed line-through'
                                 : chosen
-                                ? 'bg-[#D4AF37] border-[#D4AF37] text-[#0B0E14]'
-                                : 'bg-[#0D1117] border-white/15 hover:border-[#D4AF37]'
+                                ? 'bg-[#F5C400] border-[#D9AA00] text-[#04334B]'
+                                : 'bg-white border-[#D5CBB8] text-[#1C252C] hover:border-[#04334B]'
                             }`}
                           >
                             #{num}
@@ -2673,24 +2899,24 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               </div>
 
               <form onSubmit={handleReserveSeat} className="lg:col-span-6 space-y-4">
-                <div className="rounded-2xl bg-[#07090E] border border-white/10 p-4 space-y-1">
-                  <span className="text-[10px] uppercase tracking-wider text-amber-400 font-bold">
+                <div className="rounded-2xl chuspa-ticket-card p-4 space-y-1">
+                  <span className="text-[11px] uppercase tracking-wider text-[#8A6820] font-bold">
                     Resumen de Butaca
                   </span>
-                  <p className="text-sm font-semibold text-white">
+                  <p className="text-sm font-bold text-[#1C252C]">
                     {selectedSeatNum
                       ? `Asiento #${selectedSeatNum} (${activeRoute.id === 999 ? seatLabel(selectedSeatNum) : 'VIP Sprinter'}) · ${formatSoles(activeRoute.precio_centavos)}`
                       : 'Toca un asiento libre en verde en el mapa de cabina'}
                   </p>
                 </div>
                 <div
-                  className={`rounded-2xl border p-3 text-xs flex items-center justify-between gap-2 ${
+                  className={`rounded-2xl border p-3.5 text-xs flex items-center justify-between gap-2 ${
                     isDocValid && docVerificado
-                      ? 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300'
-                      : 'border-amber-500/45 bg-amber-500/10 text-amber-200'
+                      ? 'border-emerald-300 bg-emerald-50 text-[#15803D]'
+                      : 'border-amber-300 bg-[#FFFDF4] text-[#8A6820]'
                   }`}
                 >
-                  <span>
+                  <span className="font-semibold">
                     {isDocValid && docVerificado
                       ? `✓ Titular registrado: ${clienteNombre} · ${docVerificado.tipo} ${docVerificado.numero}${
                           clienteTelefono ? ` · ${clienteTelefono}` : ''
@@ -2701,7 +2927,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                     <button
                       type="button"
                       onClick={() => onRequestIdentityGate?.()}
-                      className="px-2.5 py-1 rounded-lg bg-[#D4AF37] text-[#0B0E14] font-bold shrink-0"
+                      className="px-3 py-1.5 rounded-lg bg-[#F5C400] text-[#04334B] font-bold shrink-0"
                     >
                       Validar
                     </button>
@@ -2709,7 +2935,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowEditCustomerData((v) => !v)}
-                      className="text-[11px] font-bold text-[#06B6D4] underline shrink-0"
+                      className="text-xs font-bold text-[#04334B] underline shrink-0"
                     >
                       {showEditCustomerData ? 'Listo' : 'Cambiar'}
                     </button>
@@ -2723,7 +2949,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                       value={clienteNombre}
                       onChange={(e) => setClienteNombre(e.target.value)}
                       placeholder="Nombre completo del pasajero"
-                      className="w-full min-h-[44px] px-4 rounded-xl border border-white/15 bg-[#07090E] text-sm text-white"
+                      className="w-full min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] bg-white text-sm text-[#1C252C]"
                     />
                     <input
                       type="tel"
@@ -2731,7 +2957,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                       value={clienteTelefono}
                       onChange={(e) => setClienteTelefono(e.target.value)}
                       placeholder="WhatsApp (+51...)"
-                      className="w-full min-h-[44px] px-4 rounded-xl border border-white/15 bg-[#07090E] text-sm text-white"
+                      className="w-full min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] bg-white text-sm text-[#1C252C]"
                     />
                   </>
                 )}
@@ -2741,7 +2967,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   onClick={() => {
                     if (!selectedSeatRoute) setSelectedSeatRoute(activeRoute);
                   }}
-                  className="w-full min-h-[48px] rounded-xl bg-[#D4AF37] text-[#0B0E14] text-xs font-bold uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="w-full min-h-[50px] rounded-xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold uppercase tracking-wider chuspa-tactile-btn disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {!isDocValid
                     ? 'Valida DNI/RUC del titular para apartar'
@@ -2779,19 +3005,19 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label={`Productos de ${selectedBusinessDrawer.negocio_nombre}`}
-          className="fixed inset-0 z-[115] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-[115] bg-[#1C252C]/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#052030] border border-[#D8E2EC] dark:border-white/15 p-6 space-y-4 max-h-[85vh] overflow-y-auto shadow-2xl">
+          <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl chuspa-paper-card p-6 space-y-4 max-h-[85vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-semibold text-[#1565F5] dark:text-[#F5C400]">
+                <p className="text-xs font-bold text-[#8A6820]">
                   {selectedBusinessDrawer.zona || 'Cusco'} ·{' '}
                   {selectedBusinessDrawer.horario || 'Horario verificado'}
                 </p>
-                <h3 className="font-display text-2xl font-bold text-[#0B2538] dark:text-white">
+                <h3 className="font-display text-2xl font-bold text-[#1C252C]">
                   {selectedBusinessDrawer.negocio_nombre}
                 </h3>
-                <p className="text-xs text-[#516478] dark:text-slate-300 mt-1">
+                <p className="text-xs text-[#5A6570] mt-1">
                   {selectedBusinessDrawer.descripcion}
                 </p>
               </div>
@@ -2805,7 +3031,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                       setSelectedBusinessDrawer(null);
                       onOpenBusinessChat(bizId, bizName);
                     }}
-                    className="min-h-[40px] px-3 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold inline-flex items-center gap-1.5"
+                    className="min-h-[42px] px-3.5 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold inline-flex items-center gap-1.5 chuspa-tactile-btn"
                   >
                     <MessageCircle className="w-3.5 h-3.5" />
                     <span>Chat</span>
@@ -2815,110 +3041,117 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   type="button"
                   onClick={() => setSelectedBusinessDrawer(null)}
                   aria-label="Cerrar establecimiento"
-                  className="min-h-[40px] min-w-[40px] rounded-xl border border-[#D8E2EC] dark:border-white/15 flex items-center justify-center text-[#516478] dark:text-slate-300 hover:text-[#0B2538] dark:hover:text-white"
+                  className="min-h-[42px] min-w-[42px] rounded-xl border border-[#D5CBB8] bg-white flex items-center justify-center text-[#5A6570] hover:text-[#1C252C]"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
-            <div className="space-y-2.5 pt-2 border-t border-[#D8E2EC] dark:border-white/10">
+            <div className="space-y-2.5 pt-3 chuspa-ticket-divider">
               {allServicios
                 .filter((s) => s.negocio_id === selectedBusinessDrawer.negocio_id)
                 .map((srv) => (
                   <div
                     key={srv.id}
-                    className="rounded-2xl border border-[#D8E2EC] dark:border-white/10 bg-[#F7FAFC] dark:bg-[#031622] p-3.5 flex items-center justify-between gap-3"
+                    className="rounded-2xl chuspa-cream-card p-3.5 space-y-2.5"
                   >
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                      {isSafePhotoUrl(srv.foto_url) ? (
-                        <img
-                          src={srv.foto_url || ''}
-                          alt={srv.nombre}
-                          referrerPolicy="no-referrer"
-                          className="w-14 h-14 rounded-xl object-cover border border-black/10 shrink-0"
-                        />
-                      ) : (
-                        <div className="w-14 h-14 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-[#516478] shrink-0">
-                          <ImageIcon className="w-5 h-5 opacity-50" />
+                    <div className="flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-3 min-w-0 flex-1">
+                        {isSafePhotoUrl(srv.foto_url) ? (
+                          <img
+                            src={srv.foto_url || ''}
+                            alt={srv.nombre}
+                            referrerPolicy="no-referrer"
+                            className="w-14 h-14 rounded-xl object-cover border border-[#D5CBB8] shrink-0"
+                          />
+                        ) : (
+                          <div className="w-14 h-14 rounded-xl bg-white border border-[#E6DFD3] flex items-center justify-center text-[#8A949E] shrink-0">
+                            <ImageIcon className="w-5 h-5 opacity-60" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="text-sm font-bold text-[#1C252C] truncate">{srv.nombre}</p>
+                          <p className="text-xs text-[#5A6570] line-clamp-2">{srv.descripcion}</p>
                         </div>
-                      )}
-                      <div className="min-w-0">
-                        <p className="text-sm font-bold text-[#0B2538] dark:text-white truncate">
-                          {srv.nombre}
-                        </p>
-                        <p className="text-xs text-[#516478] dark:text-slate-300 line-clamp-2">
-                          {srv.descripcion}
-                        </p>
                       </div>
-                    </div>
-                    <div className="flex flex-col items-end gap-1.5 shrink-0">
-                      <span className="text-sm font-mono-tabular font-extrabold text-[#1565F5] dark:text-[#F5C400]">
-                        {formatSoles(srv.precio_centavos)}
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        {onOpenBusinessChat && (
+                      <div className="flex flex-col items-end gap-1.5 shrink-0">
+                        <span className="text-sm font-mono-tabular font-extrabold text-[#04334B]">
+                          {formatSoles(srv.precio_centavos)}
+                        </span>
+                        <div className="flex items-center gap-1.5">
+                          {onOpenBusinessChat && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const bizId = selectedBusinessDrawer.negocio_id;
+                                const bizName = selectedBusinessDrawer.negocio_nombre;
+                                setSelectedBusinessDrawer(null);
+                                onOpenBusinessChat(bizId, bizName, {
+                                  titulo: srv.nombre,
+                                  precioCentavos: srv.precio_centavos,
+                                  fotoUrl: srv.foto_url || null,
+                                });
+                              }}
+                              className="min-h-[36px] px-2.5 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold inline-flex items-center gap-1"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" />
+                              <span>Chat</span>
+                            </button>
+                          )}
                           <button
                             type="button"
                             onClick={() => {
-                              const bizId = selectedBusinessDrawer.negocio_id;
-                              const bizName = selectedBusinessDrawer.negocio_nombre;
                               setSelectedBusinessDrawer(null);
-                              onOpenBusinessChat(bizId, bizName, {
+                              setSheetError(null);
+                              setSelectedOption({
+                                tipo: 'CATALOGO',
+                                es_negocio: false,
+                                servicio_id: srv.id,
+                                negocio_id: selectedBusinessDrawer.negocio_id,
+                                negocio_nombre: selectedBusinessDrawer.negocio_nombre,
+                                categoria: srv.categoria,
                                 titulo: srv.nombre,
-                                precioCentavos: srv.precio_centavos,
-                                fotoUrl: srv.foto_url || null,
+                                descripcion: srv.descripcion,
+                                foto_url: srv.foto_url || null,
+                                zona: selectedBusinessDrawer.zona,
+                                lat: selectedBusinessDrawer.lat,
+                                lng: selectedBusinessDrawer.lng,
+                                abierto_ahora: selectedBusinessDrawer.abierto_ahora,
+                                horario: selectedBusinessDrawer.horario,
+                                calificacion: selectedBusinessDrawer.calificacion,
+                                distancia_km: selectedBusinessDrawer.distancia_km,
+                                eta_min: srv.duracion_min,
+                                stock: srv.stock,
+                                precio_centavos: srv.precio_centavos,
+                                mejor_precio: false,
+                                disponible: true,
+                                unidad_medida: srv.unidad_medida,
+                                atributos: srv.atributos,
                               });
+                              if (!isDocValid) {
+                                notifyDocumentAlertIfNeeded(srv.nombre, false);
+                              }
                             }}
-                            className="min-h-[34px] px-2.5 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold inline-flex items-center gap-1"
+                            className="min-h-[36px] px-3.5 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold chuspa-tactile-btn"
                           >
-                            <MessageCircle className="w-3.5 h-3.5" />
-                            <span>Chat</span>
+                            Pedir
                           </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedBusinessDrawer(null);
-                            setSheetError(null);
-                            setSelectedOption({
-                              tipo: 'CATALOGO',
-                              es_negocio: false,
-                              servicio_id: srv.id,
-                              negocio_id: selectedBusinessDrawer.negocio_id,
-                              negocio_nombre: selectedBusinessDrawer.negocio_nombre,
-                              categoria: srv.categoria,
-                              titulo: srv.nombre,
-                              descripcion: srv.descripcion,
-                              foto_url: srv.foto_url || null,
-                              zona: selectedBusinessDrawer.zona,
-                              lat: selectedBusinessDrawer.lat,
-                              lng: selectedBusinessDrawer.lng,
-                              abierto_ahora: selectedBusinessDrawer.abierto_ahora,
-                              horario: selectedBusinessDrawer.horario,
-                              calificacion: selectedBusinessDrawer.calificacion,
-                              distancia_km: selectedBusinessDrawer.distancia_km,
-                              eta_min: srv.duracion_min,
-                              stock: srv.stock,
-                              precio_centavos: srv.precio_centavos,
-                              mejor_precio: false,
-                              disponible: true,
-                            });
-                            if (!isDocValid) {
-                              notifyDocumentAlertIfNeeded(srv.nombre, false);
-                            }
-                          }}
-                          className="min-h-[34px] px-3.5 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] text-[#04334B] text-xs font-extrabold"
-                        >
-                          Pedir
-                        </button>
+                        </div>
                       </div>
                     </div>
+                    {(srv.atributos || srv.unidad_medida) && (
+                      <DynamicRubroFields
+                        rubro={srv.categoria}
+                        unidadMedida={srv.unidad_medida}
+                        atributos={srv.atributos}
+                      />
+                    )}
                   </div>
                 ))}
               {allServicios.filter((s) => s.negocio_id === selectedBusinessDrawer.negocio_id)
                 .length === 0 && (
-                <p className="text-xs text-[#516478] dark:text-slate-300 py-4 text-center">
+                <p className="text-xs text-[#5A6570] py-4 text-center">
                   Este establecimiento no tiene productos publicados en catálogo en este momento.
                 </p>
               )}
@@ -2933,33 +3166,48 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Confirmar solicitud"
-          className="fixed inset-0 z-[120] bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-[120] bg-[#1C252C]/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#121620] border border-black/10 dark:border-white/15 p-6 space-y-5 max-h-[90vh] overflow-y-auto chuspa-google-border">
-            <div className="flex items-start justify-between gap-4">
-              <div>
-                <p className="text-xs text-[#9A7B2C] dark:text-[#E5C158] font-medium">
-                  {selectedOption.negocio_nombre}
-                </p>
-                <h3 className="font-display text-2xl font-semibold text-[#14171F] dark:text-[#F4F1EA]">
-                  {selectedOption.titulo}
-                </h3>
-                <p className="text-xs text-[#6A717E] dark:text-[#98A0AD] mt-1">
-                  Tarifa garantizada: <span className="font-mono-tabular font-semibold">{formatSoles(selectedOption.precio_centavos)}</span> · {selectedOption.eta_min} min
-                </p>
+          <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl chuspa-paper-card p-6 space-y-5 max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0 flex-1">
+                <PerforatedTicketSummary
+                  title={selectedOption.titulo}
+                  businessName={selectedOption.negocio_nombre}
+                  categoryLabel={RUBRO_LABELS[selectedOption.categoria]}
+                  totalCentavos={selectedOption.precio_centavos}
+                  lines={[
+                    {
+                      label: 'Entrega / Duración estimada',
+                      value: `${selectedOption.eta_min} min`,
+                    },
+                    ...(selectedOption.unidad_medida
+                      ? [{ label: 'Presentación', value: `Por ${selectedOption.unidad_medida}` }]
+                      : []),
+                    { label: 'Método seleccionado', value: metodoPago },
+                  ]}
+                />
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedOption(null)}
                 aria-label="Cerrar"
-                className="min-h-[44px] min-w-[44px] rounded-xl border border-black/10 dark:border-white/10 flex items-center justify-center text-[#6A717E] hover:text-[#14171F] dark:hover:text-white"
+                className="min-h-[44px] min-w-[44px] rounded-xl border border-[#D5CBB8] bg-white flex items-center justify-center text-[#5A6570] hover:text-[#1C252C] shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
+            {selectedOption.atributos && (
+              <DynamicRubroFields
+                rubro={selectedOption.categoria}
+                unidadMedida={selectedOption.unidad_medida}
+                atributos={selectedOption.atributos}
+              />
+            )}
+
             {sheetError && (
-              <div className="rounded-xl border border-[#C81E5B]/40 bg-[#C81E5B]/10 px-3.5 py-2.5 text-xs text-[#C81E5B]">
+              <div className="rounded-xl border border-[#C81E5B]/35 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-[#C81E5B]">
                 {sheetError}
               </div>
             )}
@@ -2967,7 +3215,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             <form onSubmit={handleConfirmOrder} className="space-y-4">
               {selectedOption.tipo === 'TAXI' && (
                 <div>
-                  <label className="block text-xs text-[#6A717E] dark:text-[#98A0AD] mb-1">
+                  <label className="block text-xs font-semibold text-[#5A6570] mb-1">
                     Destino en Cusco
                   </label>
                   <div className="relative flex items-center">
@@ -2977,13 +3225,13 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                       value={destino}
                       onChange={(e) => setDestino(e.target.value)}
                       placeholder="Ej: Aeropuerto Velasco Astete / Hotel Belmond"
-                      className="w-full min-h-[44px] pl-4 pr-11 rounded-xl border border-black/15 dark:border-white/15 bg-[#F8F7F4] dark:bg-[#0B0E14] text-sm"
+                      className="w-full min-h-[44px] pl-4 pr-11 rounded-xl border border-[#D5CBB8] bg-white text-sm text-[#1C252C]"
                     />
                     <button
                       type="button"
                       onClick={() => handleVoiceCapture((txt) => setDestino(txt))}
                       aria-label="Dictar destino por voz"
-                      className="absolute right-2 w-8 h-8 rounded-lg flex items-center justify-center text-[#6A717E] hover:text-[#D4AF37]"
+                      className="absolute right-2 w-8 h-8 rounded-lg flex items-center justify-center text-[#5A6570] hover:text-[#04334B]"
                     >
                       <Mic className="w-4 h-4" />
                     </button>
@@ -3176,8 +3424,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 <label className="block text-xs text-[#6A717E] dark:text-[#98A0AD] mb-1.5">
                   Método de pago al concretar
                 </label>
-                <div className="grid grid-cols-4 gap-2">
-                  {(['Yape', 'Plin', 'Efectivo', 'Tarjeta'] as MetodoPago[]).map((m) => (
+                <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
+                  {(['Yape', 'Plin', 'TAPP', 'Efectivo', 'Tarjeta'] as MetodoPago[]).map((m) => (
                     <button
                       key={m}
                       type="button"
@@ -3204,6 +3452,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   onPhoneChange={setPagoTelefono}
                   approvalCode={pagoCodigoAprobacion}
                   onApprovalCodeChange={setPagoCodigoAprobacion}
+                  payerTappId={payerTappId}
+                  onPayerTappIdChange={setPayerTappId}
                   transferConfirmed={transferConfirmed}
                   onTransferConfirmedChange={setTransferConfirmed}
                   compact

@@ -1,10 +1,13 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
   BadgeCheck,
+  Check,
   CheckCircle2,
   Code2,
+  Copy,
   Eye,
   EyeOff,
+  Globe2,
   KeyRound,
   LockOpen,
   LogOut,
@@ -14,6 +17,7 @@ import {
   Terminal,
   Trash2,
   XCircle,
+  Zap,
 } from 'lucide-react';
 import { apiFetch, ApiError } from '../lib/api.ts';
 import { subscribeFirebaseRtdbPath } from '../lib/firebaseRtdb.ts';
@@ -33,9 +37,10 @@ import {
   SALE_MODALITIES,
   type EstadoRegla,
   type Rubro,
+  type TappProveedorAcceso,
 } from '../types.ts';
 
-type AdminTab = 'RECARGAS' | 'LIBRO' | 'COMISIONES' | 'NEGOCIOS' | 'ALERTAS' | 'MODO_DEV';
+type AdminTab = 'RECARGAS' | 'LIBRO' | 'COMISIONES' | 'NEGOCIOS' | 'ALERTAS' | 'MODO_DEV' | 'PAC_TAPP';
 
 interface AdminPanelData {
   recargas: Array<{
@@ -190,6 +195,31 @@ export const AdminPanel: React.FC = () => {
   const [devTestResult, setDevTestResult] = useState<PeruDocumentLookupResult | null>(null);
   const [devTestError, setDevTestError] = useState<string | null>(null);
 
+  // PAC TAPP (BCP / BCRP · GMoney PAC-as-a-Service & BaaS)
+  const [pacProveedor, setPacProveedor] = useState<TappProveedorAcceso>('gmoney');
+  const [pacAlias, setPacAlias] = useState('lachuspa.cusco@bcp');
+  const [pacBaseUrl, setPacBaseUrl] = useState('');
+  const [pacApiKeyInput, setPacApiKeyInput] = useState('');
+  const [pacWebhookSecretInput, setPacWebhookSecretInput] = useState('');
+  const [pacShowApiKey, setPacShowApiKey] = useState(false);
+  const [pacShowWebhookSecret, setPacShowWebhookSecret] = useState(false);
+  const [pacBaasActivo, setPacBaasActivo] = useState(false);
+  const [pacStatus, setPacStatus] = useState<{
+    has_api_key: boolean;
+    api_key_masked: string;
+    has_webhook_secret: boolean;
+    webhook_secret_masked: string;
+    webhook_endpoint: string;
+    updated_at: string;
+  } | null>(null);
+  const [pacSaving, setPacSaving] = useState(false);
+  const [pacTestOrderRef, setPacTestOrderRef] = useState('');
+  const [pacTestPayerId, setPacTestPayerId] = useState('turista.cusco@bcp');
+  const [pacTestResult, setPacTestResult] = useState<string | null>(null);
+  const [pacTestError, setPacTestError] = useState<string | null>(null);
+  const [pacTestLoading, setPacTestLoading] = useState(false);
+  const [copiedKitField, setCopiedKitField] = useState<string | null>(null);
+
   const seenRechargeIdsRef = useRef<Set<number>>(new Set());
   const seenSosIdsRef = useRef<Set<number>>(new Set());
   const seededAdminRef = useRef(false);
@@ -209,6 +239,7 @@ export const AdminPanel: React.FC = () => {
     }
     void loadPanel();
     void loadDevApiConfig();
+    void loadPacConfig();
     const id = setInterval(() => void loadPanel(), 4000);
     const unsubRec = subscribeFirebaseRtdbPath('recargas', () => void loadPanel());
     const unsubSos = subscribeFirebaseRtdbPath('emergencias', () => void loadPanel());
@@ -218,6 +249,152 @@ export const AdminPanel: React.FC = () => {
       unsubSos();
     };
   }, [token]);
+
+  async function loadPacConfig() {
+    if (!token) return;
+    try {
+      const res = await apiFetch<{
+        config: {
+          proveedor: TappProveedorAcceso;
+          tapp_alias_plataforma: string;
+          api_base_url: string;
+          has_api_key: boolean;
+          api_key_masked: string;
+          has_webhook_secret: boolean;
+          webhook_secret_masked: string;
+          baas_activo: boolean;
+          webhook_endpoint: string;
+          updated_at: string;
+        };
+      }>('/api/admin/pac-config', { token });
+      const cfg = res.config;
+      setPacProveedor(cfg.proveedor || 'gmoney');
+      setPacAlias(cfg.tapp_alias_plataforma || 'lachuspa.cusco@bcp');
+      setPacBaseUrl(cfg.api_base_url || '');
+      setPacBaasActivo(Boolean(cfg.baas_activo));
+      setPacStatus({
+        has_api_key: cfg.has_api_key,
+        api_key_masked: cfg.api_key_masked,
+        has_webhook_secret: cfg.has_webhook_secret,
+        webhook_secret_masked: cfg.webhook_secret_masked,
+        webhook_endpoint: cfg.webhook_endpoint || '/api/tapp/webhook',
+        updated_at: cfg.updated_at,
+      });
+    } catch {
+      // Non-blocking
+    }
+  }
+
+  async function handleSavePacConfig(
+    e: React.FormEvent,
+    opts?: { clearApiKey?: boolean; clearWebhookSecret?: boolean }
+  ) {
+    e.preventDefault();
+    if (!token) return;
+    setPacSaving(true);
+    setStatusMsg(null);
+    try {
+      const res = await apiFetch<{
+        ok: boolean;
+        config: {
+          proveedor: TappProveedorAcceso;
+          tapp_alias_plataforma: string;
+          api_base_url: string;
+          has_api_key: boolean;
+          api_key_masked: string;
+          has_webhook_secret: boolean;
+          webhook_secret_masked: string;
+          baas_activo: boolean;
+          webhook_endpoint: string;
+          updated_at: string;
+        };
+      }>('/api/admin/pac-config', {
+        method: 'PUT',
+        token,
+        body: {
+          proveedor: pacProveedor,
+          tapp_alias_plataforma: pacAlias.trim(),
+          api_base_url: pacBaseUrl.trim(),
+          ...(opts?.clearApiKey
+            ? { clear_api_key: true }
+            : pacApiKeyInput.trim()
+            ? { api_key: pacApiKeyInput.trim() }
+            : {}),
+          ...(opts?.clearWebhookSecret
+            ? { clear_webhook_secret: true }
+            : pacWebhookSecretInput.trim()
+            ? { webhook_secret: pacWebhookSecretInput.trim() }
+            : {}),
+          baas_activo: pacBaasActivo,
+        },
+      });
+      setPacApiKeyInput('');
+      setPacWebhookSecretInput('');
+      setPacStatus({
+        has_api_key: res.config.has_api_key,
+        api_key_masked: res.config.api_key_masked,
+        has_webhook_secret: res.config.has_webhook_secret,
+        webhook_secret_masked: res.config.webhook_secret_masked,
+        webhook_endpoint: res.config.webhook_endpoint,
+        updated_at: res.config.updated_at,
+      });
+      setStatusMsg({
+        type: 'ok',
+        text: 'Configuración PAC TAPP / GMoney guardada de forma segura en el servidor.',
+      });
+    } catch (err) {
+      setStatusMsg({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'No se pudo guardar la configuración PAC',
+      });
+    } finally {
+      setPacSaving(false);
+    }
+  }
+
+  async function handleTestPacSandbox(action: 'REQUEST' | 'WEBHOOK') {
+    setPacTestError(null);
+    setPacTestResult(null);
+    const ref = pacTestOrderRef.trim().toUpperCase();
+    if (!ref) {
+      setPacTestError('Ingresa el código de una orden real (Ej: PED-CUSCO-...) para probar.');
+      return;
+    }
+    setPacTestLoading(true);
+    try {
+      if (action === 'REQUEST') {
+        const firstBiz = data?.negocios?.[0];
+        const res = await apiFetch<Record<string, unknown>>('/api/tapp/request-to-pay', {
+          method: 'POST',
+          body: {
+            businessId: firstBiz?.id || 1,
+            orderId: ref,
+            customerTappId: pacTestPayerId.trim() || 'turista.cusco@bcp',
+          },
+        });
+        setPacTestResult(JSON.stringify(res, null, 2));
+      } else {
+        const res = await apiFetch<Record<string, unknown>>('/api/tapp/webhook', {
+          method: 'POST',
+          body: {
+            orderReference: ref,
+            status: 'SETTLED',
+          },
+        });
+        setPacTestResult(JSON.stringify(res, null, 2));
+      }
+    } catch (err) {
+      setPacTestError(err instanceof Error ? err.message : 'Error ejecutando prueba TAPP');
+    } finally {
+      setPacTestLoading(false);
+    }
+  }
+
+  function copyKitValue(key: string, text: string) {
+    navigator.clipboard?.writeText(text).catch(() => {});
+    setCopiedKitField(key);
+    window.setTimeout(() => setCopiedKitField(null), 1600);
+  }
 
   async function loadDevApiConfig() {
     if (!token) return;
@@ -738,6 +915,7 @@ export const AdminPanel: React.FC = () => {
               { id: 'COMISIONES', label: 'Reglas de Comisión' },
               { id: 'NEGOCIOS', label: 'Negocios y Unidades' },
               { id: 'ALERTAS', label: 'Emergencias SOS y Partners' },
+              { id: 'PAC_TAPP', label: 'PAC TAPP / GMoney' },
               { id: 'MODO_DEV', label: 'Modo Desarrollador (Tokens)' },
             ] as Array<{ id: AdminTab; label: string }>
           ).map((t) => (
@@ -752,6 +930,7 @@ export const AdminPanel: React.FC = () => {
               }`}
             >
               {t.id === 'MODO_DEV' && <Code2 className="w-3.5 h-3.5" />}
+              {t.id === 'PAC_TAPP' && <Zap className="w-3.5 h-3.5" />}
               <span>{t.label}</span>
             </button>
           ))}
@@ -1630,6 +1809,306 @@ export const AdminPanel: React.FC = () => {
           </div>
         </div>
       )}
+
+      {tab === 'PAC_TAPP' && (() => {
+        const allianceEmailBody = `Asunto: Solicitud de Alianza Comercial y Acceso API PAC-as-a-Service / BaaS (TAPP BCRP) - Plataforma La Chuspa (Cusco)
+
+Estimado equipo de Alianzas y Producto GMoney,
+
+Represento a "La Chuspa", plataforma multinegocios y super-app turística/comercial en Cusco (taxis, boticas, restaurantes, hoteles, tours y oficios).
+
+Deseamos integrarnos como plataforma agregadora vía su infraestructura PAC-as-a-Service (gmoney.com.pe/tapp) y BaaS (gmoney.com.pe/baas) para habilitar en producción:
+1. Subcuentas / Alias TAPP dinámicos para comercios locales afiliados.
+2. Endpoint Request-to-Pay TAPP (BCRP, hasta S/ 5,000 sin comisiones).
+3. Webhooks firmados en tiempo real para liquidación instantánea.
+4. Conciliación y dispersión automática hacia comercios.
+
+Quedamos atentos para iniciar pruebas en Sandbox y revisión de compliance.
+
+Atentamente,
+Equipo La Chuspa · Cusco, Perú`;
+
+        return (
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            <form
+              onSubmit={(e) => void handleSavePacConfig(e)}
+              className="lg:col-span-7 rounded-3xl border border-[#D4AF37]/35 bg-white dark:bg-[#12100A] p-6 space-y-5 shadow-xl"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <p className="text-[11px] uppercase tracking-wider font-bold text-[#FF6B00] dark:text-[#F5C400]">
+                    Infraestructura TAPP (BCP / BCRP)
+                  </p>
+                  <h2 className="font-display text-2xl font-semibold mt-0.5">
+                    Configuración PAC-as-a-Service & BaaS
+                  </h2>
+                  <p className="text-xs text-[#6A717E] dark:text-[#A3A9B5] mt-1">
+                    Las credenciales PAC y secretos de webhook se almacenan únicamente en el servidor para evitar exposición pública.
+                  </p>
+                </div>
+                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#FF6B00]/15 text-[#C2410C] dark:text-[#F5C400] shrink-0">
+                  {pacBaasActivo ? 'BaaS Activo' : 'Sandbox Local'}
+                </span>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#6A717E] dark:text-[#A3A9B5] mb-1">
+                    Proveedor PAC Certificado
+                  </label>
+                  <select
+                    value={pacProveedor}
+                    onChange={(e) => setPacProveedor(e.target.value as TappProveedorAcceso)}
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/30 bg-[#F8F7F4] dark:bg-[#0B0904] text-xs"
+                  >
+                    <option value="gmoney">GMoney PAC-as-a-Service & BaaS</option>
+                    <option value="niubiz_tapp">Niubiz TAPP</option>
+                    <option value="kasnet">KasNet / Red de Agentes</option>
+                    <option value="otro">Otro PAC BCRP</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-semibold text-[#6A717E] dark:text-[#A3A9B5] mb-1">
+                    Alias TAPP Matriz de La Chuspa
+                  </label>
+                  <input
+                    type="text"
+                    value={pacAlias}
+                    onChange={(e) => setPacAlias(e.target.value)}
+                    placeholder="lachuspa.cusco@bcp"
+                    className="w-full min-h-[44px] px-3 rounded-xl border border-[#D4AF37]/30 bg-[#F8F7F4] dark:bg-[#0B0904] text-xs font-mono-tabular"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-semibold text-[#6A717E] dark:text-[#A3A9B5] mb-1">
+                  URL Base API PAC (Debe ser HTTPS público válido)
+                </label>
+                <div className="relative flex items-center">
+                  <Globe2 className="w-4 h-4 text-[#9A7B2C] absolute left-3" />
+                  <input
+                    type="url"
+                    value={pacBaseUrl}
+                    onChange={(e) => setPacBaseUrl(e.target.value)}
+                    placeholder="https://sandbox.pac.gmoney.com.pe/v1"
+                    className="w-full min-h-[44px] pl-9 pr-3 rounded-xl border border-[#D4AF37]/30 bg-[#F8F7F4] dark:bg-[#0B0904] text-xs font-mono-tabular"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[11px] font-semibold text-[#6A717E] dark:text-[#A3A9B5]">
+                      PAC API Key (Solo Servidor)
+                    </label>
+                    {pacStatus?.has_api_key && (
+                      <button
+                        type="button"
+                        onClick={(e) => void handleSavePacConfig(e, { clearApiKey: true })}
+                        className="text-[10px] font-bold text-[#C81E5B] hover:underline"
+                      >
+                        Limpiar
+                      </button>
+                    )}
+                  </div>
+                  <div className="relative flex items-center">
+                    <input
+                      type={pacShowApiKey ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={pacApiKeyInput}
+                      onChange={(e) => setPacApiKeyInput(e.target.value)}
+                      placeholder={pacStatus?.api_key_masked || 'gm_live_... (se oculta)'}
+                      className="w-full min-h-[44px] pl-3 pr-9 rounded-xl border border-[#D4AF37]/30 bg-[#F8F7F4] dark:bg-[#0B0904] text-xs font-mono-tabular"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setPacShowApiKey((v) => !v)}
+                      aria-label="Mostrar u ocultar PAC API Key"
+                      className="absolute right-2.5 text-[#6A717E] hover:text-[#D4AF37]"
+                    >
+                      {pacShowApiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[11px] font-semibold text-[#6A717E] dark:text-[#A3A9B5]">
+                      Webhook Secret (HMAC / Header)
+                    </label>
+                    {pacStatus?.has_webhook_secret && (
+                      <button
+                        type="button"
+                        onClick={(e) => void handleSavePacConfig(e, { clearWebhookSecret: true })}
+                        className="text-[10px] font-bold text-[#C81E5B] hover:underline"
+                      >
+                        Limpiar
+                      </button>
+                    )}
+                  </div>
+                  <div className="relative flex items-center">
+                    <input
+                      type={pacShowWebhookSecret ? 'text' : 'password'}
+                      autoComplete="new-password"
+                      value={pacWebhookSecretInput}
+                      onChange={(e) => setPacWebhookSecretInput(e.target.value)}
+                      placeholder={pacStatus?.webhook_secret_masked || 'whsec_... (se oculta)'}
+                      className="w-full min-h-[44px] pl-3 pr-9 rounded-xl border border-[#D4AF37]/30 bg-[#F8F7F4] dark:bg-[#0B0904] text-xs font-mono-tabular"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setPacShowWebhookSecret((v) => !v)}
+                      aria-label="Mostrar u ocultar Webhook Secret"
+                      className="absolute right-2.5 text-[#6A717E] hover:text-[#D4AF37]"
+                    >
+                      {pacShowWebhookSecret ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <label className="flex items-start gap-2.5 cursor-pointer rounded-2xl border border-[#D4AF37]/25 bg-[#F8F7F4] dark:bg-[#0B0904] p-3.5 text-xs">
+                <input
+                  type="checkbox"
+                  checked={pacBaasActivo}
+                  onChange={(e) => setPacBaasActivo(e.target.checked)}
+                  className="mt-0.5 accent-[#FF6B00] w-4 h-4 rounded shrink-0"
+                />
+                <span>
+                  <strong>Modo Producción BaaS / PAC Activo</strong> — Habilita envío directo Request-to-Pay al endpoint HTTPS configurado cuando exista API Key del comercio o de plataforma.
+                </span>
+              </label>
+
+              <button
+                type="submit"
+                disabled={pacSaving}
+                className="w-full min-h-[48px] rounded-2xl bg-gradient-to-r from-[#B8860B] via-[#D4AF37] to-[#F5E199] text-[#0B0E14] text-sm font-bold shadow-lg chuspa-google-btn disabled:opacity-60"
+              >
+                {pacSaving ? 'Guardando configuración PAC...' : 'Guardar Configuración PAC TAPP'}
+              </button>
+            </form>
+
+            <div className="lg:col-span-5 space-y-5">
+              {/* Kit Alianza GMoney */}
+              <div className="rounded-3xl border border-[#D4AF37]/35 bg-white dark:bg-[#12100A] p-6 space-y-4 shadow-xl">
+                <div className="flex items-center justify-between gap-2">
+                  <div>
+                    <p className="text-[11px] uppercase tracking-wider font-bold text-[#9A7B2C] dark:text-[#F5E199]">
+                      Kit Alianza PAC-as-a-Service
+                    </p>
+                    <h3 className="font-display text-xl font-semibold mt-0.5">
+                      GMoney Perú (TAPP & BaaS)
+                    </h3>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => copyKitValue('email', allianceEmailBody)}
+                    className="min-h-[36px] px-3 rounded-xl bg-[#14213D] dark:bg-[#D4AF37] text-white dark:text-[#0B0E14] text-xs font-bold inline-flex items-center gap-1.5"
+                  >
+                    {copiedKitField === 'email' ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                    <span>{copiedKitField === 'email' ? 'Correo Copiado' : 'Copiar Correo Alianza'}</span>
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-[11px] font-mono-tabular">
+                  <div className="rounded-xl border border-black/10 dark:border-white/10 bg-[#F8F7F4] dark:bg-[#0B0904] px-3 py-2 flex items-center justify-between gap-2">
+                    <span className="truncate">gmoney.com.pe/tapp</span>
+                    <button
+                      type="button"
+                      onClick={() => copyKitValue('tapp-url', 'https://gmoney.com.pe/tapp')}
+                      className="text-[#9A7B2C] dark:text-[#F5E199] font-bold shrink-0"
+                    >
+                      {copiedKitField === 'tapp-url' ? 'OK' : 'Copiar'}
+                    </button>
+                  </div>
+                  <div className="rounded-xl border border-black/10 dark:border-white/10 bg-[#F8F7F4] dark:bg-[#0B0904] px-3 py-2 flex items-center justify-between gap-2">
+                    <span className="truncate">gmoney.com.pe/baas</span>
+                    <button
+                      type="button"
+                      onClick={() => copyKitValue('baas-url', 'https://gmoney.com.pe/baas')}
+                      className="text-[#9A7B2C] dark:text-[#F5E199] font-bold shrink-0"
+                    >
+                      {copiedKitField === 'baas-url' ? 'OK' : 'Copiar'}
+                    </button>
+                  </div>
+                </div>
+
+                <ul className="space-y-1.5 text-xs text-[#555B66] dark:text-[#A3A9B5]">
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>1. Onboarding de comercios y subcuentas Alias TAPP</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>2. Request-to-Pay BCRP (hasta S/ 5,000 sin comisión)</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>3. Webhook firmado en tiempo real (/api/tapp/webhook)</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                    <span>4. Conciliación y dispersión automática multinegocio</span>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Probador Sandbox Request-to-Pay / Webhook */}
+              <div className="rounded-3xl border border-[#D4AF37]/35 bg-white dark:bg-[#12100A] p-6 space-y-3 shadow-xl">
+                <h3 className="font-display text-xl font-semibold">
+                  Probar Flujo TAPP Sandbox
+                </h3>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <input
+                    type="text"
+                    value={pacTestOrderRef}
+                    onChange={(e) => setPacTestOrderRef(e.target.value)}
+                    placeholder="Código Orden (Ej: PED-...)"
+                    className="w-full min-h-[40px] px-3 rounded-xl border border-[#D4AF37]/30 bg-[#F8F7F4] dark:bg-[#0B0904] text-xs font-mono-tabular uppercase"
+                  />
+                  <input
+                    type="text"
+                    value={pacTestPayerId}
+                    onChange={(e) => setPacTestPayerId(e.target.value)}
+                    placeholder="cliente@bcp"
+                    className="w-full min-h-[40px] px-3 rounded-xl border border-[#D4AF37]/30 bg-[#F8F7F4] dark:bg-[#0B0904] text-xs font-mono-tabular"
+                  />
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={pacTestLoading}
+                    onClick={() => void handleTestPacSandbox('REQUEST')}
+                    className="flex-1 min-h-[40px] px-3 rounded-xl bg-[#14213D] dark:bg-[#D4AF37] text-white dark:text-[#0B0E14] text-xs font-bold"
+                  >
+                    1. Enviar Request-to-Pay
+                  </button>
+                  <button
+                    type="button"
+                    disabled={pacTestLoading}
+                    onClick={() => void handleTestPacSandbox('WEBHOOK')}
+                    className="flex-1 min-h-[40px] px-3 rounded-xl bg-[#FF6B00] text-white text-xs font-bold"
+                  >
+                    2. Simular Webhook SETTLED
+                  </button>
+                </div>
+                {pacTestError && (
+                  <p className="text-xs text-[#C81E5B] bg-[#C81E5B]/10 rounded-xl px-3 py-2">
+                    {pacTestError}
+                  </p>
+                )}
+                {pacTestResult && (
+                  <pre className="rounded-xl bg-[#0D1117] text-emerald-300 p-3 text-[11px] font-mono-tabular overflow-x-auto max-h-48">
+                    {pacTestResult}
+                  </pre>
+                )}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 };

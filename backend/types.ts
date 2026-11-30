@@ -18,8 +18,28 @@ export const ESTADOS_PEDIDO = [
 
 export type EstadoPedido = (typeof ESTADOS_PEDIDO)[number];
 
-export const METODOS_PAGO = ['Yape', 'Plin', 'Efectivo', 'Tarjeta'] as const;
+export const METODOS_PAGO = ['Yape', 'Plin', 'TAPP', 'Efectivo', 'Tarjeta'] as const;
 export type MetodoPago = (typeof METODOS_PAGO)[number];
+
+export type TappTipoId = 'alias' | 'dni' | 'ruc' | 'telefono';
+export type TappProveedorAcceso = 'gmoney' | 'niubiz_tapp' | 'kasnet' | 'otro';
+
+export interface TappIntegrationPreset {
+  negocio: {
+    nombre: string;
+    rubro_detectado: string;
+    tapp_id_configurado: string;
+  };
+  tapp_integration: {
+    metodo_principal: 'request_to_pay' | 'qr_dinamico' | 'cobro_recurrente';
+    tiempo_expiracion_solicitud: string;
+    limite_monto_sugerido: number;
+    mensajes_cliente: {
+      solicitud_enviada: string;
+      pago_confirmado: string;
+    };
+  };
+}
 
 export const METODOS_RECARGA = ['Yape', 'Plin', 'Transferencia'] as const;
 export type MetodoRecarga = (typeof METODOS_RECARGA)[number];
@@ -174,6 +194,11 @@ export interface NegocioRow {
   banco_titular?: string | null;
   banco_cuenta?: string | null;
   banco_cci?: string | null;
+  tapp_id?: string | null;
+  tapp_tipo_id?: TappTipoId | null;
+  tapp_verificado_bcrp?: number;
+  tapp_proveedor_acceso?: TappProveedorAcceso | null;
+  tapp_proveedor_api_key?: string | null;
   created_at: string;
 }
 

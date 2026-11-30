@@ -12,8 +12,27 @@ export type EstadoPedido =
   | 'ENTREGADO_PAGADO'
   | 'CANCELADO';
 
-export type MetodoPago = 'Yape' | 'Plin' | 'Efectivo' | 'Tarjeta';
+export type MetodoPago = 'Yape' | 'Plin' | 'TAPP' | 'Efectivo' | 'Tarjeta';
 export type MetodoRecarga = 'Yape' | 'Plin' | 'Transferencia';
+export type TappTipoId = 'alias' | 'dni' | 'ruc' | 'telefono';
+export type TappProveedorAcceso = 'gmoney' | 'niubiz_tapp' | 'kasnet' | 'otro';
+
+export interface TappIntegrationPreset {
+  negocio: {
+    nombre: string;
+    rubro_detectado: string;
+    tapp_id_configurado: string;
+  };
+  tapp_integration: {
+    metodo_principal: 'request_to_pay' | 'qr_dinamico' | 'cobro_recurrente';
+    tiempo_expiracion_solicitud: string;
+    limite_monto_sugerido: number;
+    mensajes_cliente: {
+      solicitud_enviada: string;
+      pago_confirmado: string;
+    };
+  };
+}
 
 export type EstadoRegla = 'ACTIVO' | 'INCUMPLIMIENTO' | 'ESTAFA';
 export type EntidadEmergencia = 'SAMU' | 'SERENAZGO' | 'PNP_105' | 'BOMBEROS';
@@ -222,6 +241,11 @@ export interface DirectorioNegocio {
   banco_titular?: string | null;
   banco_cuenta?: string | null;
   banco_cci?: string | null;
+  tapp_id?: string | null;
+  tapp_tipo_id?: TappTipoId | null;
+  tapp_verificado_bcrp?: boolean;
+  tapp_proveedor_acceso?: TappProveedorAcceso | null;
+  tapp_configurado?: boolean;
 }
 
 export interface ServicioCatalogo {
@@ -286,6 +310,7 @@ export interface ConciergeOpcion {
   eta_min: number;
   stock?: number;
   unidad_medida?: string;
+  atributos?: Record<string, string> | null;
   precio_centavos: number;
   tasa_compra?: number;
   tasa_venta?: number;

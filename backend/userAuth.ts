@@ -104,7 +104,7 @@ function buildWechatId(tipo: string, numero: string): string {
   return `chuspa_${clean}_${suffix}`.slice(0, 32);
 }
 
-async function dispatchWhatsAppText(
+export async function dispatchWhatsAppText(
   db: DatabaseSync,
   whatsapp: string,
   plantilla: string,

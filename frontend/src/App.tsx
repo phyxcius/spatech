@@ -7,10 +7,8 @@ import {
   MapPin,
   MapPinned,
   MessageCircle,
-  Moon,
   Shield,
   Siren,
-  Sun,
   User,
   Users,
   Volume2,
@@ -55,7 +53,6 @@ export default function App() {
   } | null>(null);
   const [authLanguage, setAuthLanguage] = useState('Español');
 
-  const [darkMode, setDarkMode] = useState(false);
   const [gmpQuotaExceeded, setGmpQuotaExceeded] = useState(false);
   const [customerDoc, setCustomerDoc] = useState<SharedCustomerDoc | null>(null);
   const [lastOrderCodigo, setLastOrderCodigo] = useState<string | null>(null);
@@ -68,6 +65,10 @@ export default function App() {
     categoria?: Rubro;
   } | null>(null);
   const [chatTargetSignal, setChatTargetSignal] = useState<ChatTargetSignal | null>(null);
+  const [businessCatalogSignal, setBusinessCatalogSignal] = useState<{
+    seq: number;
+    negocioId: number;
+  } | null>(null);
   const [wechatUnreadCount, setWechatUnreadCount] = useState(0);
 
   const [rtdbMode, setRtdbMode] = useState(() => isFirebaseRtdbMode());
@@ -75,6 +76,10 @@ export default function App() {
 
   useEffect(() => subscribeFirebaseRtdbMode(setRtdbMode), []);
   useEffect(() => subscribeNotificationSoundToggle(setSoundEnabled), []);
+
+  useEffect(() => {
+    document.documentElement.classList.remove('dark');
+  }, []);
 
   useEffect(() => {
     const onUnlock = () => unlockNotificationAudio();
@@ -91,15 +96,6 @@ export default function App() {
     window.addEventListener('gmp-quota-exceeded', onQuota);
     return () => window.removeEventListener('gmp-quota-exceeded', onQuota);
   }, []);
-
-  useEffect(() => {
-    const root = document.documentElement;
-    if (darkMode) {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
-  }, [darkMode]);
 
   function syncCustomerDocFromUser(u: UserAccount) {
     setCustomerDoc((prev) => ({
@@ -213,6 +209,16 @@ export default function App() {
     }));
   }
 
+  function handleOpenBusinessCatalog(negocioId: number) {
+    setCenterMenuOpen(false);
+    setView('CONCIERGE');
+    setWechatTab('CENTER_HUB');
+    setBusinessCatalogSignal((prev) => ({
+      seq: (prev?.seq || 0) + 1,
+      negocioId,
+    }));
+  }
+
   function handleCenterButtonClick() {
     if (view === 'CONCIERGE' && wechatTab === 'CENTER_HUB') {
       setCenterMenuOpen((v) => !v);
@@ -223,7 +229,6 @@ export default function App() {
     }
   }
 
-  // Si aún no ha iniciado sesión como cliente y está en vistas del cliente, mostrar pantalla WeChat (Welcome / Registro / OTP / Login)
   const isClientGateActive =
     !userSession && (view === 'CONCIERGE' || view === 'SEGUIMIENTO');
 
@@ -286,7 +291,7 @@ export default function App() {
     {
       id: 'NEGOCIO',
       label: 'Panel Negocio / Taxis',
-      desc: 'Gestión de pedidos, catálogo IA, Yape y conductores',
+      desc: 'Gestión de pedidos, catálogo IA, Yape, TAPP y conductores',
       icon: <Briefcase className="w-5 h-5 text-white" />,
       accent: 'bg-[#04334B]',
       onClick: () => {
@@ -312,7 +317,7 @@ export default function App() {
       label: 'Administración',
       desc: 'Control de comercios, reglas y auditoría Cusco',
       icon: <Shield className="w-5 h-5 text-white" />,
-      accent: 'bg-slate-700',
+      accent: 'bg-[#334155]',
       onClick: () => {
         setCenterMenuOpen(false);
         setWechatTab('CENTER_HUB');
@@ -330,9 +335,9 @@ export default function App() {
       wechatTab === 'YO');
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#F7FAFC] text-[#0B2538] dark:bg-[#041824] dark:text-[#F1F5F9] transition-colors">
+    <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#1C252C]">
       {gmpQuotaExceeded && (
-        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
+        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-xs">
           <span>
             Google Maps Platform quota reached. If you are the app owner, visit{' '}
             <a
@@ -348,8 +353,8 @@ export default function App() {
         </div>
       )}
 
-      {/* Header Superior Limpio */}
-      <header className="sticky top-0 z-30 h-16 border-b border-[#064666] bg-[#04334B] text-white shadow-sm">
+      {/* Header Superior Cálido y Limpio */}
+      <header className="sticky top-0 z-30 h-16 border-b border-[#E6DFD3] bg-[#FDFBF7]/95 backdrop-blur-md text-[#1C252C] shadow-[0_2px_8px_rgba(28,37,44,0.04)]">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
           <a
             href="#inicio"
@@ -358,10 +363,10 @@ export default function App() {
               setWechatTab('CENTER_HUB');
               setView('CONCIERGE');
             }}
-            className="font-display text-2xl sm:text-3xl font-bold tracking-tight whitespace-nowrap shrink-0 flex items-center gap-1"
+            className="font-display text-2xl sm:text-3xl font-bold tracking-tight whitespace-nowrap shrink-0 flex items-center gap-1.5"
           >
-            <span className="text-[#F5C400]">La</span>
-            <span className="text-white">Chuspa</span>
+            <span className="text-[#8A6820]">La</span>
+            <span className="text-[#04334B]">Chuspa</span>
           </a>
 
           {/* Enlaces rápidos Desktop */}
@@ -375,8 +380,8 @@ export default function App() {
                 }}
                 className={`py-1.5 border-b-2 transition-colors ${
                   view === 'CONCIERGE' && wechatTab === 'CENTER_HUB'
-                    ? 'border-[#F5C400] text-[#F5C400] font-semibold'
-                    : 'border-transparent text-slate-200 hover:text-white'
+                    ? 'border-[#D9AA00] text-[#04334B] font-bold'
+                    : 'border-transparent text-[#5A6570] hover:text-[#1C252C]'
                 }`}
               >
                 Inicio
@@ -389,13 +394,13 @@ export default function App() {
                 }}
                 className={`py-1.5 border-b-2 transition-colors flex items-center gap-1.5 ${
                   view === 'CONCIERGE' && wechatTab === 'CHATS'
-                    ? 'border-[#F5C400] text-[#F5C400] font-semibold'
-                    : 'border-transparent text-slate-200 hover:text-white'
+                    ? 'border-[#07C160] text-[#04334B] font-bold'
+                    : 'border-transparent text-[#5A6570] hover:text-[#1C252C]'
                 }`}
               >
                 <span>Chats</span>
                 {wechatUnreadCount > 0 && (
-                  <span className="px-1.5 py-0.2 rounded-full bg-[#07C160] text-white text-[10px] font-bold font-mono-tabular">
+                  <span className="px-1.5 py-0.5 rounded-md bg-[#07C160] text-white text-[10px] font-bold font-mono-tabular">
                     {wechatUnreadCount}
                   </span>
                 )}
@@ -408,8 +413,8 @@ export default function App() {
                 }}
                 className={`py-1.5 border-b-2 transition-colors ${
                   view === 'SEGUIMIENTO'
-                    ? 'border-[#F5C400] text-[#F5C400] font-semibold'
-                    : 'border-transparent text-slate-200 hover:text-white'
+                    ? 'border-[#D9AA00] text-[#04334B] font-bold'
+                    : 'border-transparent text-[#5A6570] hover:text-[#1C252C]'
                 }`}
               >
                 Seguimiento
@@ -422,8 +427,8 @@ export default function App() {
                 }}
                 className={`py-1.5 border-b-2 transition-colors ${
                   view === 'NEGOCIO'
-                    ? 'border-[#F5C400] text-[#F5C400] font-semibold'
-                    : 'border-transparent text-slate-200 hover:text-white'
+                    ? 'border-[#D9AA00] text-[#04334B] font-bold'
+                    : 'border-transparent text-[#5A6570] hover:text-[#1C252C]'
                 }`}
               >
                 Negocio / Taxis
@@ -436,11 +441,11 @@ export default function App() {
                 }}
                 className={`py-1.5 border-b-2 transition-colors ${
                   view === 'CENTRAL_SOS'
-                    ? 'border-[#F5C400] text-[#F5C400] font-semibold'
-                    : 'border-transparent text-slate-200 hover:text-white'
+                    ? 'border-[#E11D48] text-[#E11D48] font-bold'
+                    : 'border-transparent text-[#5A6570] hover:text-[#1C252C]'
                 }`}
               >
-                Central Emergencias
+                Emergencias
               </button>
               <button
                 type="button"
@@ -450,8 +455,8 @@ export default function App() {
                 }}
                 className={`py-1.5 border-b-2 transition-colors ${
                   view === 'ADMIN'
-                    ? 'border-[#F5C400] text-[#F5C400] font-semibold'
-                    : 'border-transparent text-slate-200 hover:text-white'
+                    ? 'border-[#D9AA00] text-[#04334B] font-bold'
+                    : 'border-transparent text-[#5A6570] hover:text-[#1C252C]'
                 }`}
               >
                 Admin
@@ -462,7 +467,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setView('CONCIERGE')}
-                className="min-h-[38px] px-3.5 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold"
+                className="min-h-[42px] px-4 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold chuspa-tactile-btn"
               >
                 Volver a Iniciar / Registro
               </button>
@@ -475,18 +480,18 @@ export default function App() {
               type="button"
               onClick={triggerSosModal}
               aria-label="Solicitar emergencia SOS"
-              className="min-h-[38px] px-3 rounded-xl bg-[#E11D48] hover:bg-rose-600 text-white text-xs font-extrabold tracking-wide whitespace-nowrap shrink-0 flex items-center gap-1.5 shadow-sm transition-colors"
+              className="min-h-[42px] px-3.5 rounded-xl bg-[#E11D48] hover:bg-rose-600 text-white text-xs font-extrabold tracking-wide whitespace-nowrap shrink-0 flex items-center gap-1.5 shadow-sm chuspa-tactile-btn"
             >
-              <Siren className="w-3.5 h-3.5" />
+              <Siren className="w-4 h-4" />
               <span>SOS</span>
             </button>
             {userSession && (
               <button
                 type="button"
                 onClick={() => setCenterMenuOpen((v) => !v)}
-                className="min-h-[38px] px-3.5 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] text-[#04334B] text-xs font-extrabold whitespace-nowrap shrink-0 flex items-center gap-1.5 transition-colors shadow-sm"
+                className="min-h-[42px] px-3.5 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold whitespace-nowrap shrink-0 flex items-center gap-1.5 shadow-xs chuspa-tactile-btn"
               >
-                <Grid className="w-3.5 h-3.5" />
+                <Grid className="w-4 h-4" />
                 <span>Centro</span>
               </button>
             )}
@@ -494,9 +499,9 @@ export default function App() {
         </div>
       </header>
 
-      {/* Sub-barra Titular + Sonido + Tema */}
+      {/* Sub-barra Titular + Sonido */}
       {userSession && (
-        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#516478] dark:text-[#94A3B8]">
+        <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5A6570]">
           <div className="flex flex-wrap items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -504,15 +509,15 @@ export default function App() {
                 setView('CONCIERGE');
                 setWechatTab('YO');
               }}
-              className="min-h-[34px] px-3 rounded-xl border border-[#1565F5]/25 bg-white dark:bg-[#072638] text-[#0B2538] dark:text-[#E2E8F0] font-semibold flex items-center gap-1.5 max-w-full shadow-xs"
+              className="min-h-[38px] px-3.5 rounded-xl border border-[#E6DFD3] bg-white text-[#1C252C] font-semibold flex items-center gap-2 max-w-full shadow-[0_1px_2px_rgba(28,37,44,0.04)] hover:border-[#C5B9A3]"
             >
-              <BadgeCheck className="w-3.5 h-3.5 text-[#07C160] shrink-0" />
+              <BadgeCheck className="w-4 h-4 text-[#07C160] shrink-0" />
               <span className="truncate max-w-[260px] sm:max-w-md">
                 {userSession.usuario.nombre} · {userSession.usuario.documento_tipo}{' '}
                 {userSession.usuario.documento_numero} · {userSession.usuario.whatsapp}
               </span>
               {customerDoc?.gpsVerificado && (
-                <MapPin className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
+                <MapPin className="w-3.5 h-3.5 text-[#15803D] shrink-0" />
               )}
             </button>
           </div>
@@ -521,26 +526,16 @@ export default function App() {
               type="button"
               onClick={() => setNotificationSoundEnabled(!soundEnabled)}
               title={soundEnabled ? 'Silenciar sonidos' : 'Activar sonidos'}
-              className="min-h-[36px] px-2.5 rounded-xl border border-[#D8E2EC] dark:border-white/15 bg-white dark:bg-[#072638] text-[#0B2538] dark:text-slate-200 flex items-center gap-1.5 hover:border-[#1565F5] transition-colors"
+              className="min-h-[38px] px-3 rounded-xl border border-[#E6DFD3] bg-white text-[#1C252C] flex items-center gap-1.5 hover:border-[#C5B9A3] transition-colors shadow-[0_1px_2px_rgba(28,37,44,0.04)]"
             >
               {soundEnabled ? (
-                <Volume2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
+                <Volume2 className="w-4 h-4 text-[#15803D]" />
               ) : (
-                <VolumeX className="w-3.5 h-3.5 text-slate-400" />
+                <VolumeX className="w-4 h-4 text-[#8A949E]" />
               )}
-              <span className="hidden sm:inline">{soundEnabled ? 'Sonido' : 'Silencio'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => setDarkMode((v) => !v)}
-              className="min-h-[36px] px-3 rounded-xl border border-[#D8E2EC] dark:border-white/15 bg-white dark:bg-[#072638] text-[#0B2538] dark:text-slate-200 flex items-center gap-1.5 hover:border-[#1565F5] transition-colors"
-            >
-              {darkMode ? (
-                <Sun className="w-3.5 h-3.5 text-[#F5C400]" />
-              ) : (
-                <Moon className="w-3.5 h-3.5 text-[#1565F5]" />
-              )}
-              <span>{darkMode ? 'Modo Claro' : 'Modo Oscuro'}</span>
+              <span className="hidden sm:inline font-medium">
+                {soundEnabled ? 'Sonido activo' : 'Silencio'}
+              </span>
             </button>
           </div>
         </div>
@@ -548,8 +543,8 @@ export default function App() {
 
       {rtdbMode && (
         <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-2">
-          <div className="rounded-xl border border-[#1565F5]/25 bg-[#1565F5]/8 px-3.5 py-2 text-[11px] text-[#1565F5] dark:text-[#93C5FD] font-medium">
-            Conectado en tiempo real a Firebase Realtime Database (spatech-b3edf).
+          <div className="rounded-xl border border-[#D5CBB8] bg-white px-3.5 py-2 text-xs text-[#04334B] font-medium">
+            Sincronización en vivo activa · La Chuspa Cusco.
           </div>
         </div>
       )}
@@ -566,8 +561,8 @@ export default function App() {
             onUsuarioUpdated={handleUsuarioUpdated}
             onLogout={handleLogout}
             onSwitchAccount={handleLogout}
-            darkMode={darkMode}
-            onToggleDarkMode={() => setDarkMode((v) => !v)}
+            darkMode={false}
+            onToggleDarkMode={() => {}}
             soundEnabled={soundEnabled}
             onToggleSound={() => setNotificationSoundEnabled(!soundEnabled)}
             onOpenConciergeQuery={handleOpenConciergeQuery}
@@ -581,6 +576,7 @@ export default function App() {
               setView('CONCIERGE');
               setWechatTab('CHATS');
             }}
+            onOpenBusinessCatalog={handleOpenBusinessCatalog}
           />
         ) : view === 'CONCIERGE' ? (
           <ClientPortal
@@ -591,6 +587,7 @@ export default function App() {
             openAssistantSignal={assistantSignal}
             openSosSignal={sosSignal}
             externalPromptSignal={externalPromptSignal}
+            openBusinessCatalogSignal={businessCatalogSignal}
             onOpenBusinessChat={handleOpenBusinessChat}
             initialCoords={
               typeof customerDoc?.lat === 'number' && typeof customerDoc?.lng === 'number'
@@ -621,34 +618,34 @@ export default function App() {
           role="dialog"
           aria-modal="true"
           aria-label="Menú Central La Chuspa"
-          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-50 bg-[#1C252C]/35 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 sm:p-6"
         >
-          <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#052030] text-[#0B2538] dark:text-white border border-[#F5C400]/40 shadow-2xl overflow-hidden">
-            <div className="px-5 py-4 bg-[#04334B] text-white flex items-center justify-between border-b border-[#F5C400]/30">
+          <div className="w-full max-w-lg rounded-3xl chuspa-paper-card text-[#1C252C] overflow-hidden">
+            <div className="px-5 py-4 bg-[#FDFBF7] flex items-center justify-between border-b border-[#E6DFD3]">
               <div>
-                <h2 className="font-display text-lg font-bold text-[#F5C400]">
+                <h2 className="font-display text-xl font-bold text-[#04334B]">
                   Centro de Operaciones La Chuspa
                 </h2>
-                <p className="text-xs text-slate-200">
-                  Accede a todas las herramientas del ecosistema Cusco
+                <p className="text-xs text-[#5A6570]">
+                  Accede rápido a cada módulo del ecosistema Cusco
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setCenterMenuOpen(false)}
                 aria-label="Cerrar menú central"
-                className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-white hover:bg-white/10"
+                className="min-h-[44px] min-w-[44px] rounded-xl border border-[#E6DFD3] bg-white flex items-center justify-center text-[#1C252C] hover:bg-[#FAF8F5]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 bg-[#FAF8F5]">
               {centerHubModules.map((mod) => (
                 <button
                   key={mod.id}
                   type="button"
                   onClick={mod.onClick}
-                  className="p-3.5 rounded-2xl border border-[#E5E7EB] dark:border-[#064666] hover:border-[#F5C400] bg-[#F9FAFB] dark:bg-[#031B29] text-left flex items-start gap-3 transition-colors"
+                  className="p-3.5 rounded-2xl border border-[#E6DFD3] hover:border-[#04334B] bg-white text-left flex items-start gap-3 transition-colors chuspa-tactile-btn"
                 >
                   <span
                     className={`w-10 h-10 rounded-xl ${mod.accent} flex items-center justify-center shrink-0 shadow-xs`}
@@ -656,12 +653,8 @@ export default function App() {
                     {mod.icon}
                   </span>
                   <div className="min-w-0">
-                    <p className="text-sm font-bold text-[#0B2538] dark:text-white truncate">
-                      {mod.label}
-                    </p>
-                    <p className="text-[11px] text-[#516478] dark:text-slate-300 leading-snug mt-0.5">
-                      {mod.desc}
-                    </p>
+                    <p className="text-sm font-bold text-[#1C252C] truncate">{mod.label}</p>
+                    <p className="text-xs text-[#5A6570] leading-snug mt-0.5">{mod.desc}</p>
                   </div>
                 </button>
               ))}
@@ -674,7 +667,7 @@ export default function App() {
       {userSession && (
         <nav
           aria-label="Menú inferior estático La Chuspa"
-          className="fixed bottom-0 left-0 right-0 z-40 h-16 bg-white/95 dark:bg-[#04334B]/95 backdrop-blur-md border-t border-[#D8E2EC] dark:border-[#064666] shadow-[0_-6px_24px_rgba(4,51,75,0.12)]"
+          className="fixed bottom-0 left-0 right-0 z-40 h-16 bg-[#FDFBF7]/95 backdrop-blur-md border-t border-[#E6DFD3] shadow-[0_-4px_18px_rgba(28,37,44,0.08)]"
         >
           <div className="max-w-3xl mx-auto h-full grid grid-cols-5 items-center px-1">
             {/* 1. Chats */}
@@ -688,7 +681,7 @@ export default function App() {
               className={`h-full relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
                 view === 'CONCIERGE' && wechatTab === 'CHATS'
                   ? 'text-[#07C160] font-bold'
-                  : 'text-[#516478] dark:text-slate-300'
+                  : 'text-[#5A6570]'
               }`}
             >
               <div className="relative">
@@ -713,7 +706,7 @@ export default function App() {
               className={`h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
                 view === 'CONCIERGE' && wechatTab === 'CONTACTOS'
                   ? 'text-[#07C160] font-bold'
-                  : 'text-[#516478] dark:text-slate-300'
+                  : 'text-[#5A6570]'
               }`}
             >
               <Users className="w-5 h-5" />
@@ -731,7 +724,7 @@ export default function App() {
                     ? 'Abrir menú central de módulos'
                     : 'Ir a Inicio Disco Solar'
                 }
-                className="w-13 h-13 -mt-4 rounded-full bg-gradient-to-br from-[#F5C400] via-[#FFD83B] to-[#D9A700] border-4 border-white dark:border-[#04334B] shadow-lg flex items-center justify-center text-[#04334B] hover:brightness-105 active:scale-95 transition-all"
+                className="w-13 h-13 -mt-4 rounded-full bg-gradient-to-br from-[#F5C400] via-[#FFD83B] to-[#D9A700] border-4 border-[#FDFBF7] shadow-lg flex items-center justify-center text-[#04334B] hover:brightness-105 active:scale-95 transition-all"
               >
                 <svg viewBox="0 0 32 32" className="w-7 h-7" aria-hidden="true">
                   <circle cx="16" cy="16" r="8" fill="none" stroke="#04334B" strokeWidth="2" />
@@ -746,9 +739,7 @@ export default function App() {
               </button>
               <span
                 className={`text-[10px] font-bold leading-none mt-0.5 ${
-                  wechatTab === 'CENTER_HUB'
-                    ? 'text-[#04334B] dark:text-[#F5C400]'
-                    : 'text-[#516478] dark:text-slate-300'
+                  wechatTab === 'CENTER_HUB' ? 'text-[#04334B]' : 'text-[#5A6570]'
                 }`}
               >
                 Centro
@@ -766,7 +757,7 @@ export default function App() {
               className={`h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
                 view === 'CONCIERGE' && wechatTab === 'DESCUBRIR'
                   ? 'text-[#07C160] font-bold'
-                  : 'text-[#516478] dark:text-slate-300'
+                  : 'text-[#5A6570]'
               }`}
             >
               <Compass className="w-5 h-5" />
@@ -784,7 +775,7 @@ export default function App() {
               className={`h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
                 view === 'CONCIERGE' && wechatTab === 'YO'
                   ? 'text-[#07C160] font-bold'
-                  : 'text-[#516478] dark:text-slate-300'
+                  : 'text-[#5A6570]'
               }`}
             >
               <User className="w-5 h-5" />
