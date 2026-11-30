@@ -44,7 +44,10 @@ import {
   X,
 } from 'lucide-react';
 import { apiFetch, speakSpanish } from '../lib/api.ts';
+import { subscribeFirebaseRtdbPath } from '../lib/firebaseRtdb.ts';
+import { isSafePhotoUrl } from '../lib/imageUpload.ts';
 import { playWhatsAppNotificationSound } from '../lib/notificationSounds.ts';
+import { emitCenterNotification } from '../lib/notifications.ts';
 import {
   formatSoles,
   RUBRO_LABELS,
@@ -56,6 +59,17 @@ import {
 } from '../types.ts';
 
 export type WeChatWorkspaceTab = 'CHATS' | 'CONTACTOS' | 'DESCUBRIR' | 'YO';
+
+export interface ChatTargetSignal {
+  seq: number;
+  conversacionId: string;
+  prefillText?: string;
+  productMeta?: {
+    producto_titulo: string;
+    producto_precio_centavos: number;
+    producto_foto_url?: string | null;
+  };
+}
 
 interface WeChatWorkspaceProps {
   activeTab: WeChatWorkspaceTab;
@@ -72,6 +86,9 @@ interface WeChatWorkspaceProps {
   onNavigateOperationalView: (
     view: 'CONCIERGE' | 'SEGUIMIENTO' | 'NEGOCIO' | 'CENTRAL_SOS' | 'ADMIN'
   ) => void;
+  chatTargetSignal?: ChatTargetSignal | null;
+  onUnreadCountChange?: (count: number) => void;
+  onRequestChatsTab?: () => void;
 }
 
 interface ConversationSummary {
@@ -131,12 +148,19 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
   onToggleSound,
   onOpenConciergeQuery,
   onNavigateOperationalView,
+  chatTargetSignal = null,
+  onUnreadCountChange,
+  onRequestChatsTab,
 }) => {
   const [messages, setMessages] = useState<WeChatMessage[]>([]);
+  const [unreadByConv, setUnreadByConv] = useState<Record<string, number>>({});
   const [chatsLoading, setChatsLoading] = useState(false);
   const [directorio, setDirectorio] = useState<DirectorioNegocio[]>([]);
   const [activeConvId, setActiveConvId] = useState<string>('agente_chuspa');
   const [mobileThreadOpen, setMobileThreadOpen] = useState<boolean>(false);
+  const [pendingProductMeta, setPendingProductMeta] = useState<
+    ChatTargetSignal['productMeta'] | null
+  >(null);
 
   // Búsqueda y menús en Chats / Contactos
   const [chatSearch, setChatSearch] = useState('');
@@ -148,6 +172,8 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
   const [stickerTrayOpen, setStickerTrayOpen] = useState(false);
   const [attachTrayOpen, setAttachTrayOpen] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
+  const seededChatRef = useRef(false);
+  const seenContactMsgIdsRef = useRef<Set<number>>(new Set());
 
   // Contactos filter & submodals
   const [contactSearch, setContactSearch] = useState('');
@@ -191,17 +217,78 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
     setStatusInput(usuario.estado_texto || '');
   }, [usuario]);
 
-  async function loadChats() {
-    setChatsLoading(true);
+  async function loadChats(silent = false) {
+    if (!silent) setChatsLoading(true);
     try {
-      const res = await apiFetch<{ mensajes: WeChatMessage[] }>('/api/usuario/chats', {
+      const res = await apiFetch<{
+        mensajes: WeChatMessage[];
+        unread_total?: number;
+        unread_by_conv?: Record<string, number>;
+      }>('/api/usuario/chats', {
         token: userToken,
       });
-      setMessages(res.mensajes || []);
+      const nextMsgs = res.mensajes || [];
+      setMessages(nextMsgs);
+      if (res.unread_by_conv) {
+        setUnreadByConv(res.unread_by_conv);
+      }
+      onUnreadCountChange?.(Number(res.unread_total || 0));
+
+      // Notificación sonora estilo WhatsApp cuando un comercio responde al usuario
+      const contactMsgs = nextMsgs.filter((m) => m.remitente === 'CONTACT');
+      if (!seededChatRef.current) {
+        seededChatRef.current = true;
+        seenContactMsgIdsRef.current = new Set(contactMsgs.map((m) => m.id));
+      } else {
+        const freshReplies = contactMsgs.filter(
+          (m) => !seenContactMsgIdsRef.current.has(m.id)
+        );
+        if (freshReplies.length > 0) {
+          if (soundEnabled) playWhatsAppNotificationSound();
+          const lastReply = freshReplies[freshReplies.length - 1];
+          const bizIdNum = Number(lastReply.conversacion_id.replace('negocio_', '')) || 0;
+          const bizName =
+            directorio.find((d) => d.id === bizIdNum)?.nombre || 'Comercio La Chuspa';
+          emitCenterNotification({
+            id: `user-chat-reply-${lastReply.id}`,
+            sender: `${bizName} · WhatsApp Chat`,
+            title: `Respuesta de ${bizName}`,
+            subtitle: lastReply.texto.slice(0, 110),
+            tone: 'success',
+            placement: 'top',
+            sound: 'whatsapp',
+            speakText: soundEnabled ? `Respuesta de ${bizName}: ${lastReply.texto}` : undefined,
+          });
+          for (const m of freshReplies) seenContactMsgIdsRef.current.add(m.id);
+        }
+      }
     } catch (err) {
-      setChatError(err instanceof Error ? err.message : 'No se pudieron cargar los chats.');
+      if (!silent) {
+        setChatError(err instanceof Error ? err.message : 'No se pudieron cargar los chats.');
+      }
     } finally {
-      setChatsLoading(false);
+      if (!silent) setChatsLoading(false);
+    }
+  }
+
+  async function markConversationRead(convId: string) {
+    if (!convId.startsWith('negocio_')) return;
+    try {
+      await apiFetch('/api/usuario/chats/leer', {
+        method: 'POST',
+        token: userToken,
+        body: { conversacion_id: convId },
+      });
+      setUnreadByConv((prev) => {
+        const removed = prev[convId] || 0;
+        if (!removed) return prev;
+        const next = { ...prev, [convId]: 0 };
+        const total = Object.values(next).reduce((a, b) => a + b, 0);
+        onUnreadCountChange?.(total);
+        return next;
+      });
+    } catch {
+      // silent
     }
   }
 
@@ -215,9 +302,37 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
   }
 
   useEffect(() => {
-    void loadChats();
+    seededChatRef.current = false;
+    seenContactMsgIdsRef.current.clear();
+    void loadChats(false);
     void loadDirectorio();
+    const timer = setInterval(() => void loadChats(true), 3500);
+    const unsubChats = subscribeFirebaseRtdbPath('usuario_chats', () => {
+      void loadChats(true);
+    });
+    return () => {
+      clearInterval(timer);
+      unsubChats();
+    };
   }, [userToken]);
+
+  useEffect(() => {
+    if (!chatTargetSignal?.conversacionId) return;
+    setActiveConvId(chatTargetSignal.conversacionId);
+    setMobileThreadOpen(true);
+    if (chatTargetSignal.prefillText) {
+      setComposerText(chatTargetSignal.prefillText);
+    }
+    setPendingProductMeta(chatTargetSignal.productMeta || null);
+  }, [chatTargetSignal?.seq]);
+
+  useEffect(() => {
+    if (activeTab === 'CHATS' && activeConvId.startsWith('negocio_')) {
+      if ((unreadByConv[activeConvId] || 0) > 0) {
+        void markConversationRead(activeConvId);
+      }
+    }
+  }, [activeTab, activeConvId, unreadByConv[activeConvId]]);
 
   useEffect(() => {
     if (activeTab === 'CHATS') {
@@ -249,7 +364,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
         isSystem: true,
       },
     ];
-    const bizConvs: ConversationSummary[] = directorio.slice(0, 12).map((n) => ({
+    const bizConvs: ConversationSummary[] = directorio.slice(0, 30).map((n) => ({
       id: `negocio_${n.id}`,
       title: n.nombre,
       subtitle: `${RUBRO_LABELS[n.rubro] || n.rubro} · ${n.zona}`,
@@ -292,6 +407,14 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
     setChatError(null);
     setStickerTrayOpen(false);
     setAttachTrayOpen(false);
+    const mergedMeta =
+      pendingProductMeta && activeConvId.startsWith('negocio_')
+        ? { ...(extra?.meta || {}), ...pendingProductMeta }
+        : extra?.meta;
+    const effectiveType =
+      pendingProductMeta && activeConvId.startsWith('negocio_') && tipoContenido === 'TEXTO'
+        ? 'TARJETA'
+        : tipoContenido;
     try {
       const res = await apiFetch<{
         user_message: WeChatMessage;
@@ -301,11 +424,11 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
         token: userToken,
         body: {
           conversacion_id: activeConvId,
-          tipo_contenido: tipoContenido,
+          tipo_contenido: effectiveType,
           texto: clean,
           lat: extra?.lat,
           lng: extra?.lng,
-          meta: extra?.meta,
+          meta: mergedMeta,
         },
       });
       setMessages((prev) => {
@@ -314,6 +437,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
         return next;
       });
       setComposerText('');
+      setPendingProductMeta(null);
       if (soundEnabled) playWhatsAppNotificationSound();
       if (res.agent_message && activeConvId === 'agente_chuspa' && soundEnabled) {
         speakSpanish(res.agent_message.texto);
@@ -628,6 +752,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
               {conversations.map((conv) => {
                 const active = conv.id === activeConvId;
                 const preview = getLastPreview(conv.id, conv.subtitle);
+                const unreadCount = unreadByConv[conv.id] || 0;
                 return (
                   <button
                     key={conv.id}
@@ -635,6 +760,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                     onClick={() => {
                       setActiveConvId(conv.id);
                       setMobileThreadOpen(true);
+                      if (unreadCount > 0) void markConversationRead(conv.id);
                     }}
                     className={`w-full px-4 py-3 flex items-center gap-3 text-left transition-colors ${
                       active
@@ -643,7 +769,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                     }`}
                   >
                     <div
-                      className={`w-12 h-12 rounded-xl shrink-0 flex items-center justify-center font-bold text-sm ${
+                      className={`w-12 h-12 rounded-xl shrink-0 flex items-center justify-center font-bold text-sm relative ${
                         conv.isAgent
                           ? 'bg-gradient-to-br from-[#04334B] to-[#1565F5] text-[#F5C400] border border-[#F5C400]/50'
                           : conv.isSystem
@@ -652,6 +778,11 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                       }`}
                     >
                       {conv.badgeText}
+                      {unreadCount > 0 && (
+                        <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-[#E11D48] text-white text-[10px] font-bold flex items-center justify-center">
+                          {unreadCount}
+                        </span>
+                      )}
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
@@ -752,23 +883,51 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                       {/* Burbuja */}
                       <div className={`max-w-[82%] space-y-2 ${isUser ? 'items-end' : 'items-start'}`}>
                         <div
-                          className={`rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-xs ${
+                          className={`rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-xs space-y-2 ${
                             isUser
                               ? 'bg-[#95EC69] text-[#111827] rounded-tr-xs'
                               : 'bg-white dark:bg-[#052030] text-[#111827] dark:text-slate-100 rounded-tl-xs border border-black/5 dark:border-white/10'
                           }`}
                         >
-                          {msg.tipo_contenido === 'VOZ' && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold opacity-75 mr-1.5">
-                              <Mic className="w-3 h-3" /> Voz ·
-                            </span>
+                          {msg.meta?.producto_titulo && (
+                            <div className="rounded-xl bg-black/5 dark:bg-white/10 p-2 flex items-center gap-2.5">
+                              {isSafePhotoUrl(msg.meta.producto_foto_url) ? (
+                                <img
+                                  src={msg.meta.producto_foto_url || ''}
+                                  alt={msg.meta.producto_titulo}
+                                  referrerPolicy="no-referrer"
+                                  className="w-11 h-11 rounded-lg object-cover shrink-0 border border-black/10"
+                                />
+                              ) : (
+                                <div className="w-11 h-11 rounded-lg bg-[#04334B]/10 flex items-center justify-center shrink-0">
+                                  <ImageIcon className="w-4 h-4 opacity-60" />
+                                </div>
+                              )}
+                              <div className="min-w-0">
+                                <p className="text-xs font-bold truncate">
+                                  {msg.meta.producto_titulo}
+                                </p>
+                                {typeof msg.meta.producto_precio_centavos === 'number' && (
+                                  <p className="font-mono-tabular text-[11px] font-extrabold text-[#04334B] dark:text-[#F5C400]">
+                                    {formatSoles(msg.meta.producto_precio_centavos)}
+                                  </p>
+                                )}
+                              </div>
+                            </div>
                           )}
-                          {msg.tipo_contenido === 'UBICACION' && (
-                            <span className="inline-flex items-center gap-1 text-[11px] font-bold opacity-75 mr-1.5">
-                              <MapPin className="w-3 h-3" /> GPS ·
-                            </span>
-                          )}
-                          <span>{msg.texto}</span>
+                          <div>
+                            {msg.tipo_contenido === 'VOZ' && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold opacity-75 mr-1.5">
+                                <Mic className="w-3 h-3" /> Voz ·
+                              </span>
+                            )}
+                            {msg.tipo_contenido === 'UBICACION' && (
+                              <span className="inline-flex items-center gap-1 text-[11px] font-bold opacity-75 mr-1.5">
+                                <MapPin className="w-3 h-3" /> GPS ·
+                              </span>
+                            )}
+                            <span>{msg.texto}</span>
+                          </div>
                         </div>
 
                         {/* Tarjetas estructuradas del Agente Concierge dentro del chat */}
@@ -783,26 +942,60 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                               {opciones.slice(0, 4).map((op, idx) => (
                                 <div
                                   key={`${op.negocio_id}-${idx}`}
-                                  className="rounded-xl bg-white dark:bg-[#052030] border border-[#D8E2EC] dark:border-[#064666] p-3 text-xs space-y-1.5 shadow-xs"
+                                  className="rounded-xl bg-white dark:bg-[#052030] border border-[#D8E2EC] dark:border-[#064666] p-3 text-xs space-y-2 shadow-xs"
                                 >
-                                  <div className="flex items-start justify-between gap-2">
-                                    <p className="font-bold text-[#0B2538] dark:text-white truncate">
-                                      {op.titulo}
-                                    </p>
-                                    <span className="font-mono-tabular font-extrabold text-[#07C160] shrink-0">
-                                      {op.precio_centavos > 0 ? formatSoles(op.precio_centavos) : 'Abierto'}
-                                    </span>
+                                  <div className="flex items-start gap-2.5">
+                                    {isSafePhotoUrl(op.foto_url) && (
+                                      <img
+                                        src={op.foto_url || ''}
+                                        alt={op.titulo}
+                                        referrerPolicy="no-referrer"
+                                        className="w-12 h-12 rounded-lg object-cover border border-black/10 shrink-0"
+                                      />
+                                    )}
+                                    <div className="min-w-0 flex-1">
+                                      <div className="flex items-start justify-between gap-2">
+                                        <p className="font-bold text-[#0B2538] dark:text-white truncate">
+                                          {op.titulo}
+                                        </p>
+                                        <span className="font-mono-tabular font-extrabold text-[#07C160] shrink-0">
+                                          {op.precio_centavos > 0 ? formatSoles(op.precio_centavos) : 'Abierto'}
+                                        </span>
+                                      </div>
+                                      <p className="text-[11px] text-[#516478] dark:text-slate-300 truncate mt-0.5">
+                                        {op.negocio_nombre} · {op.zona || 'Cusco'} · ETA {op.eta_min} min
+                                      </p>
+                                    </div>
                                   </div>
-                                  <p className="text-[11px] text-[#516478] dark:text-slate-300 truncate">
-                                    {op.negocio_nombre} · {op.zona || 'Cusco'} · ETA {op.eta_min} min
-                                  </p>
-                                  <button
-                                    type="button"
-                                    onClick={() => onOpenConciergeQuery(msg.texto, msg.meta?.categoria)}
-                                    className="w-full min-h-[34px] rounded-lg bg-[#04334B] hover:bg-[#064666] text-[#F5C400] text-[11px] font-bold"
-                                  >
-                                    Solicitar / Ver en Disco Solar
-                                  </button>
+                                  <div className="grid grid-cols-2 gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setActiveConvId(`negocio_${op.negocio_id}`);
+                                        setMobileThreadOpen(true);
+                                        setComposerText(
+                                          `Hola, quisiera consultar por "${op.titulo}" (${op.precio_centavos > 0 ? formatSoles(op.precio_centavos) : 'disponible'}).`
+                                        );
+                                        if (op.precio_centavos > 0) {
+                                          setPendingProductMeta({
+                                            producto_titulo: op.titulo,
+                                            producto_precio_centavos: op.precio_centavos,
+                                            producto_foto_url: op.foto_url || null,
+                                          });
+                                        }
+                                      }}
+                                      className="min-h-[34px] px-2 rounded-lg bg-[#07C160] hover:bg-[#06AD56] text-white text-[11px] font-bold"
+                                    >
+                                      Chat tienda
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => onOpenConciergeQuery(msg.texto, msg.meta?.categoria)}
+                                      className="min-h-[34px] px-2 rounded-lg bg-[#04334B] hover:bg-[#064666] text-[#F5C400] text-[11px] font-bold"
+                                    >
+                                      Disco Solar
+                                    </button>
+                                  </div>
                                 </div>
                               ))}
                             </div>
@@ -811,14 +1004,24 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
 
                         {/* Alternativas de otros rubros claramente separadas */}
                         {msg.meta?.sin_resultados_exactos && alternativas.length > 0 && (
-                          <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-700/40 p-2.5 text-[11px] text-amber-900 dark:text-amber-200 space-y-1">
+                          <div className="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-700/40 p-2.5 text-[11px] text-amber-900 dark:text-amber-200 space-y-1.5">
                             <p className="font-bold">Alternativas en otros rubros (no mezcladas):</p>
                             {alternativas.slice(0, 2).map((alt, idx) => (
                               <div key={idx} className="flex items-center justify-between gap-2">
-                                <span className="truncate">
-                                  {alt.negocio_nombre} ({alt.rubro_etiqueta || alt.categoria})
-                                </span>
-                                <span className="font-mono-tabular font-semibold">
+                                <div className="flex items-center gap-2 min-w-0">
+                                  {isSafePhotoUrl(alt.foto_url) && (
+                                    <img
+                                      src={alt.foto_url || ''}
+                                      alt={alt.titulo}
+                                      referrerPolicy="no-referrer"
+                                      className="w-7 h-7 rounded object-cover shrink-0"
+                                    />
+                                  )}
+                                  <span className="truncate">
+                                    {alt.negocio_nombre} ({alt.rubro_etiqueta || alt.categoria})
+                                  </span>
+                                </div>
+                                <span className="font-mono-tabular font-semibold shrink-0">
                                   {formatSoles(alt.precio_centavos)}
                                 </span>
                               </div>
@@ -841,6 +1044,36 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
 
             {/* Barra de entrada estilo WeChat (Voz / Texto / Emoji / + Adjuntos) */}
             <div className="bg-[#F7F7F7] dark:bg-[#04334B] border-t border-black/10 dark:border-white/10 p-2.5 space-y-2">
+              {pendingProductMeta && activeConvId.startsWith('negocio_') && (
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-white dark:bg-[#052030] border border-[#07C160]/40 px-3 py-2 text-xs">
+                  <div className="flex items-center gap-2 min-w-0">
+                    {isSafePhotoUrl(pendingProductMeta.producto_foto_url) && (
+                      <img
+                        src={pendingProductMeta.producto_foto_url || ''}
+                        alt={pendingProductMeta.producto_titulo}
+                        referrerPolicy="no-referrer"
+                        className="w-8 h-8 rounded-lg object-cover shrink-0"
+                      />
+                    )}
+                    <div className="min-w-0">
+                      <p className="font-bold truncate text-[#0B2538] dark:text-white">
+                        Consultando: {pendingProductMeta.producto_titulo}
+                      </p>
+                      <p className="font-mono-tabular text-[11px] font-bold text-[#07C160]">
+                        {formatSoles(pendingProductMeta.producto_precio_centavos)}
+                      </p>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setPendingProductMeta(null)}
+                    aria-label="Quitar ficha de producto"
+                    className="p-1 text-[#6B7280] hover:text-rose-500 shrink-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+              )}
               <div className="flex items-center gap-2">
                 <button
                   type="button"
@@ -1136,28 +1369,40 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
               </div>
               <div className="divide-y divide-[#F3F4F6] dark:divide-white/5">
                 {items.map((biz) => (
-                  <button
+                  <div
                     key={biz.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveConvId(`negocio_${biz.id}`);
-                      setMobileThreadOpen(true);
-                      onOpenConciergeQuery(biz.nombre, biz.rubro);
-                    }}
-                    className="w-full min-h-[58px] px-4 flex items-center gap-3.5 text-left hover:bg-[#F9FAFB] dark:hover:bg-white/5"
+                    className="w-full min-h-[58px] px-4 flex items-center justify-between gap-3 hover:bg-[#F9FAFB] dark:hover:bg-white/5"
                   >
-                    <span className="w-10 h-10 rounded-xl bg-[#04334B] text-[#F5C400] font-bold text-xs flex items-center justify-center shrink-0">
-                      {getInitials(biz.nombre)}
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-semibold text-[#111827] dark:text-white truncate">
-                        {biz.nombre}
-                      </p>
-                      <p className="text-[11px] text-[#6B7280] dark:text-slate-300 truncate">
-                        {biz.oficio_especifico || biz.tipo_negocio || RUBRO_LABELS[biz.rubro]} · {biz.zona}
-                      </p>
-                    </div>
-                  </button>
+                    <button
+                      type="button"
+                      onClick={() => onOpenConciergeQuery(biz.nombre, biz.rubro)}
+                      className="flex-1 flex items-center gap-3.5 text-left min-w-0 py-2"
+                    >
+                      <span className="w-10 h-10 rounded-xl bg-[#04334B] text-[#F5C400] font-bold text-xs flex items-center justify-center shrink-0">
+                        {getInitials(biz.nombre)}
+                      </span>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-semibold text-[#111827] dark:text-white truncate">
+                          {biz.nombre}
+                        </p>
+                        <p className="text-[11px] text-[#6B7280] dark:text-slate-300 truncate">
+                          {biz.oficio_especifico || biz.tipo_negocio || RUBRO_LABELS[biz.rubro]} · {biz.zona}
+                        </p>
+                      </div>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setActiveConvId(`negocio_${biz.id}`);
+                        setMobileThreadOpen(true);
+                        onRequestChatsTab?.();
+                      }}
+                      className="min-h-[34px] px-3 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold inline-flex items-center gap-1 shrink-0"
+                    >
+                      <MessageCircle className="w-3.5 h-3.5" />
+                      <span>Chatear</span>
+                    </button>
+                  </div>
                 ))}
               </div>
             </div>

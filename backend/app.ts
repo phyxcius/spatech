@@ -28,6 +28,28 @@ function safeParseJson<T>(raw: unknown): T | null {
     return null;
   }
 }
+
+function sanitizeFotoUrl(raw: unknown): string | null {
+  if (raw === undefined || raw === null) return null;
+  if (typeof raw !== 'string') {
+    throw new HttpError(400, 'La URL de la foto debe ser una cadena válida.');
+  }
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\/\S+$/i.test(trimmed)) {
+    if (trimmed.length > 2048) {
+      throw new HttpError(400, 'La URL de la foto excede el tamaño máximo permitido.');
+    }
+    return trimmed;
+  }
+  if (/^data:image\/(jpeg|jpg|png|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(trimmed)) {
+    if (trimmed.length > 2_000_000) {
+      throw new HttpError(400, 'La imagen procesada excede el límite permitido (1.5 MB).');
+    }
+    return trimmed;
+  }
+  throw new HttpError(400, 'Formato de imagen no permitido. Usa JPG, PNG, WEBP, GIF o URL http(s).');
+}
 import {
   enviarComprobanteApisperu,
   isApisperuBillingConfigured,
@@ -299,7 +321,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
     }
     next();
   });
-  app.use(express.json({ limit: '512kb' }));
+  app.use(express.json({ limit: '3mb' }));
 
   const publicLimiter = skipRateLimit
     ? (_req: Request, _res: Response, next: NextFunction) => next()
@@ -897,7 +919,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
     const rawServicios = db
       .prepare(`
         SELECT s.id, s.negocio_id, s.categoria, s.nombre, s.descripcion, s.precio_centavos, s.duracion_min, s.stock,
-               s.unidad_medida, s.atributos_json, n.nombre AS negocio_nombre, n.zona, n.calificacion
+               s.foto_url, s.unidad_medida, s.atributos_json, n.nombre AS negocio_nombre, n.zona, n.calificacion
         FROM servicios_catalogo s
         JOIN negocios n ON n.id = s.negocio_id
         WHERE n.activo = 1 AND n.en_linea = 1 AND s.disponible = 1 AND s.stock > 0 AND s.categoria = n.rubro
@@ -2771,6 +2793,11 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
       const regla = db
         .prepare('SELECT * FROM reglas_comision WHERE rubro = ?')
         .get(negocio.rubro);
+      const chatUnreadRow = db
+        .prepare(
+          "SELECT COUNT(*) AS cnt FROM usuario_chats_mensajes WHERE (negocio_id = ? OR conversacion_id = ?) AND remitente = 'USER' AND leido_negocio = 0"
+        )
+        .get(negocioId, `negocio_${negocioId}`) as { cnt: number } | undefined;
 
       res.json({
         negocio: sanitizeNegocioForOwner(negocio),
@@ -2784,6 +2811,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         servicios,
         unidades,
         tasas,
+        chats_sin_leer: Number(chatUnreadRow?.cnt || 0),
       });
     } catch (err) {
       next(err);
@@ -3599,13 +3627,14 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
     try {
       const negocioId = Number(req.params.negocioId);
       const negocio = db.prepare('SELECT * FROM negocios WHERE id = ?').get(negocioId) as unknown as NegocioRow;
-      const { nombre, descripcion, precio_centavos, duracion_min, stock, unidad_medida, atributos } = req.body || {};
+      const { nombre, descripcion, precio_centavos, duracion_min, stock, unidad_medida, atributos, foto_url } = req.body || {};
       if (typeof nombre !== 'string' || nombre.trim().length < 2) {
         throw new HttpError(400, 'Nombre del servicio obligatorio');
       }
       if (!Number.isInteger(precio_centavos) || precio_centavos <= 0) {
         throw new HttpError(400, 'Precio inválido');
       }
+      const nextFotoUrl = sanitizeFotoUrl(foto_url);
       const nextUnidad =
         typeof unidad_medida === 'string' && unidad_medida.trim()
           ? unidad_medida.trim().slice(0, 64)
@@ -3617,9 +3646,9 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
       const insertRes = db
         .prepare(`
           INSERT INTO servicios_catalogo (
-            negocio_id, categoria, nombre, descripcion, precio_centavos, duracion_min, stock, unidad_medida, atributos_json, disponible
+            negocio_id, categoria, nombre, descripcion, precio_centavos, duracion_min, stock, foto_url, unidad_medida, atributos_json, disponible
           )
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
         `)
         .run(
           negocioId,
@@ -3629,6 +3658,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           precio_centavos,
           Number.isInteger(duracion_min) ? duracion_min : 30,
           Number.isInteger(stock) ? stock : 20,
+          nextFotoUrl,
           nextUnidad,
           attrJson
         );
@@ -3656,16 +3686,18 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         const negocio = db.prepare('SELECT * FROM negocios WHERE id = ?').get(negocioId) as unknown as NegocioRow;
         const item = db
           .prepare('SELECT * FROM servicios_catalogo WHERE id = ? AND negocio_id = ? AND categoria = ?')
-          .get(servicioId, negocioId, negocio.rubro);
+          .get(servicioId, negocioId, negocio.rubro) as Record<string, unknown> | undefined;
         if (!item) throw new HttpError(404, 'Servicio no encontrado en este negocio');
 
-        const { nombre, descripcion, duracion_min, stock, disponible, precio_centavos, unidad_medida, atributos } = req.body || {};
+        const { nombre, descripcion, duracion_min, stock, disponible, precio_centavos, unidad_medida, atributos, foto_url } = req.body || {};
         if (stock !== undefined && (!Number.isInteger(stock) || stock < 0)) {
           throw new HttpError(400, 'Stock inválido');
         }
         if (precio_centavos !== undefined && (!Number.isInteger(precio_centavos) || precio_centavos <= 0)) {
           throw new HttpError(400, 'Precio inválido');
         }
+        const fotoProvided = foto_url !== undefined;
+        const nextFotoUrl = fotoProvided ? sanitizeFotoUrl(foto_url) : (item.foto_url as string | null) ?? null;
         const attrJson =
           atributos && typeof atributos === 'object' && !Array.isArray(atributos)
             ? JSON.stringify(atributos)
@@ -3679,7 +3711,8 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
               disponible = COALESCE(?, disponible),
               precio_centavos = COALESCE(?, precio_centavos),
               unidad_medida = COALESCE(?, unidad_medida),
-              atributos_json = COALESCE(?, atributos_json)
+              atributos_json = COALESCE(?, atributos_json),
+              foto_url = ?
           WHERE id = ? AND negocio_id = ? AND categoria = ?
         `).run(
           typeof nombre === 'string' && nombre.trim().length >= 2 ? nombre.trim() : null,
@@ -3690,6 +3723,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           precio_centavos ?? null,
           typeof unidad_medida === 'string' && unidad_medida.trim() ? unidad_medida.trim().slice(0, 64) : null,
           attrJson,
+          nextFotoUrl,
           servicioId,
           negocioId,
           negocio.rubro

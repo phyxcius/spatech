@@ -4,6 +4,7 @@ import {
   BadgeCheck,
   Bell,
   Calendar,
+  Camera,
   CarFront,
   Check,
   CheckCircle2,
@@ -14,6 +15,7 @@ import {
   Flag,
   Gauge,
   History,
+  Image as ImageIcon,
   KeyRound,
   ListChecks,
   LogOut,
@@ -39,7 +41,11 @@ import { apiFetch, ApiError, playLuxuryChime, speakSpanish } from '../lib/api.ts
 import { buildClientFallbackPanelForRubro } from '../lib/aiPanelBuilder.ts';
 import { haversineKm } from '../lib/cuscoMarkets.ts';
 import { subscribeFirebaseRtdbPath } from '../lib/firebaseRtdb.ts';
-import { playInDriveNotificationSound } from '../lib/notificationSounds.ts';
+import { compressCatalogImageFile, isSafePhotoUrl } from '../lib/imageUpload.ts';
+import {
+  playInDriveNotificationSound,
+  playWhatsAppNotificationSound,
+} from '../lib/notificationSounds.ts';
 import { emitCenterNotification } from '../lib/notifications.ts';
 import { mapOficioAtributosToCampos } from '../lib/oficiosUniversal.ts';
 import {
@@ -53,6 +59,7 @@ import {
   RUBRO_LABELS,
   SALE_MODALITIES,
   type AiBusinessPanelSchema,
+  type BusinessChatThread,
   type ComprobanteElectronico,
   type DirectorioNegocio,
   type MetodoPago,
@@ -72,7 +79,15 @@ import {
 } from './DispatchAndRouteModules.tsx';
 import { ElectronicInvoiceModal } from './ElectronicInvoiceModal.tsx';
 
-type BizTab = 'NUEVOS' | 'EN_CURSO' | 'HISTORIAL' | 'REFERIDOS' | 'RUTAS_SOS' | 'CONFIGURACION' | 'GESTION';
+type BizTab =
+  | 'NUEVOS'
+  | 'CHATS'
+  | 'EN_CURSO'
+  | 'HISTORIAL'
+  | 'REFERIDOS'
+  | 'RUTAS_SOS'
+  | 'CONFIGURACION'
+  | 'GESTION';
 
 interface NegocioSession {
   token: string;
@@ -149,6 +164,7 @@ interface ResumenData {
     id: number;
     nombre: string;
     descripcion?: string;
+    foto_url?: string | null;
     precio_centavos: number;
     unidad_medida?: string;
     atributos?: Record<string, string> | null;
@@ -176,6 +192,7 @@ interface ResumenData {
     tasa_compra: number;
     tasa_venta: number;
   }>;
+  chats_sin_leer?: number;
   facturacion_apisperu_activa?: boolean;
 }
 
@@ -339,13 +356,26 @@ export const BusinessPanel: React.FC = () => {
   const [refFechaHora, setRefFechaHora] = useState('Mañana · 07:30 AM');
   const [refMetodoPago, setRefMetodoPago] = useState<MetodoPago>('Efectivo');
 
-  // Nuevo servicio catálogo
+  // Nuevo servicio catálogo + subida de fotos de cualquier tamaño
   const [newServNombre, setNewServNombre] = useState('');
   const [newServPrecioSoles, setNewServPrecioSoles] = useState('');
   const [newServDesc, setNewServDesc] = useState('');
   const [newServUnidadMedida, setNewServUnidadMedida] = useState('Unidad');
   const [newServCustomUnidad, setNewServCustomUnidad] = useState('');
   const [newServAtributos, setNewServAtributos] = useState<Record<string, string>>({});
+  const [newServFotoUrl, setNewServFotoUrl] = useState('');
+  const [newServFotoLoading, setNewServFotoLoading] = useState(false);
+  const [newServFotoError, setNewServFotoError] = useState<string | null>(null);
+  const [updatingServFotoId, setUpdatingServFotoId] = useState<number | null>(null);
+
+  // Chat sincronizado Cliente <-> Negocio + Notificaciones estilo WhatsApp
+  const [chatThreads, setChatThreads] = useState<BusinessChatThread[]>([]);
+  const [chatsUnreadTotal, setChatsUnreadTotal] = useState(0);
+  const [activeChatUserId, setActiveChatUserId] = useState<number | null>(null);
+  const [chatReplyText, setChatReplyText] = useState('');
+  const [chatSending, setChatSending] = useState(false);
+  const seededChatMsgIdsRef = useRef(false);
+  const seenClientMsgIdsRef = useRef<Set<number>>(new Set());
 
   // Modo Conductor (TRANSPORTE) & SUNAT (Otros rubros)
   const [driverSubTab, setDriverSubTab] = useState<'SOLICITUDES' | 'DESEMPENO'>('SOLICITUDES');
@@ -381,6 +411,11 @@ export const BusinessPanel: React.FC = () => {
     if (!session) {
       seededOrdersRef.current = false;
       seenPendingIdsRef.current.clear();
+      seededChatMsgIdsRef.current = false;
+      seenClientMsgIdsRef.current.clear();
+      setChatThreads([]);
+      setChatsUnreadTotal(0);
+      setActiveChatUserId(null);
       return;
     }
     void loadWorkspace(true);
@@ -391,10 +426,14 @@ export const BusinessPanel: React.FC = () => {
     const unsubNegocios = subscribeFirebaseRtdbPath('negocios', () => {
       void loadWorkspace(true);
     });
+    const unsubChats = subscribeFirebaseRtdbPath('usuario_chats', () => {
+      void loadWorkspace(true);
+    });
     return () => {
       clearInterval(id);
       unsubPedidos();
       unsubNegocios();
+      unsubChats();
     };
   }, [session?.negocioId, session?.token]);
 
@@ -402,7 +441,7 @@ export const BusinessPanel: React.FC = () => {
     if (!session) return;
     const t0 = performance.now();
     try {
-      const [resRes, pedRes, guiasRes] = await Promise.all([
+      const [resRes, pedRes, guiasRes, chatsRes] = await Promise.all([
         apiFetch<ResumenData>(`/api/negocio/${session.negocioId}/resumen`, {
           token: session.token,
         }),
@@ -412,6 +451,10 @@ export const BusinessPanel: React.FC = () => {
         apiFetch<{ guias?: any[] }>(`/api/negocio/${session.negocioId}/guias-disponibles`, {
           token: session.token,
         }),
+        apiFetch<{ threads?: BusinessChatThread[]; unread_total?: number }>(
+          `/api/negocio/${session.negocioId}/chats`,
+          { token: session.token }
+        ).catch(() => ({ threads: [], unread_total: 0 })),
       ]);
       if (resRes?.negocio) {
         const nextUnidades = Array.isArray(resRes.unidades) ? resRes.unidades : [];
@@ -431,7 +474,53 @@ export const BusinessPanel: React.FC = () => {
       }
       const nextPedidos = Array.isArray(pedRes?.pedidos) ? pedRes.pedidos : [];
       const nextGuias = Array.isArray(guiasRes?.guias) ? guiasRes.guias : [];
+      const nextThreads = Array.isArray(chatsRes?.threads) ? chatsRes.threads : [];
       setPedidos(nextPedidos);
+      setChatThreads(nextThreads);
+      setChatsUnreadTotal(Number(chatsRes?.unread_total || 0));
+      setActiveChatUserId((prev) =>
+        prev && nextThreads.some((t) => t.usuario_id === prev)
+          ? prev
+          : nextThreads[0]?.usuario_id ?? null
+      );
+
+      // Notificación estilo WhatsApp + sonido cuando llega un mensaje nuevo de un cliente
+      const incomingClientMsgs: Array<{ id: number; thread: BusinessChatThread; texto: string }> = [];
+      for (const th of nextThreads) {
+        for (const msg of th.mensajes || []) {
+          if (msg.remitente === 'USER') {
+            incomingClientMsgs.push({ id: msg.id, thread: th, texto: msg.texto });
+          }
+        }
+      }
+      if (!seededChatMsgIdsRef.current) {
+        seededChatMsgIdsRef.current = true;
+        seenClientMsgIdsRef.current = new Set(incomingClientMsgs.map((m) => m.id));
+      } else {
+        const newClientMsgs = incomingClientMsgs.filter(
+          (m) => !seenClientMsgIdsRef.current.has(m.id)
+        );
+        if (newClientMsgs.length > 0) {
+          if (soundEnabled) playWhatsAppNotificationSound();
+          const newestChat = newClientMsgs[newClientMsgs.length - 1];
+          emitCenterNotification({
+            id: `biz-chat-${newestChat.id}`,
+            sender: `${newestChat.thread.cliente_nombre} · WhatsApp Chat`,
+            title: `Nuevo mensaje para ${resRes?.negocio?.nombre || session.nombre}`,
+            subtitle: newestChat.texto.slice(0, 110),
+            detail: `${newestChat.thread.documento_tipo} ${newestChat.thread.documento_numero} · ${newestChat.thread.whatsapp_masked}`,
+            tone: 'success',
+            placement: 'top',
+            sound: 'whatsapp',
+            speakText:
+              soundEnabled && resRes?.negocio?.alerta_voz_activa !== false
+                ? `Nuevo mensaje de ${newestChat.thread.cliente_nombre}: ${newestChat.texto}`
+                : undefined,
+          });
+          for (const m of newClientMsgs) seenClientMsgIdsRef.current.add(m.id);
+        }
+      }
+
       setSelectedRideOrder((prev) =>
         prev ? nextPedidos.find((p) => p.id === prev.id && p.estado === 'PENDIENTE_CONFIRMACION') || null : null
       );
@@ -1231,6 +1320,139 @@ export const BusinessPanel: React.FC = () => {
     }
   }
 
+  async function handleNewServFotoChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    setNewServFotoLoading(true);
+    setNewServFotoError(null);
+    try {
+      const compressedDataUrl = await compressCatalogImageFile(file);
+      setNewServFotoUrl(compressedDataUrl);
+    } catch (err) {
+      setNewServFotoError(err instanceof Error ? err.message : 'No se pudo procesar la foto.');
+    } finally {
+      setNewServFotoLoading(false);
+    }
+  }
+
+  async function handleUpdateExistingServFoto(servicioId: number, file: File | null) {
+    if (!session || !file) return;
+    setUpdatingServFotoId(servicioId);
+    setActionMsg(null);
+    try {
+      const compressedDataUrl = await compressCatalogImageFile(file);
+      await apiFetch(`/api/negocio/${session.negocioId}/servicios/${servicioId}`, {
+        method: 'PATCH',
+        body: { foto_url: compressedDataUrl },
+        token: session.token,
+      });
+      setActionMsg({ type: 'ok', text: 'Foto del catálogo actualizada y visible en búsquedas.' });
+      await loadWorkspace(true);
+    } catch (err) {
+      setActionMsg({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'No se pudo actualizar la foto del producto',
+      });
+    } finally {
+      setUpdatingServFotoId(null);
+    }
+  }
+
+  async function handleClearExistingServFoto(servicioId: number) {
+    if (!session) return;
+    setUpdatingServFotoId(servicioId);
+    try {
+      await apiFetch(`/api/negocio/${session.negocioId}/servicios/${servicioId}`, {
+        method: 'PATCH',
+        body: { foto_url: null },
+        token: session.token,
+      });
+      setActionMsg({ type: 'ok', text: 'Foto removida del producto.' });
+      await loadWorkspace(true);
+    } catch (err) {
+      setActionMsg({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'No se pudo quitar la foto',
+      });
+    } finally {
+      setUpdatingServFotoId(null);
+    }
+  }
+
+  async function handleMarkChatRead(usuarioId: number) {
+    if (!session) return;
+    try {
+      await apiFetch(`/api/negocio/${session.negocioId}/chats/${usuarioId}/leer`, {
+        method: 'POST',
+        body: {},
+        token: session.token,
+      });
+      setChatThreads((prev) =>
+        prev.map((t) => (t.usuario_id === usuarioId ? { ...t, unread_count: 0 } : t))
+      );
+      setChatsUnreadTotal((prev) => {
+        const target = chatThreads.find((t) => t.usuario_id === usuarioId);
+        return Math.max(0, prev - (target?.unread_count || 0));
+      });
+    } catch {
+      // silent mark read
+    }
+  }
+
+  async function handleSendBusinessChatReply(
+    e?: React.FormEvent,
+    overrideText?: string,
+    overrideMeta?: Record<string, unknown>,
+    tipoContenido: 'TEXTO' | 'TARJETA' = 'TEXTO'
+  ) {
+    if (e) e.preventDefault();
+    if (!session || !activeChatUserId || chatSending) return;
+    const textToSend = (overrideText ?? chatReplyText).trim();
+    if (!textToSend) return;
+    setChatSending(true);
+    try {
+      const res = await apiFetch<{ message: any }>(
+        `/api/negocio/${session.negocioId}/chats/${activeChatUserId}/mensaje`,
+        {
+          method: 'POST',
+          body: {
+            texto: textToSend,
+            tipo_contenido: tipoContenido,
+            meta: overrideMeta,
+          },
+          token: session.token,
+        }
+      );
+      if (!overrideText) setChatReplyText('');
+      if (soundEnabled) playWhatsAppNotificationSound();
+      if (res?.message) {
+        setChatThreads((prev) =>
+          prev.map((t) =>
+            t.usuario_id === activeChatUserId
+              ? {
+                  ...t,
+                  unread_count: 0,
+                  last_message: res.message.texto,
+                  last_message_at: res.message.created_at,
+                  last_message_id: res.message.id,
+                  mensajes: [...t.mensajes, res.message],
+                }
+              : t
+          )
+        );
+      }
+      await loadWorkspace(true);
+    } catch (err) {
+      setActionMsg({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'No se pudo enviar la respuesta al cliente',
+      });
+    } finally {
+      setChatSending(false);
+    }
+  }
+
   async function handleAddService(e: React.FormEvent) {
     e.preventDefault();
     if (!session) return;
@@ -1249,6 +1471,7 @@ export const BusinessPanel: React.FC = () => {
         body: {
           nombre: newServNombre,
           descripcion: newServDesc,
+          foto_url: newServFotoUrl || undefined,
           precio_centavos: Math.round((Number(newServPrecioSoles) || 0) * 100),
           unidad_medida: unidadFinal,
           atributos: Object.keys(cleanAtributos).length > 0 ? cleanAtributos : undefined,
@@ -1260,6 +1483,8 @@ export const BusinessPanel: React.FC = () => {
       setNewServNombre('');
       setNewServPrecioSoles('');
       setNewServDesc('');
+      setNewServFotoUrl('');
+      setNewServFotoError(null);
       setNewServCustomUnidad('');
       setNewServAtributos({});
       setActionMsg({
@@ -2033,6 +2258,13 @@ export const BusinessPanel: React.FC = () => {
             {(
               [
                 { id: 'NUEVOS', label: `Nuevos (${nuevos.length})` },
+                {
+                  id: 'CHATS',
+                  label:
+                    chatsUnreadTotal > 0
+                      ? `Chat Clientes (${chatsUnreadTotal})`
+                      : `Chat Clientes (${chatThreads.length})`,
+                },
                 { id: 'EN_CURSO', label: `En curso (${enCurso.length})` },
                 { id: 'HISTORIAL', label: `Historial (${historial.length})` },
                 { id: 'REFERIDOS', label: `Reservas Referidas (${referidosPorMi.length})` },
@@ -2044,14 +2276,25 @@ export const BusinessPanel: React.FC = () => {
               <button
                 key={t.id}
                 type="button"
-                onClick={() => setTab(t.id)}
+                onClick={() => {
+                  setTab(t.id);
+                  if (t.id === 'CHATS' && activeChatUserId) {
+                    const activeTh = chatThreads.find((x) => x.usuario_id === activeChatUserId);
+                    if (activeTh && activeTh.unread_count > 0) {
+                      void handleMarkChatRead(activeChatUserId);
+                    }
+                  }
+                }}
                 className={`min-h-[44px] px-4 rounded-xl text-xs font-semibold border whitespace-nowrap shrink-0 transition-colors flex items-center gap-1.5 ${
                   tab === t.id
                     ? roleTheme.activeTab
+                    : t.id === 'CHATS' && chatsUnreadTotal > 0
+                    ? 'border-[#07C160]/50 bg-[#07C160]/10 text-[#07C160]'
                     : 'border-black/10 dark:border-white/10 text-[#555B66] dark:text-[#A3A9B5]'
                 }`}
               >
                 {t.id === 'CONFIGURACION' && <Settings className="w-3.5 h-3.5" />}
+                {t.id === 'CHATS' && <MessageCircle className="w-3.5 h-3.5" />}
                 <span>{t.label}</span>
               </button>
             ))}
@@ -2129,6 +2372,16 @@ export const BusinessPanel: React.FC = () => {
                     ))}
                   </select>
                 )}
+                <button
+                  type="button"
+                  onClick={() => setTab('CHATS')}
+                  className="min-h-[34px] px-3 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-[11px] font-bold inline-flex items-center gap-1.5"
+                >
+                  <MessageCircle className="w-3.5 h-3.5" />
+                  <span>
+                    Chats{chatsUnreadTotal > 0 ? ` (${chatsUnreadTotal})` : ''}
+                  </span>
+                </button>
                 <button
                   type="button"
                   onClick={() => setTab('CONFIGURACION')}
@@ -2459,6 +2712,232 @@ export const BusinessPanel: React.FC = () => {
               )}
             </div>
           </div>
+        );
+      })()}
+
+      {/* TAB CHATS SINCRONIZADOS CON CLIENTES WECHAT */}
+      {tab === 'CHATS' && (() => {
+        const activeThread =
+          chatThreads.find((t) => t.usuario_id === activeChatUserId) || chatThreads[0] || null;
+        return (
+          <section className="rounded-3xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#121620] overflow-hidden shadow-xl grid grid-cols-1 md:grid-cols-12 min-h-[540px]">
+            {/* Lista de clientes */}
+            <aside className="md:col-span-4 border-b md:border-b-0 md:border-r border-black/10 dark:border-white/10 flex flex-col">
+              <div className="px-4 py-3.5 bg-[#04334B] text-white flex items-center justify-between">
+                <div>
+                  <h2 className="text-sm font-bold flex items-center gap-1.5">
+                    <MessageCircle className="w-4 h-4 text-[#07C160]" />
+                    <span>Chats de Clientes</span>
+                  </h2>
+                  <p className="text-[11px] text-slate-300">
+                    Consultas sincronizadas desde La Chuspa WeChat
+                  </p>
+                </div>
+                {chatsUnreadTotal > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-[#07C160] text-white text-[11px] font-bold font-mono-tabular">
+                    {chatsUnreadTotal}
+                  </span>
+                )}
+              </div>
+
+              <div className="flex-1 overflow-y-auto divide-y divide-black/5 dark:divide-white/5 max-h-[480px]">
+                {chatThreads.length === 0 ? (
+                  <div className="p-8 text-center text-xs text-[#6A717E] dark:text-[#98A0AD] space-y-2">
+                    <p className="font-semibold">Aún no hay chats de clientes.</p>
+                    <p>
+                      Cuando un cliente te escriba desde tu catálogo o WeChat, aparecerá aquí con alerta sonora y notificación WhatsApp.
+                    </p>
+                  </div>
+                ) : (
+                  chatThreads.map((th) => {
+                    const isActive = activeThread?.usuario_id === th.usuario_id;
+                    return (
+                      <button
+                        key={th.usuario_id}
+                        type="button"
+                        onClick={() => {
+                          setActiveChatUserId(th.usuario_id);
+                          if (th.unread_count > 0) void handleMarkChatRead(th.usuario_id);
+                        }}
+                        className={`w-full px-4 py-3 text-left flex items-start gap-3 transition-colors ${
+                          isActive
+                            ? 'bg-[#E5F7ED] dark:bg-[#07C160]/15'
+                            : 'hover:bg-black/3 dark:hover:bg-white/5'
+                        }`}
+                      >
+                        <div className="w-10 h-10 rounded-xl bg-[#04334B] text-[#F5C400] font-bold text-xs flex items-center justify-center shrink-0">
+                          {th.cliente_nombre.slice(0, 2).toUpperCase()}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2">
+                            <p className="text-xs font-bold truncate text-[#14171F] dark:text-white">
+                              {th.cliente_nombre}
+                            </p>
+                            {th.unread_count > 0 && (
+                              <span className="px-1.5 py-0.5 rounded-full bg-[#07C160] text-white text-[10px] font-bold font-mono-tabular shrink-0">
+                                {th.unread_count}
+                              </span>
+                            )}
+                          </div>
+                          <p className="text-[10px] text-[#6A717E] dark:text-[#98A0AD] truncate">
+                            {th.documento_tipo} {th.documento_numero} · {th.whatsapp_masked}
+                          </p>
+                          <p className="text-[11px] text-[#555B66] dark:text-slate-300 truncate mt-0.5">
+                            {th.last_message}
+                          </p>
+                        </div>
+                      </button>
+                    );
+                  })
+                )}
+              </div>
+            </aside>
+
+            {/* Conversación activa */}
+            <div className="md:col-span-8 flex flex-col bg-[#EDEDED] dark:bg-[#09121C]">
+              {activeThread ? (
+                <>
+                  <div className="px-4 py-3 bg-white dark:bg-[#121620] border-b border-black/10 dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-[#14171F] dark:text-white truncate">
+                        {activeThread.cliente_nombre}
+                      </p>
+                      <p className="text-[11px] text-[#6A717E] dark:text-[#98A0AD]">
+                        {activeThread.documento_tipo} {activeThread.documento_numero} · WhatsApp {activeThread.whatsapp_masked}
+                      </p>
+                    </div>
+                    {activeThread.unread_count > 0 && (
+                      <button
+                        type="button"
+                        onClick={() => void handleMarkChatRead(activeThread.usuario_id)}
+                        className="min-h-[34px] px-3 rounded-lg bg-[#07C160]/15 text-[#07C160] text-[11px] font-bold"
+                      >
+                        Marcar como leído
+                      </button>
+                    )}
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto p-4 space-y-3 max-h-[380px]">
+                    {activeThread.mensajes.map((msg) => {
+                      const isBusiness = msg.remitente !== 'USER';
+                      const prodPhoto = isSafePhotoUrl(msg.meta?.producto_foto_url)
+                        ? msg.meta?.producto_foto_url || ''
+                        : '';
+                      return (
+                        <div
+                          key={msg.id}
+                          className={`flex flex-col ${isBusiness ? 'items-end' : 'items-start'}`}
+                        >
+                          <div
+                            className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm shadow-xs space-y-2 ${
+                              isBusiness
+                                ? 'bg-[#95EC69] text-[#111827] rounded-tr-xs'
+                                : 'bg-white dark:bg-[#16202F] text-[#14171F] dark:text-white border border-black/8 dark:border-white/10 rounded-tl-xs'
+                            }`}
+                          >
+                            {msg.meta?.producto_titulo && (
+                              <div className="rounded-xl bg-black/5 dark:bg-white/10 p-2 flex items-center gap-2.5">
+                                {prodPhoto ? (
+                                  <img
+                                    src={prodPhoto}
+                                    alt={msg.meta.producto_titulo}
+                                    referrerPolicy="no-referrer"
+                                    className="w-11 h-11 rounded-lg object-cover shrink-0 border border-black/10"
+                                  />
+                                ) : (
+                                  <div className="w-11 h-11 rounded-lg bg-[#04334B]/10 flex items-center justify-center shrink-0">
+                                    <ImageIcon className="w-4 h-4 opacity-60" />
+                                  </div>
+                                )}
+                                <div className="min-w-0">
+                                  <p className="text-xs font-bold truncate">
+                                    {msg.meta.producto_titulo}
+                                  </p>
+                                  {typeof msg.meta.producto_precio_centavos === 'number' && (
+                                    <p className="font-mono-tabular text-[11px] font-extrabold text-[#04334B] dark:text-[#F5C400]">
+                                      {formatSoles(msg.meta.producto_precio_centavos)}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                            <p className="leading-relaxed whitespace-pre-wrap">{msg.texto}</p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Barra rápida para compartir productos del catálogo con foto y precio */}
+                  {resumen && resumen.servicios.length > 0 && (
+                    <div className="px-3 py-2 bg-white/80 dark:bg-[#121620] border-t border-black/8 dark:border-white/10 flex items-center gap-2 overflow-x-auto">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#6A717E] shrink-0">
+                        Enviar producto:
+                      </span>
+                      {resumen.servicios.slice(0, 6).map((srv) => (
+                        <button
+                          key={`share-srv-${srv.id}`}
+                          type="button"
+                          disabled={chatSending}
+                          onClick={() =>
+                            void handleSendBusinessChatReply(
+                              undefined,
+                              `📦 ${srv.nombre} — ${formatSoles(srv.precio_centavos)} (${srv.unidad_medida || 'Unidad'}). ¿Deseas confirmar tu pedido?`,
+                              {
+                                producto_titulo: srv.nombre,
+                                producto_precio_centavos: srv.precio_centavos,
+                                producto_foto_url: srv.foto_url || null,
+                              },
+                              'TARJETA'
+                            )
+                          }
+                          className="min-h-[32px] px-2.5 rounded-lg border border-black/15 dark:border-white/15 bg-white dark:bg-[#0B0E14] text-[11px] font-semibold flex items-center gap-1.5 shrink-0 hover:border-[#07C160]"
+                        >
+                          {isSafePhotoUrl(srv.foto_url) && (
+                            <img
+                              src={srv.foto_url || ''}
+                              alt={srv.nombre}
+                              referrerPolicy="no-referrer"
+                              className="w-5 h-5 rounded object-cover"
+                            />
+                          )}
+                          <span className="truncate max-w-[140px]">{srv.nombre}</span>
+                          <span className="font-mono-tabular text-[#07C160] font-bold">
+                            {formatSoles(srv.precio_centavos)}
+                          </span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  <form
+                    onSubmit={(e) => void handleSendBusinessChatReply(e)}
+                    className="p-3 bg-white dark:bg-[#121620] border-t border-black/10 dark:border-white/10 flex items-center gap-2"
+                  >
+                    <input
+                      type="text"
+                      value={chatReplyText}
+                      onChange={(e) => setChatReplyText(e.target.value)}
+                      placeholder={`Responder a ${activeThread.cliente_nombre} (notificación WhatsApp)...`}
+                      className="flex-1 min-h-[44px] px-3.5 rounded-xl border border-black/15 dark:border-white/15 bg-[#F8F7F4] dark:bg-[#0B0E14] text-sm"
+                    />
+                    <button
+                      type="submit"
+                      disabled={!chatReplyText.trim() || chatSending}
+                      className="min-h-[44px] px-4 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 shrink-0"
+                    >
+                      <Send className="w-4 h-4" />
+                      <span>{chatSending ? 'Enviando...' : 'Responder'}</span>
+                    </button>
+                  </form>
+                </>
+              ) : (
+                <div className="flex-1 flex items-center justify-center p-8 text-center text-xs text-[#6A717E] dark:text-[#98A0AD]">
+                  Selecciona una conversación para responder en tiempo real al cliente.
+                </div>
+              )}
+            </div>
+          </section>
         );
       })()}
 
@@ -3461,9 +3940,66 @@ export const BusinessPanel: React.FC = () => {
                       placeholder="Descripción breve o marca"
                       className="w-full min-h-[44px] px-3.5 rounded-xl border border-black/15 dark:border-white/15 bg-[#F8F7F4] dark:bg-[#0B0E14] text-sm"
                     />
+
+                    {/* Subida de foto de cualquier tamaño (optimizada automáticamente en el navegador) */}
+                    <div className="rounded-xl border border-dashed border-[#1565F5]/40 bg-[#1565F5]/5 p-3 space-y-2">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-semibold text-[#14171F] dark:text-white flex items-center gap-1.5">
+                          <Camera className="w-4 h-4 text-[#1565F5]" />
+                          <span>Foto del producto o servicio (cualquier tamaño)</span>
+                        </span>
+                        {newServFotoUrl && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setNewServFotoUrl('');
+                              setNewServFotoError(null);
+                            }}
+                            className="text-[11px] font-semibold text-[#C81E5B] hover:underline"
+                          >
+                            Quitar foto
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-3">
+                        {newServFotoUrl ? (
+                          <img
+                            src={newServFotoUrl}
+                            alt="Vista previa del producto"
+                            referrerPolicy="no-referrer"
+                            className="w-16 h-16 rounded-xl object-cover border border-black/15 shrink-0"
+                          />
+                        ) : (
+                          <div className="w-16 h-16 rounded-xl bg-white dark:bg-[#0B0E14] border border-black/10 dark:border-white/10 flex items-center justify-center text-[#6A717E] shrink-0">
+                            <ImageIcon className="w-6 h-6 opacity-60" />
+                          </div>
+                        )}
+                        <label className="flex-1 min-h-[42px] px-3 rounded-xl bg-white dark:bg-[#0B0E14] border border-black/15 dark:border-white/15 text-xs font-semibold flex items-center justify-center gap-2 cursor-pointer hover:border-[#1565F5]">
+                          <Camera className="w-3.5 h-3.5 text-[#1565F5]" />
+                          <span>
+                            {newServFotoLoading
+                              ? 'Optimizando imagen...'
+                              : newServFotoUrl
+                              ? 'Cambiar foto seleccionada'
+                              : 'Subir foto desde galería o cámara'}
+                          </span>
+                          <input
+                            type="file"
+                            accept="image/*"
+                            onChange={(e) => void handleNewServFotoChange(e)}
+                            className="hidden"
+                          />
+                        </label>
+                      </div>
+                      {newServFotoError && (
+                        <p className="text-[11px] text-[#C81E5B]">{newServFotoError}</p>
+                      )}
+                    </div>
+
                     <button
                       type="submit"
-                      className={`w-full min-h-[44px] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 ${roleTheme.primaryBtn}`}
+                      disabled={newServFotoLoading}
+                      className={`w-full min-h-[44px] rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 disabled:opacity-60 ${roleTheme.primaryBtn}`}
                     >
                       <Plus className="w-4 h-4" />
                       <span>
@@ -3483,40 +4019,91 @@ export const BusinessPanel: React.FC = () => {
                         Agrega tu primer producto o servicio arriba.
                       </p>
                     ) : (
-                      <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
-                        {resumen.servicios.map((s) => (
-                          <div
-                            key={s.id}
-                            className="rounded-xl border border-black/10 dark:border-white/10 bg-[#F8F7F4] dark:bg-[#0B0E14] p-3 flex items-start justify-between gap-2 text-xs"
-                          >
-                            <div className="min-w-0 space-y-1">
-                              <p className="font-semibold truncate">{s.nombre}</p>
-                              <p className="font-mono-tabular text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">
-                                {formatSoles(s.precio_centavos)} / {s.unidad_medida || 'Unidad'} · Stock {s.stock}
-                              </p>
-                              {s.atributos && Object.keys(s.atributos).length > 0 && (
-                                <div className="flex flex-wrap gap-1 pt-0.5">
-                                  {Object.entries(s.atributos).map(([k, v]) => (
-                                    <span
-                                      key={k}
-                                      className="px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 text-[10px] text-[#555B66] dark:text-[#CBD5E1]"
-                                    >
-                                      {k}: {v}
-                                    </span>
-                                  ))}
-                                </div>
-                              )}
-                            </div>
-                            <button
-                              type="button"
-                              onClick={() => void handleDeleteServiceFromMgmt(s.id)}
-                              title="Eliminar del catálogo"
-                              className="p-1.5 rounded-lg text-[#C81E5B] hover:bg-[#C81E5B]/10 shrink-0"
+                      <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
+                        {resumen.servicios.map((s) => {
+                          const hasPhoto = isSafePhotoUrl(s.foto_url);
+                          const isUpdatingPhoto = updatingServFotoId === s.id;
+                          return (
+                            <div
+                              key={s.id}
+                              className="rounded-xl border border-black/10 dark:border-white/10 bg-[#F8F7F4] dark:bg-[#0B0E14] p-3 flex items-start justify-between gap-3 text-xs"
                             >
-                              <Trash2 className="w-3.5 h-3.5" />
-                            </button>
-                          </div>
-                        ))}
+                              <div className="flex items-start gap-3 min-w-0 flex-1">
+                                {hasPhoto ? (
+                                  <img
+                                    src={s.foto_url || ''}
+                                    alt={s.nombre}
+                                    referrerPolicy="no-referrer"
+                                    className="w-14 h-14 rounded-xl object-cover border border-black/10 shrink-0"
+                                  />
+                                ) : (
+                                  <div className="w-14 h-14 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-[#6A717E] shrink-0">
+                                    <ImageIcon className="w-5 h-5 opacity-60" />
+                                  </div>
+                                )}
+                                <div className="min-w-0 space-y-1 flex-1">
+                                  <p className="font-semibold truncate">{s.nombre}</p>
+                                  <p className="font-mono-tabular text-[11px] text-emerald-600 dark:text-emerald-400 font-bold">
+                                    {formatSoles(s.precio_centavos)} / {s.unidad_medida || 'Unidad'} · Stock {s.stock}
+                                  </p>
+                                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                                    <label className="text-[11px] font-semibold text-[#1565F5] hover:underline cursor-pointer inline-flex items-center gap-1">
+                                      <Camera className="w-3 h-3" />
+                                      <span>
+                                        {isUpdatingPhoto
+                                          ? 'Subiendo...'
+                                          : hasPhoto
+                                          ? 'Cambiar foto'
+                                          : 'Subir foto'}
+                                      </span>
+                                      <input
+                                        type="file"
+                                        accept="image/*"
+                                        disabled={isUpdatingPhoto}
+                                        onChange={(e) => {
+                                          const f = e.target.files?.[0] || null;
+                                          e.target.value = '';
+                                          void handleUpdateExistingServFoto(s.id, f);
+                                        }}
+                                        className="hidden"
+                                      />
+                                    </label>
+                                    {hasPhoto && (
+                                      <button
+                                        type="button"
+                                        disabled={isUpdatingPhoto}
+                                        onClick={() => void handleClearExistingServFoto(s.id)}
+                                        className="text-[11px] text-[#6A717E] hover:text-[#C81E5B]"
+                                      >
+                                        Quitar foto
+                                      </button>
+                                    )}
+                                  </div>
+                                  {s.atributos && Object.keys(s.atributos).length > 0 && (
+                                    <div className="flex flex-wrap gap-1 pt-0.5">
+                                      {Object.entries(s.atributos).map(([k, v]) => (
+                                        <span
+                                          key={k}
+                                          className="px-1.5 py-0.5 rounded bg-black/5 dark:bg-white/10 text-[10px] text-[#555B66] dark:text-[#CBD5E1]"
+                                        >
+                                          {k}: {v}
+                                        </span>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteServiceFromMgmt(s.id)}
+                                title="Eliminar del catálogo"
+                                className="p-1.5 rounded-lg text-[#C81E5B] hover:bg-[#C81E5B]/10 shrink-0"
+                              >
+                                <Trash2 className="w-3.5 h-3.5" />
+                              </button>
+                            </div>
+                          );
+                        })}
                       </div>
                     )}
                   </div>

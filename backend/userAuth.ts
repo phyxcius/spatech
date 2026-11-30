@@ -6,6 +6,7 @@ import { logWhatsAppNotification } from './finance.ts';
 import {
   createSessionToken,
   hashPin,
+  requireBusinessAuth,
   requireUserAuth,
   verifyPin,
   type AuthedRequest,
@@ -103,14 +104,13 @@ function buildWechatId(tipo: string, numero: string): string {
   return `chuspa_${clean}_${suffix}`.slice(0, 32);
 }
 
-async function sendWhatsAppOtp(
+async function dispatchWhatsAppText(
   db: DatabaseSync,
   whatsapp: string,
-  code: string,
-  nombre: string
-): Promise<{ whatsapp_enviado_via: 'whatsapp_cloud_api' | 'whatsapp_sandbox'; preview_otp_code?: string }> {
-  const mensaje = `🔐 La Chuspa · Hola ${nombre}, tu código de verificación de registro es: ${code}. Válido por 10 minutos. No lo compartas.`;
-  logWhatsAppNotification(db, whatsapp, 'verificacion_registro_whatsapp', null, mensaje);
+  plantilla: string,
+  mensaje: string
+): Promise<'whatsapp_cloud_api' | 'whatsapp_sandbox'> {
+  logWhatsAppNotification(db, whatsapp, plantilla, null, mensaje);
 
   const waToken = process.env.WHATSAPP_ACCESS_TOKEN?.trim();
   const phoneId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
@@ -131,11 +131,27 @@ async function sendWhatsAppOtp(
         signal: AbortSignal.timeout(6000),
       });
       if (apiRes.ok) {
-        return { whatsapp_enviado_via: 'whatsapp_cloud_api' };
+        return 'whatsapp_cloud_api';
       }
     } catch {
       // Fall through to sandbox logging if external WhatsApp API fails
     }
+  }
+
+  return 'whatsapp_sandbox';
+}
+
+async function sendWhatsAppOtp(
+  db: DatabaseSync,
+  whatsapp: string,
+  code: string,
+  nombre: string
+): Promise<{ whatsapp_enviado_via: 'whatsapp_cloud_api' | 'whatsapp_sandbox'; preview_otp_code?: string }> {
+  const mensaje = `🔐 La Chuspa · Hola ${nombre}, tu código de verificación de registro es: ${code}. Válido por 10 minutos. No lo compartas.`;
+  const via = await dispatchWhatsAppText(db, whatsapp, 'verificacion_registro_whatsapp', mensaje);
+
+  if (via === 'whatsapp_cloud_api') {
+    return { whatsapp_enviado_via: 'whatsapp_cloud_api' };
   }
 
   return {
@@ -591,7 +607,7 @@ export function registerUserAuthRoutes(
     }
   });
 
-  // Chats WeChat del usuario + conversación en vivo con Agente La Chuspa
+  // Chats WeChat del usuario + conversación en vivo con Agente La Chuspa y Negocios
   app.get('/api/usuario/chats', requireUserAuth, (req: AuthedRequest, res, next) => {
     try {
       const userId = req.session!.usuarioId!;
@@ -603,7 +619,7 @@ export function registerUserAuthRoutes(
 
       const rows = db
         .prepare(`
-          SELECT id, conversacion_id, remitente, tipo_contenido, texto, meta_json, created_at
+          SELECT id, conversacion_id, negocio_id, remitente, tipo_contenido, texto, meta_json, leido_usuario, created_at
           FROM usuario_chats_mensajes
           WHERE usuario_id = ?
           ORDER BY id ASC
@@ -611,18 +627,50 @@ export function registerUserAuthRoutes(
         .all(userId) as Array<{
         id: number;
         conversacion_id: string;
+        negocio_id: number | null;
         remitente: string;
         tipo_contenido: string;
         texto: string;
         meta_json: string | null;
+        leido_usuario: number;
         created_at: string;
       }>;
 
-      const mensajes = rows.map((r) => ({
-        ...r,
-        meta: r.meta_json ? JSON.parse(r.meta_json) : null,
-      }));
-      res.json({ mensajes });
+      const unreadByConv: Record<string, number> = {};
+      let unreadTotal = 0;
+      const mensajes = rows.map((r) => {
+        if (r.leido_usuario === 0 && r.remitente !== 'USER') {
+          unreadTotal += 1;
+          unreadByConv[r.conversacion_id] = (unreadByConv[r.conversacion_id] || 0) + 1;
+        }
+        return {
+          ...r,
+          meta: r.meta_json ? JSON.parse(r.meta_json) : null,
+        };
+      });
+      res.json({ mensajes, unread_total: unreadTotal, unread_by_conv: unreadByConv });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/usuario/chats/leer', requireUserAuth, (req: AuthedRequest, res, next) => {
+    try {
+      const userId = req.session!.usuarioId!;
+      const convId =
+        typeof req.body?.conversacion_id === 'string' && req.body.conversacion_id.trim()
+          ? req.body.conversacion_id.trim().slice(0, 64)
+          : null;
+      if (convId) {
+        db.prepare(
+          'UPDATE usuario_chats_mensajes SET leido_usuario = 1 WHERE usuario_id = ? AND conversacion_id = ?'
+        ).run(userId, convId);
+      } else {
+        db.prepare('UPDATE usuario_chats_mensajes SET leido_usuario = 1 WHERE usuario_id = ?').run(
+          userId
+        );
+      }
+      res.json({ ok: true });
     } catch (err) {
       next(err);
     }
@@ -631,6 +679,11 @@ export function registerUserAuthRoutes(
   app.post('/api/usuario/chats/mensaje', requireUserAuth, async (req: AuthedRequest, res, next) => {
     try {
       const userId = req.session!.usuarioId!;
+      const user = db
+        .prepare('SELECT * FROM cuentas_usuarios WHERE id = ?')
+        .get(userId) as unknown as CuentaUsuarioRow | undefined;
+      if (!user) throw new HttpError(404, 'Usuario no encontrado');
+
       const body = req.body || {};
       const conversacionId =
         typeof body.conversacion_id === 'string' && body.conversacion_id.trim()
@@ -646,16 +699,42 @@ export function registerUserAuthRoutes(
         throw new HttpError(400, 'Escribe o dicta un mensaje.');
       }
 
+      let targetNegocio: { id: number; nombre: string; zona: string; telefono: string } | undefined;
+      if (conversacionId.startsWith('negocio_')) {
+        const negId = Number(conversacionId.replace('negocio_', ''));
+        if (!Number.isInteger(negId) || negId <= 0) {
+          throw new HttpError(400, 'Identificador de comercio inválido.');
+        }
+        targetNegocio = db
+          .prepare('SELECT id, nombre, zona, telefono FROM negocios WHERE id = ? AND activo = 1')
+          .get(negId) as { id: number; nombre: string; zona: string; telefono: string } | undefined;
+        if (!targetNegocio) {
+          throw new HttpError(404, 'Comercio no encontrado o inactivo.');
+        }
+      }
+
       const metaObj = body.meta && typeof body.meta === 'object' ? body.meta : null;
       const insUser = db
         .prepare(`
-          INSERT INTO usuario_chats_mensajes (usuario_id, conversacion_id, remitente, tipo_contenido, texto, meta_json)
-          VALUES (?, ?, 'USER', ?, ?, ?)
+          INSERT INTO usuario_chats_mensajes (
+            usuario_id, conversacion_id, negocio_id, remitente, tipo_contenido, texto, meta_json, leido_negocio, leido_usuario
+          )
+          VALUES (?, ?, ?, 'USER', ?, ?, ?, ?, 1)
         `)
-        .run(userId, conversacionId, tipoContenido, texto, metaObj ? JSON.stringify(metaObj) : null);
+        .run(
+          userId,
+          conversacionId,
+          targetNegocio ? targetNegocio.id : null,
+          tipoContenido,
+          texto,
+          metaObj ? JSON.stringify(metaObj) : null,
+          targetNegocio ? 0 : 1
+        );
 
       const userMessage = db
-        .prepare('SELECT id, conversacion_id, remitente, tipo_contenido, texto, meta_json, created_at FROM usuario_chats_mensajes WHERE id = ?')
+        .prepare(
+          'SELECT id, conversacion_id, negocio_id, remitente, tipo_contenido, texto, meta_json, leido_usuario, created_at FROM usuario_chats_mensajes WHERE id = ?'
+        )
         .get(Number(insUser.lastInsertRowid)) as Record<string, any>;
 
       let agentMessage: Record<string, any> | null = null;
@@ -668,23 +747,23 @@ export function registerUserAuthRoutes(
           const replyText = `Ubicación GPS recibida (${lat.toFixed(4)}, ${lng.toFixed(4)}). Ya puedo ubicarte para taxis cercanos, boticas 24h o entregas a domicilio en Cusco.`;
           const insAgent = db
             .prepare(`
-              INSERT INTO usuario_chats_mensajes (usuario_id, conversacion_id, remitente, tipo_contenido, texto, meta_json)
-              VALUES (?, ?, 'AGENT', 'UBICACION', ?, ?)
+              INSERT INTO usuario_chats_mensajes (usuario_id, conversacion_id, remitente, tipo_contenido, texto, meta_json, leido_negocio, leido_usuario)
+              VALUES (?, ?, 'AGENT', 'UBICACION', ?, ?, 1, 1)
             `)
             .run(userId, conversacionId, replyText, JSON.stringify({ lat, lng }));
           agentMessage = db
-            .prepare('SELECT id, conversacion_id, remitente, tipo_contenido, texto, meta_json, created_at FROM usuario_chats_mensajes WHERE id = ?')
+            .prepare('SELECT id, conversacion_id, negocio_id, remitente, tipo_contenido, texto, meta_json, leido_usuario, created_at FROM usuario_chats_mensajes WHERE id = ?')
             .get(Number(insAgent.lastInsertRowid)) as Record<string, any>;
         } else if (tipoContenido === 'STICKER') {
           const replyText = '¡Recibido! Cuando quieras, dime si necesitas taxi, farmacia, restaurante o algún oficio en Cusco.';
           const insAgent = db
             .prepare(`
-              INSERT INTO usuario_chats_mensajes (usuario_id, conversacion_id, remitente, tipo_contenido, texto, meta_json)
-              VALUES (?, ?, 'AGENT', 'TEXTO', ?, NULL)
+              INSERT INTO usuario_chats_mensajes (usuario_id, conversacion_id, remitente, tipo_contenido, texto, meta_json, leido_negocio, leido_usuario)
+              VALUES (?, ?, 'AGENT', 'TEXTO', ?, NULL, 1, 1)
             `)
             .run(userId, conversacionId, replyText);
           agentMessage = db
-            .prepare('SELECT id, conversacion_id, remitente, tipo_contenido, texto, meta_json, created_at FROM usuario_chats_mensajes WHERE id = ?')
+            .prepare('SELECT id, conversacion_id, negocio_id, remitente, tipo_contenido, texto, meta_json, leido_usuario, created_at FROM usuario_chats_mensajes WHERE id = ?')
             .get(Number(insAgent.lastInsertRowid)) as Record<string, any>;
         } else {
           const search = await runConciergeSearch(db, {
@@ -704,33 +783,17 @@ export function registerUserAuthRoutes(
           };
           const insAgent = db
             .prepare(`
-              INSERT INTO usuario_chats_mensajes (usuario_id, conversacion_id, remitente, tipo_contenido, texto, meta_json)
-              VALUES (?, ?, 'AGENT', 'OPCIONES', ?, ?)
+              INSERT INTO usuario_chats_mensajes (usuario_id, conversacion_id, remitente, tipo_contenido, texto, meta_json, leido_negocio, leido_usuario)
+              VALUES (?, ?, 'AGENT', 'OPCIONES', ?, ?, 1, 1)
             `)
             .run(userId, conversacionId, search.respuesta_voz, JSON.stringify(metaPayload));
           agentMessage = db
-            .prepare('SELECT id, conversacion_id, remitente, tipo_contenido, texto, meta_json, created_at FROM usuario_chats_mensajes WHERE id = ?')
+            .prepare('SELECT id, conversacion_id, negocio_id, remitente, tipo_contenido, texto, meta_json, leido_usuario, created_at FROM usuario_chats_mensajes WHERE id = ?')
             .get(Number(insAgent.lastInsertRowid)) as Record<string, any>;
         }
-      } else if (conversacionId.startsWith('negocio_')) {
-        const negId = Number(conversacionId.replace('negocio_', ''));
-        const biz = Number.isInteger(negId)
-          ? (db.prepare('SELECT nombre, zona, telefono FROM negocios WHERE id = ?').get(negId) as
-              | { nombre: string; zona: string; telefono: string }
-              | undefined)
-          : undefined;
-        if (biz) {
-          const autoReply = `${biz.nombre} (${biz.zona}) recibió tu mensaje. Puedes reservar o pagar directo desde el catálogo o comunicarte al ${biz.telefono}.`;
-          const insContact = db
-            .prepare(`
-              INSERT INTO usuario_chats_mensajes (usuario_id, conversacion_id, remitente, tipo_contenido, texto, meta_json)
-              VALUES (?, ?, 'CONTACT', 'TEXTO', ?, NULL)
-            `)
-            .run(userId, conversacionId, autoReply);
-          agentMessage = db
-            .prepare('SELECT id, conversacion_id, remitente, tipo_contenido, texto, meta_json, created_at FROM usuario_chats_mensajes WHERE id = ?')
-            .get(Number(insContact.lastInsertRowid)) as Record<string, any>;
-        }
+      } else if (targetNegocio) {
+        const waMsg = `💬 La Chuspa · Nuevo mensaje de ${user.nombre} (${user.documento_tipo} ${user.documento_numero}) para ${targetNegocio.nombre}: "${texto.slice(0, 180)}". Responde desde tu Panel de Negocios.`;
+        await dispatchWhatsAppText(db, targetNegocio.telefono, 'chat_cliente_negocio', waMsg);
       }
 
       res.status(201).json({
@@ -750,4 +813,208 @@ export function registerUserAuthRoutes(
       next(err);
     }
   });
+
+  // ============================================================================
+  // CHAT SINCRONIZADO EN PANEL DE NEGOCIOS (Negocio <-> Cliente WeChat)
+  // ============================================================================
+  app.get('/api/negocio/:negocioId/chats', requireBusinessAuth, (req: AuthedRequest, res, next) => {
+    try {
+      const negocioId = Number(req.params.negocioId);
+      const convId = `negocio_${negocioId}`;
+      const rows = db
+        .prepare(`
+          SELECT m.id, m.usuario_id, m.conversacion_id, m.negocio_id, m.remitente, m.tipo_contenido,
+                 m.texto, m.meta_json, m.leido_negocio, m.leido_usuario, m.created_at,
+                 u.nombre AS cliente_nombre, u.documento_tipo, u.documento_numero,
+                 u.whatsapp, u.avatar_url
+          FROM usuario_chats_mensajes m
+          JOIN cuentas_usuarios u ON u.id = m.usuario_id
+          WHERE m.negocio_id = ? OR m.conversacion_id = ?
+          ORDER BY m.id ASC
+        `)
+        .all(negocioId, convId) as Array<{
+        id: number;
+        usuario_id: number;
+        conversacion_id: string;
+        negocio_id: number | null;
+        remitente: string;
+        tipo_contenido: string;
+        texto: string;
+        meta_json: string | null;
+        leido_negocio: number;
+        leido_usuario: number;
+        created_at: string;
+        cliente_nombre: string;
+        documento_tipo: 'DNI' | 'RUC' | 'EXTRANJERO';
+        documento_numero: string;
+        whatsapp: string;
+        avatar_url: string;
+      }>;
+
+      const byUser = new Map<
+        number,
+        {
+          usuario_id: number;
+          conversacion_id: string;
+          cliente_nombre: string;
+          documento_tipo: 'DNI' | 'RUC' | 'EXTRANJERO';
+          documento_numero: string;
+          whatsapp_masked: string;
+          avatar_url: string;
+          unread_count: number;
+          last_message: string;
+          last_message_at: string;
+          last_message_id: number;
+          mensajes: Array<Record<string, unknown>>;
+        }
+      >();
+
+      let unreadTotal = 0;
+      for (const r of rows) {
+        let thread = byUser.get(r.usuario_id);
+        if (!thread) {
+          thread = {
+            usuario_id: r.usuario_id,
+            conversacion_id: convId,
+            cliente_nombre: r.cliente_nombre,
+            documento_tipo: r.documento_tipo,
+            documento_numero: r.documento_numero,
+            whatsapp_masked: maskPhone(r.whatsapp),
+            avatar_url: r.avatar_url || '',
+            unread_count: 0,
+            last_message: r.texto,
+            last_message_at: r.created_at,
+            last_message_id: r.id,
+            mensajes: [],
+          };
+          byUser.set(r.usuario_id, thread);
+        }
+        const isUnreadForBiz = r.remitente === 'USER' && r.leido_negocio === 0;
+        if (isUnreadForBiz) {
+          thread.unread_count += 1;
+          unreadTotal += 1;
+        }
+        thread.last_message = r.texto;
+        thread.last_message_at = r.created_at;
+        thread.last_message_id = r.id;
+        thread.mensajes.push({
+          id: r.id,
+          usuario_id: r.usuario_id,
+          conversacion_id: r.conversacion_id,
+          remitente: r.remitente,
+          tipo_contenido: r.tipo_contenido,
+          texto: r.texto,
+          meta: r.meta_json ? JSON.parse(r.meta_json) : null,
+          leido_negocio: r.leido_negocio,
+          created_at: r.created_at,
+        });
+      }
+
+      const threads = Array.from(byUser.values()).sort(
+        (a, b) => b.last_message_id - a.last_message_id
+      );
+
+      res.json({ threads, unread_total: unreadTotal });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post(
+    '/api/negocio/:negocioId/chats/:usuarioId/leer',
+    requireBusinessAuth,
+    (req: AuthedRequest, res, next) => {
+      try {
+        const negocioId = Number(req.params.negocioId);
+        const usuarioId = Number(req.params.usuarioId);
+        if (!Number.isInteger(usuarioId) || usuarioId <= 0) {
+          throw new HttpError(400, 'ID de usuario inválido.');
+        }
+        const convId = `negocio_${negocioId}`;
+        db.prepare(
+          'UPDATE usuario_chats_mensajes SET leido_negocio = 1 WHERE usuario_id = ? AND (negocio_id = ? OR conversacion_id = ?)'
+        ).run(usuarioId, negocioId, convId);
+        res.json({ ok: true });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  app.post(
+    '/api/negocio/:negocioId/chats/:usuarioId/mensaje',
+    requireBusinessAuth,
+    async (req: AuthedRequest, res, next) => {
+      try {
+        const negocioId = Number(req.params.negocioId);
+        const usuarioId = Number(req.params.usuarioId);
+        if (!Number.isInteger(usuarioId) || usuarioId <= 0) {
+          throw new HttpError(400, 'ID de cliente inválido.');
+        }
+
+        const biz = db
+          .prepare('SELECT id, nombre, zona, telefono FROM negocios WHERE id = ?')
+          .get(negocioId) as { id: number; nombre: string; zona: string; telefono: string } | undefined;
+        if (!biz) throw new HttpError(404, 'Negocio no encontrado.');
+
+        const customer = db
+          .prepare('SELECT id, nombre, whatsapp FROM cuentas_usuarios WHERE id = ?')
+          .get(usuarioId) as { id: number; nombre: string; whatsapp: string } | undefined;
+        if (!customer) throw new HttpError(404, 'Cliente no encontrado.');
+
+        const body = req.body || {};
+        const tipoContenido =
+          typeof body.tipo_contenido === 'string' &&
+          ['TEXTO', 'TARJETA'].includes(body.tipo_contenido)
+            ? body.tipo_contenido
+            : 'TEXTO';
+        const texto = typeof body.texto === 'string' ? body.texto.trim().slice(0, 1200) : '';
+        if (!texto) {
+          throw new HttpError(400, 'Escribe una respuesta para el cliente.');
+        }
+
+        const metaObj = body.meta && typeof body.meta === 'object' ? body.meta : null;
+        const convId = `negocio_${negocioId}`;
+
+        // Marcar mensajes previos del cliente como leídos por el negocio
+        db.prepare(
+          'UPDATE usuario_chats_mensajes SET leido_negocio = 1 WHERE usuario_id = ? AND (negocio_id = ? OR conversacion_id = ?)'
+        ).run(usuarioId, negocioId, convId);
+
+        const ins = db
+          .prepare(`
+            INSERT INTO usuario_chats_mensajes (
+              usuario_id, conversacion_id, negocio_id, remitente, tipo_contenido, texto, meta_json, leido_negocio, leido_usuario
+            )
+            VALUES (?, ?, ?, 'CONTACT', ?, ?, ?, 1, 0)
+          `)
+          .run(
+            usuarioId,
+            convId,
+            negocioId,
+            tipoContenido,
+            texto,
+            metaObj ? JSON.stringify(metaObj) : null
+          );
+
+        const saved = db
+          .prepare(
+            'SELECT id, usuario_id, conversacion_id, negocio_id, remitente, tipo_contenido, texto, meta_json, leido_negocio, leido_usuario, created_at FROM usuario_chats_mensajes WHERE id = ?'
+          )
+          .get(Number(ins.lastInsertRowid)) as Record<string, any>;
+
+        const waMsg = `🛍️ La Chuspa · ${biz.nombre} te respondió en el chat: "${texto.slice(0, 180)}". Abre Chats en La Chuspa para continuar.`;
+        await dispatchWhatsAppText(db, customer.whatsapp, 'chat_negocio_cliente', waMsg);
+
+        res.status(201).json({
+          message: {
+            ...saved,
+            meta: saved.meta_json ? JSON.parse(saved.meta_json) : null,
+          },
+        });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
 }

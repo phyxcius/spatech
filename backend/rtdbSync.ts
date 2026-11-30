@@ -253,7 +253,7 @@ export async function syncSnapshotToFirebaseRtdb(db: DatabaseSync): Promise<void
       const servicios = db
         .prepare(
           `SELECT s.id, s.negocio_id, n.nombre AS negocio_nombre, n.zona, n.calificacion, s.categoria,
-                  s.nombre, s.descripcion, s.precio_centavos, s.duracion_min, s.stock, s.disponible, s.unidad_medida
+                  s.nombre, s.descripcion, s.precio_centavos, s.duracion_min, s.stock, s.foto_url, s.disponible, s.unidad_medida
            FROM servicios_catalogo s
            JOIN negocios n ON n.id = s.negocio_id`
         )

@@ -24,7 +24,7 @@ import { EmergencyDispatchCenter } from './components/DispatchAndRouteModules.ts
 import { GlowingNotificationCardHost } from './components/GlowingNotificationCard.tsx';
 import { OrderTracking } from './components/OrderTracking.tsx';
 import { WeChatAuthFlow } from './components/WeChatAuthFlow.tsx';
-import { WeChatWorkspace } from './components/WeChatWorkspace.tsx';
+import { WeChatWorkspace, type ChatTargetSignal } from './components/WeChatWorkspace.tsx';
 import { isFirebaseRtdbMode, subscribeFirebaseRtdbMode } from './lib/firebaseRtdb.ts';
 import {
   isNotificationSoundEnabled,
@@ -32,12 +32,13 @@ import {
   subscribeNotificationSoundToggle,
   unlockNotificationAudio,
 } from './lib/notificationSounds.ts';
-import type {
-  MainWeChatTab,
-  PedidoPublico,
-  Rubro,
-  SharedCustomerDoc,
-  UserAccount,
+import {
+  formatSoles,
+  type MainWeChatTab,
+  type PedidoPublico,
+  type Rubro,
+  type SharedCustomerDoc,
+  type UserAccount,
 } from './types.ts';
 
 type ViewMode = 'CONCIERGE' | 'SEGUIMIENTO' | 'NEGOCIO' | 'CENTRAL_SOS' | 'ADMIN';
@@ -66,6 +67,8 @@ export default function App() {
     query: string;
     categoria?: Rubro;
   } | null>(null);
+  const [chatTargetSignal, setChatTargetSignal] = useState<ChatTargetSignal | null>(null);
+  const [wechatUnreadCount, setWechatUnreadCount] = useState(0);
 
   const [rtdbMode, setRtdbMode] = useState(() => isFirebaseRtdbMode());
   const [soundEnabled, setSoundEnabled] = useState(() => isNotificationSoundEnabled());
@@ -183,6 +186,30 @@ export default function App() {
       seq: (prev?.seq || 0) + 1,
       query,
       categoria,
+    }));
+  }
+
+  function handleOpenBusinessChat(
+    negocioId: number,
+    negocioName: string,
+    product?: { titulo: string; precioCentavos: number; fotoUrl?: string | null }
+  ) {
+    setCenterMenuOpen(false);
+    setView('CONCIERGE');
+    setWechatTab('CHATS');
+    setChatTargetSignal((prev) => ({
+      seq: (prev?.seq || 0) + 1,
+      conversacionId: `negocio_${negocioId}`,
+      prefillText: product
+        ? `Hola ${negocioName}, quiero consultar por "${product.titulo}" (${formatSoles(product.precioCentavos)}).`
+        : `Hola ${negocioName}, deseo consultar sobre sus productos y precios.`,
+      productMeta: product
+        ? {
+            producto_titulo: product.titulo,
+            producto_precio_centavos: product.precioCentavos,
+            producto_foto_url: product.fotoUrl || null,
+          }
+        : undefined,
     }));
   }
 
@@ -360,13 +387,18 @@ export default function App() {
                   setView('CONCIERGE');
                   setWechatTab('CHATS');
                 }}
-                className={`py-1.5 border-b-2 transition-colors ${
+                className={`py-1.5 border-b-2 transition-colors flex items-center gap-1.5 ${
                   view === 'CONCIERGE' && wechatTab === 'CHATS'
                     ? 'border-[#F5C400] text-[#F5C400] font-semibold'
                     : 'border-transparent text-slate-200 hover:text-white'
                 }`}
               >
-                Chats
+                <span>Chats</span>
+                {wechatUnreadCount > 0 && (
+                  <span className="px-1.5 py-0.2 rounded-full bg-[#07C160] text-white text-[10px] font-bold font-mono-tabular">
+                    {wechatUnreadCount}
+                  </span>
+                )}
               </button>
               <button
                 type="button"
@@ -543,6 +575,12 @@ export default function App() {
               setWechatTab('CENTER_HUB');
               setView(nextView);
             }}
+            chatTargetSignal={chatTargetSignal}
+            onUnreadCountChange={setWechatUnreadCount}
+            onRequestChatsTab={() => {
+              setView('CONCIERGE');
+              setWechatTab('CHATS');
+            }}
           />
         ) : view === 'CONCIERGE' ? (
           <ClientPortal
@@ -553,6 +591,7 @@ export default function App() {
             openAssistantSignal={assistantSignal}
             openSosSignal={sosSignal}
             externalPromptSignal={externalPromptSignal}
+            onOpenBusinessChat={handleOpenBusinessChat}
             initialCoords={
               typeof customerDoc?.lat === 'number' && typeof customerDoc?.lng === 'number'
                 ? {
@@ -646,13 +685,20 @@ export default function App() {
                 setWechatTab('CHATS');
                 setCenterMenuOpen(false);
               }}
-              className={`h-full flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
+              className={`h-full relative flex flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition-colors ${
                 view === 'CONCIERGE' && wechatTab === 'CHATS'
                   ? 'text-[#07C160] font-bold'
                   : 'text-[#516478] dark:text-slate-300'
               }`}
             >
-              <MessageCircle className="w-5 h-5" />
+              <div className="relative">
+                <MessageCircle className="w-5 h-5" />
+                {wechatUnreadCount > 0 && (
+                  <span className="absolute -top-1 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#E11D48] text-white text-[9px] font-bold flex items-center justify-center">
+                    {wechatUnreadCount}
+                  </span>
+                )}
+              </div>
               <span>Chats</span>
             </button>
 

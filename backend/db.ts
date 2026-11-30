@@ -88,6 +88,7 @@ export function initDatabase(dbPath = path.resolve(process.cwd(), 'data', 'lachu
       precio_centavos INTEGER NOT NULL CHECK(precio_centavos > 0),
       duracion_min INTEGER NOT NULL DEFAULT 30,
       stock INTEGER NOT NULL DEFAULT 20 CHECK(stock >= 0),
+      foto_url TEXT,
       disponible INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
@@ -369,10 +370,13 @@ export function initDatabase(dbPath = path.resolve(process.cwd(), 'data', 'lachu
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       usuario_id INTEGER NOT NULL REFERENCES cuentas_usuarios(id),
       conversacion_id TEXT NOT NULL,
+      negocio_id INTEGER REFERENCES negocios(id),
       remitente TEXT NOT NULL CHECK(remitente IN ('USER','AGENT','SYSTEM','CONTACT')),
       tipo_contenido TEXT NOT NULL DEFAULT 'TEXTO',
       texto TEXT NOT NULL,
       meta_json TEXT,
+      leido_negocio INTEGER NOT NULL DEFAULT 0,
+      leido_usuario INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
   `);
@@ -423,6 +427,13 @@ export function initDatabase(dbPath = path.resolve(process.cwd(), 'data', 'lachu
   ensureCols('servicios_catalogo', [
     ['unidad_medida', "TEXT NOT NULL DEFAULT 'UNIDAD'"],
     ['atributos_json', 'TEXT'],
+    ['foto_url', 'TEXT'],
+  ]);
+
+  ensureCols('usuario_chats_mensajes', [
+    ['negocio_id', 'INTEGER'],
+    ['leido_negocio', 'INTEGER NOT NULL DEFAULT 0'],
+    ['leido_usuario', 'INTEGER NOT NULL DEFAULT 1'],
   ]);
 
   ensureCols('pedidos_ordenes', [

@@ -1163,7 +1163,10 @@ export async function runConciergeSearch(
       .prepare(`
         SELECT n.*,
           (SELECT COUNT(*) FROM servicios_catalogo s
-           WHERE s.negocio_id = n.id AND s.disponible = 1 AND s.stock > 0) AS total_productos
+           WHERE s.negocio_id = n.id AND s.disponible = 1 AND s.stock > 0) AS total_productos,
+          (SELECT s.foto_url FROM servicios_catalogo s
+           WHERE s.negocio_id = n.id AND s.disponible = 1 AND s.stock > 0 AND s.foto_url IS NOT NULL AND TRIM(s.foto_url) != ''
+           ORDER BY s.id DESC LIMIT 1) AS preview_foto_url
         FROM negocios n
         WHERE n.activo = 1 AND n.en_linea = 1
         ORDER BY n.calificacion DESC
@@ -1187,6 +1190,7 @@ export async function runConciergeSearch(
       oficio_id?: string | null;
       panel_ia_json?: string | null;
       total_productos?: number;
+      preview_foto_url?: string | null;
     }>;
 
     const classifiedBiz = bizRows.map((n) => {
@@ -1263,6 +1267,7 @@ export async function runConciergeSearch(
         categoria: n.rubro,
         titulo: n.nombre,
         descripcion: n.descripcion,
+        foto_url: n.preview_foto_url || null,
         zona: n.zona,
         lat: n.lat,
         lng: n.lng,
@@ -1289,6 +1294,7 @@ export async function runConciergeSearch(
         categoria: n.rubro,
         titulo: n.nombre,
         descripcion: n.descripcion,
+        foto_url: n.preview_foto_url || null,
         zona: n.zona,
         lat: n.lat,
         lng: n.lng,
@@ -1334,6 +1340,7 @@ export async function runConciergeSearch(
     precio_centavos: number;
     duracion_min: number;
     stock: number;
+    foto_url?: string | null;
     negocio_nombre: string;
     negocio_descripcion: string;
     zona: string;
@@ -1446,6 +1453,7 @@ export async function runConciergeSearch(
     categoria: r.categoria,
     titulo: r.nombre,
     descripcion: r.descripcion,
+    foto_url: r.foto_url || null,
     zona: r.zona,
     lat: r.lat,
     lng: r.lng,

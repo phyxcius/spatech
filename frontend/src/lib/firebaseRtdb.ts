@@ -179,6 +179,7 @@ interface RtdbServicio {
   precio_centavos: number;
   duracion_min: number;
   stock: number;
+  foto_url?: string | null;
   unidad_medida?: string;
   atributos?: Record<string, string> | null;
   disponible: number;
@@ -312,9 +313,12 @@ interface RtdbSnapshot {
   usuario_chats?: Record<string, Array<{
     id: number;
     conversacion_id: string;
+    negocio_id?: number | null;
     remitente: 'USER' | 'AGENT' | 'SYSTEM' | 'CONTACT';
     tipo_contenido: 'TEXTO' | 'VOZ' | 'UBICACION' | 'STICKER' | 'OPCIONES' | 'TARJETA';
     texto: string;
+    leido_negocio?: number;
+    leido_usuario?: number;
     meta?: Record<string, unknown> | null;
     created_at: string;
   }>>;
@@ -1389,6 +1393,7 @@ function buildOptionsPrecision(
     categoria: x.s.categoria,
     titulo: x.s.nombre,
     descripcion: `${x.s.negocio_nombre} (${x.s.zona}) · ${x.s.descripcion}`,
+    foto_url: x.s.foto_url || null,
     zona: x.s.zona,
     lat: x.biz?.lat,
     lng: x.biz?.lng,
@@ -2516,7 +2521,7 @@ export async function handleFirebaseRtdbRequest<T>(
   }
 
   const bizMatch = cleanPath.match(
-    /^\/api\/negocio\/(\d+)\/(resumen|estado|configuracion|pin|pedidos|guias-disponibles|reservas-referidas|servicios|servicios\/\d+|unidades|unidades\/\d+|divisas|divisas\/\d+|recargas|pedidos\/(\d+)\/(aceptar|rechazar|validar-pin|etapa|finalizar-viaje|entregar|cancelar|contraoferta|emitir-sunat))$/
+    /^\/api\/negocio\/(\d+)\/(resumen|estado|configuracion|pin|pedidos|guias-disponibles|reservas-referidas|servicios|servicios\/\d+|unidades|unidades\/\d+|divisas|divisas\/\d+|recargas|chats|chats\/\d+\/(leer|mensaje)|pedidos\/(\d+)\/(aceptar|rechazar|validar-pin|etapa|finalizar-viaje|entregar|cancelar|contraoferta|emitir-sunat))$/
   );
   if (bizMatch) {
     const bizId = Number(bizMatch[1]);
@@ -2666,6 +2671,7 @@ export async function handleFirebaseRtdbRequest<T>(
         ...(payload.stock !== undefined ? { stock: payload.stock } : {}),
         ...(payload.unidad_medida ? { unidad_medida: payload.unidad_medida } : {}),
         ...(payload.atributos ? { atributos: payload.atributos } : {}),
+        ...(payload.foto_url !== undefined ? { foto_url: payload.foto_url || null } : {}),
         ...(payload.disponible !== undefined ? { disponible: payload.disponible ? 1 : 0 } : {}),
       });
       return { ok: true } as T;
@@ -2788,11 +2794,93 @@ export async function handleFirebaseRtdbRequest<T>(
         duracion_min: Number(payload.duracion_min) || 30,
         stock: Number(payload.stock) || 10,
         unidad_medida: String(payload.unidad_medida || 'Unidad'),
+        ...(payload.foto_url ? { foto_url: String(payload.foto_url) } : {}),
         ...(payload.atributos && typeof payload.atributos === 'object' ? { atributos: payload.atributos } : {}),
         disponible: 1,
       };
       await rtdbFetch(`servicios/${id}`, 'PUT', srv);
       return { ok: true, servicio: srv } as T;
+    }
+
+    if (sub === 'chats' && method === 'GET') {
+      const convId = `negocio_${biz.id}`;
+      const usuariosList = Object.entries(snap.cuentas_usuarios || {});
+      const threads: Array<Record<string, unknown>> = [];
+      let unreadTotal = 0;
+      for (const [docKey, u] of usuariosList) {
+        const msgs = (snap.usuario_chats?.[docKey] || []).filter(
+          (m) => m.conversacion_id === convId || m.negocio_id === biz.id
+        );
+        if (msgs.length === 0) continue;
+        const unread = msgs.filter((m) => m.remitente === 'USER' && m.leido_negocio === 0).length;
+        unreadTotal += unread;
+        const last = msgs[msgs.length - 1];
+        threads.push({
+          usuario_id: u.id,
+          conversacion_id: convId,
+          cliente_nombre: u.nombre,
+          documento_tipo: u.documento_tipo,
+          documento_numero: u.documento_numero,
+          whatsapp_masked: u.whatsapp,
+          avatar_url: u.avatar_url || '',
+          unread_count: unread,
+          last_message: last.texto,
+          last_message_at: last.created_at,
+          last_message_id: last.id,
+          mensajes: msgs.map((m) => ({ ...m, usuario_id: u.id })),
+        });
+      }
+      threads.sort((a, b) => Number(b.last_message_id) - Number(a.last_message_id));
+      return { threads, unread_total: unreadTotal } as T;
+    }
+
+    if (sub.startsWith('chats/') && method === 'POST') {
+      const parts = sub.split('/');
+      const targetUserId = Number(parts[1]);
+      const action = parts[2];
+      const convId = `negocio_${biz.id}`;
+      const found = Object.entries(snap.cuentas_usuarios || {}).find(
+        ([, u]) => u.id === targetUserId
+      );
+      if (!found) throw new Error('Cliente no encontrado en RTDB.');
+      const [docKey] = found;
+      const list = snap.usuario_chats?.[docKey] || [];
+      if (action === 'leer') {
+        const updated = list.map((m) =>
+          m.conversacion_id === convId || m.negocio_id === biz.id
+            ? { ...m, leido_negocio: 1 }
+            : m
+        );
+        await rtdbFetch(`usuario_chats/${docKey}`, 'PUT', updated);
+        return { ok: true } as T;
+      }
+      if (action === 'mensaje') {
+        const texto = String(payload.texto || '').trim();
+        if (!texto) throw new Error('Escribe una respuesta para el cliente.');
+        const newMsg = {
+          id: Date.now(),
+          usuario_id: targetUserId,
+          conversacion_id: convId,
+          negocio_id: biz.id,
+          remitente: 'CONTACT' as const,
+          tipo_contenido: (payload.tipo_contenido === 'TARJETA' ? 'TARJETA' : 'TEXTO') as 'TEXTO' | 'TARJETA',
+          texto,
+          leido_negocio: 1,
+          leido_usuario: 0,
+          meta: (payload.meta as Record<string, unknown>) || null,
+          created_at: new Date().toISOString(),
+        };
+        const updated = [
+          ...list.map((m) =>
+            m.conversacion_id === convId || m.negocio_id === biz.id
+              ? { ...m, leido_negocio: 1 }
+              : m
+          ),
+          newMsg,
+        ].slice(-120);
+        await rtdbFetch(`usuario_chats/${docKey}`, 'PUT', updated);
+        return { message: newMsg } as T;
+      }
     }
 
     if (sub === 'recargas' && method === 'POST') {
@@ -3896,6 +3984,7 @@ export async function handleFirebaseRtdbRequest<T>(
           remitente: 'AGENT' as const,
           tipo_contenido: 'TEXTO' as const,
           texto: `¡Bienvenido a La Chuspa, ${user.nombre}! Soy tu Agente Concierge en Cusco. Escríbeme o mantén pulsado para hablar y te mostraré opciones verificadas aquí mismo.`,
+          leido_usuario: 1,
           meta: null,
           created_at: new Date().toISOString(),
         },
@@ -3905,24 +3994,48 @@ export async function handleFirebaseRtdbRequest<T>(
           remitente: 'SYSTEM' as const,
           tipo_contenido: 'TEXTO' as const,
           texto: `Cuenta ${user.documento_tipo} ${user.documento_numero} verificada por WhatsApp.`,
+          leido_usuario: 1,
           meta: null,
           created_at: new Date().toISOString(),
         },
       ];
-      return { mensajes: existingMsgs } as T;
+      let unreadTotal = 0;
+      const unreadByConv: Record<string, number> = {};
+      for (const m of existingMsgs) {
+        if (m.leido_usuario === 0 && m.remitente !== 'USER') {
+          unreadTotal += 1;
+          unreadByConv[m.conversacion_id] = (unreadByConv[m.conversacion_id] || 0) + 1;
+        }
+      }
+      return { mensajes: existingMsgs, unread_total: unreadTotal, unread_by_conv: unreadByConv } as T;
+    }
+
+    if (cleanPath === '/api/usuario/chats/leer' && method === 'POST') {
+      const prev = snap.usuario_chats?.[docKey] || [];
+      const convId = typeof payload.conversacion_id === 'string' ? payload.conversacion_id.trim() : '';
+      const updated = prev.map((m) =>
+        !convId || m.conversacion_id === convId ? { ...m, leido_usuario: 1 } : m
+      );
+      await rtdbFetch(`usuario_chats/${docKey}`, 'PUT', updated);
+      return { ok: true } as T;
     }
 
     if (cleanPath === '/api/usuario/chats/mensaje' && method === 'POST') {
       const prev = snap.usuario_chats?.[docKey] || [];
       const convId = String(payload.conversacion_id || 'agente_chuspa');
+      const isBiz = convId.startsWith('negocio_');
+      const bizId = isBiz ? Number(convId.replace('negocio_', '')) : null;
       const tipoContenido = (payload.tipo_contenido || 'TEXTO') as 'TEXTO' | 'VOZ' | 'UBICACION' | 'STICKER' | 'OPCIONES' | 'TARJETA';
       const texto = String(payload.texto || '').trim();
       const userMsg = {
         id: Date.now(),
         conversacion_id: convId,
+        negocio_id: bizId,
         remitente: 'USER' as const,
         tipo_contenido: tipoContenido,
         texto,
+        leido_negocio: isBiz ? 0 : 1,
+        leido_usuario: 1,
         meta: (payload.meta as Record<string, unknown>) || null,
         created_at: new Date().toISOString(),
       };
@@ -3944,6 +4057,7 @@ export async function handleFirebaseRtdbRequest<T>(
           remitente: 'AGENT',
           tipo_contenido: 'OPCIONES',
           texto: res.respuesta_voz,
+          leido_usuario: 1,
           meta: {
             categoria: res.categoria,
             modo_resultado: res.modo_resultado,
@@ -3962,6 +4076,7 @@ export async function handleFirebaseRtdbRequest<T>(
           remitente: 'AGENT',
           tipo_contenido: 'UBICACION',
           texto: 'Ubicación GPS recibida en La Chuspa. Pídeme un taxi o comercio cercano cuando quieras.',
+          leido_usuario: 1,
           meta: { lat: Number(payload.lat) || -13.5167, lng: Number(payload.lng) || -71.9788 },
           created_at: new Date().toISOString(),
         };

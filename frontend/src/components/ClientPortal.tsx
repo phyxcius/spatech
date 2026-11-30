@@ -5,7 +5,9 @@ import {
   CarFront,
   Compass,
   Hotel,
+  Image as ImageIcon,
   MapPin,
+  MessageCircle,
   Mic,
   MicOff,
   Pill,
@@ -30,6 +32,7 @@ import {
 } from '../lib/cuscoMarkets.ts';
 import { apiFetch, speakSpanish, stopSpeaking, subscribeSpeechCadence } from '../lib/api.ts';
 import { subscribeAvatarSpeech } from '../lib/heygenAvatar.ts';
+import { isSafePhotoUrl } from '../lib/imageUpload.ts';
 import { emitCenterNotification } from '../lib/notifications.ts';
 import {
   formatPeruLookupError,
@@ -82,6 +85,11 @@ interface ClientPortalProps {
   openSosSignal?: number;
   initialCoords?: { lat: number; lng: number; gpsVerificado?: boolean } | null;
   externalPromptSignal?: { seq: number; query: string; categoria?: Rubro } | null;
+  onOpenBusinessChat?: (
+    negocioId: number,
+    negocioName: string,
+    product?: { titulo: string; precioCentavos: number; fotoUrl?: string | null }
+  ) => void;
 }
 
 type ClientTab =
@@ -128,6 +136,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   openSosSignal = 0,
   initialCoords = null,
   externalPromptSignal = null,
+  onOpenBusinessChat,
 }) => {
   const [subTab, setSubTab] = useState<ClientTab>('CONCIERGE');
   const [conciergeMode, setConciergeMode] = useState<ConciergeMode>('SPHERE_IDLE');
@@ -1752,8 +1761,16 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                               : 'border-[#D8E2EC] dark:border-white/10 bg-[#F7FAFC] dark:bg-[#031622]'
                           }`}
                         >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="min-w-0">
+                          <div className="flex items-start justify-between gap-2.5">
+                            {isSafePhotoUrl(entry.op.foto_url) && (
+                              <img
+                                src={entry.op.foto_url || ''}
+                                alt={isBiz ? entry.op.negocio_nombre : entry.op.titulo}
+                                referrerPolicy="no-referrer"
+                                className="w-12 h-12 rounded-xl object-cover border border-black/10 shrink-0"
+                              />
+                            )}
+                            <div className="min-w-0 flex-1">
                               <p className="text-xs font-bold text-[#0B2538] dark:text-white truncate">
                                 {entry.op.negocio_nombre}
                               </p>
@@ -1784,16 +1801,41 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                                 ? ` · ${entry.op.distancia_km.toFixed(1)} km`
                                 : ''}
                             </span>
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                openCatalogItemOrBusiness(entry.op);
-                              }}
-                              className="min-h-[30px] px-3 rounded-lg bg-[#F5C400] hover:bg-[#E2B400] text-[#04334B] text-[11px] font-extrabold shrink-0"
-                            >
-                              {isBiz ? 'Ver productos' : 'Solicitar'}
-                            </button>
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {onOpenBusinessChat && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    onOpenBusinessChat(
+                                      entry.op.negocio_id,
+                                      entry.op.negocio_nombre,
+                                      !isBiz
+                                        ? {
+                                            titulo: entry.op.titulo,
+                                            precioCentavos: entry.op.precio_centavos,
+                                            fotoUrl: entry.op.foto_url || null,
+                                          }
+                                        : undefined
+                                    );
+                                  }}
+                                  className="min-h-[30px] px-2.5 rounded-lg bg-[#07C160] hover:bg-[#06AD56] text-white text-[11px] font-bold inline-flex items-center gap-1"
+                                >
+                                  <MessageCircle className="w-3 h-3" />
+                                  <span>Chat</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  openCatalogItemOrBusiness(entry.op);
+                                }}
+                                className="min-h-[30px] px-3 rounded-lg bg-[#F5C400] hover:bg-[#E2B400] text-[#04334B] text-[11px] font-extrabold shrink-0"
+                              >
+                                {isBiz ? 'Ver productos' : 'Solicitar'}
+                              </button>
+                            </div>
                           </div>
                         </div>
                       );
@@ -1929,6 +1971,16 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                       }`}
                     >
                       <div className="space-y-2.5">
+                        {isSafePhotoUrl(op.foto_url) && (
+                          <div className="rounded-xl overflow-hidden border border-black/10 dark:border-white/10 h-40 bg-[#F7FAFC] dark:bg-[#052030]">
+                            <img
+                              src={op.foto_url || ''}
+                              alt={isBiz ? op.negocio_nombre : op.titulo}
+                              referrerPolicy="no-referrer"
+                              className="w-full h-full object-cover"
+                            />
+                          </div>
+                        )}
                         <div className="flex items-center justify-between gap-2 text-xs text-[#6A717E] dark:text-[#98A0AD]">
                           <span className="truncate">{op.zona || op.negocio_nombre}</span>
                           <span className="font-mono-tabular shrink-0">
@@ -1958,7 +2010,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between gap-4 pt-4 border-t border-black/8 dark:border-white/8">
+                      <div className="flex flex-wrap items-center justify-between gap-2.5 pt-4 border-t border-black/8 dark:border-white/8">
                         <div>
                           <p className="text-[11px] uppercase tracking-wider text-[#6A717E] dark:text-[#98A0AD]">
                             {isBiz
@@ -1969,16 +2021,41 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                             {entry.priceText}
                           </p>
                         </div>
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openCatalogItemOrBusiness(op);
-                          }}
-                          className="min-h-[44px] px-5 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] text-[#04334B] text-xs font-extrabold whitespace-nowrap shrink-0 transition-colors shadow-xs"
-                        >
-                          {op.tipo === 'DIVISA' ? 'Cotizar' : isBiz ? 'Ver productos' : 'Solicitar'}
-                        </button>
+                        <div className="flex items-center gap-2 shrink-0">
+                          {onOpenBusinessChat && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onOpenBusinessChat(
+                                  op.negocio_id,
+                                  op.negocio_nombre,
+                                  !isBiz
+                                    ? {
+                                        titulo: op.titulo,
+                                        precioCentavos: op.precio_centavos,
+                                        fotoUrl: op.foto_url || null,
+                                      }
+                                    : undefined
+                                );
+                              }}
+                              className="min-h-[44px] px-3.5 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" />
+                              <span>Chat</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openCatalogItemOrBusiness(op);
+                            }}
+                            className="min-h-[44px] px-5 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] text-[#04334B] text-xs font-extrabold whitespace-nowrap shrink-0 transition-colors shadow-xs"
+                          >
+                            {op.tipo === 'DIVISA' ? 'Cotizar' : isBiz ? 'Ver productos' : 'Solicitar'}
+                          </button>
+                        </div>
                       </div>
                     </article>
                   );
@@ -2006,24 +2083,55 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                     key={`unspec-${op.negocio_id}-${op.servicio_id || 0}`}
                     className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D1322] p-4 flex items-center justify-between gap-3"
                   >
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-400">
-                        Rubro no especificado
-                      </p>
-                      <p className="text-sm font-bold text-[#0B2538] dark:text-white truncate">
-                        {op.es_negocio ? op.negocio_nombre : op.titulo}
-                      </p>
-                      <p className="text-xs text-[#516478] dark:text-slate-400 truncate">
-                        {op.negocio_nombre} · {op.descripcion}
-                      </p>
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      {isSafePhotoUrl(op.foto_url) ? (
+                        <img
+                          src={op.foto_url || ''}
+                          alt={op.es_negocio ? op.negocio_nombre : op.titulo}
+                          referrerPolicy="no-referrer"
+                          className="w-12 h-12 rounded-xl object-cover border border-black/10 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-white/5 flex items-center justify-center text-[#516478] shrink-0">
+                          <ImageIcon className="w-5 h-5 opacity-50" />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-400">
+                          Rubro no especificado
+                        </p>
+                        <p className="text-sm font-bold text-[#0B2538] dark:text-white truncate">
+                          {op.es_negocio ? op.negocio_nombre : op.titulo}
+                        </p>
+                        <p className="text-xs text-[#516478] dark:text-slate-400 truncate">
+                          {op.negocio_nombre} · {op.descripcion}
+                        </p>
+                      </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => openCatalogItemOrBusiness(op)}
-                      className="min-h-[36px] px-3.5 rounded-xl border border-slate-300 dark:border-white/20 text-xs font-bold text-[#0B2538] dark:text-white shrink-0"
-                    >
-                      {op.es_negocio ? 'Ver' : formatSoles(op.precio_centavos)}
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {onOpenBusinessChat && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onOpenBusinessChat(op.negocio_id, op.negocio_nombre, {
+                              titulo: op.titulo,
+                              precioCentavos: op.precio_centavos,
+                              fotoUrl: op.foto_url || null,
+                            })
+                          }
+                          className="min-h-[36px] px-2.5 rounded-xl bg-[#07C160] text-white text-xs font-bold inline-flex items-center gap-1"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => openCatalogItemOrBusiness(op)}
+                        className="min-h-[36px] px-3.5 rounded-xl border border-slate-300 dark:border-white/20 text-xs font-mono-tabular font-bold text-[#0B2538] dark:text-white shrink-0"
+                      >
+                        {op.es_negocio ? 'Ver' : formatSoles(op.precio_centavos)}
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -2047,24 +2155,55 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                     key={`other-${op.negocio_id}-${op.servicio_id || 0}`}
                     className="rounded-2xl border border-indigo-200/70 dark:border-white/10 bg-white dark:bg-[#0D1322] p-4 flex items-center justify-between gap-3"
                   >
-                    <div className="min-w-0">
-                      <p className="text-[10px] font-extrabold uppercase text-indigo-700 dark:text-indigo-300">
-                        Otro rubro: {op.rubro_etiqueta || RUBRO_LABELS[op.categoria]}
-                      </p>
-                      <p className="text-sm font-bold text-[#0B2538] dark:text-white truncate">
-                        {op.titulo}
-                      </p>
-                      <p className="text-xs text-[#516478] dark:text-slate-400 truncate">
-                        {op.negocio_nombre} · {op.zona || 'Cusco'}
-                      </p>
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      {isSafePhotoUrl(op.foto_url) ? (
+                        <img
+                          src={op.foto_url || ''}
+                          alt={op.titulo}
+                          referrerPolicy="no-referrer"
+                          className="w-12 h-12 rounded-xl object-cover border border-black/10 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-12 h-12 rounded-xl bg-indigo-100/70 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-600 shrink-0">
+                          <ImageIcon className="w-5 h-5 opacity-60" />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-[10px] font-extrabold uppercase text-indigo-700 dark:text-indigo-300">
+                          Otro rubro: {op.rubro_etiqueta || RUBRO_LABELS[op.categoria]}
+                        </p>
+                        <p className="text-sm font-bold text-[#0B2538] dark:text-white truncate">
+                          {op.titulo}
+                        </p>
+                        <p className="text-xs text-[#516478] dark:text-slate-400 truncate">
+                          {op.negocio_nombre} · {op.zona || 'Cusco'}
+                        </p>
+                      </div>
                     </div>
-                    <button
-                      type="button"
-                      onClick={() => openCatalogItemOrBusiness(op)}
-                      className="min-h-[36px] px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0"
-                    >
-                      {formatSoles(op.precio_centavos)}
-                    </button>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      {onOpenBusinessChat && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onOpenBusinessChat(op.negocio_id, op.negocio_nombre, {
+                              titulo: op.titulo,
+                              precioCentavos: op.precio_centavos,
+                              fotoUrl: op.foto_url || null,
+                            })
+                          }
+                          className="min-h-[36px] px-2.5 rounded-xl bg-[#07C160] text-white text-xs font-bold inline-flex items-center gap-1"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => openCatalogItemOrBusiness(op)}
+                        className="min-h-[36px] px-3.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-mono-tabular font-bold shrink-0"
+                      >
+                        {formatSoles(op.precio_centavos)}
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -2656,14 +2795,31 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   {selectedBusinessDrawer.descripcion}
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedBusinessDrawer(null)}
-                aria-label="Cerrar establecimiento"
-                className="min-h-[40px] min-w-[40px] rounded-xl border border-[#D8E2EC] dark:border-white/15 flex items-center justify-center text-[#516478] dark:text-slate-300 hover:text-[#0B2538] dark:hover:text-white"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-2 shrink-0">
+                {onOpenBusinessChat && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const bizId = selectedBusinessDrawer.negocio_id;
+                      const bizName = selectedBusinessDrawer.negocio_nombre;
+                      setSelectedBusinessDrawer(null);
+                      onOpenBusinessChat(bizId, bizName);
+                    }}
+                    className="min-h-[40px] px-3 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold inline-flex items-center gap-1.5"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    <span>Chat</span>
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setSelectedBusinessDrawer(null)}
+                  aria-label="Cerrar establecimiento"
+                  className="min-h-[40px] min-w-[40px] rounded-xl border border-[#D8E2EC] dark:border-white/15 flex items-center justify-center text-[#516478] dark:text-slate-300 hover:text-[#0B2538] dark:hover:text-white"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             <div className="space-y-2.5 pt-2 border-t border-[#D8E2EC] dark:border-white/10">
@@ -2674,53 +2830,89 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                     key={srv.id}
                     className="rounded-2xl border border-[#D8E2EC] dark:border-white/10 bg-[#F7FAFC] dark:bg-[#031622] p-3.5 flex items-center justify-between gap-3"
                   >
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-[#0B2538] dark:text-white">
-                        {srv.nombre}
-                      </p>
-                      <p className="text-xs text-[#516478] dark:text-slate-300">
-                        {srv.descripcion}
-                      </p>
+                    <div className="flex items-center gap-3 min-w-0 flex-1">
+                      {isSafePhotoUrl(srv.foto_url) ? (
+                        <img
+                          src={srv.foto_url || ''}
+                          alt={srv.nombre}
+                          referrerPolicy="no-referrer"
+                          className="w-14 h-14 rounded-xl object-cover border border-black/10 shrink-0"
+                        />
+                      ) : (
+                        <div className="w-14 h-14 rounded-xl bg-black/5 dark:bg-white/10 flex items-center justify-center text-[#516478] shrink-0">
+                          <ImageIcon className="w-5 h-5 opacity-50" />
+                        </div>
+                      )}
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-[#0B2538] dark:text-white truncate">
+                          {srv.nombre}
+                        </p>
+                        <p className="text-xs text-[#516478] dark:text-slate-300 line-clamp-2">
+                          {srv.descripcion}
+                        </p>
+                      </div>
                     </div>
                     <div className="flex flex-col items-end gap-1.5 shrink-0">
                       <span className="text-sm font-mono-tabular font-extrabold text-[#1565F5] dark:text-[#F5C400]">
                         {formatSoles(srv.precio_centavos)}
                       </span>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setSelectedBusinessDrawer(null);
-                          setSheetError(null);
-                          setSelectedOption({
-                            tipo: 'CATALOGO',
-                            es_negocio: false,
-                            servicio_id: srv.id,
-                            negocio_id: selectedBusinessDrawer.negocio_id,
-                            negocio_nombre: selectedBusinessDrawer.negocio_nombre,
-                            categoria: srv.categoria,
-                            titulo: srv.nombre,
-                            descripcion: srv.descripcion,
-                            zona: selectedBusinessDrawer.zona,
-                            lat: selectedBusinessDrawer.lat,
-                            lng: selectedBusinessDrawer.lng,
-                            abierto_ahora: selectedBusinessDrawer.abierto_ahora,
-                            horario: selectedBusinessDrawer.horario,
-                            calificacion: selectedBusinessDrawer.calificacion,
-                            distancia_km: selectedBusinessDrawer.distancia_km,
-                            eta_min: srv.duracion_min,
-                            stock: srv.stock,
-                            precio_centavos: srv.precio_centavos,
-                            mejor_precio: false,
-                            disponible: true,
-                          });
-                          if (!isDocValid) {
-                            notifyDocumentAlertIfNeeded(srv.nombre, false);
-                          }
-                        }}
-                        className="min-h-[34px] px-3.5 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] text-[#04334B] text-xs font-extrabold"
-                      >
-                        Pedir
-                      </button>
+                      <div className="flex items-center gap-1.5">
+                        {onOpenBusinessChat && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const bizId = selectedBusinessDrawer.negocio_id;
+                              const bizName = selectedBusinessDrawer.negocio_nombre;
+                              setSelectedBusinessDrawer(null);
+                              onOpenBusinessChat(bizId, bizName, {
+                                titulo: srv.nombre,
+                                precioCentavos: srv.precio_centavos,
+                                fotoUrl: srv.foto_url || null,
+                              });
+                            }}
+                            className="min-h-[34px] px-2.5 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold inline-flex items-center gap-1"
+                          >
+                            <MessageCircle className="w-3.5 h-3.5" />
+                            <span>Chat</span>
+                          </button>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedBusinessDrawer(null);
+                            setSheetError(null);
+                            setSelectedOption({
+                              tipo: 'CATALOGO',
+                              es_negocio: false,
+                              servicio_id: srv.id,
+                              negocio_id: selectedBusinessDrawer.negocio_id,
+                              negocio_nombre: selectedBusinessDrawer.negocio_nombre,
+                              categoria: srv.categoria,
+                              titulo: srv.nombre,
+                              descripcion: srv.descripcion,
+                              foto_url: srv.foto_url || null,
+                              zona: selectedBusinessDrawer.zona,
+                              lat: selectedBusinessDrawer.lat,
+                              lng: selectedBusinessDrawer.lng,
+                              abierto_ahora: selectedBusinessDrawer.abierto_ahora,
+                              horario: selectedBusinessDrawer.horario,
+                              calificacion: selectedBusinessDrawer.calificacion,
+                              distancia_km: selectedBusinessDrawer.distancia_km,
+                              eta_min: srv.duracion_min,
+                              stock: srv.stock,
+                              precio_centavos: srv.precio_centavos,
+                              mejor_precio: false,
+                              disponible: true,
+                            });
+                            if (!isDocValid) {
+                              notifyDocumentAlertIfNeeded(srv.nombre, false);
+                            }
+                          }}
+                          className="min-h-[34px] px-3.5 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] text-[#04334B] text-xs font-extrabold"
+                        >
+                          Pedir
+                        </button>
+                      </div>
                     </div>
                   </div>
                 ))}

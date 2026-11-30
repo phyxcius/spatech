@@ -2171,6 +2171,207 @@ test('19. Flujo WeChat de Usuario: Registro RENIEC/Pasaporte + validación oblig
   }
 });
 
+test('20. Chat sincronizado Usuario <-> Negocio + Notificaciones WhatsApp + Fotos y Precios de Catálogo', async () => {
+  const { db, server, req } = await startTestServer();
+  try {
+    // 1. Login de dos negocios para probar aislamiento y catálogo con foto
+    const loginRest = await req('POST', '/api/negocio/login', {
+      codigo: 'NEG-RE-01',
+      pin: '5792',
+    });
+    assert.equal(loginRest.status, 200);
+    const restToken = loginRest.data.token as string;
+    const restId = loginRest.data.negocio.id as number;
+
+    const loginOtro = await req('POST', '/api/negocio/login', {
+      codigo: 'NEG-FA-01',
+      pin: '7531',
+    });
+    assert.equal(loginOtro.status, 200);
+    const otroToken = loginOtro.data.token as string;
+
+    // 2. Validar rechazo de esquemas inseguros en foto_url
+    const badPhoto = await req(
+      'POST',
+      `/api/negocio/${restId}/servicios`,
+      {
+        nombre: 'Cuy Chactado Malicioso',
+        precio_centavos: 5500,
+        foto_url: 'javascript:alert(1)',
+      },
+      restToken
+    );
+    assert.equal(badPhoto.status, 400);
+
+    // 3. Publicar producto con foto Data URL válida + precio, y actualizar otra con PATCH
+    const sampleJpegDataUrl = 'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/';
+    const createServ = await req(
+      'POST',
+      `/api/negocio/${restId}/servicios`,
+      {
+        nombre: 'Lomo Saltado Imperial Foto',
+        descripcion: 'Carne Angus flambeada con papas nativas',
+        precio_centavos: 4800,
+        unidad_medida: 'Porción',
+        foto_url: sampleJpegDataUrl,
+        stock: 15,
+      },
+      restToken
+    );
+    assert.equal(createServ.status, 201);
+    const servId = createServ.data.servicio.id as number;
+    assert.equal(createServ.data.servicio.foto_url, sampleJpegDataUrl);
+
+    const updatedPhotoUrl = 'https://cdn.lachuspa.pe/cusco/lomo-imperial.jpg';
+    const patchServ = await req(
+      'PATCH',
+      `/api/negocio/${restId}/servicios/${servId}`,
+      { foto_url: updatedPhotoUrl },
+      restToken
+    );
+    assert.equal(patchServ.status, 200);
+    assert.equal(patchServ.data.servicio.foto_url, updatedPhotoUrl);
+
+    // 4. Verificar propagación en directorio público y búsqueda del asistente (exacta y alternativas)
+    const dirRes = await req('GET', '/api/public/directorio');
+    assert.equal(dirRes.status, 200);
+    const dirMatch = (dirRes.data.servicios || []).find((s: any) => s.id === servId);
+    assert.ok(dirMatch);
+    assert.equal(dirMatch.foto_url, updatedPhotoUrl);
+    assert.equal(dirMatch.precio_centavos, 4800);
+
+    const searchExact = await req('POST', '/api/public/asistente', {
+      query: 'Quiero Lomo Saltado Imperial Foto',
+      categoria: 'RESTAURANTE',
+    });
+    assert.equal(searchExact.status, 200);
+    const exactOpt = (searchExact.data.opciones || []).find((o: any) => o.servicio_id === servId);
+    assert.ok(exactOpt);
+    assert.equal(exactOpt.foto_url, updatedPhotoUrl);
+    assert.equal(exactOpt.precio_centavos, 4800);
+
+    // 5. Registrar y verificar usuario cliente WeChat para chatear con el negocio
+    const regUser = await req('POST', '/api/public/usuarios/registro', {
+      documento_tipo: 'DNI',
+      documento_numero: '77889900',
+      pais_codigo: '+51',
+      pais_nombre: 'Perú',
+      whatsapp: '984778899',
+      password: 'chatPassword99',
+      acepto_terminos: true,
+    });
+    assert.equal(regUser.status, 201);
+    const otp = String(regUser.data.preview_otp_code || '');
+
+    const verifyUser = await req('POST', '/api/public/usuarios/verificar-whatsapp', {
+      documento_tipo: 'DNI',
+      documento_numero: '77889900',
+      codigo: otp,
+    });
+    assert.equal(verifyUser.status, 200);
+
+    const loginUser = await req('POST', '/api/public/usuarios/login', {
+      documento_tipo: 'DNI',
+      documento_numero: '77889900',
+      password: 'chatPassword99',
+    });
+    assert.equal(loginUser.status, 200);
+    const userToken = loginUser.data.token as string;
+    const usuarioId = loginUser.data.usuario.id as number;
+
+    // 6. Cliente envía mensaje directo sobre producto al negocio -> aparece sin leer en panel negocio y dispara log WhatsApp
+    const sendToBiz = await req(
+      'POST',
+      '/api/usuario/chats/mensaje',
+      {
+        conversacion_id: `negocio_${restId}`,
+        tipo_contenido: 'TARJETA',
+        texto: 'Hola, ¿tienen Lomo Saltado Imperial Foto disponible ahora?',
+        meta: {
+          producto_titulo: 'Lomo Saltado Imperial Foto',
+          producto_precio_centavos: 4800,
+          producto_foto_url: updatedPhotoUrl,
+        },
+      },
+      userToken
+    );
+    assert.equal(sendToBiz.status, 201);
+    assert.equal(sendToBiz.data.user_message.negocio_id, restId);
+    assert.equal(sendToBiz.data.agent_message, null);
+
+    // Verificar notificación WhatsApp enviada al negocio
+    const waToBiz = db
+      .prepare("SELECT * FROM log_procesos_notificaciones WHERE plantilla = 'chat_cliente_negocio' ORDER BY id DESC LIMIT 1")
+      .get() as { mensaje?: string } | undefined;
+    assert.ok(waToBiz && String(waToBiz.mensaje || '').includes('Lomo Saltado Imperial Foto'));
+
+    // Aislamiento: otro negocio NO puede leer chats de restId
+    const crossBizRead = await req('GET', `/api/negocio/${restId}/chats`, undefined, otroToken);
+    assert.equal(crossBizRead.status, 403);
+
+    // El negocio dueño sí ve el hilo y unread_total === 1
+    const bizChats = await req('GET', `/api/negocio/${restId}/chats`, undefined, restToken);
+    assert.equal(bizChats.status, 200);
+    assert.equal(bizChats.data.unread_total, 1);
+    assert.equal(bizChats.data.threads.length, 1);
+    assert.equal(bizChats.data.threads[0].usuario_id, usuarioId);
+    assert.equal(
+      bizChats.data.threads[0].mensajes[0].meta?.producto_foto_url,
+      updatedPhotoUrl
+    );
+
+    // 7. Negocio responde al cliente -> notifica al cliente vía WhatsApp y sincroniza hacia WeChat del cliente
+    const bizReply = await req(
+      'POST',
+      `/api/negocio/${restId}/chats/${usuarioId}/mensaje`,
+      {
+        texto: '¡Sí! Sale en 15 minutos con papas nativas a S/ 48.00.',
+        tipo_contenido: 'TARJETA',
+        meta: {
+          producto_titulo: 'Lomo Saltado Imperial Foto',
+          producto_precio_centavos: 4800,
+          producto_foto_url: updatedPhotoUrl,
+        },
+      },
+      restToken
+    );
+    assert.equal(bizReply.status, 201);
+    assert.equal(bizReply.data.message.remitente, 'CONTACT');
+
+    const waToClient = db
+      .prepare("SELECT * FROM log_procesos_notificaciones WHERE plantilla = 'chat_negocio_cliente' ORDER BY id DESC LIMIT 1")
+      .get() as { mensaje?: string } | undefined;
+    assert.ok(waToClient && String(waToClient.mensaje || '').includes('15 minutos'));
+
+    // Usuario consulta sus chats: ve la respuesta del negocio y unread_total === 1
+    const userChatsAfter = await req('GET', '/api/usuario/chats', undefined, userToken);
+    assert.equal(userChatsAfter.status, 200);
+    assert.equal(userChatsAfter.data.unread_total, 1);
+    assert.equal(userChatsAfter.data.unread_by_conv[`negocio_${restId}`], 1);
+    const replyFound = (userChatsAfter.data.mensajes || []).find(
+      (m: any) => m.remitente === 'CONTACT' && m.conversacion_id === `negocio_${restId}`
+    );
+    assert.ok(replyFound);
+
+    // Marcar conversación leída en el cliente -> unread_total pasa a 0
+    const markRead = await req(
+      'POST',
+      '/api/usuario/chats/leer',
+      { conversacion_id: `negocio_${restId}` },
+      userToken
+    );
+    assert.equal(markRead.status, 200);
+
+    const userChatsFinal = await req('GET', '/api/usuario/chats', undefined, userToken);
+    assert.equal(userChatsFinal.status, 200);
+    assert.equal(userChatsFinal.data.unread_total, 0);
+  } finally {
+    server.close();
+  }
+});
+
+
+
 
 
 

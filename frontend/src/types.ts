@@ -233,6 +233,7 @@ export interface ServicioCatalogo {
   precio_centavos: number;
   duracion_min: number;
   stock: number;
+  foto_url?: string | null;
   unidad_medida?: string;
   atributos?: Record<string, string> | null;
   disponible?: number;
@@ -270,6 +271,7 @@ export interface ConciergeOpcion {
   categoria: Rubro;
   titulo: string;
   descripcion: string;
+  foto_url?: string | null;
   zona?: string;
   lat?: number;
   lng?: number;
@@ -517,9 +519,11 @@ export interface UserAccount {
 export interface WeChatMessage {
   id: number;
   conversacion_id: string;
+  negocio_id?: number | null;
   remitente: 'USER' | 'AGENT' | 'SYSTEM' | 'CONTACT';
   tipo_contenido: 'TEXTO' | 'VOZ' | 'UBICACION' | 'STICKER' | 'OPCIONES' | 'TARJETA';
   texto: string;
+  leido_usuario?: number;
   meta?: {
     duracion_seg?: number;
     lat?: number;
@@ -535,8 +539,38 @@ export interface WeChatMessage {
     cancion_titulo?: string;
     cancion_artista?: string;
     archivo_nombre?: string;
+    producto_titulo?: string;
+    producto_precio_centavos?: number;
+    producto_foto_url?: string | null;
   } | null;
   created_at: string;
+}
+
+export interface BusinessChatMessage {
+  id: number;
+  usuario_id: number;
+  conversacion_id: string;
+  remitente: 'USER' | 'AGENT' | 'SYSTEM' | 'CONTACT';
+  tipo_contenido: 'TEXTO' | 'VOZ' | 'UBICACION' | 'STICKER' | 'OPCIONES' | 'TARJETA';
+  texto: string;
+  leido_negocio?: number;
+  meta?: WeChatMessage['meta'];
+  created_at: string;
+}
+
+export interface BusinessChatThread {
+  usuario_id: number;
+  conversacion_id: string;
+  cliente_nombre: string;
+  documento_tipo: 'DNI' | 'RUC' | 'EXTRANJERO';
+  documento_numero: string;
+  whatsapp_masked: string;
+  avatar_url?: string;
+  unread_count: number;
+  last_message: string;
+  last_message_at: string;
+  last_message_id: number;
+  mensajes: BusinessChatMessage[];
 }
 
 export type MainWeChatTab = 'CHATS' | 'CONTACTOS' | 'CENTER_HUB' | 'DESCUBRIR' | 'YO';
