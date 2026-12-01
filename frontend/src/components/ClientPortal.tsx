@@ -69,6 +69,7 @@ import {
   isValidPeruYapePhone,
   VITE_MP_PUBLIC_KEY,
 } from '../lib/mercadopago.ts';
+import { ClockTextRollerBox, type RollerTargetTab } from './ClockTextRollerBox.tsx';
 import { IncaSolarDiscButton } from './RealisticHumanoidWidget.tsx';
 import { RevolutSwitcherBar, type SwitcherCardItem } from './RevolutMerchantSwitcher.tsx';
 import { DynamicRubroFields, PerforatedTicketSummary } from './DynamicRubroFields.tsx';
@@ -142,9 +143,35 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   openBusinessCatalogSignal = null,
   onOpenBusinessChat,
 }) => {
-  const [subTab, setSubTab] = useState<ClientTab>('CONCIERGE');
+  const [subTab, setSubTab] = useState<ClientTab>(() => {
+    try {
+      const saved = window.sessionStorage.getItem('lachuspa_client_subtab_v1');
+      if (
+        saved === 'CONCIERGE' ||
+        saved === 'DIVISAS' ||
+        saved === 'BUTACAS' ||
+        saved === 'BODEGA' ||
+        saved === 'OFICIOS' ||
+        saved === 'CAMPO' ||
+        saved === 'DESPACHO'
+      ) {
+        return saved;
+      }
+    } catch {
+      // ignore storage errors
+    }
+    return 'CONCIERGE';
+  });
   const [conciergeMode, setConciergeMode] = useState<ConciergeMode>('SPHERE_IDLE');
   const [sphereExpanded, setSphereExpanded] = useState(false);
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem('lachuspa_client_subtab_v1', subTab);
+    } catch {
+      // ignore storage errors
+    }
+  }, [subTab]);
 
   const [query, setQuery] = useState('');
   const [selectedRubro, setSelectedRubro] = useState<Rubro | null>(null);
@@ -1431,6 +1458,36 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       },
     },
     {
+      id: 'sw-hotel',
+      eyebrow: 'Hotelería & Alojamiento',
+      title: 'Hoteles & Housekeeping',
+      subtitle: 'Habitaciones y ama de llaves',
+      metric: 'Reservas hoy',
+      active: subTab === 'CONCIERGE' && conciergeMode === 'CATALOG' && activeCategory === 'HOTEL',
+      icon: <Hotel className="w-4 h-4" />,
+      onClick: () => {
+        setSubTab('CONCIERGE');
+        setSelectedRubro('HOTEL');
+        setQuery('Reservar habitación de hotel oxigenada');
+        handleSearch('Reservar habitación de hotel oxigenada', 'HOTEL');
+      },
+    },
+    {
+      id: 'sw-turismo',
+      eyebrow: 'Turismo Cusco',
+      title: 'Tours & Machu Picchu',
+      subtitle: 'Guías oficiales y expediciones',
+      metric: 'VIP',
+      active: subTab === 'CONCIERGE' && conciergeMode === 'CATALOG' && activeCategory === 'TURISMO',
+      icon: <Sparkles className="w-4 h-4" />,
+      onClick: () => {
+        setSubTab('CONCIERGE');
+        setSelectedRubro('TURISMO');
+        setQuery('Quiero reservar tour privado a Machu Picchu');
+        handleSearch('Quiero reservar tour privado a Machu Picchu', 'TURISMO');
+      },
+    },
+    {
       id: 'sw-oficios',
       eyebrow: 'Oficios & Técnicos',
       title: 'Sastre, Gasfitero, Más',
@@ -1460,18 +1517,28 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       icon: <ArrowLeftRight className="w-4 h-4" />,
       onClick: () => setSubTab('DIVISAS'),
     },
+    {
+      id: 'sw-campo',
+      eyebrow: 'Productores B2B',
+      title: 'Campo Directo',
+      subtitle: 'Abastecimiento directo',
+      metric: 'Cusco Agro',
+      active: subTab === 'CAMPO',
+      icon: <Sprout className="w-4 h-4" />,
+      onClick: () => setSubTab('CAMPO'),
+    },
   ];
 
   const isCompactSphere = subTab === 'CONCIERGE' && conciergeMode !== 'SPHERE_IDLE';
 
   return (
-    <div className="space-y-6 pb-24 md:pb-12">
+    <div className="space-y-6 pb-24 md:pb-12 min-w-0 w-full overflow-x-hidden">
       {/* ==================================================================== */}
-      {/* SELECTOR SUPERIOR DESLIZABLE ESTILO REVOLUT + ACCESOS RÁPIDOS        */}
+      {/* COVER FLOW 3D ESTILO ITUNES + ACCESOS RÁPIDOS POR CATEGORÍA          */}
       {/* ==================================================================== */}
       <RevolutSwitcherBar
-        heading="Acceso rápido por servicio"
-        subheading="Desliza las tarjetas para cambiar de rubro al instante"
+        heading="Acceso rápido por servicio · Cover Flow"
+        subheading="Desliza el carrusel 3D o toca una portada para cambiar de categoría al instante"
         items={switcherItems}
         rightAction={
           <button
@@ -1601,6 +1668,29 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 {loading ? 'Buscando...' : 'Solicitar'}
               </button>
             </form>
+
+            {/* Rollo de texto estilo configurador de reloj para buscar categorías en Agente La Chuspa */}
+            <ClockTextRollerBox
+              value={query}
+              onChangeText={(nextText, rubro) => {
+                setQuery(nextText);
+                setSelectedRubro(rubro || null);
+              }}
+              onSubmitPrompt={(promptText, rubro, targetTab?: RollerTargetTab) => {
+                setQuery(promptText);
+                setSelectedRubro(rubro || null);
+                if (targetTab === 'DIVISAS' || targetTab === 'BUTACAS' || targetTab === 'CAMPO' || targetTab === 'BODEGA') {
+                  setSubTab(targetTab);
+                  return;
+                }
+                if (targetTab === 'OFICIOS' && !rubro) {
+                  setSubTab('OFICIOS');
+                  return;
+                }
+                setSubTab('CONCIERGE');
+                void handleSearch(promptText, rubro);
+              }}
+            />
           </div>
         </div>
 

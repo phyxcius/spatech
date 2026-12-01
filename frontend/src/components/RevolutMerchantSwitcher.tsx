@@ -1,5 +1,5 @@
-import React from 'react';
-import { ArrowRight, Store } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { ArrowRight, ChevronLeft, ChevronRight, Store } from 'lucide-react';
 
 export interface SwitcherCardItem {
   id: string;
@@ -9,6 +9,7 @@ export interface SwitcherCardItem {
   metric?: string;
   active?: boolean;
   icon?: React.ReactNode;
+  accentGradient?: string;
   onClick: () => void;
 }
 
@@ -19,9 +20,19 @@ interface RevolutSwitcherBarProps {
   rightAction?: React.ReactNode;
 }
 
+const COVER_PALETTES = [
+  'linear-gradient(145deg, #04334B 0%, #0E5A7E 60%, #1565F5 100%)',
+  'linear-gradient(145deg, #8A6820 0%, #D9AA00 58%, #F5C400 100%)',
+  'linear-gradient(145deg, #065F46 0%, #059669 60%, #07C160 100%)',
+  'linear-gradient(145deg, #9A3412 0%, #EA580C 62%, #F59E0B 100%)',
+  'linear-gradient(145deg, #312E81 0%, #4F46E5 62%, #38BDF8 100%)',
+  'linear-gradient(145deg, #7C2D12 0%, #B45309 62%, #FDE68A 100%)',
+  'linear-gradient(145deg, #1E293B 0%, #334155 62%, #64748B 100%)',
+];
+
 /**
- * Selector superior deslizable con relieve táctil (inspirado en Revolut + Shopify)
- * para cambiar rápidamente entre rubros o negocios sin perder contexto.
+ * Carrusel 3D estilo iTunes Cover Flow con relieve táctil (cálido y sin desborde horizontal)
+ * para cambiar rápidamente entre categorías, servicios o negocios.
  */
 export const RevolutSwitcherBar: React.FC<RevolutSwitcherBarProps> = ({
   heading,
@@ -29,71 +40,225 @@ export const RevolutSwitcherBar: React.FC<RevolutSwitcherBarProps> = ({
   items,
   rightAction,
 }) => {
+  const [activeIdx, setActiveIdx] = useState(0);
+  const dragStartXRef = useRef<number | null>(null);
+  const wheelLockRef = useRef<number>(0);
+
+  useEffect(() => {
+    const matched = items.findIndex((i) => i.active);
+    if (matched >= 0) {
+      setActiveIdx(matched);
+    } else if (activeIdx >= items.length && items.length > 0) {
+      setActiveIdx(0);
+    }
+  }, [items]);
+
   if (items.length === 0) return null;
+
+  const safeIdx = Math.max(0, Math.min(items.length - 1, activeIdx));
+  const activeItem = items[safeIdx];
+
+  function stepIndex(delta: number) {
+    setActiveIdx((prev) => Math.max(0, Math.min(items.length - 1, prev + delta)));
+  }
+
+  function handlePointerDown(e: React.PointerEvent<HTMLDivElement>) {
+    dragStartXRef.current = e.clientX;
+  }
+
+  function handlePointerUp(e: React.PointerEvent<HTMLDivElement>) {
+    if (dragStartXRef.current === null) return;
+    const dx = e.clientX - dragStartXRef.current;
+    dragStartXRef.current = null;
+    if (Math.abs(dx) > 36) {
+      stepIndex(dx < 0 ? 1 : -1);
+    }
+  }
+
+  function handleWheel(e: React.WheelEvent<HTMLDivElement>) {
+    const delta = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : 0;
+    if (Math.abs(delta) < 12) return;
+    const now = Date.now();
+    if (now - wheelLockRef.current < 160) return;
+    wheelLockRef.current = now;
+    stepIndex(delta > 0 ? 1 : -1);
+  }
 
   return (
     <section
       aria-label={heading}
-      className="rounded-3xl chuspa-cream-card p-4 sm:p-5 space-y-3"
+      className="rounded-3xl chuspa-cream-card p-4 sm:p-5 space-y-3 overflow-hidden min-w-0 w-full"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1">
           <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8A6820]">
             {heading}
           </p>
           {subheading && (
-            <p className="text-xs text-[#5A6570] mt-0.5 truncate">{subheading}</p>
+            <p className="text-xs text-[#5A6570] mt-0.5 break-words">{subheading}</p>
           )}
         </div>
         {rightAction && <div className="shrink-0">{rightAction}</div>}
       </div>
 
-      <div className="flex items-stretch gap-3 overflow-x-auto snap-x snap-mandatory pb-1.5 chuspa-edge-scroll">
-        {items.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            onClick={item.onClick}
-            className={`snap-start min-w-[205px] sm:min-w-[225px] max-w-[250px] shrink-0 rounded-2xl p-3.5 text-left transition-all flex flex-col justify-between gap-2.5 min-h-[104px] border chuspa-tactile-btn ${
-              item.active
-                ? 'bg-[#FFFDF4] border-[#04334B] ring-2 ring-[#F5C400]/70'
-                : 'bg-white border-[#E6DFD3] hover:border-[#C5B9A3]'
-            }`}
-          >
-            <div className="flex items-start justify-between gap-2">
-              <span className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#5A6570] truncate">
-                {item.eyebrow}
-              </span>
-              {item.icon ? (
-                <span
-                  className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 border ${
-                    item.active
-                      ? 'bg-[#F5C400] border-[#D9AA00] text-[#04334B]'
-                      : 'bg-[#FAF8F5] border-[#E6DFD3] text-[#04334B]'
-                  }`}
+      {/* Escenario 3D Cover Flow estilo iTunes */}
+      <div
+        onPointerDown={handlePointerDown}
+        onPointerUp={handlePointerUp}
+        onWheel={handleWheel}
+        className="relative w-full h-[196px] sm:h-[218px] overflow-hidden select-none touch-pan-y"
+        style={{ perspective: '1100px' }}
+      >
+        <div
+          className="relative w-full h-full flex items-center justify-center"
+          style={{ transformStyle: 'preserve-3d' }}
+        >
+          {items.map((item, idx) => {
+            const offset = idx - safeIdx;
+            const abs = Math.abs(offset);
+            if (abs > 4) return null;
+
+            const isCenter = offset === 0;
+            const sign = offset < 0 ? -1 : 1;
+            const shiftX = isCenter ? 0 : sign * (102 + (abs - 1) * 56);
+            const depthZ = isCenter ? 46 : -abs * 68;
+            const rotY = isCenter ? 0 : -sign * 36;
+            const scale = isCenter ? 1 : Math.max(0.7, 1 - abs * 0.11);
+            const opacity = isCenter ? 1 : Math.max(0.28, 1 - abs * 0.22);
+            const zIndex = 40 - abs;
+            const coverBg = item.accentGradient || COVER_PALETTES[idx % COVER_PALETTES.length];
+            const isLightGold = !item.accentGradient && idx % COVER_PALETTES.length === 1;
+
+            return (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  if (isCenter) {
+                    item.onClick();
+                  } else {
+                    setActiveIdx(idx);
+                  }
+                }}
+                aria-label={`${item.title} · ${item.eyebrow}`}
+                style={{
+                  transform: `translate3d(${shiftX}px, 0px, ${depthZ}px) rotateY(${rotY}deg) scale(${scale})`,
+                  zIndex,
+                  opacity,
+                  transition: 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease',
+                }}
+                className={`absolute w-[166px] h-[166px] sm:w-[186px] sm:h-[186px] rounded-2xl overflow-hidden text-left cursor-pointer border-2 transition-shadow ${
+                  isCenter
+                    ? 'border-[#04334B] ring-2 ring-[#F5C400]/75 shadow-[0_18px_36px_-10px_rgba(4,51,75,0.45)]'
+                    : 'border-white/80 shadow-[0_10px_22px_-8px_rgba(28,37,44,0.3)]'
+                }`}
+              >
+                {/* Portada estilo álbum Cover Flow */}
+                <div
+                  className="w-full h-full p-4 flex flex-col justify-between relative"
+                  style={{ background: coverBg }}
                 >
-                  {item.icon}
-                </span>
-              ) : (
-                <Store className="w-4 h-4 text-[#8A6820] shrink-0" />
-              )}
-            </div>
+                  <div
+                    aria-hidden="true"
+                    className="absolute inset-0 bg-gradient-to-tr from-black/25 via-transparent to-white/20 pointer-events-none"
+                  />
 
-            <div className="space-y-0.5">
-              <p className="text-sm font-bold text-[#1C252C] truncate">{item.title}</p>
-              {item.subtitle && (
-                <p className="text-[11px] text-[#5A6570] truncate">{item.subtitle}</p>
-              )}
-            </div>
+                  <div className="relative z-10 flex items-start justify-between gap-2">
+                    <span
+                      className={`text-[10px] font-extrabold uppercase tracking-[0.14em] truncate ${
+                        isLightGold ? 'text-[#04334B]/85' : 'text-white/85'
+                      }`}
+                    >
+                      {item.eyebrow}
+                    </span>
+                    <span
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 backdrop-blur-xs border ${
+                        isLightGold
+                          ? 'bg-[#04334B]/12 border-[#04334B]/20 text-[#04334B]'
+                          : 'bg-white/18 border-white/25 text-white'
+                      }`}
+                    >
+                      {item.icon || <Store className="w-4 h-4" />}
+                    </span>
+                  </div>
 
-            <div className="flex items-center justify-between gap-2 pt-1.5 chuspa-ticket-divider text-[11px]">
-              <span className="font-mono-tabular font-bold text-[#04334B] truncate">
-                {item.metric || 'Abrir'}
-              </span>
-              <ArrowRight className="w-3.5 h-3.5 text-[#5A6570] shrink-0" />
-            </div>
+                  <div className="relative z-10 space-y-1">
+                    <p
+                      className={`font-display text-lg sm:text-xl font-bold leading-tight line-clamp-2 ${
+                        isLightGold ? 'text-[#04334B]' : 'text-white'
+                      }`}
+                    >
+                      {item.title}
+                    </p>
+                    {item.metric && (
+                      <p
+                        className={`text-[11px] font-mono-tabular font-bold truncate ${
+                          isLightGold ? 'text-[#04334B]' : 'text-[#F5C400]'
+                        }`}
+                      >
+                        {item.metric}
+                      </p>
+                    )}
+                  </div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+
+        {/* Botones laterales izquierda/derecha */}
+        <button
+          type="button"
+          onClick={() => stepIndex(-1)}
+          disabled={safeIdx <= 0}
+          aria-label="Tarjeta anterior"
+          className="absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-50 w-9 h-9 rounded-full bg-white/95 border border-[#D5CBB8] text-[#04334B] flex items-center justify-center shadow-md hover:bg-white disabled:opacity-30"
+        >
+          <ChevronLeft className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          onClick={() => stepIndex(1)}
+          disabled={safeIdx >= items.length - 1}
+          aria-label="Siguiente tarjeta"
+          className="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-50 w-9 h-9 rounded-full bg-white/95 border border-[#D5CBB8] text-[#04334B] flex items-center justify-center shadow-md hover:bg-white disabled:opacity-30"
+        >
+          <ChevronRight className="w-4 h-4" />
+        </button>
+      </div>
+
+      {/* Pie centrado estilo iTunes Cover Flow (Título + Subtítulo + Abrir) */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 pt-1 border-t border-[#E6DFD3]">
+        <div className="text-center sm:text-left min-w-0 flex-1">
+          <p className="text-sm font-bold text-[#1C252C] truncate">{activeItem.title}</p>
+          <p className="text-xs text-[#5A6570] truncate">
+            {activeItem.subtitle || activeItem.eyebrow}
+            {activeItem.metric ? ` · ${activeItem.metric}` : ''}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-3 shrink-0">
+          <div className="flex items-center gap-1.5" aria-hidden="true">
+            {items.map((it, i) => (
+              <button
+                key={it.id}
+                type="button"
+                onClick={() => setActiveIdx(i)}
+                className={`h-1.5 rounded-full transition-all ${
+                  i === safeIdx ? 'w-5 bg-[#04334B]' : 'w-1.5 bg-[#D5CBB8]'
+                }`}
+              />
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={activeItem.onClick}
+            className="min-h-[38px] px-4 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold inline-flex items-center gap-1.5 chuspa-tactile-btn"
+          >
+            <span>Abrir</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
-        ))}
+        </div>
       </div>
     </section>
   );

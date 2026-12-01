@@ -45,6 +45,7 @@ import {
   X,
 } from 'lucide-react';
 import { apiFetch, speakSpanish } from '../lib/api.ts';
+import { WORLD_LANGUAGES } from '../lib/countries.ts';
 import { subscribeFirebaseRtdbPath } from '../lib/firebaseRtdb.ts';
 import { isSafePhotoUrl } from '../lib/imageUpload.ts';
 import { playWhatsAppNotificationSound } from '../lib/notificationSounds.ts';
@@ -114,7 +115,7 @@ const STICKER_PACK = [
   '⛰️ Rumbo a Machu Picchu',
 ];
 
-const LANGUAGES_LIST = ['Español', 'English', 'Português', 'Français', 'Italiano', 'Deutsch', '简体中文', '日本語'];
+const LANGUAGES_LIST = WORLD_LANGUAGES;
 
 function isSafeImageUrl(url?: string): boolean {
   if (!url) return false;
@@ -159,7 +160,13 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
   const [unreadByConv, setUnreadByConv] = useState<Record<string, number>>({});
   const [chatsLoading, setChatsLoading] = useState(false);
   const [directorio, setDirectorio] = useState<DirectorioNegocio[]>([]);
-  const [activeConvId, setActiveConvId] = useState<string>('agente_chuspa');
+  const [activeConvId, setActiveConvId] = useState<string>(() => {
+    try {
+      return window.sessionStorage.getItem('lachuspa_wechat_conv_v1') || 'agente_chuspa';
+    } catch {
+      return 'agente_chuspa';
+    }
+  });
   const [mobileThreadOpen, setMobileThreadOpen] = useState<boolean>(false);
   const [pendingProductMeta, setPendingProductMeta] = useState<
     ChatTargetSignal['productMeta'] | null
@@ -191,7 +198,22 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
   // Yo & Configuración sub-views
   const [meSubview, setMeSubview] = useState<
     'ROOT' | 'SETTINGS' | 'EDIT_PROFILE' | 'SECURITY' | 'QR' | 'FAVORITES' | 'ABOUT'
-  >('ROOT');
+  >(() => {
+    try {
+      const saved = window.sessionStorage.getItem('lachuspa_wechat_me_subview_v1');
+      return saved === 'SETTINGS' ||
+        saved === 'EDIT_PROFILE' ||
+        saved === 'SECURITY' ||
+        saved === 'QR' ||
+        saved === 'FAVORITES' ||
+        saved === 'ABOUT' ||
+        saved === 'ROOT'
+        ? saved
+        : 'ROOT';
+    } catch {
+      return 'ROOT';
+    }
+  });
   const [settingsSearch, setSettingsSearch] = useState('');
   const [statusInput, setStatusInput] = useState(usuario.estado_texto || '');
   const [editingStatus, setEditingStatus] = useState(false);
@@ -219,6 +241,15 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
     setEditIdioma(usuario.idioma || 'Español');
     setStatusInput(usuario.estado_texto || '');
   }, [usuario]);
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem('lachuspa_wechat_conv_v1', activeConvId);
+      window.sessionStorage.setItem('lachuspa_wechat_me_subview_v1', meSubview);
+    } catch {
+      // ignore storage errors
+    }
+  }, [activeConvId, meSubview]);
 
   async function loadChats(silent = false) {
     if (!silent) setChatsLoading(true);
@@ -1871,9 +1902,9 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                 onChange={(e) => setEditIdioma(e.target.value)}
                 className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D8E2EC] dark:border-white/15 bg-white dark:bg-[#031622] text-sm"
               >
-                {LANGUAGES_LIST.map((l) => (
-                  <option key={l} value={l}>
-                    {l}
+                {LANGUAGES_LIST.filter((l) => l.id !== 'auto').map((l) => (
+                  <option key={l.id} value={l.label}>
+                    {l.flag} {l.label} ({l.dialCode})
                   </option>
                 ))}
               </select>

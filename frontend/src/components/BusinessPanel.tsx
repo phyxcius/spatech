@@ -273,10 +273,33 @@ const DEMO_ACCESS_GUIDE: Array<{ codigo: string; rubro: string; pin: string; not
   { codigo: 'NEG-CC-01', rubro: 'Casa de Cambio', pin: '7419', nota: 'Tasas USD / EUR' },
 ];
 
+const BIZ_SESSION_STORAGE_KEY = 'lachuspa_biz_session_v1';
+const BIZ_TAB_STORAGE_KEY = 'lachuspa_biz_tab_v1';
+
+function readPersistedBizSession(): NegocioSession | null {
+  try {
+    if (typeof window === 'undefined') return null;
+    const raw = window.sessionStorage.getItem(BIZ_SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as NegocioSession;
+    return parsed && typeof parsed.token === 'string' && parsed.negocioId ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 export const BusinessPanel: React.FC = () => {
   const [directorio, setDirectorio] = useState<DirectorioNegocio[]>([]);
-  const [session, setSession] = useState<NegocioSession | null>(null);
-  const [authMode, setAuthMode] = useState<'LOGIN' | 'REGISTER'>('LOGIN');
+  const [session, setSession] = useState<NegocioSession | null>(() => readPersistedBizSession());
+  const [authMode, setAuthMode] = useState<'LOGIN' | 'REGISTER'>(() => {
+    try {
+      const raw = window.sessionStorage.getItem(BIZ_TAB_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return parsed?.authMode === 'REGISTER' ? 'REGISTER' : 'LOGIN';
+    } catch {
+      return 'LOGIN';
+    }
+  });
   const [loginCodigo, setLoginCodigo] = useState('NEG-TX-01');
   const [loginPin, setLoginPin] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
@@ -304,7 +327,25 @@ export const BusinessPanel: React.FC = () => {
   const [regPin, setRegPin] = useState('');
   const [regPanelIa, setRegPanelIa] = useState<AiBusinessPanelSchema | null>(null);
 
-  const [tab, setTab] = useState<BizTab>('NUEVOS');
+  const [tab, setTab] = useState<BizTab>(() => {
+    try {
+      const raw = window.sessionStorage.getItem(BIZ_TAB_STORAGE_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      const t = parsed?.tab;
+      return t === 'NUEVOS' ||
+        t === 'CHATS' ||
+        t === 'EN_CURSO' ||
+        t === 'HISTORIAL' ||
+        t === 'REFERIDOS' ||
+        t === 'RUTAS_SOS' ||
+        t === 'CONFIGURACION' ||
+        t === 'GESTION'
+        ? t
+        : 'NUEVOS';
+    } catch {
+      return 'NUEVOS';
+    }
+  });
   const [resumen, setResumen] = useState<ResumenData | null>(null);
   const [pedidos, setPedidos] = useState<PedidoNegocio[]>([]);
   const [pinInputs, setPinInputs] = useState<Record<number, string>>({});
@@ -395,6 +436,29 @@ export const BusinessPanel: React.FC = () => {
   useEffect(() => {
     void refreshDirectorio();
   }, []);
+
+  useEffect(() => {
+    try {
+      if (session) {
+        window.sessionStorage.setItem(BIZ_SESSION_STORAGE_KEY, JSON.stringify(session));
+      } else {
+        window.sessionStorage.removeItem(BIZ_SESSION_STORAGE_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [session]);
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem(
+        BIZ_TAB_STORAGE_KEY,
+        JSON.stringify({ tab, authMode })
+      );
+    } catch {
+      // ignore storage errors
+    }
+  }, [tab, authMode]);
 
   useEffect(() => {
     if (!session) {

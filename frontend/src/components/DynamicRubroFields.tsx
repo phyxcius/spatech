@@ -157,28 +157,35 @@ export const PerforatedTicketSummary: React.FC<PerforatedTicketSummaryProps> = (
   footerNote,
 }) => {
   return (
-    <div className="rounded-2xl chuspa-ticket-card p-4 space-y-3">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8A6820] flex items-center gap-1.5">
-            <Receipt className="w-3.5 h-3.5" />
-            <span>{categoryLabel ? `${businessName} · ${categoryLabel}` : businessName}</span>
+    <div className="w-full min-w-0 rounded-2xl chuspa-ticket-card p-4 space-y-3 overflow-hidden">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="min-w-0 flex-1">
+          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8A6820] flex items-center gap-1.5 min-w-0">
+            <Receipt className="w-3.5 h-3.5 shrink-0" />
+            <span className="break-words">
+              {categoryLabel ? `${businessName} · ${categoryLabel}` : businessName}
+            </span>
           </p>
-          <p className="font-display text-xl font-bold text-[#1C252C] mt-0.5 truncate">{title}</p>
+          <p className="font-display text-lg sm:text-xl font-bold text-[#1C252C] mt-0.5 leading-snug break-words">
+            {title}
+          </p>
         </div>
         {code && (
-          <span className="font-mono-tabular text-[11px] font-bold text-[#04334B] shrink-0">
+          <span className="font-mono-tabular text-[11px] font-bold text-[#04334B] bg-white border border-[#E6DFD3] px-2 py-0.5 rounded-md shrink-0">
             {code}
           </span>
         )}
       </div>
 
       {lines.length > 0 && (
-        <div className="pt-2.5 chuspa-ticket-divider space-y-1.5">
+        <div className="pt-2.5 chuspa-ticket-divider space-y-2">
           {lines.map((row) => (
-            <div key={row.label} className="flex items-center justify-between gap-3 text-xs">
-              <span className="text-[#5A6570] truncate">{row.label}</span>
-              <span className="font-medium text-[#1C252C] text-right font-mono-tabular">
+            <div
+              key={row.label}
+              className="flex flex-wrap sm:flex-nowrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs min-w-0"
+            >
+              <span className="text-[#5A6570] shrink-0">{row.label}</span>
+              <span className="min-w-0 max-w-full font-medium text-[#1C252C] sm:text-right font-mono-tabular break-all sm:break-words">
                 {row.value}
               </span>
             </div>
@@ -186,17 +193,17 @@ export const PerforatedTicketSummary: React.FC<PerforatedTicketSummaryProps> = (
         </div>
       )}
 
-      <div className="pt-2.5 chuspa-ticket-divider flex items-center justify-between gap-3">
-        <span className="text-xs font-bold uppercase tracking-[0.08em] text-[#5A6570]">
+      <div className="pt-2.5 chuspa-ticket-divider flex items-baseline justify-between gap-3">
+        <span className="text-xs font-bold uppercase tracking-[0.08em] text-[#5A6570] shrink-0">
           Total a pagar
         </span>
-        <span className="font-mono-tabular text-xl font-extrabold text-[#04334B]">
+        <span className="font-mono-tabular text-xl font-extrabold text-[#04334B] whitespace-nowrap shrink-0">
           {formatSoles(totalCentavos)}
         </span>
       </div>
 
       {footerNote && (
-        <p className="text-[11px] text-[#5A6570] leading-snug">{footerNote}</p>
+        <p className="text-[11px] text-[#5A6570] leading-snug break-words">{footerNote}</p>
       )}
     </div>
   );

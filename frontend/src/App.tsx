@@ -41,22 +41,135 @@ import {
 
 type ViewMode = 'CONCIERGE' | 'SEGUIMIENTO' | 'NEGOCIO' | 'CENTRAL_SOS' | 'ADMIN';
 
+const APP_NAV_KEY = 'lachuspa_app_nav_state_v1';
+const APP_SESSION_KEY = 'lachuspa_tab_user_session_v1';
+
+function navToHash(view: ViewMode, wechatTab: MainWeChatTab): string {
+  if (view === 'SEGUIMIENTO') return '#/seguimiento';
+  if (view === 'NEGOCIO') return '#/negocio';
+  if (view === 'CENTRAL_SOS') return '#/sos';
+  if (view === 'ADMIN') return '#/admin';
+  if (wechatTab === 'CHATS') return '#/chats';
+  if (wechatTab === 'CONTACTOS') return '#/contactos';
+  if (wechatTab === 'DESCUBRIR') return '#/descubrir';
+  if (wechatTab === 'YO') return '#/yo';
+  return '#/centro';
+}
+
+function hashToNav(rawHash: string): { view: ViewMode; wechatTab: MainWeChatTab } | null {
+  const clean = rawHash.replace(/^#\/?/, '').trim().toLowerCase();
+  if (!clean) return null;
+  if (clean === 'seguimiento') return { view: 'SEGUIMIENTO', wechatTab: 'CENTER_HUB' };
+  if (clean === 'negocio') return { view: 'NEGOCIO', wechatTab: 'CENTER_HUB' };
+  if (clean === 'sos') return { view: 'CENTRAL_SOS', wechatTab: 'CENTER_HUB' };
+  if (clean === 'admin') return { view: 'ADMIN', wechatTab: 'CENTER_HUB' };
+  if (clean === 'chats') return { view: 'CONCIERGE', wechatTab: 'CHATS' };
+  if (clean === 'contactos') return { view: 'CONCIERGE', wechatTab: 'CONTACTOS' };
+  if (clean === 'descubrir') return { view: 'CONCIERGE', wechatTab: 'DESCUBRIR' };
+  if (clean === 'yo') return { view: 'CONCIERGE', wechatTab: 'YO' };
+  if (clean === 'centro' || clean === 'inicio') return { view: 'CONCIERGE', wechatTab: 'CENTER_HUB' };
+  return null;
+}
+
+function readPersistedNav(): {
+  view?: ViewMode;
+  wechatTab?: MainWeChatTab;
+  authLanguage?: string;
+} {
+  try {
+    if (typeof window === 'undefined') return {};
+    const fromHash = hashToNav(window.location.hash);
+    const raw =
+      window.sessionStorage.getItem(APP_NAV_KEY) || window.localStorage.getItem(APP_NAV_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    const base = parsed && typeof parsed === 'object' ? parsed : {};
+    if (fromHash) {
+      return { ...base, view: fromHash.view, wechatTab: fromHash.wechatTab };
+    }
+    return base;
+  } catch {
+    return {};
+  }
+}
+
+function readPersistedTabSession(): {
+  token: string;
+  usuario: UserAccount;
+  lastOrderCodigo?: string | null;
+  lastOrderPin?: string | null;
+} | null {
+  try {
+    if (typeof window === 'undefined') return null;
+    const raw = window.sessionStorage.getItem(APP_SESSION_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && typeof parsed.token === 'string' && parsed.usuario?.id) {
+      return parsed;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
 export default function App() {
-  const [view, setView] = useState<ViewMode>('CONCIERGE');
-  const [wechatTab, setWechatTab] = useState<MainWeChatTab>('CENTER_HUB');
+  const initialNav = React.useMemo(() => readPersistedNav(), []);
+  const initialTabSession = React.useMemo(() => readPersistedTabSession(), []);
+
+  const [view, setView] = useState<ViewMode>(() => {
+    const v = initialNav.view;
+    return v === 'SEGUIMIENTO' || v === 'NEGOCIO' || v === 'CENTRAL_SOS' || v === 'ADMIN' || v === 'CONCIERGE'
+      ? v
+      : 'CONCIERGE';
+  });
+  const [wechatTab, setWechatTab] = useState<MainWeChatTab>(() => {
+    const t = initialNav.wechatTab;
+    return t === 'CHATS' || t === 'CONTACTOS' || t === 'DESCUBRIR' || t === 'YO' || t === 'CENTER_HUB'
+      ? t
+      : 'CENTER_HUB';
+  });
   const [centerMenuOpen, setCenterMenuOpen] = useState(false);
 
-  // Sesión de usuario en memoria (nunca localStorage por seguridad)
+  // Sesión de usuario vinculada únicamente a la pestaña (sessionStorage) para conservar la pantalla al refrescar
   const [userSession, setUserSession] = useState<{
     token: string;
     usuario: UserAccount;
-  } | null>(null);
-  const [authLanguage, setAuthLanguage] = useState('Español');
+  } | null>(() =>
+    initialTabSession
+      ? { token: initialTabSession.token, usuario: initialTabSession.usuario }
+      : null
+  );
+  const [authLanguage, setAuthLanguage] = useState(
+    () => initialNav.authLanguage || 'Español (Perú)'
+  );
 
   const [gmpQuotaExceeded, setGmpQuotaExceeded] = useState(false);
-  const [customerDoc, setCustomerDoc] = useState<SharedCustomerDoc | null>(null);
-  const [lastOrderCodigo, setLastOrderCodigo] = useState<string | null>(null);
-  const [lastOrderPin, setLastOrderPin] = useState<string | null>(null);
+  const [customerDoc, setCustomerDoc] = useState<SharedCustomerDoc | null>(() => {
+    if (!initialTabSession?.usuario) return null;
+    const u = initialTabSession.usuario;
+    return {
+      tipo: u.documento_tipo,
+      numero: u.documento_numero,
+      nombre: u.nombre,
+      direccionFiscal: u.direccion_fiscal || '',
+      whatsapp: u.whatsapp,
+      paisCodigo: u.pais_codigo,
+      paisNombre: u.pais_nombre,
+      verificado: true,
+      fuente:
+        u.documento_tipo === 'RUC'
+          ? 'SUNAT'
+          : u.documento_tipo === 'EXTRANJERO'
+          ? 'MIGRACIONES_EXTRANJERO'
+          : 'RENIEC',
+    };
+  });
+  const [lastOrderCodigo, setLastOrderCodigo] = useState<string | null>(
+    () => initialTabSession?.lastOrderCodigo || null
+  );
+  const [lastOrderPin, setLastOrderPin] = useState<string | null>(
+    () => initialTabSession?.lastOrderPin || null
+  );
   const [assistantSignal, setAssistantSignal] = useState(0);
   const [sosSignal, setSosSignal] = useState(0);
   const [externalPromptSignal, setExternalPromptSignal] = useState<{
@@ -80,6 +193,60 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.remove('dark');
   }, []);
+
+  useEffect(() => {
+    try {
+      const payload = JSON.stringify({ view, wechatTab, authLanguage });
+      window.sessionStorage.setItem(APP_NAV_KEY, payload);
+      window.localStorage.setItem(APP_NAV_KEY, payload);
+    } catch {
+      // ignore storage errors
+    }
+  }, [view, wechatTab, authLanguage]);
+
+  const isClientGateActive =
+    !userSession && (view === 'CONCIERGE' || view === 'SEGUIMIENTO');
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || isClientGateActive) return;
+    const targetHash = navToHash(view, wechatTab);
+    if (window.location.hash !== targetHash) {
+      window.location.hash = targetHash;
+    }
+  }, [view, wechatTab, isClientGateActive]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onHashChange = () => {
+      const next = hashToNav(window.location.hash);
+      if (next) {
+        setView(next.view);
+        setWechatTab(next.wechatTab);
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, []);
+
+  useEffect(() => {
+    try {
+      if (userSession) {
+        window.sessionStorage.setItem(
+          APP_SESSION_KEY,
+          JSON.stringify({
+            token: userSession.token,
+            usuario: userSession.usuario,
+            lastOrderCodigo,
+            lastOrderPin,
+          })
+        );
+      } else {
+        window.sessionStorage.removeItem(APP_SESSION_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [userSession, lastOrderCodigo, lastOrderPin]);
 
   useEffect(() => {
     const onUnlock = () => unlockNotificationAudio();
@@ -120,6 +287,11 @@ export default function App() {
   }
 
   function handleUserAuthenticated(payload: { token: string; usuario: UserAccount }) {
+    try {
+      window.history.replaceState(null, '', '#/centro');
+    } catch {
+      // ignore history errors
+    }
     setUserSession(payload);
     syncCustomerDocFromUser(payload.usuario);
     setView('CONCIERGE');
@@ -133,6 +305,19 @@ export default function App() {
   }
 
   function handleLogout() {
+    try {
+      window.sessionStorage.removeItem(APP_SESSION_KEY);
+      const rawDraft =
+        window.sessionStorage.getItem('lachuspa_auth_flow_state_v1') ||
+        window.localStorage.getItem('lachuspa_auth_flow_state_v1');
+      const parsedDraft = rawDraft ? JSON.parse(rawDraft) : {};
+      const nextDraft = JSON.stringify({ ...parsedDraft, screen: 'LOGIN' });
+      window.sessionStorage.setItem('lachuspa_auth_flow_state_v1', nextDraft);
+      window.localStorage.setItem('lachuspa_auth_flow_state_v1', nextDraft);
+      window.history.replaceState(null, '', '#/login');
+    } catch {
+      // ignore storage errors
+    }
     setUserSession(null);
     setCustomerDoc(null);
     setWechatTab('CENTER_HUB');
@@ -228,9 +413,6 @@ export default function App() {
       setCenterMenuOpen(false);
     }
   }
-
-  const isClientGateActive =
-    !userSession && (view === 'CONCIERGE' || view === 'SEGUIMIENTO');
 
   if (isClientGateActive) {
     return (
@@ -356,10 +538,9 @@ export default function App() {
       {/* Header Superior Cálido y Limpio */}
       <header className="sticky top-0 z-30 h-16 border-b border-[#E6DFD3] bg-[#FDFBF7]/95 backdrop-blur-md text-[#1C252C] shadow-[0_2px_8px_rgba(28,37,44,0.04)]">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
-          <a
-            href="#inicio"
-            onClick={(e) => {
-              e.preventDefault();
+          <button
+            type="button"
+            onClick={() => {
               setWechatTab('CENTER_HUB');
               setView('CONCIERGE');
             }}
@@ -367,7 +548,7 @@ export default function App() {
           >
             <span className="text-[#8A6820]">La</span>
             <span className="text-[#04334B]">Chuspa</span>
-          </a>
+          </button>
 
           {/* Enlaces rápidos Desktop */}
           {userSession ? (

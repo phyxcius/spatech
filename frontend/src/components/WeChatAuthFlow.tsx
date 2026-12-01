@@ -22,7 +22,12 @@ import {
 } from 'lucide-react';
 import welcomeEarthImg from '../assets/images/chuspa_earth_welcome.jpg';
 import { apiFetch, ApiError } from '../lib/api.ts';
-import { formatWhatsAppNumber, WHATSAPP_COUNTRIES } from '../lib/countries.ts';
+import {
+  formatWhatsAppNumber,
+  findLanguageOption,
+  WHATSAPP_COUNTRIES,
+  WORLD_LANGUAGES,
+} from '../lib/countries.ts';
 import {
   formatPeruLookupError,
   isValidForeignDoc,
@@ -42,43 +47,93 @@ interface WeChatAuthFlowProps {
 type AuthScreen = 'WELCOME' | 'REGISTER' | 'VERIFY_WHATSAPP' | 'LOGIN';
 type NationalityMode = 'PERUANO' | 'EXTRANJERO';
 
-const LANGUAGES = [
-  'Automático',
-  'Español',
-  'English',
-  'Português',
-  'Français',
-  'Italiano',
-  'Deutsch',
-  '简体中文',
-  '繁體中文（台灣）',
-  '繁體中文（香港）',
-  '한국어',
-  '日本語',
-  'Русский',
-  'Bahasa Indonesia',
-];
+const AUTH_DRAFT_STORAGE_KEY = 'lachuspa_auth_flow_state_v1';
+
+function authScreenToHash(screen: AuthScreen): string {
+  if (screen === 'LOGIN') return '#/login';
+  if (screen === 'REGISTER') return '#/registro';
+  if (screen === 'VERIFY_WHATSAPP') return '#/verificar';
+  return '#/welcome';
+}
+
+function hashToAuthScreen(rawHash: string): AuthScreen | null {
+  const clean = rawHash.replace(/^#\/?/, '').trim().toLowerCase();
+  if (clean === 'login' || clean === 'iniciar') return 'LOGIN';
+  if (clean === 'registro' || clean === 'register') return 'REGISTER';
+  if (clean === 'verificar' || clean === 'verify') return 'VERIFY_WHATSAPP';
+  if (clean === 'welcome' || clean === 'bienvenida') return 'WELCOME';
+  return null;
+}
+
+interface AuthFlowPersistedState {
+  screen?: AuthScreen;
+  language?: string;
+  regNationality?: NationalityMode;
+  regDocNumero?: string;
+  regForeignName?: string;
+  regPaisCodigo?: string;
+  regPaisIso?: string;
+  regWhatsappLocal?: string;
+  loginNationality?: NationalityMode;
+  loginDocNumero?: string;
+  otpDocTipo?: 'DNI' | 'RUC' | 'EXTRANJERO';
+  otpDocNumero?: string;
+  otpWhatsappDisplay?: string;
+}
+
+function readPersistedAuthState(): AuthFlowPersistedState {
+  try {
+    if (typeof window === 'undefined') return {};
+    const raw = window.sessionStorage.getItem(AUTH_DRAFT_STORAGE_KEY) || window.localStorage.getItem(AUTH_DRAFT_STORAGE_KEY);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw) as AuthFlowPersistedState;
+    return parsed && typeof parsed === 'object' ? parsed : {};
+  } catch {
+    return {};
+  }
+}
 
 export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
-  initialLanguage = 'Español',
+  initialLanguage = 'Español (Perú)',
   onLanguageChange,
   onAuthenticated,
   onSwitchOperationalView,
 }) => {
-  const [screen, setScreen] = useState<AuthScreen>('WELCOME');
-  const [language, setLanguage] = useState(initialLanguage);
+  const initialDraft = useMemo(() => readPersistedAuthState(), []);
+
+  const [screen, setScreen] = useState<AuthScreen>(() => {
+    if (typeof window !== 'undefined') {
+      const fromHash = hashToAuthScreen(window.location.hash);
+      if (fromHash) return fromHash;
+    }
+    const s = initialDraft.screen;
+    return s === 'REGISTER' || s === 'VERIFY_WHATSAPP' || s === 'LOGIN' || s === 'WELCOME'
+      ? s
+      : 'WELCOME';
+  });
+  const [language, setLanguage] = useState<string>(
+    () => initialDraft.language || initialLanguage
+  );
   const [languageModalOpen, setLanguageModalOpen] = useState(false);
-  const [pendingLanguage, setPendingLanguage] = useState(initialLanguage);
+  const [languageSearch, setLanguageSearch] = useState('');
+  const [pendingLanguage, setPendingLanguage] = useState<string>(
+    () => initialDraft.language || initialLanguage
+  );
 
   // Registro (Caso 1)
-  const [regNationality, setRegNationality] = useState<NationalityMode>('PERUANO');
-  const [regDocNumero, setRegDocNumero] = useState('');
+  const [regNationality, setRegNationality] = useState<NationalityMode>(
+    () => initialDraft.regNationality || 'PERUANO'
+  );
+  const [regDocNumero, setRegDocNumero] = useState(() => initialDraft.regDocNumero || '');
   const [regReniecInfo, setRegReniecInfo] = useState<PeruDocumentLookupResult | null>(null);
   const [regDocLoading, setRegDocLoading] = useState(false);
   const [regDocError, setRegDocError] = useState<string | null>(null);
-  const [regForeignName, setRegForeignName] = useState('');
-  const [regPaisCodigo, setRegPaisCodigo] = useState('+51');
-  const [regWhatsappLocal, setRegWhatsappLocal] = useState('');
+  const [regForeignName, setRegForeignName] = useState(() => initialDraft.regForeignName || '');
+  const [regPaisCodigo, setRegPaisCodigo] = useState(() => initialDraft.regPaisCodigo || '+51');
+  const [regPaisIso, setRegPaisIso] = useState(() => initialDraft.regPaisIso || 'PE');
+  const [regWhatsappLocal, setRegWhatsappLocal] = useState(
+    () => initialDraft.regWhatsappLocal || ''
+  );
   const [regPassword, setRegPassword] = useState('');
   const [regShowPassword, setRegShowPassword] = useState(false);
   const [regTermsAccepted, setRegTermsAccepted] = useState(false);
@@ -99,9 +154,13 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
   const [puzzleError, setPuzzleError] = useState<string | null>(null);
 
   // Paso de validación WhatsApp OTP
-  const [otpDocTipo, setOtpDocTipo] = useState<'DNI' | 'RUC' | 'EXTRANJERO'>('DNI');
-  const [otpDocNumero, setOtpDocNumero] = useState('');
-  const [otpWhatsappDisplay, setOtpWhatsappDisplay] = useState('');
+  const [otpDocTipo, setOtpDocTipo] = useState<'DNI' | 'RUC' | 'EXTRANJERO'>(
+    () => initialDraft.otpDocTipo || 'DNI'
+  );
+  const [otpDocNumero, setOtpDocNumero] = useState(() => initialDraft.otpDocNumero || '');
+  const [otpWhatsappDisplay, setOtpWhatsappDisplay] = useState(
+    () => initialDraft.otpWhatsappDisplay || ''
+  );
   const [otpCodeInput, setOtpCodeInput] = useState('');
   const [otpPreviewCode, setOtpPreviewCode] = useState<string | null>(null);
   const [otpLoading, setOtpLoading] = useState(false);
@@ -109,13 +168,76 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
   const [otpCooldown, setOtpCooldown] = useState(0);
 
   // Login (Caso 2)
-  const [loginNationality, setLoginNationality] = useState<NationalityMode>('PERUANO');
-  const [loginDocNumero, setLoginDocNumero] = useState('');
+  const [loginNationality, setLoginNationality] = useState<NationalityMode>(
+    () => initialDraft.loginNationality || 'PERUANO'
+  );
+  const [loginDocNumero, setLoginDocNumero] = useState(() => initialDraft.loginDocNumero || '');
   const [loginPassword, setLoginPassword] = useState('');
   const [loginShowPassword, setLoginShowPassword] = useState(false);
   const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState<string | null>(null);
   const [loginBanner, setLoginBanner] = useState<string | null>(null);
+
+  // Persistir pantalla actual y datos no sensibles al refrescar la página
+  useEffect(() => {
+    try {
+      const payload: AuthFlowPersistedState = {
+        screen,
+        language,
+        regNationality,
+        regDocNumero,
+        regForeignName,
+        regPaisCodigo,
+        regPaisIso,
+        regWhatsappLocal,
+        loginNationality,
+        loginDocNumero,
+        otpDocTipo,
+        otpDocNumero,
+        otpWhatsappDisplay,
+      };
+      const serialized = JSON.stringify(payload);
+      window.sessionStorage.setItem(AUTH_DRAFT_STORAGE_KEY, serialized);
+      window.localStorage.setItem(AUTH_DRAFT_STORAGE_KEY, serialized);
+    } catch {
+      // ignore storage errors
+    }
+  }, [
+    screen,
+    language,
+    regNationality,
+    regDocNumero,
+    regForeignName,
+    regPaisCodigo,
+    regPaisIso,
+    regWhatsappLocal,
+    loginNationality,
+    loginDocNumero,
+    otpDocTipo,
+    otpDocNumero,
+    otpWhatsappDisplay,
+  ]);
+
+  // Sincronizar URL hash y soportar botón Atrás/Adelante del navegador sin saltar a Welcome
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const expectedHash = authScreenToHash(screen);
+    if (window.location.hash !== expectedHash) {
+      window.location.hash = expectedHash;
+    }
+  }, [screen]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const onHashChange = () => {
+      const next = hashToAuthScreen(window.location.hash);
+      if (next && next !== screen) {
+        setScreen(next);
+      }
+    };
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [screen]);
 
   useEffect(() => {
     if (otpCooldown <= 0) return;
@@ -126,8 +248,11 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
   }, [otpCooldown]);
 
   const selectedCountry = useMemo(
-    () => WHATSAPP_COUNTRIES.find((c) => c.dialCode === regPaisCodigo) || WHATSAPP_COUNTRIES[0],
-    [regPaisCodigo]
+    () =>
+      WHATSAPP_COUNTRIES.find((c) => c.iso === regPaisIso && c.dialCode === regPaisCodigo) ||
+      WHATSAPP_COUNTRIES.find((c) => c.dialCode === regPaisCodigo) ||
+      WHATSAPP_COUNTRIES[0],
+    [regPaisIso, regPaisCodigo]
   );
 
   const filteredCountries = useMemo(() => {
@@ -140,6 +265,20 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
         c.iso.toLowerCase().includes(q)
     );
   }, [countrySearch]);
+
+  const filteredLanguages = useMemo(() => {
+    const q = languageSearch.trim().toLowerCase();
+    if (!q) return WORLD_LANGUAGES;
+    return WORLD_LANGUAGES.filter(
+      (l) =>
+        l.name.toLowerCase().includes(q) ||
+        l.label.toLowerCase().includes(q) ||
+        l.countryName.toLowerCase().includes(q) ||
+        l.dialCode.toLowerCase().includes(q) ||
+        l.countryIso.toLowerCase().includes(q) ||
+        l.id.toLowerCase().includes(q)
+    );
+  }, [languageSearch]);
 
   const detectedPeruDocType: 'DNI' | 'RUC' = useMemo(() => {
     const digits = regDocNumero.replace(/\D/g, '');
@@ -426,7 +565,13 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#04141E] text-white relative overflow-x-hidden">
+    <div
+      className={`min-h-[100dvh] w-full max-w-full flex flex-col relative overflow-x-hidden ${
+        screen === 'WELCOME'
+          ? 'bg-[#04141E] text-white'
+          : 'bg-[#FAF8F5] text-[#1C252C]'
+      }`}
+    >
       {/* Fondo Cósmico estilo WeChat + Tierra / Cordillera Andina */}
       {screen === 'WELCOME' ? (
         <div className="relative flex-1 flex flex-col justify-between min-h-screen">
@@ -469,12 +614,13 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
               type="button"
               onClick={() => {
                 setPendingLanguage(language);
+                setLanguageSearch('');
                 setLanguageModalOpen(true);
               }}
-              className="min-h-[40px] px-3.5 rounded-xl bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/15 text-xs font-medium text-white flex items-center gap-1.5 transition-colors"
+              className="min-h-[40px] px-3.5 rounded-xl bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/15 text-xs font-medium text-white flex items-center gap-1.5 transition-colors max-w-[165px]"
             >
-              <Globe2 className="w-3.5 h-3.5 text-[#F5C400]" />
-              <span>{language === 'Automático' ? 'Idioma' : language}</span>
+              <Globe2 className="w-3.5 h-3.5 text-[#F5C400] shrink-0" />
+              <span className="truncate">{language === 'Automático' ? 'Idioma' : language}</span>
             </button>
           </header>
 
@@ -549,10 +695,10 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
           </main>
         </div>
       ) : (
-        /* Pantallas limpias estilo WeChat (Registro, Verificar WhatsApp, Iniciar sesión) */
-        <div className="min-h-screen bg-[#EDEDED] dark:bg-[#041824] text-[#111827] dark:text-[#F1F5F9] flex flex-col">
-          {/* Header minimalista estilo WeChat */}
-          <header className="h-14 bg-[#EDEDED] dark:bg-[#04334B] border-b border-black/5 dark:border-white/10 px-4 flex items-center justify-between sticky top-0 z-20">
+        /* Pantallas enmarcadas a toda pantalla (Registro, Verificar WhatsApp, Iniciar sesión) */
+        <div className="min-h-[100dvh] w-full max-w-full bg-[#FDFBF7] text-[#1C252C] flex flex-col overflow-x-hidden">
+          {/* Header minimalista cálido a ancho completo */}
+          <header className="h-14 w-full bg-[#FDFBF7] border-b border-[#E6DFD3] px-4 sm:px-6 flex items-center justify-between sticky top-0 z-20 shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -563,11 +709,11 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                 }
               }}
               aria-label="Volver"
-              className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center text-[#111827] dark:text-white rounded-xl hover:bg-black/5"
+              className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center text-[#1C252C] rounded-xl hover:bg-[#FAF8F5]"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <span className="text-sm font-bold text-[#04334B] dark:text-[#F5C400]">
+            <span className="text-sm font-bold text-[#04334B] truncate px-2">
               {screen === 'REGISTER'
                 ? 'Registro La Chuspa'
                 : screen === 'VERIFY_WHATSAPP'
@@ -578,39 +724,41 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
               type="button"
               onClick={() => {
                 setPendingLanguage(language);
+                setLanguageSearch('');
                 setLanguageModalOpen(true);
               }}
-              className="min-h-[40px] px-2.5 text-xs font-semibold text-[#576B95] dark:text-[#93C5FD] flex items-center gap-1"
+              className="min-h-[40px] px-2.5 rounded-xl border border-[#E6DFD3] bg-white text-xs font-semibold text-[#04334B] flex items-center gap-1.5 shrink-0 max-w-[140px]"
             >
-              <Globe2 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">{language}</span>
+              <Globe2 className="w-3.5 h-3.5 text-[#8A6820] shrink-0" />
+              <span className="truncate">{language === 'Automático' ? 'Idioma' : language}</span>
             </button>
           </header>
 
-          <div className="flex-1 flex items-center justify-center p-4 sm:p-8">
-            <div className="w-full max-w-4xl grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-              {/* Panel informativo lateral en Desktop 1440px */}
-              <aside className="hidden lg:flex lg:col-span-5 rounded-3xl overflow-hidden relative bg-[#04334B] text-white p-7 flex-col justify-between shadow-xl border border-[#F5C400]/25">
+          {/* Contenedor enmarcado a toda la pantalla en móvil y 2 columnas completas sin márgenes vacíos en escritorio */}
+          <div className="flex-1 w-full flex flex-col">
+            <div className="flex-1 w-full grid grid-cols-1 lg:grid-cols-12 items-stretch bg-[#FDFBF7] overflow-hidden">
+              {/* Panel informativo lateral a altura completa en Desktop */}
+              <aside className="hidden lg:flex lg:col-span-5 relative bg-[#04334B] text-white p-10 flex-col justify-between">
                 <img
                   src={welcomeEarthImg}
                   alt="Cusco La Chuspa"
-                  className="absolute inset-0 w-full h-full object-cover opacity-35"
+                  className="absolute inset-0 w-full h-full object-cover opacity-30"
                 />
                 <div className="relative z-10 space-y-3">
-                  <span className="font-display text-2xl font-bold text-[#F5C400]">La Chuspa</span>
-                  <h2 className="font-display text-2xl font-bold leading-snug text-white">
+                  <span className="font-display text-3xl font-bold text-[#F5C400]">La Chuspa</span>
+                  <h2 className="font-display text-4xl font-bold leading-snug text-white">
                     {screen === 'REGISTER'
                       ? 'Identidad verificada con RENIEC, SUNAT y WhatsApp.'
                       : screen === 'VERIFY_WHATSAPP'
                       ? 'Validación de código de seguridad en WhatsApp.'
                       : 'Ingresa con tu documento y contraseña.'}
                   </h2>
-                  <p className="text-sm text-slate-200 leading-relaxed">
+                  <p className="text-sm text-slate-200 leading-relaxed max-w-md">
                     Tu cuenta única sincroniza automáticamente tus comprobantes electrónicos, pedidos de taxis InDrive, compras en mercados y emergencias SOS.
                   </p>
                 </div>
 
-                <div className="relative z-10 space-y-2.5 text-xs text-slate-200 border-t border-white/15 pt-4">
+                <div className="relative z-10 space-y-3 text-xs text-slate-200 border-t border-white/15 pt-5">
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 text-[#07C160] shrink-0" />
                     <span>Peruanos: DNI o RUC sincronizado + WhatsApp + contraseña</span>
@@ -626,516 +774,538 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                 </div>
               </aside>
 
-              {/* Tarjeta principal del formulario */}
-              <section className="lg:col-span-7 bg-white dark:bg-[#052030] rounded-3xl border border-black/8 dark:border-white/10 p-6 sm:p-8 shadow-sm">
+              {/* Área principal del formulario enmarcado ocupando todo el ancho y alto disponible */}
+              <section className="lg:col-span-7 min-w-0 w-full bg-[#FDFBF7] flex flex-col justify-between p-4 sm:p-8 lg:p-12">
                 {/* ==================== CASO 1: REGISTRARSE ==================== */}
                 {screen === 'REGISTER' && (
-                  <form onSubmit={handleRegisterSubmit} className="space-y-5">
-                    <div className="text-center space-y-1">
-                      <h1 className="text-xl sm:text-2xl font-bold text-[#111827] dark:text-white">
-                        Registrarse con documento y WhatsApp
-                      </h1>
-                      <p className="text-xs text-[#6B7280] dark:text-slate-300">
-                        Paso 1: Crea tu cuenta. Te enviaremos un código de confirmación a tu WhatsApp.
-                      </p>
-                    </div>
+                  <form
+                    onSubmit={handleRegisterSubmit}
+                    className="flex-1 flex flex-col justify-between gap-5 min-w-0 w-full max-w-xl mx-auto"
+                  >
+                    <div className="space-y-5 min-w-0 w-full">
+                      <div className="text-center space-y-1">
+                        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#04334B]">
+                          Registrarse con documento y WhatsApp
+                        </h1>
+                        <p className="text-xs sm:text-sm text-[#5A6570]">
+                          Paso 1: Crea tu cuenta. Te enviaremos un código de confirmación a tu WhatsApp.
+                        </p>
+                      </div>
 
-                    {/* Selector Peruano vs Extranjero */}
-                    <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#F3F4F6] dark:bg-[#031622]">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRegNationality('PERUANO');
-                          setRegDocNumero('');
-                          setRegReniecInfo(null);
-                          setRegDocError(null);
-                          setRegError(null);
-                        }}
-                        className={`min-h-[44px] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
-                          regNationality === 'PERUANO'
-                            ? 'bg-white dark:bg-[#04334B] text-[#04334B] dark:text-[#F5C400] shadow-xs'
-                            : 'text-[#6B7280] dark:text-slate-300'
-                        }`}
-                      >
-                        <UserCheck className="w-4 h-4" />
-                        <span>Peruano (DNI / RUC)</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRegNationality('EXTRANJERO');
-                          setRegDocNumero('');
-                          setRegReniecInfo(null);
-                          setRegDocError(null);
-                          setRegError(null);
-                        }}
-                        className={`min-h-[44px] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
-                          regNationality === 'EXTRANJERO'
-                            ? 'bg-white dark:bg-[#04334B] text-[#04334B] dark:text-[#F5C400] shadow-xs'
-                            : 'text-[#6B7280] dark:text-slate-300'
-                        }`}
-                      >
-                        <Globe2 className="w-4 h-4" />
-                        <span>Extranjero (Pasaporte)</span>
-                      </button>
-                    </div>
-
-                    {/* Campos estilo filas limpias WeChat */}
-                    <div className="divide-y divide-[#E5E7EB] dark:divide-white/10 border-y border-[#E5E7EB] dark:border-white/10">
-                      {regNationality === 'PERUANO' ? (
-                        <div className="py-3 space-y-2">
-                          <div className="flex items-center gap-3">
-                            <label className="w-28 sm:w-32 text-xs sm:text-sm font-semibold text-[#111827] dark:text-slate-200 shrink-0">
-                              DNI / RUC
-                            </label>
-                            <input
-                              type="text"
-                              inputMode="numeric"
-                              maxLength={11}
-                              required
-                              value={regDocNumero}
-                              onChange={(e) => {
-                                setRegDocNumero(e.target.value.replace(/\D/g, ''));
-                                setRegError(null);
-                                setRegDocError(null);
-                              }}
-                              placeholder="8 dígitos DNI o 11 RUC"
-                              className="flex-1 min-h-[44px] bg-transparent text-sm font-mono-tabular font-semibold text-[#111827] dark:text-white focus:outline-none"
-                            />
-                            <button
-                              type="button"
-                              onClick={() => void syncReniecSunat()}
-                              disabled={regDocLoading}
-                              className="min-h-[38px] px-3 rounded-lg bg-[#04334B] text-[#F5C400] text-xs font-bold flex items-center gap-1 shrink-0 disabled:opacity-60"
-                            >
-                              <RefreshCw className={`w-3.5 h-3.5 ${regDocLoading ? 'animate-spin' : ''}`} />
-                              <span>{detectedPeruDocType === 'RUC' ? 'SUNAT' : 'RENIEC'}</span>
-                            </button>
-                          </div>
-                          {regReniecInfo && (
-                            <div className="rounded-xl bg-emerald-50 dark:bg-emerald-950/35 border border-emerald-200 dark:border-emerald-700/40 px-3 py-2 flex items-center gap-2 text-xs text-emerald-800 dark:text-emerald-200">
-                              <BadgeCheck className="w-4 h-4 text-[#07C160] shrink-0" />
-                              <div className="min-w-0">
-                                <p className="font-bold truncate">{regReniecInfo.nombre_completo}</p>
-                                <p className="text-[11px] opacity-85 truncate">
-                                  Sincronizado con {regReniecInfo.fuente || regReniecInfo.source}
-                                  {regReniecInfo.direccion ? ` · ${regReniecInfo.direccion}` : ''}
-                                </p>
-                              </div>
-                            </div>
-                          )}
-                          {regDocError && (
-                            <p className="text-xs text-rose-600 dark:text-rose-400 font-medium">{regDocError}</p>
-                          )}
-                        </div>
-                      ) : (
-                        <>
-                          <div className="py-3 flex items-center gap-3">
-                            <label className="w-28 sm:w-32 text-xs sm:text-sm font-semibold text-[#111827] dark:text-slate-200 shrink-0">
-                              Pasaporte / ID
-                            </label>
-                            <input
-                              type="text"
-                              maxLength={20}
-                              required
-                              value={regDocNumero}
-                              onChange={(e) => {
-                                setRegDocNumero(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''));
-                                setRegError(null);
-                              }}
-                              placeholder="Ej: PA998877 o CE-123456"
-                              className="flex-1 min-h-[44px] bg-transparent text-sm font-mono-tabular font-semibold text-[#111827] dark:text-white focus:outline-none"
-                            />
-                          </div>
-                          <div className="py-3 flex items-center gap-3">
-                            <label className="w-28 sm:w-32 text-xs sm:text-sm font-semibold text-[#111827] dark:text-slate-200 shrink-0">
-                              Nombre completo
-                            </label>
-                            <input
-                              type="text"
-                              required
-                              value={regForeignName}
-                              onChange={(e) => {
-                                setRegForeignName(e.target.value);
-                                setRegError(null);
-                              }}
-                              placeholder="Ej: Johnathan Miller"
-                              className="flex-1 min-h-[44px] bg-transparent text-sm text-[#111827] dark:text-white focus:outline-none"
-                            />
-                          </div>
-                        </>
-                      )}
-
-                      {/* País / Región */}
-                      <div className="py-3 flex items-center gap-3">
-                        <label className="w-28 sm:w-32 text-xs sm:text-sm font-semibold text-[#111827] dark:text-slate-200 shrink-0">
-                          País / Región
-                        </label>
+                      {/* Selector Peruano vs Extranjero */}
+                      <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#F3EFE6] border border-[#E6DFD3]">
                         <button
                           type="button"
                           onClick={() => {
-                            setCountrySearch('');
-                            setCountryModalOpen(true);
+                            setRegNationality('PERUANO');
+                            setRegDocNumero('');
+                            setRegReniecInfo(null);
+                            setRegDocError(null);
+                            setRegError(null);
                           }}
-                          className="flex-1 min-h-[44px] flex items-center justify-between text-left text-sm font-medium text-[#111827] dark:text-white"
+                          className={`min-h-[44px] px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+                            regNationality === 'PERUANO'
+                              ? 'bg-white text-[#04334B] shadow-xs'
+                              : 'text-[#5A6570]'
+                          }`}
                         >
-                          <span>
-                            {selectedCountry.flag} {selectedCountry.name} ({selectedCountry.dialCode})
-                          </span>
-                          <ChevronRight className="w-4 h-4 text-[#9CA3AF]" />
+                          <UserCheck className="w-4 h-4 shrink-0" />
+                          <span className="truncate">Peruano (DNI / RUC)</span>
                         </button>
-                      </div>
-
-                      {/* WhatsApp */}
-                      <div className="py-3 flex items-center gap-3">
-                        <label className="w-28 sm:w-32 text-xs sm:text-sm font-semibold text-[#111827] dark:text-slate-200 shrink-0">
-                          WhatsApp
-                        </label>
-                        <span className="text-sm font-mono-tabular font-semibold text-[#6B7280] dark:text-slate-300 shrink-0">
-                          {selectedCountry.dialCode}
-                        </span>
-                        <input
-                          type="tel"
-                          inputMode="tel"
-                          required
-                          value={regWhatsappLocal}
-                          onChange={(e) => {
-                            setRegWhatsappLocal(e.target.value.replace(/[^0-9\s-]/g, ''));
-                            setRegError(null);
-                          }}
-                          placeholder={`Ej: ${selectedCountry.sample}`}
-                          className="flex-1 min-h-[44px] bg-transparent text-sm font-mono-tabular font-semibold text-[#111827] dark:text-white focus:outline-none"
-                        />
-                      </div>
-
-                      {/* Contraseña */}
-                      <div className="py-3 flex items-center gap-3">
-                        <label className="w-28 sm:w-32 text-xs sm:text-sm font-semibold text-[#111827] dark:text-slate-200 shrink-0">
-                          Contraseña
-                        </label>
-                        <input
-                          type={regShowPassword ? 'text' : 'password'}
-                          required
-                          minLength={6}
-                          value={regPassword}
-                          onChange={(e) => {
-                            setRegPassword(e.target.value);
-                            setRegError(null);
-                          }}
-                          placeholder="Mínimo 6 caracteres"
-                          className="flex-1 min-h-[44px] bg-transparent text-sm text-[#111827] dark:text-white focus:outline-none"
-                        />
                         <button
                           type="button"
-                          onClick={() => setRegShowPassword((v) => !v)}
-                          aria-label={regShowPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
-                          className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#6B7280]"
+                          onClick={() => {
+                            setRegNationality('EXTRANJERO');
+                            setRegDocNumero('');
+                            setRegReniecInfo(null);
+                            setRegDocError(null);
+                            setRegError(null);
+                          }}
+                          className={`min-h-[44px] px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+                            regNationality === 'EXTRANJERO'
+                              ? 'bg-white text-[#04334B] shadow-xs'
+                              : 'text-[#5A6570]'
+                          }`}
                         >
-                          {regShowPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          <Globe2 className="w-4 h-4 shrink-0" />
+                          <span className="truncate">Extranjero (Pasaporte)</span>
                         </button>
+                      </div>
+
+                      {/* Campos estilo filas limpias WeChat sin desborde horizontal */}
+                      <div className="rounded-2xl border border-[#E6DFD3] bg-white px-4 divide-y divide-[#EFECE6] min-w-0 w-full">
+                        {regNationality === 'PERUANO' ? (
+                          <div className="py-3 space-y-2.5 min-w-0 w-full">
+                            <div className="flex items-center gap-2 sm:gap-3 min-w-0 w-full">
+                              <label className="w-20 sm:w-28 text-xs sm:text-sm font-semibold text-[#1C252C] shrink-0">
+                                DNI / RUC
+                              </label>
+                              <input
+                                type="text"
+                                inputMode="numeric"
+                                maxLength={11}
+                                required
+                                value={regDocNumero}
+                                onChange={(e) => {
+                                  setRegDocNumero(e.target.value.replace(/\D/g, ''));
+                                  setRegError(null);
+                                  setRegDocError(null);
+                                }}
+                                placeholder="8 DNI u 11 RUC"
+                                className="flex-1 min-w-0 w-full min-h-[44px] bg-transparent text-sm font-mono-tabular font-semibold text-[#1C252C] placeholder:text-[#8A949E] focus:outline-none"
+                              />
+                              <button
+                                type="button"
+                                onClick={() => void syncReniecSunat()}
+                                disabled={regDocLoading}
+                                className="min-h-[38px] px-2.5 sm:px-3 rounded-lg bg-[#04334B] text-[#F5C400] text-xs font-bold flex items-center gap-1 shrink-0 disabled:opacity-60"
+                              >
+                                <RefreshCw className={`w-3.5 h-3.5 ${regDocLoading ? 'animate-spin' : ''}`} />
+                                <span>{detectedPeruDocType === 'RUC' ? 'SUNAT' : 'RENIEC'}</span>
+                              </button>
+                            </div>
+                            {regReniecInfo && (
+                              <div className="w-full min-w-0 overflow-hidden rounded-xl bg-emerald-50 border border-emerald-200 px-3 py-2 flex items-start gap-2 text-xs text-emerald-900">
+                                <BadgeCheck className="w-4 h-4 text-[#07C160] shrink-0 mt-0.5" />
+                                <div className="min-w-0 flex-1">
+                                  <p className="font-bold break-words">{regReniecInfo.nombre_completo}</p>
+                                  <p className="text-[11px] opacity-85 break-words">
+                                    Sincronizado con {regReniecInfo.fuente || regReniecInfo.source}
+                                    {regReniecInfo.direccion ? ` · ${regReniecInfo.direccion}` : ''}
+                                  </p>
+                                </div>
+                              </div>
+                            )}
+                            {regDocError && (
+                              <p className="text-xs text-rose-600 font-medium break-words">{regDocError}</p>
+                            )}
+                          </div>
+                        ) : (
+                          <>
+                            <div className="py-3 flex items-center gap-2 sm:gap-3 min-w-0 w-full">
+                              <label className="w-20 sm:w-28 text-xs sm:text-sm font-semibold text-[#1C252C] shrink-0">
+                                Pasaporte
+                              </label>
+                              <input
+                                type="text"
+                                maxLength={20}
+                                required
+                                value={regDocNumero}
+                                onChange={(e) => {
+                                  setRegDocNumero(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''));
+                                  setRegError(null);
+                                }}
+                                placeholder="Ej: PA998877 o CE-123456"
+                                className="flex-1 min-w-0 w-full min-h-[44px] bg-transparent text-sm font-mono-tabular font-semibold text-[#1C252C] placeholder:text-[#8A949E] focus:outline-none"
+                              />
+                            </div>
+                            <div className="py-3 flex items-center gap-2 sm:gap-3 min-w-0 w-full">
+                              <label className="w-20 sm:w-28 text-xs sm:text-sm font-semibold text-[#1C252C] shrink-0">
+                                Nombre
+                              </label>
+                              <input
+                                type="text"
+                                required
+                                value={regForeignName}
+                                onChange={(e) => {
+                                  setRegForeignName(e.target.value);
+                                  setRegError(null);
+                                }}
+                                placeholder="Nombre completo del titular"
+                                className="flex-1 min-w-0 w-full min-h-[44px] bg-transparent text-sm text-[#1C252C] placeholder:text-[#8A949E] focus:outline-none"
+                              />
+                            </div>
+                          </>
+                        )}
+
+                        {/* País / Región */}
+                        <div className="py-3 flex items-center gap-2 sm:gap-3 min-w-0 w-full">
+                          <label className="w-20 sm:w-28 text-xs sm:text-sm font-semibold text-[#1C252C] shrink-0">
+                            País / Cód.
+                          </label>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setCountrySearch('');
+                              setCountryModalOpen(true);
+                            }}
+                            className="flex-1 min-w-0 min-h-[44px] flex items-center justify-between gap-2 text-left text-sm font-medium text-[#1C252C]"
+                          >
+                            <span className="truncate">
+                              {selectedCountry.flag} {selectedCountry.name} ({selectedCountry.dialCode})
+                            </span>
+                            <ChevronRight className="w-4 h-4 text-[#8A949E] shrink-0" />
+                          </button>
+                        </div>
+
+                        {/* WhatsApp */}
+                        <div className="py-3 flex items-center gap-2 sm:gap-3 min-w-0 w-full">
+                          <label className="w-20 sm:w-28 text-xs sm:text-sm font-semibold text-[#1C252C] shrink-0">
+                            WhatsApp
+                          </label>
+                          <span className="text-sm font-mono-tabular font-semibold text-[#5A6570] shrink-0">
+                            {selectedCountry.dialCode}
+                          </span>
+                          <input
+                            type="tel"
+                            inputMode="tel"
+                            required
+                            value={regWhatsappLocal}
+                            onChange={(e) => {
+                              setRegWhatsappLocal(e.target.value.replace(/[^0-9\s-]/g, ''));
+                              setRegError(null);
+                            }}
+                            placeholder={`Ej: ${selectedCountry.sample}`}
+                            className="flex-1 min-w-0 w-full min-h-[44px] bg-transparent text-sm font-mono-tabular font-semibold text-[#1C252C] placeholder:text-[#8A949E] focus:outline-none"
+                          />
+                        </div>
+
+                        {/* Contraseña */}
+                        <div className="py-3 flex items-center gap-2 sm:gap-3 min-w-0 w-full">
+                          <label className="w-20 sm:w-28 text-xs sm:text-sm font-semibold text-[#1C252C] shrink-0">
+                            Contraseña
+                          </label>
+                          <input
+                            type={regShowPassword ? 'text' : 'password'}
+                            required
+                            minLength={6}
+                            value={regPassword}
+                            onChange={(e) => {
+                              setRegPassword(e.target.value);
+                              setRegError(null);
+                            }}
+                            placeholder="Mínimo 6 caracteres"
+                            className="flex-1 min-w-0 w-full min-h-[44px] bg-transparent text-sm text-[#1C252C] placeholder:text-[#8A949E] focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setRegShowPassword((v) => !v)}
+                            aria-label={regShowPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                            className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#5A6570] shrink-0"
+                          >
+                            {regShowPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        </div>
                       </div>
                     </div>
 
-                    {/* Aceptación de Términos estilo WeChat */}
-                    <label className="flex items-start gap-2.5 text-xs text-[#6B7280] dark:text-slate-300 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={regTermsAccepted}
-                        onChange={(e) => {
-                          setRegTermsAccepted(e.target.checked);
-                          setRegError(null);
-                        }}
-                        className="mt-0.5 w-4 h-4 rounded accent-[#07C160]"
-                      />
-                      <span>
-                        He leído y acepto los{' '}
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            setLegalModal('TERMS');
+                    <div className="space-y-4 pt-2">
+                      {/* Aceptación de Términos estilo WeChat */}
+                      <label className="flex items-start gap-2.5 text-xs text-[#5A6570] cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={regTermsAccepted}
+                          onChange={(e) => {
+                            setRegTermsAccepted(e.target.checked);
+                            setRegError(null);
                           }}
-                          className="text-[#576B95] dark:text-[#93C5FD] font-semibold underline"
-                        >
-                          Términos de servicio
-                        </button>{' '}
-                        y la{' '}
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.preventDefault();
-                            setLegalModal('PRIVACY');
-                          }}
-                          className="text-[#576B95] dark:text-[#93C5FD] font-semibold underline"
-                        >
-                          Política de Privacidad
-                        </button>{' '}
-                        de La Chuspa.
-                      </span>
-                    </label>
+                          className="mt-0.5 w-4 h-4 rounded accent-[#07C160] shrink-0"
+                        />
+                        <span>
+                          He leído y acepto los{' '}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setLegalModal('TERMS');
+                            }}
+                            className="text-[#04334B] font-semibold underline"
+                          >
+                            Términos de servicio
+                          </button>{' '}
+                          y la{' '}
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              setLegalModal('PRIVACY');
+                            }}
+                            className="text-[#04334B] font-semibold underline"
+                          >
+                            Política de Privacidad
+                          </button>{' '}
+                          de La Chuspa.
+                        </span>
+                      </label>
 
-                    {regError && (
-                      <div className="rounded-xl border border-rose-300 bg-rose-50 dark:bg-rose-950/35 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300 font-medium">
-                        {regError}
-                      </div>
-                    )}
+                      {regError && (
+                        <div className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700 font-medium break-words">
+                          {regError}
+                        </div>
+                      )}
 
-                    <button
-                      type="submit"
-                      disabled={regLoading}
-                      className="w-full min-h-[50px] rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-sm font-bold shadow-sm transition-colors disabled:opacity-60"
-                    >
-                      {regLoading ? 'Enviando código a WhatsApp...' : 'Aceptar y continuar'}
-                    </button>
-
-                    <div className="text-center text-xs text-[#6B7280] dark:text-slate-300">
-                      ¿Ya tienes una cuenta verificada?{' '}
                       <button
-                        type="button"
-                        onClick={() => {
-                          setLoginError(null);
-                          setScreen('LOGIN');
-                        }}
-                        className="text-[#576B95] dark:text-[#93C5FD] font-bold"
+                        type="submit"
+                        disabled={regLoading}
+                        className="w-full min-h-[52px] rounded-2xl bg-[#07C160] hover:bg-[#06AD56] text-white text-sm font-bold shadow-sm transition-colors disabled:opacity-60 chuspa-tactile-btn"
                       >
-                        Iniciar sesión
+                        {regLoading ? 'Enviando código a WhatsApp...' : 'Aceptar y continuar'}
                       </button>
+
+                      <div className="text-center text-xs text-[#5A6570]">
+                        ¿Ya tienes una cuenta verificada?{' '}
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLoginError(null);
+                            setScreen('LOGIN');
+                          }}
+                          className="text-[#04334B] font-bold underline"
+                        >
+                          Iniciar sesión
+                        </button>
+                      </div>
                     </div>
                   </form>
                 )}
 
                 {/* ==================== VALIDAR CÓDIGO WHATSAPP ==================== */}
                 {screen === 'VERIFY_WHATSAPP' && (
-                  <form onSubmit={handleVerifyOtpSubmit} className="space-y-5">
-                    <div className="text-center space-y-1.5">
-                      <div className="w-12 h-12 rounded-2xl bg-[#07C160]/12 text-[#07C160] mx-auto flex items-center justify-center">
-                        <MessageSquare className="w-6 h-6" />
+                  <form
+                    onSubmit={handleVerifyOtpSubmit}
+                    className="flex-1 flex flex-col justify-between gap-5 min-w-0 w-full max-w-xl mx-auto"
+                  >
+                    <div className="space-y-5 min-w-0 w-full">
+                      <div className="text-center space-y-1.5">
+                        <div className="w-12 h-12 rounded-2xl bg-[#07C160]/12 text-[#07C160] mx-auto flex items-center justify-center">
+                          <MessageSquare className="w-6 h-6" />
+                        </div>
+                        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#04334B]">
+                          Verificar con WhatsApp
+                        </h1>
+                        <p className="text-xs sm:text-sm text-[#5A6570]">
+                          Ingresa el código de confirmación de 6 dígitos enviado a tu WhatsApp para habilitar tu cuenta en La Chuspa.
+                        </p>
                       </div>
-                      <h1 className="text-xl sm:text-2xl font-bold text-[#111827] dark:text-white">
-                        Verificar con WhatsApp
-                      </h1>
-                      <p className="text-xs text-[#6B7280] dark:text-slate-300">
-                        Ingresa el código de confirmación de 6 dígitos enviado a tu WhatsApp para habilitar tu cuenta en La Chuspa.
-                      </p>
+
+                      <div className="rounded-2xl border border-[#E6DFD3] bg-white px-4 divide-y divide-[#EFECE6] min-w-0 w-full">
+                        <div className="py-3 flex items-center gap-2 sm:gap-3 min-w-0 w-full">
+                          <span className="w-22 sm:w-28 text-xs sm:text-sm font-semibold text-[#1C252C] shrink-0">
+                            Documento
+                          </span>
+                          <span className="text-sm font-mono-tabular text-[#5A6570] truncate">
+                            {otpDocTipo} · {otpDocNumero}
+                          </span>
+                        </div>
+                        <div className="py-3 flex items-center gap-2 sm:gap-3 min-w-0 w-full">
+                          <span className="w-22 sm:w-28 text-xs sm:text-sm font-semibold text-[#1C252C] shrink-0">
+                            WhatsApp
+                          </span>
+                          <span className="text-sm font-mono-tabular text-[#5A6570] truncate">
+                            {otpWhatsappDisplay}
+                          </span>
+                        </div>
+                        <div className="py-3 flex items-center gap-2 sm:gap-3 min-w-0 w-full">
+                          <label className="w-22 sm:w-28 text-xs sm:text-sm font-semibold text-[#1C252C] shrink-0">
+                            Código
+                          </label>
+                          <input
+                            type="text"
+                            inputMode="numeric"
+                            maxLength={6}
+                            required
+                            autoFocus
+                            value={otpCodeInput}
+                            onChange={(e) => {
+                              setOtpCodeInput(e.target.value.replace(/\D/g, ''));
+                              setOtpError(null);
+                            }}
+                            placeholder="6 dígitos"
+                            className="flex-1 min-w-0 w-full min-h-[44px] bg-transparent text-base font-mono-tabular font-bold tracking-[0.2em] text-[#1C252C] focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleResendOtp}
+                            disabled={otpCooldown > 0 || otpLoading}
+                            className="min-h-[38px] px-2.5 sm:px-3 rounded-lg bg-[#F3EFE6] text-xs font-semibold text-[#04334B] shrink-0 disabled:opacity-50"
+                          >
+                            {otpCooldown > 0 ? `Reenviar (${otpCooldown}s)` : 'Recibir código'}
+                          </button>
+                        </div>
+                      </div>
+
+                      {otpPreviewCode && (
+                        <div className="rounded-xl border border-amber-300 bg-amber-50 px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs text-amber-900">
+                          <span>
+                            Código enviado al buzón WhatsApp de prueba:{' '}
+                            <strong className="font-mono-tabular text-sm">{otpPreviewCode}</strong>
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setOtpCodeInput(otpPreviewCode)}
+                            className="px-2.5 py-1 rounded-lg bg-amber-200/70 font-bold text-[11px] shrink-0"
+                          >
+                            Autocompletar
+                          </button>
+                        </div>
+                      )}
+
+                      {otpError && (
+                        <div className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700 font-medium">
+                          {otpError}
+                        </div>
+                      )}
                     </div>
-
-                    <div className="divide-y divide-[#E5E7EB] dark:divide-white/10 border-y border-[#E5E7EB] dark:border-white/10">
-                      <div className="py-3 flex items-center gap-3">
-                        <span className="w-28 text-xs sm:text-sm font-semibold text-[#111827] dark:text-slate-200">
-                          Documento
-                        </span>
-                        <span className="text-sm font-mono-tabular text-[#6B7280] dark:text-slate-300">
-                          {otpDocTipo} · {otpDocNumero}
-                        </span>
-                      </div>
-                      <div className="py-3 flex items-center gap-3">
-                        <span className="w-28 text-xs sm:text-sm font-semibold text-[#111827] dark:text-slate-200">
-                          WhatsApp
-                        </span>
-                        <span className="text-sm font-mono-tabular text-[#6B7280] dark:text-slate-300">
-                          {otpWhatsappDisplay}
-                        </span>
-                      </div>
-                      <div className="py-3 flex items-center gap-3">
-                        <label className="w-28 text-xs sm:text-sm font-semibold text-[#111827] dark:text-slate-200 shrink-0">
-                          Código
-                        </label>
-                        <input
-                          type="text"
-                          inputMode="numeric"
-                          maxLength={6}
-                          required
-                          autoFocus
-                          value={otpCodeInput}
-                          onChange={(e) => {
-                            setOtpCodeInput(e.target.value.replace(/\D/g, ''));
-                            setOtpError(null);
-                          }}
-                          placeholder="6 dígitos"
-                          className="flex-1 min-h-[44px] bg-transparent text-base font-mono-tabular font-bold tracking-[0.2em] text-[#111827] dark:text-white focus:outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={handleResendOtp}
-                          disabled={otpCooldown > 0 || otpLoading}
-                          className="min-h-[38px] px-3 rounded-lg bg-[#F3F4F6] dark:bg-white/10 text-xs font-semibold text-[#111827] dark:text-white shrink-0 disabled:opacity-50"
-                        >
-                          {otpCooldown > 0 ? `Reenviar (${otpCooldown}s)` : 'Recibir código'}
-                        </button>
-                      </div>
-                    </div>
-
-                    {otpPreviewCode && (
-                      <div className="rounded-xl border border-amber-300 bg-amber-50 dark:bg-amber-950/35 px-3.5 py-2.5 flex items-center justify-between gap-3 text-xs text-amber-900 dark:text-amber-200">
-                        <span>
-                          Código enviado al buzón WhatsApp de prueba:{' '}
-                          <strong className="font-mono-tabular text-sm">{otpPreviewCode}</strong>
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setOtpCodeInput(otpPreviewCode)}
-                          className="px-2.5 py-1 rounded-lg bg-amber-200/70 dark:bg-amber-800 font-bold text-[11px]"
-                        >
-                          Autocompletar
-                        </button>
-                      </div>
-                    )}
-
-                    {otpError && (
-                      <div className="rounded-xl border border-rose-300 bg-rose-50 dark:bg-rose-950/35 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300 font-medium">
-                        {otpError}
-                      </div>
-                    )}
 
                     <button
                       type="submit"
                       disabled={otpLoading}
-                      className="w-full min-h-[50px] rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-sm font-bold shadow-sm transition-colors disabled:opacity-60"
+                      className="w-full min-h-[52px] rounded-2xl bg-[#07C160] hover:bg-[#06AD56] text-white text-sm font-bold shadow-sm transition-colors disabled:opacity-60 chuspa-tactile-btn"
                     >
                       {otpLoading ? 'Validando código...' : 'Enviar y activar cuenta'}
                     </button>
                   </form>
                 )}
 
-                {/* ==================== CASO 2: INICIAR SESIÓN ==================== */}
+                {/* ==================== CASO 2: INICIAR SESIÓN (ENMARCADO A TODA PANTALLA) ==================== */}
                 {screen === 'LOGIN' && (
-                  <form onSubmit={handleLoginSubmit} className="space-y-5">
-                    <div className="text-center space-y-1">
-                      <h1 className="text-xl sm:text-2xl font-bold text-[#111827] dark:text-white">
-                        Iniciar sesión en La Chuspa
-                      </h1>
-                      <p className="text-xs text-[#6B7280] dark:text-slate-300">
-                        Ingresa con tu DNI o RUC (peruano) o Pasaporte (extranjero) y tu contraseña.
-                      </p>
-                    </div>
-
-                    {loginBanner && (
-                      <div className="rounded-xl border border-emerald-300 bg-emerald-50 dark:bg-emerald-950/35 px-3.5 py-2.5 text-xs text-emerald-800 dark:text-emerald-200 font-semibold flex items-center gap-2">
-                        <BadgeCheck className="w-4 h-4 text-[#07C160] shrink-0" />
-                        <span>{loginBanner}</span>
-                      </div>
-                    )}
-
-                    <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#F3F4F6] dark:bg-[#031622]">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setLoginNationality('PERUANO');
-                          setLoginDocNumero('');
-                          setLoginError(null);
-                        }}
-                        className={`min-h-[44px] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
-                          loginNationality === 'PERUANO'
-                            ? 'bg-white dark:bg-[#04334B] text-[#04334B] dark:text-[#F5C400] shadow-xs'
-                            : 'text-[#6B7280] dark:text-slate-300'
-                        }`}
-                      >
-                        <UserCheck className="w-4 h-4" />
-                        <span>Peruano (DNI / RUC)</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setLoginNationality('EXTRANJERO');
-                          setLoginDocNumero('');
-                          setLoginError(null);
-                        }}
-                        className={`min-h-[44px] rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
-                          loginNationality === 'EXTRANJERO'
-                            ? 'bg-white dark:bg-[#04334B] text-[#04334B] dark:text-[#F5C400] shadow-xs'
-                            : 'text-[#6B7280] dark:text-slate-300'
-                        }`}
-                      >
-                        <Globe2 className="w-4 h-4" />
-                        <span>Extranjero (Pasaporte)</span>
-                      </button>
-                    </div>
-
-                    <div className="divide-y divide-[#E5E7EB] dark:divide-white/10 border-y border-[#E5E7EB] dark:border-white/10">
-                      <div className="py-3 flex items-center gap-3">
-                        <label className="w-28 sm:w-32 text-xs sm:text-sm font-semibold text-[#111827] dark:text-slate-200 shrink-0">
-                          {loginNationality === 'PERUANO' ? 'DNI / RUC' : 'Pasaporte / ID'}
-                        </label>
-                        <input
-                          type="text"
-                          required
-                          autoFocus
-                          inputMode={loginNationality === 'EXTRANJERO' ? 'text' : 'numeric'}
-                          maxLength={loginNationality === 'EXTRANJERO' ? 20 : 11}
-                          value={loginDocNumero}
-                          onChange={(e) => {
-                            setLoginError(null);
-                            if (loginNationality === 'EXTRANJERO') {
-                              setLoginDocNumero(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''));
-                            } else {
-                              setLoginDocNumero(e.target.value.replace(/\D/g, ''));
-                            }
-                          }}
-                          placeholder={
-                            loginNationality === 'PERUANO' ? 'Ej: 44556677 o 20601234565' : 'Ej: PA998877'
-                          }
-                          className="flex-1 min-h-[44px] bg-transparent text-sm font-mono-tabular font-semibold text-[#111827] dark:text-white focus:outline-none"
-                        />
+                  <form
+                    onSubmit={handleLoginSubmit}
+                    className="flex-1 flex flex-col justify-between gap-6 min-w-0 w-full max-w-xl mx-auto"
+                  >
+                    <div className="space-y-5 min-w-0 w-full">
+                      <div className="text-center space-y-1.5 pt-2">
+                        <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-[#8A6820]">
+                          Acceso seguro Cusco
+                        </p>
+                        <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#04334B]">
+                          Iniciar sesión en La Chuspa
+                        </h1>
+                        <p className="text-xs sm:text-sm text-[#5A6570]">
+                          Ingresa con tu DNI o RUC (peruano) o Pasaporte (extranjero) y tu contraseña.
+                        </p>
                       </div>
 
-                      <div className="py-3 flex items-center gap-3">
-                        <label className="w-28 sm:w-32 text-xs sm:text-sm font-semibold text-[#111827] dark:text-slate-200 shrink-0">
-                          Contraseña
-                        </label>
-                        <input
-                          type={loginShowPassword ? 'text' : 'password'}
-                          required
-                          value={loginPassword}
-                          onChange={(e) => {
-                            setLoginPassword(e.target.value);
-                            setLoginError(null);
-                          }}
-                          placeholder="Tu contraseña de La Chuspa"
-                          className="flex-1 min-h-[44px] bg-transparent text-sm text-[#111827] dark:text-white focus:outline-none"
-                        />
+                      {loginBanner && (
+                        <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 text-xs text-emerald-800 font-semibold flex items-center gap-2">
+                          <BadgeCheck className="w-4 h-4 text-[#07C160] shrink-0" />
+                          <span>{loginBanner}</span>
+                        </div>
+                      )}
+
+                      <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#F3EFE6] border border-[#E6DFD3]">
                         <button
                           type="button"
-                          onClick={() => setLoginShowPassword((v) => !v)}
-                          aria-label={loginShowPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
-                          className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#6B7280]"
+                          onClick={() => {
+                            setLoginNationality('PERUANO');
+                            setLoginDocNumero('');
+                            setLoginError(null);
+                          }}
+                          className={`min-h-[44px] px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+                            loginNationality === 'PERUANO'
+                              ? 'bg-white text-[#04334B] shadow-xs'
+                              : 'text-[#5A6570]'
+                          }`}
                         >
-                          {loginShowPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          <UserCheck className="w-4 h-4 shrink-0" />
+                          <span className="truncate">Peruano (DNI / RUC)</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setLoginNationality('EXTRANJERO');
+                            setLoginDocNumero('');
+                            setLoginError(null);
+                          }}
+                          className={`min-h-[44px] px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+                            loginNationality === 'EXTRANJERO'
+                              ? 'bg-white text-[#04334B] shadow-xs'
+                              : 'text-[#5A6570]'
+                          }`}
+                        >
+                          <Globe2 className="w-4 h-4 shrink-0" />
+                          <span className="truncate">Extranjero (Pasaporte)</span>
                         </button>
                       </div>
+
+                      <div className="rounded-2xl border border-[#E6DFD3] bg-white px-3.5 sm:px-4 divide-y divide-[#EFECE6] min-w-0 w-full overflow-hidden">
+                        <div className="py-3.5 flex items-center gap-2 sm:gap-3 min-w-0 w-full">
+                          <label className="w-24 sm:w-28 text-xs sm:text-sm font-semibold text-[#1C252C] shrink-0">
+                            {loginNationality === 'PERUANO' ? 'DNI / RUC' : 'Pasaporte'}
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            autoFocus
+                            inputMode={loginNationality === 'EXTRANJERO' ? 'text' : 'numeric'}
+                            maxLength={loginNationality === 'EXTRANJERO' ? 20 : 11}
+                            value={loginDocNumero}
+                            onChange={(e) => {
+                              setLoginError(null);
+                              if (loginNationality === 'EXTRANJERO') {
+                                setLoginDocNumero(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''));
+                              } else {
+                                setLoginDocNumero(e.target.value.replace(/\D/g, ''));
+                              }
+                            }}
+                            placeholder={
+                              loginNationality === 'PERUANO' ? 'Ej: 44556677 o 20601234565' : 'Ej: PA998877'
+                            }
+                            className="flex-1 min-w-0 w-full min-h-[44px] bg-transparent text-sm font-mono-tabular font-semibold text-[#1C252C] placeholder:text-[#8A949E] focus:outline-none"
+                          />
+                        </div>
+
+                        <div className="py-3.5 flex items-center gap-2 sm:gap-3 min-w-0 w-full">
+                          <label className="w-24 sm:w-28 text-xs sm:text-sm font-semibold text-[#1C252C] shrink-0">
+                            Contraseña
+                          </label>
+                          <input
+                            type={loginShowPassword ? 'text' : 'password'}
+                            required
+                            value={loginPassword}
+                            onChange={(e) => {
+                              setLoginPassword(e.target.value);
+                              setLoginError(null);
+                            }}
+                            placeholder="Tu contraseña de La Chuspa"
+                            className="flex-1 min-w-0 w-full min-h-[44px] bg-transparent text-sm text-[#1C252C] placeholder:text-[#8A949E] focus:outline-none"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => setLoginShowPassword((v) => !v)}
+                            aria-label={loginShowPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
+                            className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#5A6570] shrink-0"
+                          >
+                            {loginShowPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                          </button>
+                        </div>
+                      </div>
+
+                      {loginError && (
+                        <div className="rounded-xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700 font-medium">
+                          {loginError}
+                        </div>
+                      )}
                     </div>
 
-                    {loginError && (
-                      <div className="rounded-xl border border-rose-300 bg-rose-50 dark:bg-rose-950/35 px-3.5 py-2.5 text-xs text-rose-700 dark:text-rose-300 font-medium">
-                        {loginError}
+                    <div className="space-y-4 pt-2">
+                      <button
+                        type="submit"
+                        disabled={loginLoading}
+                        className="w-full min-h-[52px] rounded-2xl bg-[#07C160] hover:bg-[#06AD56] text-white text-sm font-bold shadow-sm transition-colors disabled:opacity-60 chuspa-tactile-btn"
+                      >
+                        {loginLoading ? 'Verificando credenciales...' : 'Iniciar sesión'}
+                      </button>
+
+                      <div className="flex items-center justify-between text-xs text-[#04334B] pt-1">
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setRegError(null);
+                            setScreen('REGISTER');
+                          }}
+                          className="font-semibold underline"
+                        >
+                          Crear nueva cuenta
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onSwitchOperationalView('CENTRAL_SOS')}
+                          className="text-rose-600 font-semibold"
+                        >
+                          Emergencias SOS
+                        </button>
                       </div>
-                    )}
-
-                    <button
-                      type="submit"
-                      disabled={loginLoading}
-                      className="w-full min-h-[50px] rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-sm font-bold shadow-sm transition-colors disabled:opacity-60"
-                    >
-                      {loginLoading ? 'Verificando credenciales...' : 'Iniciar sesión'}
-                    </button>
-
-                    <div className="flex items-center justify-between text-xs text-[#576B95] dark:text-[#93C5FD] pt-1">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setRegError(null);
-                          setScreen('REGISTER');
-                        }}
-                        className="font-semibold"
-                      >
-                        Crear nueva cuenta
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => onSwitchOperationalView('CENTRAL_SOS')}
-                        className="text-rose-600 dark:text-rose-400 font-semibold"
-                      >
-                        Emergencias SOS
-                      </button>
                     </div>
                   </form>
                 )}
@@ -1145,48 +1315,81 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
         </div>
       )}
 
-      {/* Modal Selector de Idioma (Screenshot WeChat Idioma) */}
+      {/* Modal Selector de Idioma Global + Código de País */}
       {languageModalOpen && (
         <div
           role="dialog"
           aria-modal="true"
           aria-label="Seleccionar idioma"
-          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="w-full max-w-md bg-white dark:bg-[#052030] text-[#111827] dark:text-white rounded-3xl overflow-hidden shadow-2xl border border-black/10">
-            <div className="px-4 py-3 border-b border-black/10 dark:border-white/10 flex items-center justify-between">
+          <div className="w-full max-w-md bg-white text-[#1C252C] rounded-3xl overflow-hidden shadow-2xl border border-[#E6DFD3]">
+            <div className="px-4 py-3 border-b border-[#E6DFD3] bg-[#FDFBF7] flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => setLanguageModalOpen(false)}
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#6B7280]"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#5A6570]"
               >
                 <X className="w-5 h-5" />
               </button>
-              <h3 className="text-base font-bold">Idioma</h3>
+              <div className="text-center">
+                <h3 className="text-base font-bold text-[#04334B]">Idioma y Código de País</h3>
+                <p className="text-[11px] text-[#5A6570]">Sincroniza idioma y código telefónico</p>
+              </div>
               <button
                 type="button"
                 onClick={() => {
+                  const chosen = findLanguageOption(pendingLanguage);
                   setLanguage(pendingLanguage);
+                  if (chosen && chosen.id !== 'auto') {
+                    setRegPaisCodigo(chosen.dialCode);
+                    setRegPaisIso(chosen.countryIso);
+                  }
                   onLanguageChange?.(pendingLanguage);
                   setLanguageModalOpen(false);
                 }}
-                className="min-h-[36px] px-3.5 rounded-lg bg-[#07C160] text-white text-xs font-bold"
+                className="min-h-[36px] px-3.5 rounded-xl bg-[#07C160] text-white text-xs font-bold"
               >
                 Guardar
               </button>
             </div>
-            <div className="max-h-[65vh] overflow-y-auto divide-y divide-black/5 dark:divide-white/10">
-              {LANGUAGES.map((lang) => {
-                const active = pendingLanguage === lang;
+            <div className="p-3 border-b border-[#EFECE6] bg-[#FAF8F5]">
+              <div className="flex items-center gap-2 px-3 rounded-xl bg-white border border-[#D5CBB8]">
+                <Search className="w-4 h-4 text-[#8A949E] shrink-0" />
+                <input
+                  type="text"
+                  value={languageSearch}
+                  onChange={(e) => setLanguageSearch(e.target.value)}
+                  placeholder="Buscar idioma, país o código (+51, +1, JP...)"
+                  className="w-full min-w-0 min-h-[40px] bg-transparent text-sm text-[#1C252C] focus:outline-none"
+                />
+              </div>
+            </div>
+            <div className="max-h-[60vh] overflow-y-auto divide-y divide-[#EFECE6]">
+              {filteredLanguages.map((lang) => {
+                const active = pendingLanguage === lang.label || pendingLanguage === lang.name;
                 return (
                   <button
-                    key={lang}
+                    key={lang.id}
                     type="button"
-                    onClick={() => setPendingLanguage(lang)}
-                    className="w-full min-h-[48px] px-5 flex items-center justify-between text-left text-sm hover:bg-black/5 dark:hover:bg-white/5"
+                    onClick={() => setPendingLanguage(lang.label)}
+                    className="w-full min-h-[50px] px-4 flex items-center justify-between gap-3 text-left text-sm hover:bg-[#FAF8F5]"
                   >
-                    <span>{lang}</span>
-                    {active && <Check className="w-4 h-4 text-[#07C160]" />}
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-lg shrink-0">{lang.flag}</span>
+                      <div className="min-w-0">
+                        <p className="font-medium text-[#1C252C] truncate">{lang.name}</p>
+                        <p className="text-[11px] text-[#5A6570] truncate">
+                          {lang.countryName} · {lang.countryIso}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="font-mono-tabular text-xs font-semibold text-[#04334B] bg-[#FAF8F5] border border-[#E6DFD3] px-2 py-0.5 rounded-md">
+                        {lang.dialCode}
+                      </span>
+                      {active && <Check className="w-4 h-4 text-[#07C160]" />}
+                    </div>
                   </button>
                 );
               })}
@@ -1203,44 +1406,45 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
           aria-label="Seleccionar país o región"
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="w-full max-w-md bg-white dark:bg-[#052030] text-[#111827] dark:text-white rounded-3xl overflow-hidden shadow-2xl border border-black/10">
-            <div className="px-4 py-3 border-b border-black/10 dark:border-white/10 flex items-center justify-between">
-              <h3 className="text-base font-bold">País / Región</h3>
+          <div className="w-full max-w-md bg-white text-[#1C252C] rounded-3xl overflow-hidden shadow-2xl border border-[#E6DFD3]">
+            <div className="px-4 py-3 border-b border-[#E6DFD3] bg-[#FDFBF7] flex items-center justify-between">
+              <h3 className="text-base font-bold text-[#04334B]">País / Región</h3>
               <button
                 type="button"
                 onClick={() => setCountryModalOpen(false)}
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#6B7280]"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#5A6570]"
               >
                 <X className="w-5 h-5" />
               </button>
             </div>
-            <div className="p-3 border-b border-black/5 dark:border-white/10">
-              <div className="flex items-center gap-2 px-3 rounded-xl bg-[#F3F4F6] dark:bg-[#031622]">
-                <Search className="w-4 h-4 text-[#9CA3AF]" />
+            <div className="p-3 border-b border-[#EFECE6] bg-[#FAF8F5]">
+              <div className="flex items-center gap-2 px-3 rounded-xl bg-white border border-[#D5CBB8]">
+                <Search className="w-4 h-4 text-[#8A949E] shrink-0" />
                 <input
                   type="text"
                   value={countrySearch}
                   onChange={(e) => setCountrySearch(e.target.value)}
                   placeholder="Buscar país o código (+51, +1...)"
-                  className="w-full min-h-[40px] bg-transparent text-sm focus:outline-none"
+                  className="w-full min-w-0 min-h-[40px] bg-transparent text-sm text-[#1C252C] focus:outline-none"
                 />
               </div>
             </div>
-            <div className="max-h-[58vh] overflow-y-auto divide-y divide-black/5 dark:divide-white/10">
+            <div className="max-h-[58vh] overflow-y-auto divide-y divide-[#EFECE6]">
               {filteredCountries.map((c) => (
                 <button
-                  key={c.iso}
+                  key={`${c.iso}-${c.dialCode}`}
                   type="button"
                   onClick={() => {
                     setRegPaisCodigo(c.dialCode);
+                    setRegPaisIso(c.iso);
                     setCountryModalOpen(false);
                   }}
-                  className="w-full min-h-[48px] px-5 flex items-center justify-between text-left text-sm hover:bg-black/5 dark:hover:bg-white/5"
+                  className="w-full min-h-[48px] px-5 flex items-center justify-between text-left text-sm hover:bg-[#FAF8F5]"
                 >
-                  <span>
+                  <span className="truncate pr-2">
                     {c.flag} {c.name}
                   </span>
-                  <span className="font-mono-tabular text-xs text-[#6B7280] dark:text-slate-300">
+                  <span className="font-mono-tabular text-xs font-semibold text-[#04334B] shrink-0">
                     {c.dialCode}
                   </span>
                 </button>

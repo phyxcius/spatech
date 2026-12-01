@@ -137,13 +137,36 @@ interface AdminPanelData {
   };
 }
 
+const ADMIN_SESSION_STORAGE_KEY = 'lachuspa_admin_session_v1';
+
 export const AdminPanel: React.FC = () => {
-  const [token, setToken] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(() => {
+    try {
+      return window.sessionStorage.getItem(ADMIN_SESSION_STORAGE_KEY);
+    } catch {
+      return null;
+    }
+  });
   const [requiresClaim, setRequiresClaim] = useState(false);
   const [pinInput, setPinInput] = useState('');
   const [authError, setAuthError] = useState<string | null>(null);
 
-  const [tab, setTab] = useState<AdminTab>('RECARGAS');
+  const [tab, setTab] = useState<AdminTab>(() => {
+    try {
+      const saved = window.sessionStorage.getItem('lachuspa_admin_tab_v1');
+      return saved === 'RECARGAS' ||
+        saved === 'LIBRO' ||
+        saved === 'COMISIONES' ||
+        saved === 'NEGOCIOS' ||
+        saved === 'ALERTAS' ||
+        saved === 'MODO_DEV' ||
+        saved === 'PAC_TAPP'
+        ? saved
+        : 'RECARGAS';
+    } catch {
+      return 'RECARGAS';
+    }
+  });
   const [data, setData] = useState<AdminPanelData | null>(null);
   const [statusMsg, setStatusMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
 
@@ -223,6 +246,26 @@ export const AdminPanel: React.FC = () => {
   const seenRechargeIdsRef = useRef<Set<number>>(new Set());
   const seenSosIdsRef = useRef<Set<number>>(new Set());
   const seededAdminRef = useRef(false);
+
+  useEffect(() => {
+    try {
+      if (token) {
+        window.sessionStorage.setItem(ADMIN_SESSION_STORAGE_KEY, token);
+      } else {
+        window.sessionStorage.removeItem(ADMIN_SESSION_STORAGE_KEY);
+      }
+    } catch {
+      // ignore storage errors
+    }
+  }, [token]);
+
+  useEffect(() => {
+    try {
+      window.sessionStorage.setItem('lachuspa_admin_tab_v1', tab);
+    } catch {
+      // ignore storage errors
+    }
+  }, [tab]);
 
   useEffect(() => {
     apiFetch<{ configured: boolean; requires_claim: boolean }>('/api/admin/bootstrap-status')

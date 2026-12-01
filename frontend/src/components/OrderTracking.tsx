@@ -38,8 +38,17 @@ interface OrderTrackingProps {
   clientPin: string | null;
 }
 
+const TRACKING_CODIGO_STORAGE_KEY = 'lachuspa_tracking_codigo_v1';
+
 export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, clientPin }) => {
-  const [codigoInput, setCodigoInput] = useState(initialCodigo || '');
+  const [codigoInput, setCodigoInput] = useState(() => {
+    if (initialCodigo) return initialCodigo;
+    try {
+      return window.sessionStorage.getItem(TRACKING_CODIGO_STORAGE_KEY) || '';
+    } catch {
+      return '';
+    }
+  });
   const [pedido, setPedido] = useState<PedidoPublico | null>(null);
   const [logs, setLogs] = useState<WhatsAppLog[]>([]);
   const [puntos, setPuntos] = useState(0);
@@ -69,10 +78,19 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
   const prevEstadoRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (initialCodigo) {
-      setCodigoInput(initialCodigo);
+    const targetCodigo =
+      initialCodigo ||
+      (() => {
+        try {
+          return window.sessionStorage.getItem(TRACKING_CODIGO_STORAGE_KEY) || '';
+        } catch {
+          return '';
+        }
+      })();
+    if (targetCodigo) {
+      setCodigoInput(targetCodigo);
       prevEstadoRef.current = null;
-      void fetchOrder(initialCodigo);
+      void fetchOrder(targetCodigo);
     }
   }, [initialCodigo]);
 
@@ -136,6 +154,11 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
       }
       prevEstadoRef.current = res.pedido.estado;
       setPedido(res.pedido);
+      try {
+        window.sessionStorage.setItem(TRACKING_CODIGO_STORAGE_KEY, res.pedido.codigo);
+      } catch {
+        // ignore storage errors
+      }
       setLogs(res.notificaciones_whatsapp);
       setHasReview(Boolean(res.resena));
       setPuntos(res.puntos_cliente);
@@ -251,10 +274,10 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
       : 0;
 
   return (
-    <div className="space-y-8 pb-24 md:pb-12">
-      <section className="rounded-3xl chuspa-paper-card p-6 sm:p-8 space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-          <div>
+    <div className="space-y-8 pb-24 md:pb-12 min-w-0 w-full overflow-x-hidden">
+      <section className="rounded-3xl chuspa-paper-card p-4 sm:p-8 space-y-6 min-w-0 w-full overflow-hidden">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 min-w-0">
+          <div className="min-w-0">
             <p className="text-xs uppercase tracking-[0.16em] font-bold text-[#8A6820]">
               Seguimiento en Tiempo Real
             </p>
@@ -267,22 +290,22 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
               e.preventDefault();
               fetchOrder(codigoInput);
             }}
-            className="flex gap-2.5 w-full sm:w-auto"
+            className="flex gap-2 w-full sm:w-auto min-w-0"
           >
-            <div className="relative flex-1 sm:w-64">
+            <div className="relative flex-1 min-w-0 sm:w-64">
               <Search className="w-4 h-4 text-[#5A6570] absolute left-3.5 top-3.5" />
               <input
                 type="text"
                 value={codigoInput}
                 onChange={(e) => setCodigoInput(e.target.value)}
                 placeholder="PED-CUSCO-1234"
-                className="w-full min-h-[46px] pl-10 pr-3 rounded-xl border border-[#D5CBB8] bg-white text-sm font-mono-tabular uppercase text-[#1C252C]"
+                className="w-full min-w-0 min-h-[46px] pl-10 pr-3 rounded-xl border border-[#D5CBB8] bg-white text-sm font-mono-tabular uppercase text-[#1C252C]"
               />
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="min-h-[46px] px-5 rounded-xl bg-[#04334B] hover:bg-[#064666] text-white text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 chuspa-tactile-btn"
+              className="min-h-[46px] px-4 sm:px-5 rounded-xl bg-[#04334B] hover:bg-[#064666] text-white text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 chuspa-tactile-btn"
             >
               {loading ? 'Buscando...' : 'Buscar'}
             </button>
@@ -290,7 +313,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
         </div>
 
         {errorMsg && (
-          <div className="rounded-xl border border-[#C81E5B]/35 bg-rose-50 px-4 py-3 text-xs font-medium text-[#C81E5B]">
+          <div className="rounded-xl border border-[#C81E5B]/35 bg-rose-50 px-4 py-3 text-xs font-medium text-[#C81E5B] break-words">
             {errorMsg}
           </div>
         )}
@@ -300,80 +323,83 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
             Ingresa tu código de pedido o realiza una solicitud desde Inicio para ver el seguimiento en vivo y tus notificaciones WhatsApp.
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2">
-            <div className="lg:col-span-7 space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2 min-w-0">
+            <div className="lg:col-span-7 space-y-6 min-w-0">
               {/* Ticket principal perforado del pedido */}
-              <div className="rounded-3xl chuspa-cream-card p-5 sm:p-6 space-y-5">
-                <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="min-w-0 flex-1 space-y-2">
-                    <PerforatedTicketSummary
-                      title={pedido.item_nombre}
-                      businessName={pedido.negocio_nombre || 'Comercio La Chuspa'}
-                      categoryLabel={RUBRO_LABELS[pedido.categoria]}
-                      code={pedido.codigo}
-                      totalCentavos={pedido.monto_centavos}
-                      lines={[
-                        { label: 'Método de pago', value: pedido.metodo_pago },
-                        ...(pedido.pago_estado
-                          ? [
-                              {
-                                label: 'Estado del pago',
-                                value: `${pedido.pago_estado}${
-                                  pedido.pago_referencia ? ` · #${pedido.pago_referencia}` : ''
-                                }`,
-                              },
-                            ]
-                          : []),
-                        ...(pedido.cliente_documento_numero
-                          ? [
-                              {
-                                label: `${pedido.cliente_documento_tipo || 'DNI'} Titular`,
-                                value: `${pedido.cliente_nombre} · ${pedido.cliente_documento_numero}`,
-                              },
-                            ]
-                          : []),
-                      ]}
-                      footerNote={
-                        pedido.cliente_documento_numero
-                          ? pedido.categoria === 'TRANSPORTE'
-                            ? 'Pasajero verificado · Servicio de taxi sin facturación electrónica.'
-                            : pedido.cliente_documento_tipo === 'RUC'
-                              ? 'Comprobante tributario asignado: Factura Electrónica SUNAT.'
-                              : 'Comprobante tributario asignado: Boleta de Venta Electrónica.'
-                          : undefined
-                      }
-                    />
-                  </div>
-
+              <div className="rounded-3xl chuspa-cream-card p-4 sm:p-6 space-y-4 min-w-0 overflow-hidden">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[11px] uppercase tracking-[0.14em] font-bold text-[#8A6820] truncate">
+                    Comprobante de pedido
+                  </span>
                   <button
                     type="button"
                     onClick={() => fetchOrder(pedido.codigo)}
-                    className="min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] bg-white text-[#1C252C] text-xs font-bold flex items-center gap-1.5 chuspa-tactile-btn"
+                    className="min-h-[40px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-[#1C252C] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 chuspa-tactile-btn"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>Actualizar</span>
                   </button>
                 </div>
 
+                <div className="w-full min-w-0">
+                  <PerforatedTicketSummary
+                    title={pedido.item_nombre}
+                    businessName={pedido.negocio_nombre || 'Comercio La Chuspa'}
+                    categoryLabel={RUBRO_LABELS[pedido.categoria]}
+                    code={pedido.codigo}
+                    totalCentavos={pedido.monto_centavos}
+                    lines={[
+                      { label: 'Método de pago', value: pedido.metodo_pago },
+                      ...(pedido.pago_estado
+                        ? [
+                            {
+                              label: 'Estado del pago',
+                              value: `${pedido.pago_estado}${
+                                pedido.pago_referencia ? ` · #${pedido.pago_referencia}` : ''
+                              }`,
+                            },
+                          ]
+                        : []),
+                      ...(pedido.cliente_documento_numero
+                        ? [
+                            {
+                              label: `${pedido.cliente_documento_tipo || 'DNI'} Titular`,
+                              value: `${pedido.cliente_nombre} · ${pedido.cliente_documento_numero}`,
+                            },
+                          ]
+                        : []),
+                    ]}
+                    footerNote={
+                      pedido.cliente_documento_numero
+                        ? pedido.categoria === 'TRANSPORTE'
+                          ? 'Pasajero verificado · Servicio de taxi sin facturación electrónica.'
+                          : pedido.cliente_documento_tipo === 'RUC'
+                            ? 'Comprobante tributario asignado: Factura Electrónica SUNAT.'
+                            : 'Comprobante tributario asignado: Boleta de Venta Electrónica.'
+                        : undefined
+                    }
+                  />
+                </div>
+
                 {(pedido.metodo_pago === 'TAPP' || pedido.pago_gateway === 'TAPP_BCRP') && (
                   <div
-                    className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
+                    className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0 overflow-hidden ${
                       pedido.pago_estado === 'PAGADO'
                         ? 'border-emerald-300 bg-emerald-50/70'
                         : 'border-[#F59E0B] bg-[#FFFDF4]'
                     }`}
                   >
-                    <div className="space-y-1 text-xs">
-                      <p className="font-bold flex items-center gap-1.5 text-[#1C252C]">
-                        <Zap className="w-4 h-4 text-[#C2410C]" />
-                        <span>
+                    <div className="space-y-1 text-xs min-w-0 flex-1">
+                      <p className="font-bold flex items-start gap-1.5 text-[#1C252C] break-words">
+                        <Zap className="w-4 h-4 text-[#C2410C] shrink-0 mt-0.5" />
+                        <span className="min-w-0 break-words">
                           Estado TAPP (BCRP):{' '}
                           {pedido.pago_estado === 'PAGADO'
                             ? 'PAGADO / SETTLED'
                             : pedido.pago_estado || tappStatusInfo?.status || 'PENDIENTE_AUTORIZACION'}
                         </span>
                       </p>
-                      <p className="text-xs font-mono-tabular text-[#5A6570]">
+                      <p className="text-xs font-mono-tabular text-[#5A6570] break-all sm:break-words">
                         Ref: {pedido.pago_referencia || tappStatusInfo?.transaction_id || 'Generando...'}
                         {tappStatusInfo?.merchant_tapp_id
                           ? ` · Comercio: ${tappStatusInfo.merchant_tapp_id}`
@@ -385,7 +411,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                         type="button"
                         disabled={tappWebhookLoading}
                         onClick={handleSimulateTappSettlement}
-                        className="min-h-[44px] px-4 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold whitespace-nowrap shrink-0 chuspa-tactile-btn disabled:opacity-60"
+                        className="w-full sm:w-auto min-h-[44px] px-4 py-2 rounded-xl bg-[#EA580C] hover:bg-[#C2410C] text-white text-xs font-bold text-center leading-snug chuspa-tactile-btn disabled:opacity-60"
                       >
                         {tappWebhookLoading
                           ? 'Confirmando...'
@@ -742,32 +768,32 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
             </div>
 
             {/* Vista previa de mensajes WhatsApp */}
-            <div className="lg:col-span-5 rounded-3xl chuspa-notebook-pad p-5 sm:p-6 space-y-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <MessageSquare className="w-4 h-4 text-[#07C160]" />
-                  <h3 className="text-sm font-bold text-[#1C252C]">Notificaciones WhatsApp</h3>
+            <div className="lg:col-span-5 rounded-3xl chuspa-notebook-pad p-4 sm:p-6 space-y-4 min-w-0 overflow-hidden">
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <MessageSquare className="w-4 h-4 text-[#07C160] shrink-0" />
+                  <h3 className="text-sm font-bold text-[#1C252C] truncate">Notificaciones WhatsApp</h3>
                 </div>
-                <span className="text-xs font-mono-tabular font-semibold text-[#15803D]">
+                <span className="text-xs font-mono-tabular font-semibold text-[#15803D] shrink-0">
                   Cloud API Ready
                 </span>
               </div>
-              <div className="space-y-3">
+              <div className="space-y-3 min-w-0">
                 {logs.length === 0 ? (
                   <p className="text-xs text-[#5A6570]">Sin mensajes registrados aún.</p>
                 ) : (
                   logs.map((log) => (
                     <div
                       key={log.id}
-                      className="rounded-2xl border border-[#D5CBB8] bg-white p-3.5 space-y-1 shadow-xs"
+                      className="rounded-2xl border border-[#D5CBB8] bg-white p-3.5 space-y-1 shadow-xs min-w-0 overflow-hidden"
                     >
-                      <div className="flex items-center justify-between text-xs text-[#5A6570]">
-                        <span className="font-mono-tabular font-semibold text-[#15803D]">
+                      <div className="flex items-center justify-between gap-2 text-xs text-[#5A6570] min-w-0">
+                        <span className="font-mono-tabular font-semibold text-[#15803D] truncate min-w-0">
                           {log.plantilla}
                         </span>
-                        <span>{log.estado}</span>
+                        <span className="shrink-0">{log.estado}</span>
                       </div>
-                      <p className="text-xs leading-relaxed text-[#1C252C]">{log.mensaje}</p>
+                      <p className="text-xs leading-relaxed text-[#1C252C] break-words">{log.mensaje}</p>
                     </div>
                   ))
                 )}
