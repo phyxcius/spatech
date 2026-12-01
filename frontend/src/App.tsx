@@ -519,7 +519,7 @@ export default function App() {
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#1C252C]">
       {gmpQuotaExceeded && (
-        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-xs">
+        <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-[850] shadow-xs">
           <span>
             Google Maps Platform quota reached. If you are the app owner, visit{' '}
             <a
@@ -536,7 +536,7 @@ export default function App() {
       )}
 
       {/* Header Superior Cálido y Limpio */}
-      <header className="sticky top-0 z-30 h-16 border-b border-[#E6DFD3] bg-[#FDFBF7]/95 backdrop-blur-md text-[#1C252C] shadow-[0_2px_8px_rgba(28,37,44,0.04)]">
+      <header className="sticky top-0 z-[800] h-16 border-b border-[#E6DFD3] bg-[#FDFBF7]/95 backdrop-blur-md text-[#1C252C] shadow-[0_2px_8px_rgba(28,37,44,0.04)]">
         <div className="max-w-7xl mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-4">
           <button
             type="button"
@@ -799,7 +799,7 @@ export default function App() {
           role="dialog"
           aria-modal="true"
           aria-label="Menú Central La Chuspa"
-          className="fixed inset-0 z-50 bg-[#1C252C]/35 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 sm:p-6"
+          className="fixed inset-0 z-[1200] bg-[#1C252C]/35 backdrop-blur-xs flex items-end sm:items-center justify-center p-3 sm:p-6"
         >
           <div className="w-full max-w-lg rounded-3xl chuspa-paper-card text-[#1C252C] overflow-hidden">
             <div className="px-5 py-4 bg-[#FDFBF7] flex items-center justify-between border-b border-[#E6DFD3]">
@@ -848,7 +848,7 @@ export default function App() {
       {userSession && (
         <nav
           aria-label="Menú inferior estático La Chuspa"
-          className="fixed bottom-0 left-0 right-0 z-40 h-16 bg-[#FDFBF7]/95 backdrop-blur-md border-t border-[#E6DFD3] shadow-[0_-4px_18px_rgba(28,37,44,0.08)]"
+          className="fixed bottom-0 left-0 right-0 z-[900] h-16 bg-[#FDFBF7]/95 backdrop-blur-md border-t border-[#E6DFD3] shadow-[0_-4px_18px_rgba(28,37,44,0.08)]"
         >
           <div className="max-w-3xl mx-auto h-full grid grid-cols-5 items-center px-1">
             {/* 1. Chats */}

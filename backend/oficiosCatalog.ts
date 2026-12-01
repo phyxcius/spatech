@@ -789,6 +789,13 @@ function rowToOficio(row: Record<string, unknown>): OficioNormalizado {
 }
 
 export function ensureUniversalOficiosCatalog(db: DatabaseSync): void {
+  const row = db
+    .prepare('SELECT COUNT(*) AS count FROM oficios_catalogo')
+    .get() as { count: number } | undefined;
+  if (row && row.count >= UNIVERSAL_OFICIOS_SEED.length) {
+    return;
+  }
+
   const stmt = db.prepare(`
     INSERT OR IGNORE INTO oficios_catalogo (
       oficio_id, nombre_oficial, macro_categoria, rubro_base,
@@ -797,19 +804,26 @@ export function ensureUniversalOficiosCatalog(db: DatabaseSync): void {
     )
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
   `);
-  for (const item of UNIVERSAL_OFICIOS_SEED) {
-    stmt.run(
-      item.oficio_id,
-      item.nombre_oficial,
-      item.macro_categoria,
-      item.rubro_base || 'RESTAURANTE',
-      JSON.stringify(item.sinonimos),
-      JSON.stringify(item.modalidades_disponibles),
-      item.tipo_tarifa_sugerida,
-      JSON.stringify(item.atributos_clave),
-      JSON.stringify(item.etiquetas_busqueda),
-      item.generado_por || 'semilla_universal'
-    );
+  db.exec('BEGIN;');
+  try {
+    for (const item of UNIVERSAL_OFICIOS_SEED) {
+      stmt.run(
+        item.oficio_id,
+        item.nombre_oficial,
+        item.macro_categoria,
+        item.rubro_base || 'RESTAURANTE',
+        JSON.stringify(item.sinonimos),
+        JSON.stringify(item.modalidades_disponibles),
+        item.tipo_tarifa_sugerida,
+        JSON.stringify(item.atributos_clave),
+        JSON.stringify(item.etiquetas_busqueda),
+        item.generado_por || 'semilla_universal'
+      );
+    }
+    db.exec('COMMIT;');
+  } catch (err) {
+    db.exec('ROLLBACK;');
+    throw err;
   }
 }
 

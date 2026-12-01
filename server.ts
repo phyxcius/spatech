@@ -55,19 +55,12 @@ async function bootstrap() {
 
   if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
-    const vitePromise = createViteServer({
+    const vite = await createViteServer({
       configFile: path.resolve(process.cwd(), 'frontend/vite.config.ts'),
-      server: { middlewareMode: true, hmr: false },
+      server: { middlewareMode: true, hmr: false, ws: false },
       appType: 'spa',
     });
-    app.use(async (req, res, next) => {
-      try {
-        const vite = await vitePromise;
-        vite.middlewares(req, res, next);
-      } catch (err) {
-        next(err);
-      }
-    });
+    app.use(vite.middlewares);
   } else if (fs.existsSync(distDir)) {
     app.use(express.static(distDir));
     app.get('*', (_req, res) => {
@@ -76,10 +69,16 @@ async function bootstrap() {
   }
 
   const port = resolvePort();
-  app.listen(port, '0.0.0.0', () => {
+  const server = app.listen(port, '0.0.0.0', () => {
     console.log(`La Chuspa corriendo en http://0.0.0.0:${port} (${isProd ? 'producción' : 'desarrollo'})`);
     void hydrateDatabaseFromFirebaseRtdb(db).then(() => syncSnapshotToFirebaseRtdb(db));
   });
+
+  const shutdown = () => {
+    server.close(() => process.exit(0));
+  };
+  process.once('SIGINT', shutdown);
+  process.once('SIGTERM', shutdown);
 }
 
 bootstrap().catch((err) => {

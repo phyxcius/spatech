@@ -1279,7 +1279,7 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Chuspa SOS Activo"
-      className="fixed inset-0 z-[120] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
+      className="fixed inset-0 z-[1200] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4"
     >
       <div className="w-full max-w-lg rounded-[30px] bg-[#0D1117] border-2 border-red-500/60 chuspa-google-border p-5 sm:p-6 space-y-4 text-slate-100 shadow-[0_0_50px_rgba(239,68,68,0.22)] max-h-[93vh] overflow-y-auto">
         <div className="flex items-start justify-between gap-3">

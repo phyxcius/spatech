@@ -171,7 +171,7 @@ export const GlowingNotificationCardHost: React.FC = () => {
         <div
           role="status"
           aria-live="assertive"
-          className="fixed inset-0 z-[130] flex items-center justify-center p-4 pointer-events-none bg-[#04334B]/45 backdrop-blur-[3px]"
+          className="fixed inset-0 z-[1300] flex items-center justify-center p-4 pointer-events-none bg-[#04334B]/45 backdrop-blur-[3px]"
         >
           <div
             className={`pointer-events-auto relative w-full max-w-md rounded-3xl border-2 ${

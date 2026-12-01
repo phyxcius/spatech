@@ -3,7 +3,6 @@ import {
   ArrowLeftRight,
   BadgeCheck,
   CarFront,
-  Compass,
   Hotel,
   Image as ImageIcon,
   MapPin,
@@ -13,11 +12,8 @@ import {
   Pill,
   Search,
   ShieldAlert,
-  ShoppingBasket,
-  Siren,
   Sparkles,
   Sprout,
-  Store,
   Ticket,
   Utensils,
   Volume2,
@@ -191,7 +187,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   const [speakReplies, setSpeakReplies] = useState(true);
   const [lastResponseMs, setLastResponseMs] = useState<number | null>(null);
   const [replyText, setReplyText] = useState<string>(
-    'Presiona el Disco Solar Inca y dime qué necesitas en Cusco: taxi, farmacia, restaurante, tour o market.'
+    'Presiona el Disco Solar Inca y dime qué necesitas en Cusco: taxi, farmacia, restaurante, hotel, tour u oficio.'
   );
   const [activeCategory, setActiveCategory] = useState<Rubro>('TRANSPORTE');
   const [taxiOpciones, setTaxiOpciones] = useState<ConciergeOpcion[]>([]);
@@ -876,14 +872,6 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     setTimeout(() => inputRef.current?.focus(), 120);
   }
 
-  function runVoiceCommand(phrase: string, rubro?: Rubro) {
-    setLastTranscript(phrase);
-    setQuery(phrase);
-    setSphereExpanded(true);
-    setSelectedRubro(rubro ?? null);
-    void handleSearch(phrase, rubro);
-  }
-
   function handleVoiceCapture(onFieldCaptured?: (text: string) => void) {
     const SpeechRec =
       (window as unknown as { SpeechRecognition?: any; webkitSpeechRecognition?: any })
@@ -892,10 +880,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
     if (!SpeechRec) {
       setReplyText(
-        'Dictado nativo no disponible en este navegador; usa los comandos rápidos o escribe tu pedido abajo.'
+        'Dictado nativo no disponible en este navegador; usa el buscador o el rollo de categorías.'
       );
       if (speakReplies) {
-        speakSpanish('Escribe o elige qué deseas pedir: taxi, restaurante, botica, tour o market.');
+        speakSpanish('Escribe o elige la categoría que deseas buscar en Cusco.');
       }
       return;
     }
@@ -1298,24 +1286,6 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     }
   }
 
-  const secondaryModules: Array<{
-    label: string;
-    rubro?: Rubro;
-    tab?: ClientTab;
-    icon: React.ReactNode;
-    prompt?: string;
-  }> = [
-    { label: 'Gastronomía', rubro: 'RESTAURANTE', icon: <Utensils className="w-4 h-4" />, prompt: 'Quiero un restaurante abierto' },
-    { label: 'Botica 24h', rubro: 'FARMACIA', icon: <Pill className="w-4 h-4" />, prompt: 'Quiero una farmacia abierta' },
-    { label: 'Tours Privados', rubro: 'TURISMO', icon: <Sparkles className="w-4 h-4" />, prompt: 'Tours en Cusco' },
-    { label: 'Hoteles', rubro: 'HOTEL', icon: <Hotel className="w-4 h-4" />, prompt: 'Hoteles disponibles' },
-    { label: 'Butacas VIP', tab: 'BUTACAS', icon: <Ticket className="w-4 h-4" /> },
-    { label: 'Divisas', tab: 'DIVISAS', icon: <ArrowLeftRight className="w-4 h-4" /> },
-    { label: 'Bodega & Vivero', tab: 'BODEGA', icon: <ShoppingBasket className="w-4 h-4" /> },
-    { label: 'Oficios', tab: 'OFICIOS', icon: <Wrench className="w-4 h-4" /> },
-    { label: 'Campo B2B', tab: 'CAMPO', icon: <Sprout className="w-4 h-4" /> },
-    { label: 'Central SOS', tab: 'DESPACHO', icon: <Siren className="w-4 h-4" /> },
-  ];
 
   const catalogMapEntries = useMemo(() => {
     const offsets: Array<[number, number]> = [
@@ -1414,77 +1384,63 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       },
     },
     {
-      id: 'sw-markets',
-      eyebrow: 'Compras & Víveres',
-      title: 'Markets Abiertos',
-      subtitle: 'Compara precios locales',
-      metric: 'En vivo',
-      active: subTab === 'CONCIERGE' && conciergeMode === 'MARKET_MAP',
-      icon: <Store className="w-4 h-4" />,
-      onClick: () => {
-        setSubTab('CONCIERGE');
-        handleSearch('leche, atún y arroz', undefined, true);
-        notifyDocumentAlertIfNeeded('Markets Abiertos', false);
-      },
-    },
-    {
       id: 'sw-botica',
       eyebrow: 'Salud 24h',
       title: 'Boticas & Soroche',
-      subtitle: 'Oxígeno y medicamentos',
+      subtitle: 'Farmacias y boticas conectadas',
       metric: '15 min',
       active: subTab === 'CONCIERGE' && conciergeMode === 'CATALOG' && activeCategory === 'FARMACIA',
       icon: <Pill className="w-4 h-4" />,
       onClick: () => {
         setSubTab('CONCIERGE');
         setSelectedRubro('FARMACIA');
-        setQuery('Quiero una farmacia abierta');
-        handleSearch('Quiero una farmacia abierta', 'FARMACIA');
+        setQuery('');
+        void handleSearch('', 'FARMACIA');
       },
     },
     {
       id: 'sw-gastro',
       eyebrow: 'Gastronomía',
       title: 'Restaurantes',
-      subtitle: 'Cocina cusqueña y menús',
+      subtitle: 'Locales gastronómicos conectados',
       metric: 'Abiertos hoy',
       active: subTab === 'CONCIERGE' && conciergeMode === 'CATALOG' && activeCategory === 'RESTAURANTE',
       icon: <Utensils className="w-4 h-4" />,
       onClick: () => {
         setSubTab('CONCIERGE');
         setSelectedRubro('RESTAURANTE');
-        setQuery('Quiero un restaurante abierto');
-        handleSearch('Quiero un restaurante abierto', 'RESTAURANTE');
+        setQuery('');
+        void handleSearch('', 'RESTAURANTE');
       },
     },
     {
       id: 'sw-hotel',
       eyebrow: 'Hotelería & Alojamiento',
       title: 'Hoteles & Housekeeping',
-      subtitle: 'Habitaciones y ama de llaves',
+      subtitle: 'Hospedajes conectados en Cusco',
       metric: 'Reservas hoy',
       active: subTab === 'CONCIERGE' && conciergeMode === 'CATALOG' && activeCategory === 'HOTEL',
       icon: <Hotel className="w-4 h-4" />,
       onClick: () => {
         setSubTab('CONCIERGE');
         setSelectedRubro('HOTEL');
-        setQuery('Reservar habitación de hotel oxigenada');
-        handleSearch('Reservar habitación de hotel oxigenada', 'HOTEL');
+        setQuery('');
+        void handleSearch('', 'HOTEL');
       },
     },
     {
       id: 'sw-turismo',
       eyebrow: 'Turismo Cusco',
       title: 'Tours & Machu Picchu',
-      subtitle: 'Guías oficiales y expediciones',
+      subtitle: 'Agencias y guías conectados',
       metric: 'VIP',
       active: subTab === 'CONCIERGE' && conciergeMode === 'CATALOG' && activeCategory === 'TURISMO',
       icon: <Sparkles className="w-4 h-4" />,
       onClick: () => {
         setSubTab('CONCIERGE');
         setSelectedRubro('TURISMO');
-        setQuery('Quiero reservar tour privado a Machu Picchu');
-        handleSearch('Quiero reservar tour privado a Machu Picchu', 'TURISMO');
+        setQuery('');
+        void handleSearch('', 'TURISMO');
       },
     },
     {
@@ -1529,8 +1485,6 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     },
   ];
 
-  const isCompactSphere = subTab === 'CONCIERGE' && conciergeMode !== 'SPHERE_IDLE';
-
   return (
     <div className="space-y-6 pb-24 md:pb-12 min-w-0 w-full overflow-x-hidden">
       {/* ==================================================================== */}
@@ -1538,7 +1492,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       {/* ==================================================================== */}
       <RevolutSwitcherBar
         heading="Acceso rápido por servicio · Cover Flow"
-        subheading="Desliza el carrusel 3D o toca una portada para cambiar de categoría al instante"
+        subheading="Desliza el carrusel 3D y toca Buscar en la esquina para abrir sus negocios conectados"
         items={switcherItems}
         rightAction={
           <button
@@ -1571,17 +1525,18 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#04334B]">
                 Cusco Imperial Concierge
               </h1>
-              {conciergeMode !== 'SPHERE_IDLE' && subTab === 'CONCIERGE' && (
+              {(conciergeMode !== 'SPHERE_IDLE' || subTab !== 'CONCIERGE') && (
                 <button
                   type="button"
                   onClick={() => {
+                    setSubTab('CONCIERGE');
                     setConciergeMode('SPHERE_IDLE');
                     setSphereExpanded(false);
                     setShowCatalogPriceTable(false);
                     setSelectedBusinessDrawer(null);
                     setLastTranscript(null);
                     setReplyText(
-                      'Presiona el Disco Solar Inca y dime qué necesitas en Cusco: taxi, farmacia, restaurante, tour o market.'
+                      'Presiona el Disco Solar Inca y dime qué necesitas en Cusco: taxi, farmacia, restaurante, hotel, tour u oficio.'
                     );
                   }}
                   className="text-xs font-bold text-[#04334B] hover:underline"
@@ -1691,109 +1646,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 void handleSearch(promptText, rubro);
               }}
             />
-          </div>
-        </div>
-
-        {/* Cuerpo inferior de fichas físicas y accesos directos */}
-        <div className="p-5 sm:p-6 bg-[#FDFBF7]">
-        {!isCompactSphere && (
-          <div className="w-full space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <button
-                type="button"
-                onClick={() => runVoiceCommand('Quiero un taxi al aeropuerto', 'TRANSPORTE')}
-                className="min-h-[66px] px-5 py-3.5 rounded-2xl border border-[#D5CBB8] bg-white hover:border-[#04334B] text-left flex items-center justify-between gap-3 transition-colors chuspa-tactile-btn"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-[#04334B] text-[#F5C400] flex items-center justify-center shrink-0">
-                    <CarFront className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-[#1C252C]">Solicitar Taxi</p>
-                    <p className="text-xs text-[#5A6570]">
-                      Activa el mapa en vivo con unidades cercanas
-                    </p>
-                  </div>
-                </div>
-                <Compass className="w-4 h-4 text-[#04334B] shrink-0" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => runVoiceCommand('Comprar leche, atún y arroz en market abierto')}
-                className="min-h-[66px] px-5 py-3.5 rounded-2xl border border-[#D5CBB8] bg-white hover:border-[#04334B] text-left flex items-center justify-between gap-3 transition-colors chuspa-tactile-btn"
-              >
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-[#F5C400] text-[#04334B] border border-[#D9AA00] flex items-center justify-center shrink-0">
-                    <Store className="w-5 h-5" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-bold text-[#1C252C]">Pedir en Markets Abiertos</p>
-                    <p className="text-xs text-[#5A6570]">
-                      Compara precios de tiendas y bodegas
-                    </p>
-                  </div>
-                </div>
-                <ShoppingBasket className="w-4 h-4 text-[#04334B] shrink-0" />
-              </button>
-            </div>
-
-            {/* Comandos rápidos para Otros Negocios */}
-            <div className="flex flex-wrap items-center justify-center gap-2">
-              <button
-                type="button"
-                onClick={() => runVoiceCommand('Quiero un restaurante abierto', 'RESTAURANTE')}
-                className="min-h-[40px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs font-semibold text-[#1C252C] flex items-center gap-1.5 hover:border-[#04334B] chuspa-tactile-btn"
-              >
-                <Utensils className="w-3.5 h-3.5 text-[#C2410C]" />
-                <span>Restaurantes</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => runVoiceCommand('Quiero una farmacia abierta', 'FARMACIA')}
-                className="min-h-[40px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs font-semibold text-[#1C252C] flex items-center gap-1.5 hover:border-[#04334B] chuspa-tactile-btn"
-              >
-                <Pill className="w-3.5 h-3.5 text-[#15803D]" />
-                <span>Farmacias 24h</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => runVoiceCommand('Quiero reservar tour privado a Machu Picchu', 'TURISMO')}
-                className="min-h-[40px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs font-semibold text-[#1C252C] flex items-center gap-1.5 hover:border-[#04334B] chuspa-tactile-btn"
-              >
-                <Sparkles className="w-3.5 h-3.5 text-[#8A6820]" />
-                <span>Tours Cusco</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => runVoiceCommand('Reservar habitación de hotel oxigenada', 'HOTEL')}
-                className="min-h-[40px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs font-semibold text-[#1C252C] flex items-center gap-1.5 hover:border-[#04334B] chuspa-tactile-btn"
-              >
-                <Hotel className="w-3.5 h-3.5 text-[#04334B]" />
-                <span>Hoteles</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => runVoiceCommand('Quiero cambiar dólares en casa de cambio')}
-                className="min-h-[40px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs font-semibold text-[#1C252C] flex items-center gap-1.5 hover:border-[#04334B] chuspa-tactile-btn"
-              >
-                <ArrowLeftRight className="w-3.5 h-3.5 text-[#04334B]" />
-                <span>Cambiar Dólares</span>
-              </button>
-            </div>
-
-            {/* Barra compacta GPS / Voz */}
+            {/* Barra compacta de utilidades GPS y Voz (sin botones redundantes de categorías) */}
             <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setSphereExpanded(true);
-                  setTimeout(() => inputRef.current?.focus(), 60);
-                }}
-                className="min-h-[40px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs font-semibold text-[#1C252C] hover:border-[#04334B]"
-              >
-                Escribir otro pedido
-              </button>
               <button
                 type="button"
                 onClick={requestGps}
@@ -1821,76 +1675,6 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               </button>
             </div>
           </div>
-        )}
-
-        {/* Barra de acceso rápido a los módulos complementarios */}
-        <div className="mt-4 pt-4 chuspa-ticket-divider flex items-center gap-2 overflow-x-auto pb-1">
-          <button
-            type="button"
-            onClick={() => {
-              setSubTab('CONCIERGE');
-              handleSearch('Quiero un taxi al aeropuerto', 'TRANSPORTE', true);
-              notifyDocumentAlertIfNeeded('Taxi InDrive', false);
-            }}
-            className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 border ${
-              subTab === 'CONCIERGE' && conciergeMode === 'TAXI_INDRIVE'
-                ? 'border-[#04334B] bg-[#04334B] text-[#F5C400]'
-                : 'border-[#D5CBB8] bg-white text-[#1C252C] hover:border-[#04334B]'
-            }`}
-          >
-            <CarFront className="w-3.5 h-3.5" />
-            <span>Taxi InDrive</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              setSubTab('CONCIERGE');
-              handleSearch('leche, atún y arroz', undefined, true);
-              notifyDocumentAlertIfNeeded('Markets Abiertos', false);
-            }}
-            className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 border ${
-              subTab === 'CONCIERGE' && conciergeMode === 'MARKET_MAP'
-                ? 'border-[#04334B] bg-[#04334B] text-[#F5C400]'
-                : 'border-[#D5CBB8] bg-white text-[#1C252C] hover:border-[#04334B]'
-            }`}
-          >
-            <Store className="w-3.5 h-3.5" />
-            <span>Markets Abiertos</span>
-          </button>
-
-          {secondaryModules.map((sc) => {
-            const active =
-              (sc.tab && subTab === sc.tab) ||
-              (!sc.tab &&
-                subTab === 'CONCIERGE' &&
-                conciergeMode === 'CATALOG' &&
-                activeCategory === sc.rubro);
-            return (
-              <button
-                key={sc.label}
-                type="button"
-                onClick={() => {
-                  if (sc.tab) {
-                    setSubTab(sc.tab);
-                  } else if (sc.rubro) {
-                    setSelectedRubro(sc.rubro);
-                    setQuery(sc.prompt || '');
-                    handleSearch(sc.prompt || '', sc.rubro);
-                  }
-                }}
-                className={`min-h-[40px] px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 border transition-colors ${
-                  active
-                    ? 'bg-[#04334B] text-[#F5C400] border-[#04334B]'
-                    : 'border-[#D5CBB8] bg-white text-[#1C252C] hover:border-[#04334B]'
-                }`}
-              >
-                {sc.icon}
-                <span>{sc.label}</span>
-              </button>
-            );
-          })}
-        </div>
         </div>
       </section>
 
@@ -3095,7 +2879,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label={`Productos de ${selectedBusinessDrawer.negocio_nombre}`}
-          className="fixed inset-0 z-[115] bg-[#1C252C]/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-[1150] bg-[#1C252C]/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl chuspa-paper-card p-6 space-y-4 max-h-[85vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-4">
@@ -3256,7 +3040,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Confirmar solicitud"
-          className="fixed inset-0 z-[120] bg-[#1C252C]/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-[1200] bg-[#1C252C]/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl chuspa-paper-card p-6 space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-3">

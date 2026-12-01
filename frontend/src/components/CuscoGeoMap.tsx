@@ -1178,10 +1178,10 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
     <div
       className={
         isFullscreen
-          ? 'fixed inset-0 z-50 bg-[#E5E3DF]'
+          ? 'fixed inset-0 z-[1050] isolate bg-[#E5E3DF]'
           : driverNavStyle
-            ? 'relative overflow-hidden border-y border-purple-200/70 bg-[#E5E3DF]'
-            : 'relative rounded-3xl overflow-hidden border border-black/15 dark:border-white/20 bg-[#E5E3DF] shadow-2xl chuspa-google-border'
+            ? 'relative isolate z-0 overflow-hidden border-y border-purple-200/70 bg-[#E5E3DF]'
+            : 'relative isolate z-0 rounded-3xl overflow-hidden border border-black/15 dark:border-white/20 bg-[#E5E3DF] shadow-2xl chuspa-google-border'
       }
     >
       {canUseGoogleSdk ? (
@@ -1277,12 +1277,12 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
       )}
 
       {/* Controles flotantes blancos modernos estilo Google Maps Mobile */}
-      <div className="absolute top-3 right-3 z-[400] flex flex-col gap-2">
+      <div className="absolute top-3 right-3 z-[400] flex flex-col gap-1.5">
         <button
           type="button"
           onClick={() => setIsFullscreen((f) => !f)}
           title={isFullscreen ? 'Encoger mapa' : 'Agrandar mapa'}
-          className="min-h-[38px] px-3 rounded-full border border-black/10 bg-white/95 text-[#14171F] text-xs font-bold flex items-center gap-1.5 shadow-lg backdrop-blur-md hover:bg-white"
+          className="min-h-[34px] px-2.5 rounded-full border border-black/10 bg-white/95 text-[#14171F] text-[11px] font-bold flex items-center gap-1.5 shadow-md backdrop-blur-md hover:bg-white"
         >
           {isFullscreen ? (
             <>
@@ -1301,7 +1301,7 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
           type="button"
           onClick={() => setMapTypeId((t) => (t === 'roadmap' ? 'hybrid' : 'roadmap'))}
           title="Cambiar vista Mapa / Satélite"
-          className="min-h-[38px] px-3 rounded-full border border-black/10 bg-white/95 text-[#14171F] text-xs font-bold flex items-center gap-1.5 shadow-lg backdrop-blur-md hover:bg-white"
+          className="min-h-[34px] px-2.5 rounded-full border border-black/10 bg-white/95 text-[#14171F] text-[11px] font-bold flex items-center gap-1.5 shadow-md backdrop-blur-md hover:bg-white"
         >
           <Layers className="w-3.5 h-3.5 text-[#2563EB]" />
           {!driverNavStyle && <span>{mapTypeId === 'roadmap' ? 'Satélite' : 'Mapa'}</span>}
@@ -1312,7 +1312,7 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
             type="button"
             onClick={onRequestGps}
             title="Centrar en mi ubicación GPS"
-            className={`min-h-[38px] px-3 rounded-full border text-xs font-bold flex items-center gap-1.5 shadow-lg backdrop-blur-md transition-colors ${
+            className={`min-h-[34px] px-2.5 rounded-full border text-[11px] font-bold flex items-center gap-1.5 shadow-md backdrop-blur-md transition-colors ${
               gpsLive
                 ? 'bg-[#2563EB] border-[#60A5FA] text-white'
                 : 'bg-white/95 border-black/10 text-[#14171F] hover:bg-white'
@@ -1328,7 +1328,7 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
             type="button"
             onClick={() => setFitSignal((s) => s + 1)}
             title="Encuadrar ruta y pines"
-            className="min-h-[38px] px-3 rounded-full border border-black/10 bg-white/95 text-[#14171F] text-xs font-bold flex items-center gap-1.5 shadow-lg backdrop-blur-md hover:bg-white"
+            className="min-h-[34px] px-2.5 rounded-full border border-black/10 bg-white/95 text-[#14171F] text-[11px] font-bold flex items-center gap-1.5 shadow-md backdrop-blur-md hover:bg-white"
           >
             <Scan className="w-3.5 h-3.5 text-[#D97706]" />
             <span>Encuadrar</span>
@@ -1340,7 +1340,7 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
             href={externalMapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="min-h-[38px] px-3 rounded-full border border-[#2563EB]/25 bg-white/95 text-[#1E40AF] text-xs font-bold flex items-center gap-1.5 shadow-lg backdrop-blur-md hover:bg-white"
+            className="min-h-[34px] px-2.5 rounded-full border border-[#2563EB]/25 bg-white/95 text-[#1E40AF] text-[11px] font-bold flex items-center gap-1.5 shadow-md backdrop-blur-md hover:bg-white"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             <span>Google Maps</span>

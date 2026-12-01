@@ -11,6 +11,7 @@ export interface RollerPromptItem {
   keywords: string;
   rubro?: Rubro;
   targetTab?: RollerTargetTab;
+  openConnectedOnly?: boolean;
 }
 
 export const CUSCO_ROLLER_PROMPTS: RollerPromptItem[] = [
@@ -27,6 +28,7 @@ export const CUSCO_ROLLER_PROMPTS: RollerPromptItem[] = [
     categoryLabel: 'SALUD',
     keywords: 'farmacia botica soroche oxigeno pastillas medicina',
     rubro: 'FARMACIA',
+    openConnectedOnly: true,
   },
   {
     id: 'cat-restaurante',
@@ -34,12 +36,13 @@ export const CUSCO_ROLLER_PROMPTS: RollerPromptItem[] = [
     categoryLabel: 'GASTRONOMÍA',
     keywords: 'restaurante comida menu almuerzo cena ceviche pollo',
     rubro: 'RESTAURANTE',
+    openConnectedOnly: true,
   },
   {
-    id: 'cat-markets',
-    text: 'Markets, Bodegas & Víveres Abiertos',
-    categoryLabel: 'MARKETS',
-    keywords: 'market bodega minimarket leche atun arroz abarrotes',
+    id: 'cat-bodega',
+    text: 'Bodegas, Viveros & Tiendas',
+    categoryLabel: 'TIENDAS',
+    keywords: 'bodega vivero tienda abarrotes productos locales',
     targetTab: 'BODEGA',
   },
   {
@@ -48,6 +51,7 @@ export const CUSCO_ROLLER_PROMPTS: RollerPromptItem[] = [
     categoryLabel: 'HOTELERÍA',
     keywords: 'hotel hospedaje alojamiento habitacion oxigenada housekeeping',
     rubro: 'HOTEL',
+    openConnectedOnly: true,
   },
   {
     id: 'cat-turismo',
@@ -55,6 +59,7 @@ export const CUSCO_ROLLER_PROMPTS: RollerPromptItem[] = [
     categoryLabel: 'TURISMO',
     keywords: 'tour guia machu picchu valle sagrado excursion',
     rubro: 'TURISMO',
+    openConnectedOnly: true,
   },
   {
     id: 'cat-butacas',
@@ -240,7 +245,9 @@ export const ClockTextRollerBox: React.FC<ClockTextRollerBoxProps> = ({
     const cleanPrompt =
       item.id === 'cat-custom-search' && categoryFilter.trim()
         ? categoryFilter.trim()
-        : item.text;
+        : item.openConnectedOnly
+          ? ''
+          : item.text;
     onSubmitPrompt(cleanPrompt, item.rubro, item.targetTab);
   }
 

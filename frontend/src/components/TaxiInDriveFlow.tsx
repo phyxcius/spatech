@@ -1033,7 +1033,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-[120] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
+          className="fixed inset-0 z-[1200] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
         >
             <form
               onSubmit={handleDispatchTaxi}

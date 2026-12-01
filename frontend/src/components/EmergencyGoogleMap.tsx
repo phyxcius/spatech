@@ -390,7 +390,7 @@ export const EmergencyGoogleMap: React.FC<EmergencyGoogleMapProps> = (props) => 
   return (
     <div className="space-y-2">
       <div
-        className={`relative w-full ${heightClass} rounded-2xl overflow-hidden border border-red-500/35 bg-[#07090E]`}
+        className={`relative isolate z-0 w-full ${heightClass} rounded-2xl overflow-hidden border border-red-500/35 bg-[#07090E]`}
         style={{ minHeight: '240px' }}
       >
         {canUseGoogleSdk ? (

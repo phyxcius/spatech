@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { ArrowRight, ChevronLeft, ChevronRight, Store } from 'lucide-react';
+import { ArrowRight, ChevronLeft, ChevronRight, Search, Store } from 'lucide-react';
 
 export interface SwitcherCardItem {
   id: string;
@@ -130,14 +130,25 @@ export const RevolutSwitcherBar: React.FC<RevolutSwitcherBarProps> = ({
             const isLightGold = !item.accentGradient && idx % COVER_PALETTES.length === 1;
 
             return (
-              <button
+              <div
                 key={item.id}
-                type="button"
+                role="button"
+                tabIndex={0}
                 onClick={() => {
                   if (isCenter) {
                     item.onClick();
                   } else {
                     setActiveIdx(idx);
+                  }
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' || e.key === ' ') {
+                    e.preventDefault();
+                    if (isCenter) {
+                      item.onClick();
+                    } else {
+                      setActiveIdx(idx);
+                    }
                   }
                 }}
                 aria-label={`${item.title} · ${item.eyebrow}`}
@@ -147,7 +158,7 @@ export const RevolutSwitcherBar: React.FC<RevolutSwitcherBarProps> = ({
                   opacity,
                   transition: 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease',
                 }}
-                className={`absolute w-[166px] h-[166px] sm:w-[186px] sm:h-[186px] rounded-2xl overflow-hidden text-left cursor-pointer border-2 transition-shadow ${
+                className={`absolute w-[166px] h-[166px] sm:w-[186px] sm:h-[186px] rounded-2xl overflow-hidden text-left cursor-pointer border-2 transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#04334B] ${
                   isCenter
                     ? 'border-[#04334B] ring-2 ring-[#F5C400]/75 shadow-[0_18px_36px_-10px_rgba(4,51,75,0.45)]'
                     : 'border-white/80 shadow-[0_10px_22px_-8px_rgba(28,37,44,0.3)]'
@@ -155,7 +166,7 @@ export const RevolutSwitcherBar: React.FC<RevolutSwitcherBarProps> = ({
               >
                 {/* Portada estilo álbum Cover Flow */}
                 <div
-                  className="w-full h-full p-4 flex flex-col justify-between relative"
+                  className="w-full h-full p-3.5 sm:p-4 flex flex-col justify-between relative"
                   style={{ background: coverBg }}
                 >
                   <div
@@ -190,18 +201,40 @@ export const RevolutSwitcherBar: React.FC<RevolutSwitcherBarProps> = ({
                     >
                       {item.title}
                     </p>
-                    {item.metric && (
-                      <p
-                        className={`text-[11px] font-mono-tabular font-bold truncate ${
-                          isLightGold ? 'text-[#04334B]' : 'text-[#F5C400]'
-                        }`}
-                      >
-                        {item.metric}
-                      </p>
-                    )}
+                    <div className="flex items-end justify-between gap-1.5">
+                      {item.metric ? (
+                        <p
+                          className={`text-[11px] font-mono-tabular font-bold truncate ${
+                            isLightGold ? 'text-[#04334B]' : 'text-[#F5C400]'
+                          }`}
+                        >
+                          {item.metric}
+                        </p>
+                      ) : (
+                        <span />
+                      )}
+                      {isCenter && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            item.onClick();
+                          }}
+                          aria-label={`Buscar negocios en ${item.title}`}
+                          className={`shrink-0 px-2 py-1 rounded-lg text-[10px] font-extrabold inline-flex items-center gap-1 border shadow-xs transition-transform active:scale-95 ${
+                            isLightGold
+                              ? 'bg-[#04334B] text-[#F5C400] border-[#04334B]'
+                              : 'bg-white/95 text-[#04334B] border-white'
+                          }`}
+                        >
+                          <Search className="w-2.5 h-2.5" />
+                          <span>Buscar</span>
+                        </button>
+                      )}
+                    </div>
                   </div>
                 </div>
-              </button>
+              </div>
             );
           })}
         </div>
@@ -255,7 +288,8 @@ export const RevolutSwitcherBar: React.FC<RevolutSwitcherBarProps> = ({
             onClick={activeItem.onClick}
             className="min-h-[38px] px-4 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold inline-flex items-center gap-1.5 chuspa-tactile-btn"
           >
-            <span>Abrir</span>
+            <Search className="w-3.5 h-3.5" />
+            <span>Buscar negocios</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
         </div>

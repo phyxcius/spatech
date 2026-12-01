@@ -559,6 +559,9 @@ export function seedDatabase(db: DatabaseSync): void {
   const existing = db.prepare('SELECT COUNT(*) AS count FROM negocios').get() as { count: number };
   if (existing.count > 0) return;
 
+  db.exec('BEGIN;');
+  try {
+
   // Reglas iniciales de comisión según sección 3.7: 3% plataforma, 0% referido
   const insertRegla = db.prepare(
     'INSERT INTO reglas_comision (rubro, porcentaje_plataforma, porcentaje_referido) VALUES (?, ?, ?)'
@@ -840,4 +843,9 @@ export function seedDatabase(db: DatabaseSync): void {
   `);
   insertPartner.run('CUSCOVIP', 'Valeria Mendoza · Concierge Hotelero', '+51984770100', 10);
   insertPartner.run('INKALUX', 'Diego Salcedo · Embajador Valle Sagrado', '+51984770101', 8);
+  db.exec('COMMIT;');
+  } catch (err) {
+    db.exec('ROLLBACK;');
+    throw err;
+  }
 }
