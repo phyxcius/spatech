@@ -24,6 +24,12 @@ import {
   normalizeTappAlias,
   registerTappRoutes,
 } from './tapp.ts';
+import {
+  dispatchOrderPaidFcmPush,
+  getPublicFcmConfig,
+  registerFcmToken,
+  unregisterFcmToken,
+} from './fcm.ts';
 
 function safeParseJson<T>(raw: unknown): T | null {
   if (typeof raw !== 'string' || !raw.trim()) return null;
@@ -443,6 +449,36 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
     try {
       await syncSnapshotToFirebaseRtdb(db);
       res.json({ ok: true, firebase: getFirebaseSyncState() });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/public/fcm/config', publicLimiter, (_req, res) => {
+    res.json(getPublicFcmConfig());
+  });
+
+  app.post('/api/public/fcm/register', publicLimiter, (req, res, next) => {
+    try {
+      const { token, order_codigo, negocio_id, usuario_id, role, platform } = req.body || {};
+      const result = registerFcmToken(db, {
+        token: String(token || ''),
+        order_codigo: typeof order_codigo === 'string' ? order_codigo : null,
+        negocio_id: typeof negocio_id === 'number' ? negocio_id : Number(negocio_id) || null,
+        usuario_id: typeof usuario_id === 'number' ? usuario_id : Number(usuario_id) || null,
+        role: role === 'BUSINESS' || role === 'ADMIN' ? role : 'CLIENT',
+        platform: typeof platform === 'string' ? platform : 'web',
+      });
+      res.status(201).json(result);
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/public/fcm/unregister', publicLimiter, (req, res, next) => {
+    try {
+      const { token } = req.body || {};
+      res.json(unregisterFcmToken(db, String(token || '')));
     } catch (err) {
       next(err);
     }
@@ -1915,6 +1951,12 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           order.codigo,
           `Pago Yape aprobado por S/ ${amount.toFixed(2)} en ${negocio.nombre}. Operación #${mpId}.`
         );
+        void dispatchOrderPaidFcmPush(db, order, {
+          negocioNombre: negocio.nombre,
+          paymentGateway: 'MERCADOPAGO_YAPE',
+          paymentRef: mpId,
+          statusLabel: 'PAGADO',
+        });
       }
 
       res.status(200).json({
@@ -2056,6 +2098,12 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           order.codigo,
           `Pago confirmado por S/ ${amountPen} en ${negocio?.nombre || 'La Chuspa'}. Ref: #${paymentRef}.`
         );
+        void dispatchOrderPaidFcmPush(db, order, {
+          negocioNombre: negocio?.nombre,
+          paymentGateway: order.pago_gateway || 'MERCADOPAGO_YAPE',
+          paymentRef,
+          statusLabel: 'PAGADO',
+        });
       }
 
       res.status(200).json({
@@ -3727,6 +3775,10 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         const pedidoId = Number(req.params.pedidoId);
         const pin = req.body?.pin ? String(req.body.pin) : undefined;
         const result = finalizarViajeConfirmado(db, pedidoId, negocioId, pin);
+        void dispatchOrderPaidFcmPush(db, result.pedido, {
+          paymentGateway: result.pedido.pago_gateway || result.pedido.metodo_pago,
+          statusLabel: 'PAGADO',
+        });
         res.json({
           ok: true,
           pedido: sanitizeOrderForBusiness(result.pedido as unknown as Record<string, unknown>, negocioId),
@@ -3787,6 +3839,12 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           };
           comprobantePayload = buildComprobantePayload(enriched);
         }
+
+        void dispatchOrderPaidFcmPush(db, result.pedido, {
+          negocioNombre: issuer?.negocio_nombre,
+          paymentGateway: result.pedido.pago_gateway || result.pedido.metodo_pago,
+          statusLabel: 'PAGADO',
+        });
 
         res.json({
           pedido: sanitizeOrderForBusiness(enriched as unknown as Record<string, unknown>, negocioId),

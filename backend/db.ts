@@ -409,6 +409,19 @@ export function initDatabase(dbPath = path.resolve(process.cwd(), 'data', 'lachu
       webhook_payload_json TEXT,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
+
+    CREATE TABLE IF NOT EXISTS fcm_tokens (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      token TEXT UNIQUE NOT NULL,
+      order_codigo TEXT,
+      negocio_id INTEGER REFERENCES negocios(id) ON DELETE CASCADE,
+      usuario_id INTEGER REFERENCES cuentas_usuarios(id) ON DELETE CASCADE,
+      role TEXT NOT NULL DEFAULT 'CLIENT' CHECK(role IN ('CLIENT','BUSINESS','ADMIN')),
+      platform TEXT NOT NULL DEFAULT 'web',
+      activo INTEGER NOT NULL DEFAULT 1,
+      updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
   `);
 
   // Migración idempotente para bases SQLite existentes

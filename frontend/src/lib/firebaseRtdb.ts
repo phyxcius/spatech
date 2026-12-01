@@ -3462,17 +3462,37 @@ export async function handleFirebaseRtdbRequest<T>(
       if (!match) throw new Error('Pedido no encontrado.');
 
       if (action === 'aceptar' && method === 'POST') {
-        const retencion = match.comision_plataforma_centavos + match.comision_referido_centavos;
-        if (biz.saldo - biz.saldo_retenido < retencion) {
-          throw new Error('Saldo insuficiente para retener la comisión.');
+        const monto = Number(match.monto_centavos) || 0;
+        const comPlat = Number(match.comision_plataforma_centavos) || Math.round(monto * 0.03);
+        const comRef = Number(match.comision_referido_centavos) || 0;
+        const retencion = Math.max(0, comPlat + comRef);
+        const saldo = Number(biz.saldo) || 0;
+        const saldoRetenido = Number(biz.saldo_retenido) || 0;
+
+        if (saldo - saldoRetenido < retencion) {
+          throw Object.assign(
+            new Error('Saldo insuficiente para retener la comisión. Recarga tu saldo para continuar.'),
+            { status: 402 }
+          );
         }
-        await rtdbFetch(`negocios/${biz.codigo}/saldo_retenido`, 'PUT', biz.saldo_retenido + retencion);
+
+        const nextViajeEtapa =
+          match.categoria === 'TRANSPORTE' ? 'HACIA_PASAJERO' : match.viaje_etapa || null;
+        await rtdbFetch(`negocios/${biz.codigo}/saldo_retenido`, 'PUT', saldoRetenido + retencion);
         await rtdbFetch(`pedidos/${match.codigo}`, 'PATCH', {
           estado: 'CONFIRMADO_PREPARACION',
-          viaje_etapa: match.categoria === 'TRANSPORTE' ? 'HACIA_PASAJERO' : match.viaje_etapa || null,
+          viaje_etapa: nextViajeEtapa,
           comision_retenida_centavos: retencion,
         });
-        return { ok: true } as T;
+        return {
+          ok: true,
+          pedido: {
+            ...match,
+            estado: 'CONFIRMADO_PREPARACION',
+            viaje_etapa: nextViajeEtapa,
+            comision_retenida_centavos: retencion,
+          },
+        } as T;
       }
 
       if (action === 'rechazar' && method === 'POST') {
@@ -3480,7 +3500,14 @@ export async function handleFirebaseRtdbRequest<T>(
           estado: 'CANCELADO',
           comision_retenida_centavos: 0,
         });
-        return { ok: true } as T;
+        return {
+          ok: true,
+          pedido: {
+            ...match,
+            estado: 'CANCELADO',
+            comision_retenida_centavos: 0,
+          },
+        } as T;
       }
 
       if (action === 'validar-pin' && method === 'POST') {
@@ -3882,6 +3909,45 @@ export async function handleFirebaseRtdbRequest<T>(
       lastHydratedAt: new Date().toISOString(),
       lastError: null,
     } as T;
+  }
+
+  if (cleanPath === '/api/public/fcm/config') {
+    const env = (import.meta as { env?: Record<string, string | undefined> }).env || {};
+    return {
+      apiKey: (env.VITE_FIREBASE_API_KEY || '').trim(),
+      authDomain: (env.VITE_FIREBASE_AUTH_DOMAIN || '').trim(),
+      projectId: (env.VITE_FIREBASE_PROJECT_ID || '').trim(),
+      storageBucket: (env.VITE_FIREBASE_STORAGE_BUCKET || '').trim(),
+      messagingSenderId: (env.VITE_FIREBASE_MESSAGING_SENDER_ID || '').trim(),
+      appId: (env.VITE_FIREBASE_APP_ID || '').trim(),
+      vapidKey: (env.VITE_FIREBASE_VAPID_KEY || '').trim(),
+      rtdbUrl: FIREBASE_RTDB_URL,
+      fcmWebConfigured: Boolean(env.VITE_FIREBASE_API_KEY && env.VITE_FIREBASE_VAPID_KEY),
+    } as T;
+  }
+
+  if (cleanPath === '/api/public/fcm/register' && method === 'POST') {
+    const tok = String(payload.token || '').trim();
+    if (!tok) throw new Error('Token FCM inválido.');
+    const key = tok.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 80);
+    await rtdbFetch(`fcm_tokens/${key}`, 'PUT', {
+      token: tok,
+      order_codigo: payload.order_codigo || null,
+      negocio_id: payload.negocio_id || null,
+      role: payload.role || 'CLIENT',
+      activo: 1,
+      updated_at: new Date().toISOString(),
+    });
+    return { ok: true } as T;
+  }
+
+  if (cleanPath === '/api/public/fcm/unregister' && method === 'POST') {
+    const tok = String(payload.token || '').trim();
+    if (tok) {
+      const key = tok.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 80);
+      await rtdbFetch(`fcm_tokens/${key}`, 'PATCH', { activo: 0 }).catch(() => {});
+    }
+    return { ok: true } as T;
   }
 
   if (cleanPath === '/api/admin/bootstrap-status') {

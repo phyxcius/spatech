@@ -23,7 +23,19 @@ import { GlowingNotificationCardHost } from './components/GlowingNotificationCar
 import { OrderTracking } from './components/OrderTracking.tsx';
 import { WeChatAuthFlow } from './components/WeChatAuthFlow.tsx';
 import { WeChatWorkspace, type ChatTargetSignal } from './components/WeChatWorkspace.tsx';
-import { isFirebaseRtdbMode, subscribeFirebaseRtdbMode } from './lib/firebaseRtdb.ts';
+import { apiFetch } from './lib/api.ts';
+import {
+  bindFcmOrderSubscription,
+  notifyOrderPaidViaServiceWorker,
+  registerFcmServiceWorker,
+  subscribeOpenPaidOrderEvents,
+} from './lib/fcmPush.ts';
+import {
+  isFirebaseRtdbMode,
+  subscribeFirebaseRtdbMode,
+  subscribeFirebaseRtdbPath,
+} from './lib/firebaseRtdb.ts';
+import { LanguageProvider, useI18n } from './lib/i18n.tsx';
 import {
   isNotificationSoundEnabled,
   setNotificationSoundEnabled,
@@ -115,7 +127,39 @@ function readPersistedTabSession(): {
 export default function App() {
   const initialNav = React.useMemo(() => readPersistedNav(), []);
   const initialTabSession = React.useMemo(() => readPersistedTabSession(), []);
+  const [authLanguage, setAuthLanguage] = useState(
+    () => initialTabSession?.usuario?.idioma || initialNav.authLanguage || 'Español (Perú)'
+  );
 
+  return (
+    <LanguageProvider language={authLanguage}>
+      <AppContent
+        initialNav={initialNav}
+        initialTabSession={initialTabSession}
+        authLanguage={authLanguage}
+        setAuthLanguage={setAuthLanguage}
+      />
+    </LanguageProvider>
+  );
+}
+
+function AppContent({
+  initialNav,
+  initialTabSession,
+  authLanguage,
+  setAuthLanguage,
+}: {
+  initialNav: { view?: ViewMode; wechatTab?: MainWeChatTab; authLanguage?: string };
+  initialTabSession: {
+    token: string;
+    usuario: UserAccount;
+    lastOrderCodigo?: string | null;
+    lastOrderPin?: string | null;
+  } | null;
+  authLanguage: string;
+  setAuthLanguage: React.Dispatch<React.SetStateAction<string>>;
+}) {
+  const { t } = useI18n();
   const [view, setView] = useState<ViewMode>(() => {
     const v = initialNav.view;
     return v === 'SEGUIMIENTO' || v === 'NEGOCIO' || v === 'CENTRAL_SOS' || v === 'ADMIN' || v === 'CONCIERGE'
@@ -123,9 +167,9 @@ export default function App() {
       : 'CONCIERGE';
   });
   const [wechatTab, setWechatTab] = useState<MainWeChatTab>(() => {
-    const t = initialNav.wechatTab;
-    return t === 'CHATS' || t === 'CONTACTOS' || t === 'DESCUBRIR' || t === 'YO' || t === 'CENTER_HUB'
-      ? t
+    const tab = initialNav.wechatTab;
+    return tab === 'CHATS' || tab === 'CONTACTOS' || tab === 'DESCUBRIR' || tab === 'YO' || tab === 'CENTER_HUB'
+      ? tab
       : 'CENTER_HUB';
   });
   const [centerMenuOpen, setCenterMenuOpen] = useState(false);
@@ -138,9 +182,6 @@ export default function App() {
     initialTabSession
       ? { token: initialTabSession.token, usuario: initialTabSession.usuario }
       : null
-  );
-  const [authLanguage, setAuthLanguage] = useState(
-    () => initialNav.authLanguage || 'Español (Perú)'
   );
 
   const [gmpQuotaExceeded, setGmpQuotaExceeded] = useState(false);
@@ -264,6 +305,66 @@ export default function App() {
     return () => window.removeEventListener('gmp-quota-exceeded', onQuota);
   }, []);
 
+  useEffect(() => {
+    void registerFcmServiceWorker();
+    const unsubOpen = subscribeOpenPaidOrderEvents((orderCode) => {
+      setLastOrderCodigo(orderCode);
+      setWechatTab('CENTER_HUB');
+      setView('SEGUIMIENTO');
+      setCenterMenuOpen(false);
+    });
+    return () => unsubOpen();
+  }, []);
+
+  useEffect(() => {
+    const code = (lastOrderCodigo || '').trim().toUpperCase();
+    if (!code) return;
+    void bindFcmOrderSubscription(code);
+    if (view === 'SEGUIMIENTO') return;
+
+    let cancelled = false;
+    let alreadyPaid = false;
+
+    const checkOrderPaid = async () => {
+      try {
+        const res = await apiFetch<{ pedido?: PedidoPublico }>(
+          `/api/public/pedidos/${encodeURIComponent(code)}`
+        );
+        if (cancelled || !res?.pedido) return;
+        const p = res.pedido;
+        const isPaid =
+          p.pago_estado === 'PAGADO' ||
+          p.pago_estado === 'approved' ||
+          p.estado === 'ENTREGADO_PAGADO';
+        if (isPaid && !alreadyPaid) {
+          alreadyPaid = true;
+          void notifyOrderPaidViaServiceWorker({
+            orderCode: p.codigo,
+            amountCentavos: p.monto_centavos,
+            businessName: p.negocio_nombre,
+            paymentGateway: p.pago_gateway || p.metodo_pago,
+            paymentRef: p.pago_referencia || undefined,
+            source: 'RTDB',
+          });
+        }
+      } catch {
+        // silent background check
+      }
+    };
+
+    const unsubPedido = subscribeFirebaseRtdbPath(`pedidos/${code}`, () => {
+      void checkOrderPaid();
+    });
+    const unsubFcmEv = subscribeFirebaseRtdbPath(`fcm_events/${code}`, () => {
+      void checkOrderPaid();
+    });
+    return () => {
+      cancelled = true;
+      unsubPedido();
+      unsubFcmEv();
+    };
+  }, [lastOrderCodigo, view]);
+
   function syncCustomerDocFromUser(u: UserAccount) {
     setCustomerDoc((prev) => ({
       tipo: u.documento_tipo,
@@ -293,6 +394,9 @@ export default function App() {
       // ignore history errors
     }
     setUserSession(payload);
+    if (payload.usuario?.idioma) {
+      setAuthLanguage(payload.usuario.idioma);
+    }
     syncCustomerDocFromUser(payload.usuario);
     setView('CONCIERGE');
     setWechatTab('CENTER_HUB');
@@ -301,6 +405,9 @@ export default function App() {
 
   function handleUsuarioUpdated(updated: UserAccount) {
     setUserSession((prev) => (prev ? { ...prev, usuario: updated } : prev));
+    if (updated?.idioma) {
+      setAuthLanguage(updated.idioma);
+    }
     syncCustomerDocFromUser(updated);
   }
 
@@ -440,15 +547,15 @@ export default function App() {
   }> = [
     {
       id: 'CONCIERGE',
-      label: 'Inicio · Disco Solar',
-      desc: 'Taxis, boticas, tours, gastronomía, oficios y divisas',
+      label: t.navHome,
+      desc: t.clientHeroHeading,
       icon: <Compass className="w-5 h-5 text-[#04334B]" />,
       accent: 'bg-[#F5C400]',
       onClick: triggerAssistantSphere,
     },
     {
       id: 'CHAT_AGENTE',
-      label: 'Chat Agente WeChat',
+      label: t.navChats,
       desc: 'Conversación directa por voz, GPS o texto con La Chuspa',
       icon: <MessageCircle className="w-5 h-5 text-white" />,
       accent: 'bg-[#07C160]',
@@ -460,7 +567,7 @@ export default function App() {
     },
     {
       id: 'SEGUIMIENTO',
-      label: 'Seguimiento & Pagos',
+      label: t.navTracking,
       desc: 'Rutas en vivo, códigos PIN y comprobantes SUNAT',
       icon: <MapPinned className="w-5 h-5 text-white" />,
       accent: 'bg-[#1565F5]',
@@ -472,7 +579,7 @@ export default function App() {
     },
     {
       id: 'NEGOCIO',
-      label: 'Panel Negocio / Taxis',
+      label: t.navBusiness,
       desc: 'Gestión de pedidos, catálogo IA, Yape, TAPP y conductores',
       icon: <Briefcase className="w-5 h-5 text-white" />,
       accent: 'bg-[#04334B]',
@@ -484,7 +591,7 @@ export default function App() {
     },
     {
       id: 'CENTRAL_SOS',
-      label: 'Central Emergencias SOS',
+      label: t.navEmergencies,
       desc: 'Despacho SAMU, Serenazgo, PNP 105 y Bomberos',
       icon: <Siren className="w-5 h-5 text-white" />,
       accent: 'bg-[#E11D48]',
@@ -496,7 +603,7 @@ export default function App() {
     },
     {
       id: 'ADMIN',
-      label: 'Administración',
+      label: t.navAdmin,
       desc: 'Control de comercios, reglas y auditoría Cusco',
       icon: <Shield className="w-5 h-5 text-white" />,
       accent: 'bg-[#334155]',
@@ -565,7 +672,7 @@ export default function App() {
                     : 'border-transparent text-[#5A6570] hover:text-[#1C252C]'
                 }`}
               >
-                Inicio
+                {t.navHome}
               </button>
               <button
                 type="button"
@@ -579,7 +686,7 @@ export default function App() {
                     : 'border-transparent text-[#5A6570] hover:text-[#1C252C]'
                 }`}
               >
-                <span>Chats</span>
+                <span>{t.navChats}</span>
                 {wechatUnreadCount > 0 && (
                   <span className="px-1.5 py-0.5 rounded-md bg-[#07C160] text-white text-[10px] font-bold font-mono-tabular">
                     {wechatUnreadCount}
@@ -598,7 +705,7 @@ export default function App() {
                     : 'border-transparent text-[#5A6570] hover:text-[#1C252C]'
                 }`}
               >
-                Seguimiento
+                {t.navTracking}
               </button>
               <button
                 type="button"
@@ -612,7 +719,7 @@ export default function App() {
                     : 'border-transparent text-[#5A6570] hover:text-[#1C252C]'
                 }`}
               >
-                Negocio / Taxis
+                {t.navBusiness}
               </button>
               <button
                 type="button"
@@ -626,7 +733,7 @@ export default function App() {
                     : 'border-transparent text-[#5A6570] hover:text-[#1C252C]'
                 }`}
               >
-                Emergencias
+                {t.navEmergencies}
               </button>
               <button
                 type="button"
@@ -640,7 +747,7 @@ export default function App() {
                     : 'border-transparent text-[#5A6570] hover:text-[#1C252C]'
                 }`}
               >
-                Admin
+                {t.navAdmin}
               </button>
             </nav>
           ) : (
@@ -650,7 +757,7 @@ export default function App() {
                 onClick={() => setView('CONCIERGE')}
                 className="min-h-[42px] px-4 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold chuspa-tactile-btn"
               >
-                Volver a Iniciar / Registro
+                {t.backToLogin}
               </button>
             </div>
           )}
@@ -660,11 +767,11 @@ export default function App() {
             <button
               type="button"
               onClick={triggerSosModal}
-              aria-label="Solicitar emergencia SOS"
+              aria-label={t.btnSos}
               className="min-h-[42px] px-3.5 rounded-xl bg-[#E11D48] hover:bg-rose-600 text-white text-xs font-extrabold tracking-wide whitespace-nowrap shrink-0 flex items-center gap-1.5 shadow-sm chuspa-tactile-btn"
             >
               <Siren className="w-4 h-4" />
-              <span>SOS</span>
+              <span>{t.btnSos}</span>
             </button>
             {userSession && (
               <button
@@ -673,7 +780,7 @@ export default function App() {
                 className="min-h-[42px] px-3.5 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold whitespace-nowrap shrink-0 flex items-center gap-1.5 shadow-xs chuspa-tactile-btn"
               >
                 <Grid className="w-4 h-4" />
-                <span>Centro</span>
+                <span>{t.btnCenter}</span>
               </button>
             )}
           </div>
@@ -715,7 +822,7 @@ export default function App() {
                 <VolumeX className="w-4 h-4 text-[#8A949E]" />
               )}
               <span className="hidden sm:inline font-medium">
-                {soundEnabled ? 'Sonido activo' : 'Silencio'}
+                {soundEnabled ? t.soundOn : t.soundOff}
               </span>
             </button>
           </div>
@@ -725,7 +832,7 @@ export default function App() {
       {rtdbMode && (
         <div className="max-w-7xl w-full mx-auto px-4 sm:px-6 pt-2">
           <div className="rounded-xl border border-[#D5CBB8] bg-white px-3.5 py-2 text-xs text-[#04334B] font-medium">
-            Sincronización en vivo activa · La Chuspa Cusco.
+            {t.liveSyncActive}
           </div>
         </div>
       )}
@@ -740,6 +847,7 @@ export default function App() {
             userToken={userSession.token}
             usuario={userSession.usuario}
             onUsuarioUpdated={handleUsuarioUpdated}
+            onLanguageChange={setAuthLanguage}
             onLogout={handleLogout}
             onSwitchAccount={handleLogout}
             darkMode={false}
@@ -805,10 +913,10 @@ export default function App() {
             <div className="px-5 py-4 bg-[#FDFBF7] flex items-center justify-between border-b border-[#E6DFD3]">
               <div>
                 <h2 className="font-display text-xl font-bold text-[#04334B]">
-                  Centro de Operaciones La Chuspa
+                  {t.centerHubTitle}
                 </h2>
                 <p className="text-xs text-[#5A6570]">
-                  Accede rápido a cada módulo del ecosistema Cusco
+                  {t.centerHubSubtitle}
                 </p>
               </div>
               <button
@@ -873,7 +981,7 @@ export default function App() {
                   </span>
                 )}
               </div>
-              <span>Chats</span>
+              <span>{t.navChats}</span>
             </button>
 
             {/* 2. Contactos */}
@@ -891,7 +999,7 @@ export default function App() {
               }`}
             >
               <Users className="w-5 h-5" />
-              <span>Contactos</span>
+              <span>{t.navContacts}</span>
             </button>
 
             {/* 3. CENTER BUTTON: Disco Solar Inca / Menú Central La Chuspa */}
@@ -899,12 +1007,8 @@ export default function App() {
               <button
                 type="button"
                 onClick={handleCenterButtonClick}
-                aria-label="Centro La Chuspa - Inicio y módulos"
-                title={
-                  view === 'CONCIERGE' && wechatTab === 'CENTER_HUB'
-                    ? 'Abrir menú central de módulos'
-                    : 'Ir a Inicio Disco Solar'
-                }
+                aria-label={t.centerHubTitle}
+                title={t.centerHubTitle}
                 className="w-13 h-13 -mt-4 rounded-full bg-gradient-to-br from-[#F5C400] via-[#FFD83B] to-[#D9A700] border-4 border-[#FDFBF7] shadow-lg flex items-center justify-center text-[#04334B] hover:brightness-105 active:scale-95 transition-all"
               >
                 <svg viewBox="0 0 32 32" className="w-7 h-7" aria-hidden="true">
@@ -923,7 +1027,7 @@ export default function App() {
                   wechatTab === 'CENTER_HUB' ? 'text-[#04334B]' : 'text-[#5A6570]'
                 }`}
               >
-                Centro
+                {t.btnCenter}
               </span>
             </div>
 
@@ -942,7 +1046,7 @@ export default function App() {
               }`}
             >
               <Compass className="w-5 h-5" />
-              <span>Descubrir</span>
+              <span>{t.navDiscover}</span>
             </button>
 
             {/* 5. Yo */}
@@ -960,7 +1064,7 @@ export default function App() {
               }`}
             >
               <User className="w-5 h-5" />
-              <span>Yo</span>
+              <span>{t.navMe}</span>
             </button>
           </div>
         </nav>

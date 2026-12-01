@@ -1,6 +1,7 @@
 import crypto from 'node:crypto';
 import type { Express, RequestHandler } from 'express';
 import type { DatabaseSync } from 'node:sqlite';
+import { dispatchOrderPaidFcmPush } from './fcm.ts';
 import { logWhatsAppNotification } from './finance.ts';
 import { syncTappOrderAndWebhookToRtdb } from './rtdbSync.ts';
 import { requireAdminAuth, timingSafeEqualString } from './security.ts';
@@ -590,6 +591,13 @@ export function registerTappRoutes(
               `La Chuspa · Pago TAPP confirmado por S/ ${amountPen} para orden ${order.codigo} (Ref: ${effectiveTxId}).`
             );
           }
+
+          void dispatchOrderPaidFcmPush(db, order, {
+            negocioNombre: negocio?.nombre,
+            paymentGateway: 'TAPP_BCRP',
+            paymentRef: effectiveTxId,
+            statusLabel: 'PAGADO',
+          });
         }
       }
 

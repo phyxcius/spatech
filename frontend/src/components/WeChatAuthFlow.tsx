@@ -28,6 +28,7 @@ import {
   WHATSAPP_COUNTRIES,
   WORLD_LANGUAGES,
 } from '../lib/countries.ts';
+import { useI18n } from '../lib/i18n.tsx';
 import {
   formatPeruLookupError,
   isValidForeignDoc,
@@ -99,6 +100,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
   onAuthenticated,
   onSwitchOperationalView,
 }) => {
+  const { t } = useI18n();
   const initialDraft = useMemo(() => readPersistedAuthState(), []);
 
   const [screen, setScreen] = useState<AuthScreen>(() => {
@@ -620,7 +622,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
               className="min-h-[40px] px-3.5 rounded-xl bg-black/35 hover:bg-black/55 backdrop-blur-md border border-white/15 text-xs font-medium text-white flex items-center gap-1.5 transition-colors max-w-[165px]"
             >
               <Globe2 className="w-3.5 h-3.5 text-[#F5C400] shrink-0" />
-              <span className="truncate">{language === 'Automático' ? 'Idioma' : language}</span>
+              <span className="truncate">{language === 'Automático' ? t.langButtonFallback : language}</span>
             </button>
           </header>
 
@@ -628,13 +630,13 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
           <main className="relative z-10 max-w-6xl w-full mx-auto px-5 pb-8 pt-10 lg:pb-14 flex flex-col lg:flex-row lg:items-end justify-between gap-10">
             <div className="max-w-xl space-y-3">
               <p className="text-xs uppercase tracking-[0.2em] text-[#F5C400] font-semibold">
-                Cusco · Súper App Multinegocio &amp; Concierge
+                {t.authSuperAppTag}
               </p>
               <h1 className="font-display text-3xl sm:text-5xl font-bold leading-[1.08] text-white">
-                Conecta con Cusco en un toque.
+                {t.authHeroTitle}
               </h1>
               <p className="text-sm sm:text-base text-slate-200 leading-relaxed max-w-lg">
-                Chats en vivo con el Agente Solar Inca, taxis verificados, boticas, gastronomía, oficios y emergencias SOS con respaldo de identidad RENIEC, SUNAT y Pasaporte.
+                {t.authHeroSubtitle}
               </p>
             </div>
 
@@ -650,7 +652,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                   }}
                   className="min-h-[52px] rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-base font-bold shadow-lg transition-colors"
                 >
-                  Iniciar
+                  {t.authBtnLogin}
                 </button>
                 <button
                   type="button"
@@ -660,7 +662,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                   }}
                   className="min-h-[52px] rounded-xl bg-white hover:bg-slate-100 text-[#111827] text-base font-bold shadow-lg transition-colors"
                 >
-                  Registrarse
+                  {t.authBtnRegister}
                 </button>
               </div>
 
@@ -672,7 +674,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                   className="min-h-[52px] px-2 py-2 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-slate-200 hover:text-[#F5C400] transition-colors"
                 >
                   <Briefcase className="w-4 h-4 text-[#60A5FA]" />
-                  <span>Negocio / Taxis</span>
+                  <span>{t.authOpBusiness}</span>
                 </button>
                 <button
                   type="button"
@@ -680,7 +682,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                   className="min-h-[52px] px-2 py-2 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-rose-300 hover:text-rose-200 transition-colors"
                 >
                   <Siren className="w-4 h-4 text-rose-400" />
-                  <span>Emergencias SOS</span>
+                  <span>{t.authOpSos}</span>
                 </button>
                 <button
                   type="button"
@@ -688,7 +690,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                   className="min-h-[52px] px-2 py-2 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-slate-200 hover:text-[#F5C400] transition-colors"
                 >
                   <Shield className="w-4 h-4 text-[#F5C400]" />
-                  <span>Admin</span>
+                  <span>{t.authOpAdmin}</span>
                 </button>
               </div>
             </div>
@@ -708,17 +710,17 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                   setScreen('WELCOME');
                 }
               }}
-              aria-label="Volver"
+              aria-label={t.back}
               className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center text-[#1C252C] rounded-xl hover:bg-[#FAF8F5]"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
             <span className="text-sm font-bold text-[#04334B] truncate px-2">
               {screen === 'REGISTER'
-                ? 'Registro La Chuspa'
+                ? t.authTitleRegister
                 : screen === 'VERIFY_WHATSAPP'
-                ? 'Validar WhatsApp'
-                : 'Iniciar sesión'}
+                ? t.authTitleVerify
+                : t.authTitleLogin}
             </span>
             <button
               type="button"
@@ -730,7 +732,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
               className="min-h-[40px] px-2.5 rounded-xl border border-[#E6DFD3] bg-white text-xs font-semibold text-[#04334B] flex items-center gap-1.5 shrink-0 max-w-[140px]"
             >
               <Globe2 className="w-3.5 h-3.5 text-[#8A6820] shrink-0" />
-              <span className="truncate">{language === 'Automático' ? 'Idioma' : language}</span>
+              <span className="truncate">{language === 'Automático' ? t.langButtonFallback : language}</span>
             </button>
           </header>
 
@@ -748,28 +750,28 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                   <span className="font-display text-3xl font-bold text-[#F5C400]">La Chuspa</span>
                   <h2 className="font-display text-4xl font-bold leading-snug text-white">
                     {screen === 'REGISTER'
-                      ? 'Identidad verificada con RENIEC, SUNAT y WhatsApp.'
+                      ? t.authAsideRegisterTitle
                       : screen === 'VERIFY_WHATSAPP'
-                      ? 'Validación de código de seguridad en WhatsApp.'
-                      : 'Ingresa con tu documento y contraseña.'}
+                      ? t.authAsideVerifyTitle
+                      : t.authAsideLoginTitle}
                   </h2>
                   <p className="text-sm text-slate-200 leading-relaxed max-w-md">
-                    Tu cuenta única sincroniza automáticamente tus comprobantes electrónicos, pedidos de taxis InDrive, compras en mercados y emergencias SOS.
+                    {t.authAsideSubtitle}
                   </p>
                 </div>
 
                 <div className="relative z-10 space-y-3 text-xs text-slate-200 border-t border-white/15 pt-5">
                   <div className="flex items-center gap-2">
                     <ShieldCheck className="w-4 h-4 text-[#07C160] shrink-0" />
-                    <span>Peruanos: DNI o RUC sincronizado + WhatsApp + contraseña</span>
+                    <span>{t.authRulePeru}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <Globe2 className="w-4 h-4 text-[#F5C400] shrink-0" />
-                    <span>Extranjeros: Pasaporte / ID + WhatsApp + contraseña</span>
+                    <span>{t.authRuleForeign}</span>
                   </div>
                   <div className="flex items-center gap-2">
                     <MessageSquare className="w-4 h-4 text-[#60A5FA] shrink-0" />
-                    <span>Código de validación de 6 dígitos al WhatsApp antes de navegar</span>
+                    <span>{t.authRuleOtp}</span>
                   </div>
                 </div>
               </aside>
@@ -785,10 +787,10 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                     <div className="space-y-5 min-w-0 w-full">
                       <div className="text-center space-y-1">
                         <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#04334B]">
-                          Registrarse con documento y WhatsApp
+                          {t.authRegHeading}
                         </h1>
                         <p className="text-xs sm:text-sm text-[#5A6570]">
-                          Paso 1: Crea tu cuenta. Te enviaremos un código de confirmación a tu WhatsApp.
+                          {t.authRegSubheading}
                         </p>
                       </div>
 
@@ -810,7 +812,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                           }`}
                         >
                           <UserCheck className="w-4 h-4 shrink-0" />
-                          <span className="truncate">Peruano (DNI / RUC)</span>
+                          <span className="truncate">{t.authNatPeruvian}</span>
                         </button>
                         <button
                           type="button"
@@ -828,7 +830,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                           }`}
                         >
                           <Globe2 className="w-4 h-4 shrink-0" />
-                          <span className="truncate">Extranjero (Pasaporte)</span>
+                          <span className="truncate">{t.authNatForeign}</span>
                         </button>
                       </div>
 
@@ -838,7 +840,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                           <div className="py-3 space-y-2.5 min-w-0 w-full">
                             <div className="flex items-center gap-2 sm:gap-3 min-w-0 w-full">
                               <label className="w-20 sm:w-28 text-xs sm:text-sm font-semibold text-[#1C252C] shrink-0">
-                                DNI / RUC
+                                {t.authLabelDniRuc}
                               </label>
                               <input
                                 type="text"
@@ -851,7 +853,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                                   setRegError(null);
                                   setRegDocError(null);
                                 }}
-                                placeholder="8 DNI u 11 RUC"
+                                placeholder={t.authPlaceholderDniRuc}
                                 className="flex-1 min-w-0 w-full min-h-[44px] bg-transparent text-sm font-mono-tabular font-semibold text-[#1C252C] placeholder:text-[#8A949E] focus:outline-none"
                               />
                               <button
@@ -884,7 +886,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                           <>
                             <div className="py-3 flex items-center gap-2 sm:gap-3 min-w-0 w-full">
                               <label className="w-20 sm:w-28 text-xs sm:text-sm font-semibold text-[#1C252C] shrink-0">
-                                Pasaporte
+                                {t.authLabelPassport}
                               </label>
                               <input
                                 type="text"
@@ -895,13 +897,13 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                                   setRegDocNumero(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''));
                                   setRegError(null);
                                 }}
-                                placeholder="Ej: PA998877 o CE-123456"
+                                placeholder={t.authPlaceholderPassport}
                                 className="flex-1 min-w-0 w-full min-h-[44px] bg-transparent text-sm font-mono-tabular font-semibold text-[#1C252C] placeholder:text-[#8A949E] focus:outline-none"
                               />
                             </div>
                             <div className="py-3 flex items-center gap-2 sm:gap-3 min-w-0 w-full">
                               <label className="w-20 sm:w-28 text-xs sm:text-sm font-semibold text-[#1C252C] shrink-0">
-                                Nombre
+                                {t.authLabelFullName}
                               </label>
                               <input
                                 type="text"
@@ -911,7 +913,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                                   setRegForeignName(e.target.value);
                                   setRegError(null);
                                 }}
-                                placeholder="Nombre completo del titular"
+                                placeholder={t.authPlaceholderName}
                                 className="flex-1 min-w-0 w-full min-h-[44px] bg-transparent text-sm text-[#1C252C] placeholder:text-[#8A949E] focus:outline-none"
                               />
                             </div>
@@ -921,7 +923,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                         {/* País / Región */}
                         <div className="py-3 flex items-center gap-2 sm:gap-3 min-w-0 w-full">
                           <label className="w-20 sm:w-28 text-xs sm:text-sm font-semibold text-[#1C252C] shrink-0">
-                            País / Cód.
+                            {t.authLabelCountryCode}
                           </label>
                           <button
                             type="button"
@@ -941,7 +943,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                         {/* WhatsApp */}
                         <div className="py-3 flex items-center gap-2 sm:gap-3 min-w-0 w-full">
                           <label className="w-20 sm:w-28 text-xs sm:text-sm font-semibold text-[#1C252C] shrink-0">
-                            WhatsApp
+                            {t.authLabelWhatsapp}
                           </label>
                           <span className="text-sm font-mono-tabular font-semibold text-[#5A6570] shrink-0">
                             {selectedCountry.dialCode}
@@ -963,7 +965,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                         {/* Contraseña */}
                         <div className="py-3 flex items-center gap-2 sm:gap-3 min-w-0 w-full">
                           <label className="w-20 sm:w-28 text-xs sm:text-sm font-semibold text-[#1C252C] shrink-0">
-                            Contraseña
+                            {t.authLabelPassword}
                           </label>
                           <input
                             type={regShowPassword ? 'text' : 'password'}
@@ -974,7 +976,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                               setRegPassword(e.target.value);
                               setRegError(null);
                             }}
-                            placeholder="Mínimo 6 caracteres"
+                            placeholder={t.authPlaceholderPassword}
                             className="flex-1 min-w-0 w-full min-h-[44px] bg-transparent text-sm text-[#1C252C] placeholder:text-[#8A949E] focus:outline-none"
                           />
                           <button
@@ -1002,7 +1004,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                           className="mt-0.5 w-4 h-4 rounded accent-[#07C160] shrink-0"
                         />
                         <span>
-                          He leído y acepto los{' '}
+                          {t.authTermsPrefix}{' '}
                           <button
                             type="button"
                             onClick={(e) => {
@@ -1011,9 +1013,9 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                             }}
                             className="text-[#04334B] font-semibold underline"
                           >
-                            Términos de servicio
+                            {t.authTermsLink}
                           </button>{' '}
-                          y la{' '}
+                          {t.authPrivacyAnd}{' '}
                           <button
                             type="button"
                             onClick={(e) => {
@@ -1022,9 +1024,9 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                             }}
                             className="text-[#04334B] font-semibold underline"
                           >
-                            Política de Privacidad
+                            {t.authPrivacyLink}
                           </button>{' '}
-                          de La Chuspa.
+                          {t.authTermsSuffix}
                         </span>
                       </label>
 
@@ -1039,11 +1041,11 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                         disabled={regLoading}
                         className="w-full min-h-[52px] rounded-2xl bg-[#07C160] hover:bg-[#06AD56] text-white text-sm font-bold shadow-sm transition-colors disabled:opacity-60 chuspa-tactile-btn"
                       >
-                        {regLoading ? 'Enviando código a WhatsApp...' : 'Aceptar y continuar'}
+                        {regLoading ? t.authSendingOtp : t.authAcceptContinue}
                       </button>
 
                       <div className="text-center text-xs text-[#5A6570]">
-                        ¿Ya tienes una cuenta verificada?{' '}
+                        {t.authAlreadyHaveAccount}{' '}
                         <button
                           type="button"
                           onClick={() => {
@@ -1052,7 +1054,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                           }}
                           className="text-[#04334B] font-bold underline"
                         >
-                          Iniciar sesión
+                          {t.authSignInLink}
                         </button>
                       </div>
                     </div>
@@ -1071,17 +1073,17 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                           <MessageSquare className="w-6 h-6" />
                         </div>
                         <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#04334B]">
-                          Verificar con WhatsApp
+                          {t.authVerifyTitle}
                         </h1>
                         <p className="text-xs sm:text-sm text-[#5A6570]">
-                          Ingresa el código de confirmación de 6 dígitos enviado a tu WhatsApp para habilitar tu cuenta en La Chuspa.
+                          {t.authVerifyDesc}
                         </p>
                       </div>
 
                       <div className="rounded-2xl border border-[#E6DFD3] bg-white px-4 divide-y divide-[#EFECE6] min-w-0 w-full">
                         <div className="py-3 flex items-center gap-2 sm:gap-3 min-w-0 w-full">
                           <span className="w-22 sm:w-28 text-xs sm:text-sm font-semibold text-[#1C252C] shrink-0">
-                            Documento
+                            {t.authLabelDocument}
                           </span>
                           <span className="text-sm font-mono-tabular text-[#5A6570] truncate">
                             {otpDocTipo} · {otpDocNumero}
@@ -1089,7 +1091,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                         </div>
                         <div className="py-3 flex items-center gap-2 sm:gap-3 min-w-0 w-full">
                           <span className="w-22 sm:w-28 text-xs sm:text-sm font-semibold text-[#1C252C] shrink-0">
-                            WhatsApp
+                            {t.authLabelWhatsapp}
                           </span>
                           <span className="text-sm font-mono-tabular text-[#5A6570] truncate">
                             {otpWhatsappDisplay}
@@ -1097,7 +1099,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                         </div>
                         <div className="py-3 flex items-center gap-2 sm:gap-3 min-w-0 w-full">
                           <label className="w-22 sm:w-28 text-xs sm:text-sm font-semibold text-[#1C252C] shrink-0">
-                            Código
+                            {t.authLabelCode}
                           </label>
                           <input
                             type="text"
@@ -1110,7 +1112,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                               setOtpCodeInput(e.target.value.replace(/\D/g, ''));
                               setOtpError(null);
                             }}
-                            placeholder="6 dígitos"
+                            placeholder={t.authPlaceholderOtp}
                             className="flex-1 min-w-0 w-full min-h-[44px] bg-transparent text-base font-mono-tabular font-bold tracking-[0.2em] text-[#1C252C] focus:outline-none"
                           />
                           <button
@@ -1119,7 +1121,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                             disabled={otpCooldown > 0 || otpLoading}
                             className="min-h-[38px] px-2.5 sm:px-3 rounded-lg bg-[#F3EFE6] text-xs font-semibold text-[#04334B] shrink-0 disabled:opacity-50"
                           >
-                            {otpCooldown > 0 ? `Reenviar (${otpCooldown}s)` : 'Recibir código'}
+                            {otpCooldown > 0 ? `Reenviar (${otpCooldown}s)` : t.authResend}
                           </button>
                         </div>
                       </div>
@@ -1152,7 +1154,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                       disabled={otpLoading}
                       className="w-full min-h-[52px] rounded-2xl bg-[#07C160] hover:bg-[#06AD56] text-white text-sm font-bold shadow-sm transition-colors disabled:opacity-60 chuspa-tactile-btn"
                     >
-                      {otpLoading ? 'Validando código...' : 'Enviar y activar cuenta'}
+                      {otpLoading ? t.authValidatingOtp : t.authVerifySubmit}
                     </button>
                   </form>
                 )}
@@ -1166,13 +1168,13 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                     <div className="space-y-5 min-w-0 w-full">
                       <div className="text-center space-y-1.5 pt-2">
                         <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-[#8A6820]">
-                          Acceso seguro Cusco
+                          {t.authLoginTag}
                         </p>
                         <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#04334B]">
-                          Iniciar sesión en La Chuspa
+                          {t.authLoginHeading}
                         </h1>
                         <p className="text-xs sm:text-sm text-[#5A6570]">
-                          Ingresa con tu DNI o RUC (peruano) o Pasaporte (extranjero) y tu contraseña.
+                          {t.authLoginSubheading}
                         </p>
                       </div>
 
@@ -1198,7 +1200,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                           }`}
                         >
                           <UserCheck className="w-4 h-4 shrink-0" />
-                          <span className="truncate">Peruano (DNI / RUC)</span>
+                          <span className="truncate">{t.authNatPeruvian}</span>
                         </button>
                         <button
                           type="button"
@@ -1214,14 +1216,14 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                           }`}
                         >
                           <Globe2 className="w-4 h-4 shrink-0" />
-                          <span className="truncate">Extranjero (Pasaporte)</span>
+                          <span className="truncate">{t.authNatForeign}</span>
                         </button>
                       </div>
 
                       <div className="rounded-2xl border border-[#E6DFD3] bg-white px-3.5 sm:px-4 divide-y divide-[#EFECE6] min-w-0 w-full overflow-hidden">
                         <div className="py-3.5 flex items-center gap-2 sm:gap-3 min-w-0 w-full">
                           <label className="w-24 sm:w-28 text-xs sm:text-sm font-semibold text-[#1C252C] shrink-0">
-                            {loginNationality === 'PERUANO' ? 'DNI / RUC' : 'Pasaporte'}
+                            {loginNationality === 'PERUANO' ? t.authLabelDniRuc : t.authLabelPassport}
                           </label>
                           <input
                             type="text"
@@ -1247,7 +1249,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
 
                         <div className="py-3.5 flex items-center gap-2 sm:gap-3 min-w-0 w-full">
                           <label className="w-24 sm:w-28 text-xs sm:text-sm font-semibold text-[#1C252C] shrink-0">
-                            Contraseña
+                            {t.authLabelPassword}
                           </label>
                           <input
                             type={loginShowPassword ? 'text' : 'password'}
@@ -1257,7 +1259,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                               setLoginPassword(e.target.value);
                               setLoginError(null);
                             }}
-                            placeholder="Tu contraseña de La Chuspa"
+                            placeholder={t.authLoginPlaceholderPass}
                             className="flex-1 min-w-0 w-full min-h-[44px] bg-transparent text-sm text-[#1C252C] placeholder:text-[#8A949E] focus:outline-none"
                           />
                           <button
@@ -1284,7 +1286,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                         disabled={loginLoading}
                         className="w-full min-h-[52px] rounded-2xl bg-[#07C160] hover:bg-[#06AD56] text-white text-sm font-bold shadow-sm transition-colors disabled:opacity-60 chuspa-tactile-btn"
                       >
-                        {loginLoading ? 'Verificando credenciales...' : 'Iniciar sesión'}
+                        {loginLoading ? t.authVerifyingCreds : t.authLoginSubmit}
                       </button>
 
                       <div className="flex items-center justify-between text-xs text-[#04334B] pt-1">
@@ -1296,14 +1298,14 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                           }}
                           className="font-semibold underline"
                         >
-                          Crear nueva cuenta
+                          {t.authCreateNewAccount}
                         </button>
                         <button
                           type="button"
                           onClick={() => onSwitchOperationalView('CENTRAL_SOS')}
                           className="text-rose-600 font-semibold"
                         >
-                          Emergencias SOS
+                          {t.authOpSos}
                         </button>
                       </div>
                     </div>
@@ -1320,7 +1322,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Seleccionar idioma"
+          aria-label={t.authLangModalTitle}
           className="fixed inset-0 z-50 bg-black/55 backdrop-blur-xs flex items-center justify-center p-4"
         >
           <div className="w-full max-w-md bg-white text-[#1C252C] rounded-3xl overflow-hidden shadow-2xl border border-[#E6DFD3]">
@@ -1333,8 +1335,8 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                 <X className="w-5 h-5" />
               </button>
               <div className="text-center">
-                <h3 className="text-base font-bold text-[#04334B]">Idioma y Código de País</h3>
-                <p className="text-[11px] text-[#5A6570]">Sincroniza idioma y código telefónico</p>
+                <h3 className="text-base font-bold text-[#04334B]">{t.authLangModalTitle}</h3>
+                <p className="text-[11px] text-[#5A6570]">{t.authLangModalSubtitle}</p>
               </div>
               <button
                 type="button"
@@ -1350,7 +1352,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                 }}
                 className="min-h-[36px] px-3.5 rounded-xl bg-[#07C160] text-white text-xs font-bold"
               >
-                Guardar
+                {t.save}
               </button>
             </div>
             <div className="p-3 border-b border-[#EFECE6] bg-[#FAF8F5]">
@@ -1360,7 +1362,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                   type="text"
                   value={languageSearch}
                   onChange={(e) => setLanguageSearch(e.target.value)}
-                  placeholder="Buscar idioma, país o código (+51, +1, JP...)"
+                  placeholder={t.authLangSearchPlaceholder}
                   className="w-full min-w-0 min-h-[40px] bg-transparent text-sm text-[#1C252C] focus:outline-none"
                 />
               </div>
@@ -1372,7 +1374,15 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                   <button
                     key={lang.id}
                     type="button"
-                    onClick={() => setPendingLanguage(lang.label)}
+                    onClick={() => {
+                      setPendingLanguage(lang.label);
+                      setLanguage(lang.label);
+                      if (lang.id !== 'auto') {
+                        setRegPaisCodigo(lang.dialCode);
+                        setRegPaisIso(lang.countryIso);
+                      }
+                      onLanguageChange?.(lang.label);
+                    }}
                     className="w-full min-h-[50px] px-4 flex items-center justify-between gap-3 text-left text-sm hover:bg-[#FAF8F5]"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">

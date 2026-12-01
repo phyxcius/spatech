@@ -34,7 +34,8 @@ export async function apiFetch<T>(
     try {
       return await handleFirebaseRtdbRequest<T>(path, method, body, token);
     } catch (err) {
-      throw new ApiError(400, err instanceof Error ? err.message : 'Error al conectar con Firebase RTDB');
+      const status = (err as { status?: number })?.status || 400;
+      throw new ApiError(status, err instanceof Error ? err.message : 'Error al conectar con Firebase RTDB');
     }
   }
 
@@ -54,7 +55,8 @@ export async function apiFetch<T>(
       try {
         return await handleFirebaseRtdbRequest<T>(path, method, body, token);
       } catch (err) {
-        throw new ApiError(400, err instanceof Error ? err.message : 'Error conectando con Firebase RTDB');
+        const status = (err as { status?: number })?.status || 400;
+        throw new ApiError(status, err instanceof Error ? err.message : 'Error conectando con Firebase RTDB');
       }
     }
     throw networkErr;
@@ -75,7 +77,8 @@ export async function apiFetch<T>(
       try {
         return await handleFirebaseRtdbRequest<T>(path, method, body, token);
       } catch (err) {
-        throw new ApiError(res.status || 502, err instanceof Error ? err.message : 'Error consultando Firebase RTDB');
+        const status = (err as { status?: number })?.status || res.status || 502;
+        throw new ApiError(status, err instanceof Error ? err.message : 'Error consultando Firebase RTDB');
       }
     }
     throw new ApiError(

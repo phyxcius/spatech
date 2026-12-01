@@ -2,6 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BadgeCheck,
+  Bell,
+  BellRing,
   CarFront,
   CheckCircle2,
   KeyRound,
@@ -15,6 +17,15 @@ import {
 } from 'lucide-react';
 import { apiFetch } from '../lib/api.ts';
 import { haversineKm } from '../lib/cuscoMarkets.ts';
+import {
+  bindFcmOrderSubscription,
+  enableFcmPushNotifications,
+  getFcmStatus,
+  notifyOrderPaidViaServiceWorker,
+  subscribeFcmStatus,
+  subscribeOrderPaidEvents,
+  type FcmPushState,
+} from '../lib/fcmPush.ts';
 import { subscribeFirebaseRootPath, subscribeFirebaseRtdbPath } from '../lib/firebaseRtdb.ts';
 import { emitCenterNotification } from '../lib/notifications.ts';
 import {
@@ -75,7 +86,18 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
     expires_at?: string | null;
   } | null>(null);
 
+  const [fcmState, setFcmState] = useState<FcmPushState>(() => getFcmStatus().state);
+  const [fcmActivating, setFcmActivating] = useState(false);
+  const [fcmNotice, setFcmNotice] = useState<string | null>(null);
+
   const prevEstadoRef = useRef<string | null>(null);
+  const prevPagoEstadoRef = useRef<string | null>(null);
+
+  useEffect(() => {
+    return subscribeFcmStatus((nextState) => {
+      setFcmState(nextState);
+    });
+  }, []);
 
   useEffect(() => {
     const targetCodigo =
@@ -90,9 +112,21 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
     if (targetCodigo) {
       setCodigoInput(targetCodigo);
       prevEstadoRef.current = null;
+      prevPagoEstadoRef.current = null;
       void fetchOrder(targetCodigo);
     }
   }, [initialCodigo]);
+
+  useEffect(() => {
+    if (!pedido?.codigo) return;
+    void bindFcmOrderSubscription(pedido.codigo);
+    const unsubOrderPaidEv = subscribeOrderPaidEvents((ev) => {
+      if (ev.orderCode === pedido.codigo && ev.source !== 'RTDB_BRIDGE') {
+        void fetchOrder(pedido.codigo, true);
+      }
+    });
+    return () => unsubOrderPaidEv();
+  }, [pedido?.codigo]);
 
   useEffect(() => {
     if (!pedido || pedido.estado === 'ENTREGADO_PAGADO' || pedido.estado === 'CANCELADO') {
@@ -100,6 +134,9 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
     }
     const id = setInterval(() => void fetchOrder(pedido.codigo, true), 2500);
     const unsubPedido = subscribeFirebaseRtdbPath(`pedidos/${pedido.codigo}`, () => {
+      void fetchOrder(pedido.codigo, true);
+    });
+    const unsubFcmEv = subscribeFirebaseRtdbPath(`fcm_events/${pedido.codigo}`, () => {
       void fetchOrder(pedido.codigo, true);
     });
     const isTapp = pedido.metodo_pago === 'TAPP' || pedido.pago_gateway === 'TAPP_BCRP';
@@ -111,9 +148,26 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
     return () => {
       clearInterval(id);
       unsubPedido();
+      unsubFcmEv();
       unsubTappRoot();
     };
   }, [pedido?.codigo, pedido?.estado, pedido?.negocio_id, pedido?.metodo_pago, pedido?.pago_gateway]);
+
+  async function handleEnableFcmPush() {
+    setFcmActivating(true);
+    setFcmNotice(null);
+    const res = await enableFcmPushNotifications({
+      orderCodigo: pedido?.codigo || codigoInput.trim().toUpperCase() || undefined,
+      negocioId: pedido?.negocio_id,
+      role: 'CLIENT',
+    });
+    setFcmActivating(false);
+    if (res.ok) {
+      setFcmNotice('Service Worker y alertas push FCM activados para el estado PAGADO.');
+    } else if (res.message) {
+      setFcmNotice(res.message);
+    }
+  }
 
   async function fetchOrder(code: string, silent = false) {
     const clean = code.trim().toUpperCase();
@@ -128,6 +182,29 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
         resena: unknown;
         puntos_cliente: number;
       }>(`/api/public/pedidos/${encodeURIComponent(clean)}`);
+
+      const nextPagoUpper = String(res.pedido.pago_estado || '').trim().toUpperCase();
+      const prevPagoUpper = String(prevPagoEstadoRef.current || '').trim().toUpperCase();
+      const becamePaidByGateway =
+        (nextPagoUpper === 'PAGADO' || nextPagoUpper === 'APPROVED') &&
+        prevPagoEstadoRef.current !== null &&
+        prevPagoUpper !== 'PAGADO' &&
+        prevPagoUpper !== 'APPROVED';
+      const becamePaidByDelivery =
+        res.pedido.estado === 'ENTREGADO_PAGADO' &&
+        prevEstadoRef.current !== null &&
+        prevEstadoRef.current !== 'ENTREGADO_PAGADO';
+
+      if (becamePaidByGateway || becamePaidByDelivery) {
+        void notifyOrderPaidViaServiceWorker({
+          orderCode: res.pedido.codigo,
+          amountCentavos: res.pedido.monto_centavos,
+          businessName: res.pedido.negocio_nombre,
+          paymentGateway: res.pedido.pago_gateway || res.pedido.metodo_pago,
+          paymentRef: res.pedido.pago_referencia || undefined,
+          source: 'RTDB',
+        });
+      }
 
       if (prevEstadoRef.current && prevEstadoRef.current !== res.pedido.estado) {
         const ms = Math.max(1, Math.round(performance.now() - t0));
@@ -153,6 +230,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
         });
       }
       prevEstadoRef.current = res.pedido.estado;
+      prevPagoEstadoRef.current = res.pedido.pago_estado || null;
       setPedido(res.pedido);
       try {
         window.sessionStorage.setItem(TRACKING_CODIGO_STORAGE_KEY, res.pedido.codigo);
@@ -315,6 +393,44 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
         {errorMsg && (
           <div className="rounded-xl border border-[#C81E5B]/35 bg-rose-50 px-4 py-3 text-xs font-medium text-[#C81E5B] break-words">
             {errorMsg}
+          </div>
+        )}
+
+        {/* Barra Push Firebase FCM + Service Worker complementario a Realtime Database */}
+        {fcmState !== 'unsupported' && (
+          <div className="rounded-2xl border border-[#E6DFD3] bg-[#FAF8F5] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-start sm:items-center gap-2.5 text-xs text-[#1C252C]">
+              {fcmState === 'fcm-ready' || fcmState === 'sw-ready' ? (
+                <BellRing className="w-4 h-4 text-[#07C160] shrink-0 mt-0.5 sm:mt-0" />
+              ) : (
+                <Bell className="w-4 h-4 text-[#8A6820] shrink-0 mt-0.5 sm:mt-0" />
+              )}
+              <div>
+                <p className="font-bold text-[#04334B]">
+                  {fcmState === 'fcm-ready'
+                    ? 'Push Firebase FCM + Service Worker activos'
+                    : fcmState === 'sw-ready'
+                    ? 'Service Worker Push activo (junto a Realtime Database)'
+                    : fcmState === 'denied'
+                    ? 'Notificaciones push bloqueadas en el navegador'
+                    : 'Notificaciones Push de Pago (FCM + Service Worker)'}
+                </p>
+                <p className="text-[11px] text-[#5A6570]">
+                  {fcmNotice ||
+                    'Recibe aviso inmediato en segundo plano cuando tu orden cambie a PAGADO.'}
+                </p>
+              </div>
+            </div>
+            {fcmState !== 'fcm-ready' && fcmState !== 'sw-ready' && fcmState !== 'denied' && (
+              <button
+                type="button"
+                disabled={fcmActivating}
+                onClick={() => void handleEnableFcmPush()}
+                className="min-h-[40px] px-4 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold whitespace-nowrap shrink-0 chuspa-tactile-btn disabled:opacity-60"
+              >
+                {fcmActivating ? 'Activando...' : 'Activar alertas push'}
+              </button>
+            )}
           </div>
         )}
 

@@ -2702,3 +2702,124 @@ test('22. CORS GitHub Pages, /api/business/setup universal y /api/payments/webho
     server.close();
   }
 });
+
+test('23. FCM Service Worker Push: config pública sin exponer server key, registro de tokens y dispatch al pasar a PAGADO', async () => {
+  const { server, req, db } = await startTestServer();
+  const prevFcmServerKey = process.env.FCM_SERVER_KEY;
+  const prevMpWebhookSecret = process.env.MP_WEBHOOK_SECRET;
+  try {
+    const addr = server.address();
+    const port = typeof addr === 'object' && addr ? addr.port : 0;
+    const baseUrl = `http://127.0.0.1:${port}`;
+
+    // 1. Config pública nunca filtra FCM_SERVER_KEY aunque esté configurada en el servidor
+    process.env.FCM_SERVER_KEY = 'super_secret_fcm_server_key_do_not_leak';
+    const cfgRes = await req('GET', '/api/public/fcm/config');
+    assert.equal(cfgRes.status, 200);
+    assert.equal(cfgRes.data.fcmServerConfigured, true);
+    assert.ok(!JSON.stringify(cfgRes.data).includes('super_secret_fcm_server_key_do_not_leak'));
+
+    // 2. Validación de registro de token FCM
+    const badTokRes = await req('POST', '/api/public/fcm/register', {
+      token: 'abc',
+      role: 'CLIENT',
+    });
+    assert.equal(badTokRes.status, 400);
+
+    // 3. Crear orden y registrar tokens FCM (cliente por orden + comercio por negocio_id)
+    const loginRest = await req('POST', '/api/negocio/login', { codigo: 'NEG-RE-01', pin: '5792' });
+    assert.equal(loginRest.status, 200);
+    const restId = loginRest.data.negocio.id as number;
+    const dir = await req('GET', '/api/public/directorio');
+    const plato = dir.data.servicios.find((s: any) => s.negocio_id === restId);
+    assert.ok(plato);
+
+    const ordRes = await req('POST', '/api/public/pedidos', {
+      negocio_id: restId,
+      servicio_id: plato.id,
+      categoria: 'RESTAURANTE',
+      metodo_pago: 'Yape',
+      cliente_nombre: 'CLIENTE FCM SW',
+      cliente_telefono: '+51984123456',
+      cliente_documento_tipo: 'DNI',
+      cliente_documento_numero: '43556677',
+      cliente_documento_verificado: true,
+    });
+    assert.equal(ordRes.status, 201);
+    const orderCode = ordRes.data.pedido.codigo as string;
+
+    const clientToken = `fcm-client-token-${Date.now()}-xyz`;
+    const bizToken = `fcm-biz-token-${Date.now()}-abc`;
+
+    const regClient = await req('POST', '/api/public/fcm/register', {
+      token: clientToken,
+      order_codigo: orderCode,
+      role: 'CLIENT',
+      platform: 'web-sw',
+    });
+    assert.equal(regClient.status, 201);
+    assert.equal(regClient.data.order_codigo, orderCode);
+
+    const regBiz = await req('POST', '/api/public/fcm/register', {
+      token: bizToken,
+      negocio_id: restId,
+      role: 'BUSINESS',
+      platform: 'web-sw',
+    });
+    assert.equal(regBiz.status, 201);
+    assert.equal(regBiz.data.negocio_id, restId);
+
+    // 4. Liquidar orden a PAGADO vía webhook -> debe registrar dispatch FCM a los 2 tokens
+    process.env.MP_WEBHOOK_SECRET = 'fcm_test_mp_secret_2026';
+    const wbhRes = await fetch(`${baseUrl}/api/payments/webhook`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-webhook-secret': 'fcm_test_mp_secret_2026',
+      },
+      body: JSON.stringify({
+        data: { id: 'fcm_pay_778899' },
+        order_reference: orderCode,
+        status: 'approved',
+      }),
+    });
+    assert.equal(wbhRes.status, 200);
+    const wbhJson = (await wbhRes.json()) as any;
+    assert.equal(wbhJson.pago_estado, 'PAGADO');
+
+    const fcmLog = db
+      .prepare(
+        "SELECT destinatario, mensaje, estado FROM log_procesos_notificaciones WHERE canal = 'fcm_push' AND plantilla = 'orden_pagada_fcm' AND pedido_codigo = ?"
+      )
+      .get(orderCode) as { destinatario?: string; mensaje?: string; estado?: string } | undefined;
+    assert.ok(fcmLog);
+    assert.equal(fcmLog.destinatario, 'tokens:2');
+    assert.equal(fcmLog.estado, 'ENVIADO');
+    const fcmPayload = JSON.parse(fcmLog.mensaje || '{}');
+    assert.equal(fcmPayload.event_type, 'ORDER_PAID');
+    assert.equal(fcmPayload.order_codigo, orderCode);
+    assert.equal(fcmPayload.status, 'PAGADO');
+    assert.equal(fcmPayload.pago_estado, 'PAGADO');
+
+    // 5. Desregistrar token -> activo = 0
+    const unregRes = await req('POST', '/api/public/fcm/unregister', { token: clientToken });
+    assert.equal(unregRes.status, 200);
+    const dbTok = db
+      .prepare('SELECT activo FROM fcm_tokens WHERE token = ?')
+      .get(clientToken) as { activo?: number } | undefined;
+    assert.equal(dbTok?.activo, 0);
+  } finally {
+    if (prevFcmServerKey === undefined) {
+      delete process.env.FCM_SERVER_KEY;
+    } else {
+      process.env.FCM_SERVER_KEY = prevFcmServerKey;
+    }
+    if (prevMpWebhookSecret === undefined) {
+      delete process.env.MP_WEBHOOK_SECRET;
+    } else {
+      process.env.MP_WEBHOOK_SECRET = prevMpWebhookSecret;
+    }
+    server.close();
+  }
+});
+

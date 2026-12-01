@@ -390,7 +390,7 @@ export const EmergencyGoogleMap: React.FC<EmergencyGoogleMapProps> = (props) => 
   return (
     <div className="space-y-2">
       <div
-        className={`relative isolate z-0 w-full ${heightClass} rounded-2xl overflow-hidden border border-red-500/35 bg-[#07090E]`}
+        className={`relative isolate z-0 w-full ${heightClass} rounded-2xl overflow-hidden border border-[#E6DFD3] bg-[#FDFBF7] shadow-xs`}
         style={{ minHeight: '240px' }}
       >
         {canUseGoogleSdk ? (
@@ -434,20 +434,20 @@ export const EmergencyGoogleMap: React.FC<EmergencyGoogleMapProps> = (props) => 
         )}
 
         <div className="pointer-events-none absolute top-2.5 left-2.5 z-10 flex flex-wrap items-center gap-1.5">
-          <span className="px-2.5 py-1 rounded-full bg-black/80 backdrop-blur text-[10px] font-bold text-white border border-white/15 flex items-center gap-1">
-            <Navigation className="w-3 h-3 text-emerald-400" />
+          <span className="px-2.5 py-1 rounded-full bg-white/95 backdrop-blur text-[10px] font-bold text-[#04334B] border border-[#D5CBB8] shadow-xs flex items-center gap-1">
+            <Navigation className="w-3 h-3 text-[#15803D]" />
             <span>
               {canUseGoogleSdk
                 ? 'Google Maps Platform · Ruta en vivo'
-                : 'Mapa en Vivo · Emergencia Cusco'}
+                : 'Google Maps / Cusco · Ruta en vivo'}
             </span>
           </span>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <div className="flex items-center gap-1.5 text-slate-300 font-mono-tabular">
-          <MapPin className="w-3.5 h-3.5 text-red-400 shrink-0" />
+        <div className="flex items-center gap-1.5 text-[#5A6570] font-mono-tabular">
+          <MapPin className="w-3.5 h-3.5 text-[#E11D48] shrink-0" />
           <span>
             {emergencyLat.toFixed(5)}, {emergencyLng.toFixed(5)}
           </span>
@@ -457,7 +457,7 @@ export const EmergencyGoogleMap: React.FC<EmergencyGoogleMapProps> = (props) => 
           href={googleMapsExternalUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#4285F4]/15 border border-[#4285F4]/45 text-[#8AB4F8] hover:bg-[#4285F4]/25 font-semibold transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EEF4FF] border border-[#1565F5]/35 text-[#1565F5] hover:bg-[#DCE9FF] font-bold transition-colors"
         >
           <ExternalLink className="w-3.5 h-3.5" />
           <span>{hasUnit ? 'Ver ruta A→B en Google Maps' : 'Abrir ubicación en Google Maps'}</span>

@@ -47,6 +47,7 @@ import {
 import { apiFetch, speakSpanish } from '../lib/api.ts';
 import { WORLD_LANGUAGES } from '../lib/countries.ts';
 import { subscribeFirebaseRtdbPath } from '../lib/firebaseRtdb.ts';
+import { useI18n } from '../lib/i18n.tsx';
 import { isSafePhotoUrl } from '../lib/imageUpload.ts';
 import { playWhatsAppNotificationSound } from '../lib/notificationSounds.ts';
 import { emitCenterNotification } from '../lib/notifications.ts';
@@ -78,6 +79,7 @@ interface WeChatWorkspaceProps {
   userToken: string;
   usuario: UserAccount;
   onUsuarioUpdated: (u: UserAccount) => void;
+  onLanguageChange?: (lang: string) => void;
   onLogout: () => void;
   onSwitchAccount: () => void;
   darkMode: boolean;
@@ -143,6 +145,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
   userToken,
   usuario,
   onUsuarioUpdated,
+  onLanguageChange,
   onLogout,
   onSwitchAccount,
   darkMode,
@@ -156,6 +159,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
   onRequestChatsTab,
   onOpenBusinessCatalog,
 }) => {
+  const { t, bcp47 } = useI18n();
   const [messages, setMessages] = useState<WeChatMessage[]>([]);
   const [unreadByConv, setUnreadByConv] = useState<Record<string, number>>({});
   const [chatsLoading, setChatsLoading] = useState(false);
@@ -215,6 +219,8 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
     }
   });
   const [settingsSearch, setSettingsSearch] = useState('');
+  const [langModalOpen, setLangModalOpen] = useState(false);
+  const [langSearch, setLangSearch] = useState('');
   const [statusInput, setStatusInput] = useState(usuario.estado_texto || '');
   const [editingStatus, setEditingStatus] = useState(false);
 
@@ -222,7 +228,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
   const [editNombre, setEditNombre] = useState(usuario.nombre);
   const [editEstado, setEditEstado] = useState(usuario.estado_texto || '');
   const [editAvatar, setEditAvatar] = useState(usuario.avatar_url || '');
-  const [editIdioma, setEditIdioma] = useState(usuario.idioma || 'Español');
+  const [editIdioma, setEditIdioma] = useState(usuario.idioma || 'Español (Perú)');
   const [profileSaving, setProfileSaving] = useState(false);
   const [profileMsg, setProfileMsg] = useState<string | null>(null);
 
@@ -497,7 +503,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
     setVoiceRecording(true);
     try {
       const rec = new SpeechRec();
-      rec.lang = 'es-PE';
+      rec.lang = bcp47 || 'es-PE';
       rec.interimResults = false;
       rec.maxAlternatives = 1;
       rec.onresult = (ev: any) => {
@@ -557,6 +563,9 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
         body: patch,
       });
       onUsuarioUpdated(res.usuario);
+      if (patch.idioma) {
+        onLanguageChange?.(patch.idioma);
+      }
       setProfileMsg('Cambios guardados correctamente.');
     } catch (err) {
       setProfileMsg(err instanceof Error ? err.message : 'No se pudo actualizar el perfil.');
@@ -620,22 +629,22 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
     const list = [
       {
         id: 'EDIT_PROFILE',
-        label: 'Datos personales y avatar',
+        label: t.mePersonalData,
         desc: `${usuario.nombre} · ${usuario.wechat_id}`,
         icon: <UserCheck className="w-4 h-4 text-[#1565F5]" />,
         action: () => setMeSubview('EDIT_PROFILE'),
       },
       {
         id: 'SECURITY',
-        label: 'Seguridad de la cuenta y contraseña',
-        desc: `${usuario.documento_tipo} ${usuario.documento_numero} · WhatsApp verificado`,
+        label: t.meAccountSecurity,
+        desc: `${usuario.documento_tipo} ${usuario.documento_numero} · WhatsApp`,
         icon: <ShieldCheck className="w-4 h-4 text-[#07C160]" />,
         action: () => setMeSubview('SECURITY'),
       },
       {
         id: 'NOTIF',
-        label: 'Notificaciones y sonido',
-        desc: usuario.notificaciones_activas ? 'Activadas' : 'Silenciadas',
+        label: t.soundOn,
+        desc: usuario.notificaciones_activas ? t.soundOn : t.soundOff,
         icon: <Bell className="w-4 h-4 text-[#F5C400]" />,
         action: () => {
           onToggleSound();
@@ -644,32 +653,35 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
       },
       {
         id: 'THEME',
-        label: 'Apariencia (Modo Oscuro / Claro)',
-        desc: darkMode ? 'Modo Oscuro activo' : 'Modo Claro activo',
+        label: 'Apariencia',
+        desc: darkMode ? 'Oscuro' : 'Claro',
         icon: darkMode ? <Moon className="w-4 h-4 text-[#60A5FA]" /> : <Sun className="w-4 h-4 text-[#F5C400]" />,
         action: onToggleDarkMode,
       },
       {
         id: 'LANGUAGE',
-        label: 'Idioma de la plataforma',
-        desc: usuario.idioma || 'Español',
+        label: t.meLanguageItem,
+        desc: `${usuario.idioma || 'Español (Perú)'} · ${t.meLanguageDesc}`,
         icon: <Globe2 className="w-4 h-4 text-[#07C160]" />,
-        action: () => setMeSubview('EDIT_PROFILE'),
+        action: () => {
+          setLangSearch('');
+          setLangModalOpen(true);
+        },
       },
       {
         id: 'CHATS',
-        label: 'Historial de chats',
-        desc: 'Sincronizar mensajes con Agente La Chuspa',
+        label: t.navChats,
+        desc: 'Agente La Chuspa',
         icon: <MessageCircle className="w-4 h-4 text-[#1565F5]" />,
         action: () => {
           void loadChats();
-          setProfileMsg('Historial de chats actualizado.');
+          setProfileMsg('OK');
         },
       },
       {
         id: 'ABOUT',
-        label: 'Acerca de La Chuspa',
-        desc: 'Cusco Concierge & Red Multinegocio v2.6',
+        label: 'La Chuspa Cusco',
+        desc: 'Cusco Concierge v2.6',
         icon: <Info className="w-4 h-4 text-[#6B7280]" />,
         action: () => setMeSubview('ABOUT'),
       },
@@ -679,7 +691,20 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
     return list.filter(
       (item) => item.label.toLowerCase().includes(q) || item.desc.toLowerCase().includes(q)
     );
-  }, [usuario, darkMode, settingsSearch]);
+  }, [usuario, darkMode, settingsSearch, t]);
+
+  const filteredWorldLanguages = useMemo(() => {
+    const q = langSearch.trim().toLowerCase();
+    if (!q) return LANGUAGES_LIST;
+    return LANGUAGES_LIST.filter(
+      (l) =>
+        l.name.toLowerCase().includes(q) ||
+        l.label.toLowerCase().includes(q) ||
+        l.countryName.toLowerCase().includes(q) ||
+        l.dialCode.toLowerCase().includes(q) ||
+        l.countryIso.toLowerCase().includes(q)
+    );
+  }, [langSearch]);
 
   // ============================================================================
   // 1. PESTAÑA CHATS
@@ -696,7 +721,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
           >
             {/* Cabecera estilo WeChat */}
             <div className="px-4 py-3 bg-[#EDEDED] dark:bg-[#04334B] border-b border-black/5 dark:border-white/10 flex items-center justify-between relative">
-              <h1 className="text-base font-bold text-[#111827] dark:text-white">Chats</h1>
+              <h1 className="text-base font-bold text-[#111827] dark:text-white">{t.navChats}</h1>
               <div className="flex items-center gap-1">
                 <button
                   type="button"
@@ -1166,8 +1191,8 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                       onChange={(e) => setComposerText(e.target.value)}
                       placeholder={
                         activeConvId === 'agente_chuspa'
-                          ? 'Escribe taxi, farmacia, restaurante u oficio...'
-                          : 'Escribe un mensaje...'
+                          ? t.meWriteAgent
+                          : t.meWriteMessage
                       }
                       className="flex-1 min-h-[42px] px-3.5 rounded-xl bg-white dark:bg-[#052030] text-sm text-[#111827] dark:text-white border border-black/10 dark:border-white/10 focus:outline-none"
                     />
@@ -1178,7 +1203,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                         className="min-h-[42px] px-3.5 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold flex items-center gap-1 shrink-0"
                       >
                         <Send className="w-3.5 h-3.5" />
-                        <span>Enviar</span>
+                        <span>{t.meSend}</span>
                       </button>
                     )}
                   </form>
@@ -1339,7 +1364,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
       <div className="max-w-4xl mx-auto pb-20 space-y-4">
         <div className="rounded-3xl border border-[#D8E2EC] dark:border-[#064666] bg-white dark:bg-[#052030] overflow-hidden shadow-sm">
           <div className="px-5 py-3.5 bg-[#EDEDED] dark:bg-[#04334B] border-b border-black/5 dark:border-white/10 flex items-center justify-between">
-            <h1 className="text-base font-bold text-[#111827] dark:text-white">Contactos</h1>
+            <h1 className="text-base font-bold text-[#111827] dark:text-white">{t.navContacts}</h1>
             <button
               type="button"
               onClick={() => setContactUtilityModal('Agregar contacto / negocio por código o WhatsApp')}
@@ -1527,7 +1552,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
       <div className="max-w-4xl mx-auto pb-20 space-y-4">
         <div className="rounded-3xl border border-[#D8E2EC] dark:border-[#064666] bg-white dark:bg-[#052030] overflow-hidden shadow-sm">
           <div className="px-5 py-3.5 bg-[#EDEDED] dark:bg-[#04334B] border-b border-black/5 dark:border-white/10">
-            <h1 className="text-base font-bold text-[#111827] dark:text-white">Descubrir</h1>
+            <h1 className="text-base font-bold text-[#111827] dark:text-white">{t.navDiscover}</h1>
           </div>
           <div className="divide-y divide-[#F3F4F6] dark:divide-white/5">
             {discoverItems.map((item) => (
@@ -1724,7 +1749,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
             >
               <Wallet className="w-5 h-5 text-[#07C160] shrink-0" />
               <span className="flex-1 text-sm font-semibold text-[#111827] dark:text-white">
-                Pagos, Yape y Seguimiento de Rutas
+                {t.mePaymentsTracking}
               </span>
               <ChevronRight className="w-4 h-4 text-[#9CA3AF]" />
             </button>
@@ -1735,7 +1760,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
             >
               <Bookmark className="w-5 h-5 text-[#FA9D3B] shrink-0" />
               <span className="flex-1 text-sm font-semibold text-[#111827] dark:text-white">
-                Favoritos y Comprobantes
+                {t.meFavoritesReceipts}
               </span>
               <ChevronRight className="w-4 h-4 text-[#9CA3AF]" />
             </button>
@@ -1746,8 +1771,27 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
             >
               <ImageIcon className="w-5 h-5 text-[#1565F5] shrink-0" />
               <span className="flex-1 text-sm font-semibold text-[#111827] dark:text-white">
-                Mis publicaciones
+                {t.meMyPosts}
               </span>
+              <ChevronRight className="w-4 h-4 text-[#9CA3AF]" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLangSearch('');
+                setLangModalOpen(true);
+              }}
+              className="w-full min-h-[58px] px-5 flex items-center gap-3.5 text-left hover:bg-[#F9FAFB] dark:hover:bg-white/5"
+            >
+              <Globe2 className="w-5 h-5 text-[#07C160] shrink-0" />
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-[#111827] dark:text-white">
+                  {t.meLanguageItem}
+                </p>
+                <p className="text-xs text-[#6B7280] dark:text-slate-300 truncate">
+                  {usuario.idioma || 'Español (Perú)'}
+                </p>
+              </div>
               <ChevronRight className="w-4 h-4 text-[#9CA3AF]" />
             </button>
             <button
@@ -1757,7 +1801,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
             >
               <Settings className="w-5 h-5 text-[#2782D7] shrink-0" />
               <span className="flex-1 text-sm font-semibold text-[#111827] dark:text-white">
-                Configuración
+                {t.meSettingsItem}
               </span>
               <ChevronRight className="w-4 h-4 text-[#9CA3AF]" />
             </button>
@@ -1776,7 +1820,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <h2 className="text-base font-bold text-[#111827] dark:text-white">Configuración</h2>
+            <h2 className="text-base font-bold text-[#111827] dark:text-white">{t.meSettingsTitle}</h2>
           </div>
 
           <div className="p-3 bg-[#EDEDED] dark:bg-[#032334] border-b border-black/5 dark:border-white/10">
@@ -1786,7 +1830,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                 type="text"
                 value={settingsSearch}
                 onChange={(e) => setSettingsSearch(e.target.value)}
-                placeholder="Buscar en Configuración..."
+                placeholder={t.meSettingsSearch}
                 className="w-full min-h-[38px] bg-transparent text-xs focus:outline-none"
               />
             </div>
@@ -1825,7 +1869,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
               onClick={onSwitchAccount}
               className="w-full min-h-[48px] rounded-xl bg-white dark:bg-[#052030] border border-[#E5E7EB] dark:border-white/10 text-sm font-semibold text-[#111827] dark:text-white hover:bg-black/5"
             >
-              Cambiar de cuenta
+              {t.meSwitchAccount}
             </button>
             <button
               type="button"
@@ -1833,7 +1877,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
               className="w-full min-h-[48px] rounded-xl bg-white dark:bg-[#052030] border border-rose-200 dark:border-rose-700/40 text-sm font-bold text-rose-600 dark:text-rose-400 flex items-center justify-center gap-2 hover:bg-rose-50 dark:hover:bg-rose-950/30"
             >
               <LogOut className="w-4 h-4" />
-              <span>Cerrar sesión</span>
+              <span>{t.meLogout}</span>
             </button>
           </div>
         </div>
@@ -1850,7 +1894,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <h2 className="text-base font-bold">Datos personales</h2>
+            <h2 className="text-base font-bold">{t.mePersonalData}</h2>
           </div>
 
           <form
@@ -1866,7 +1910,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
             className="space-y-4"
           >
             <div>
-              <label className="block text-xs font-semibold mb-1">Nombre completo</label>
+              <label className="block text-xs font-semibold mb-1">{t.authLabelFullName}</label>
               <input
                 type="text"
                 required
@@ -1896,10 +1940,15 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold mb-1">Idioma</label>
+              <label className="block text-xs font-semibold mb-1">{t.meLanguageItem}</label>
               <select
                 value={editIdioma}
-                onChange={(e) => setEditIdioma(e.target.value)}
+                onChange={(e) => {
+                  const nextLang = e.target.value;
+                  setEditIdioma(nextLang);
+                  onLanguageChange?.(nextLang);
+                  void saveProfilePatch({ idioma: nextLang });
+                }}
                 className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D8E2EC] dark:border-white/15 bg-white dark:bg-[#031622] text-sm"
               >
                 {LANGUAGES_LIST.filter((l) => l.id !== 'auto').map((l) => (
@@ -1915,7 +1964,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
               disabled={profileSaving}
               className="w-full min-h-[46px] rounded-xl bg-[#07C160] text-white text-sm font-bold disabled:opacity-60"
             >
-              {profileSaving ? 'Guardando...' : 'Guardar perfil'}
+              {profileSaving ? '...' : t.meSaveProfile}
             </button>
           </form>
         </div>
@@ -2063,6 +2112,87 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
               </button>
             </div>
           )}
+        </div>
+      )}
+
+      {/* Modal Selector Mundial de Idioma dentro de Yo / Configuración */}
+      {langModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={t.authLangModalTitle}
+          className="fixed inset-0 z-[1250] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="w-full max-w-md bg-white text-[#1C252C] rounded-3xl overflow-hidden shadow-2xl border border-[#E6DFD3]">
+            <div className="px-4 py-3 border-b border-[#E6DFD3] bg-[#FDFBF7] flex items-center justify-between">
+              <button
+                type="button"
+                onClick={() => setLangModalOpen(false)}
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#5A6570]"
+              >
+                <X className="w-5 h-5" />
+              </button>
+              <div className="text-center">
+                <h3 className="text-base font-bold text-[#04334B]">{t.authLangModalTitle}</h3>
+                <p className="text-[11px] text-[#5A6570]">{t.meLanguageDesc}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLangModalOpen(false)}
+                className="min-h-[36px] px-3 rounded-xl bg-[#07C160] text-white text-xs font-bold"
+              >
+                {t.close}
+              </button>
+            </div>
+            <div className="p-3 border-b border-[#EFECE6] bg-[#FAF8F5]">
+              <div className="flex items-center gap-2 px-3 rounded-xl bg-white border border-[#D5CBB8]">
+                <Search className="w-4 h-4 text-[#8A949E] shrink-0" />
+                <input
+                  type="text"
+                  value={langSearch}
+                  onChange={(e) => setLangSearch(e.target.value)}
+                  placeholder={t.authLangSearchPlaceholder}
+                  className="w-full min-w-0 min-h-[40px] bg-transparent text-sm text-[#1C252C] focus:outline-none"
+                />
+              </div>
+            </div>
+            <div className="max-h-[60vh] overflow-y-auto divide-y divide-[#EFECE6]">
+              {filteredWorldLanguages.map((lang) => {
+                const active =
+                  (usuario.idioma || 'Español (Perú)') === lang.label ||
+                  (usuario.idioma || '') === lang.name;
+                return (
+                  <button
+                    key={lang.id}
+                    type="button"
+                    onClick={() => {
+                      setEditIdioma(lang.label);
+                      onLanguageChange?.(lang.label);
+                      void saveProfilePatch({ idioma: lang.label });
+                      setLangModalOpen(false);
+                    }}
+                    className="w-full min-h-[50px] px-4 flex items-center justify-between gap-3 text-left text-sm hover:bg-[#FAF8F5]"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-lg shrink-0">{lang.flag}</span>
+                      <div className="min-w-0">
+                        <p className="font-medium text-[#1C252C] truncate">{lang.name}</p>
+                        <p className="text-[11px] text-[#5A6570] truncate">
+                          {lang.countryName} · {lang.countryIso}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <span className="font-mono-tabular text-xs font-semibold text-[#04334B] bg-[#FAF8F5] border border-[#E6DFD3] px-2 py-0.5 rounded-md">
+                        {lang.dialCode}
+                      </span>
+                      {active && <Check className="w-4 h-4 text-[#07C160]" />}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
     </div>

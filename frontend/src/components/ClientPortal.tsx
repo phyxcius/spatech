@@ -27,7 +27,9 @@ import {
   type RequestedMarketItem,
 } from '../lib/cuscoMarkets.ts';
 import { apiFetch, speakSpanish, stopSpeaking, subscribeSpeechCadence } from '../lib/api.ts';
+import { subscribeFirebaseRtdbPath } from '../lib/firebaseRtdb.ts';
 import { subscribeAvatarSpeech } from '../lib/heygenAvatar.ts';
+import { useI18n } from '../lib/i18n.tsx';
 import { isSafePhotoUrl } from '../lib/imageUpload.ts';
 import { emitCenterNotification } from '../lib/notifications.ts';
 import {
@@ -51,7 +53,11 @@ import {
 import { CuscoGeoMap, type GeoMapPin } from './CuscoGeoMap.tsx';
 import {
   EmergencyDispatchCenter,
+  readPersistedActiveSosTicket,
   SosActiveModalCard,
+  writePersistedActiveSosTicket,
+  type ActiveSosTicketSummary,
+  type EmergencyItem,
 } from './DispatchAndRouteModules.tsx';
 import { MarketComparatorFlow } from './MarketComparatorFlow.tsx';
 import {
@@ -275,8 +281,51 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     nota?: string;
   } | null>(null);
 
-  // SOS modal
+  // SOS modal + persistencia en vivo de auxilio activo
+  const { t } = useI18n();
   const [sosOpen, setSosOpen] = useState(false);
+  const [activeSosTicket, setActiveSosTicket] = useState<ActiveSosTicketSummary | null>(() =>
+    readPersistedActiveSosTicket()
+  );
+
+  useEffect(() => {
+    const code = activeSosTicket?.codigo;
+    if (!code || sosOpen) return;
+    let active = true;
+    const syncTicket = async () => {
+      try {
+        const res = await apiFetch<{ emergencias: EmergencyItem[] }>('/api/public/emergencias');
+        if (!active) return;
+        const match = (res.emergencias || []).find((e) => e.codigo === code);
+        if (!match) return;
+        setActiveSosTicket((prev) => {
+          if (!prev || prev.codigo !== code) return prev;
+          const next: ActiveSosTicketSummary = {
+            ...prev,
+            estado: match.estado,
+            atendida_por: match.atendida_por || prev.atendida_por,
+            unidad_lat: typeof match.unidad_lat === 'number' ? match.unidad_lat : prev.unidad_lat,
+            unidad_lng: typeof match.unidad_lng === 'number' ? match.unidad_lng : prev.unidad_lng,
+            distancia_km:
+              typeof match.distancia_km === 'number' ? match.distancia_km : prev.distancia_km,
+            eta_min: typeof match.eta_min === 'number' ? match.eta_min : prev.eta_min,
+          };
+          writePersistedActiveSosTicket(next);
+          return next;
+        });
+      } catch {
+        // silent poll
+      }
+    };
+    void syncTicket();
+    const timer = window.setInterval(syncTicket, 3500);
+    const unsub = subscribeFirebaseRtdbPath('emergencias', syncTicket);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+      unsub();
+    };
+  }, [activeSosTicket?.codigo, sosOpen]);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const docAlertCooldownRef = useRef<number>(0);
@@ -1488,6 +1537,64 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   return (
     <div className="space-y-6 pb-24 md:pb-12 min-w-0 w-full overflow-x-hidden">
       {/* ==================================================================== */}
+      {/* BANNER ACTIVO SOS EN TIEMPO REAL PARA EL CLIENTE QUE PIDIÓ AUXILIO   */}
+      {/* ==================================================================== */}
+      {activeSosTicket && (
+        <div
+          role="region"
+          aria-label="Solicitud SOS activa en tiempo real"
+          className={`rounded-2xl border p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm ${
+            activeSosTicket.estado === 'ATENDIDA'
+              ? 'bg-emerald-50 border-emerald-300 text-[#065F46]'
+              : 'bg-rose-50 border-rose-300 text-[#9F1239]'
+          }`}
+        >
+          <div className="flex items-start sm:items-center gap-3 min-w-0">
+            <span
+              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-white ${
+                activeSosTicket.estado === 'ATENDIDA'
+                  ? 'bg-[#07C160] animate-pulse'
+                  : 'bg-[#E11D48] animate-pulse'
+              }`}
+            >
+              <ShieldAlert className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="px-2 py-0.5 rounded-md bg-white border border-current/20 font-mono-tabular text-[11px] font-black">
+                  #{activeSosTicket.codigo}
+                </span>
+                <span className="text-xs sm:text-sm font-extrabold">
+                  {activeSosTicket.estado === 'ATENDIDA'
+                    ? t.clientSosBannerEnRoute
+                    : t.clientSosBannerWaiting}
+                </span>
+              </div>
+              <p className="text-xs opacity-90 truncate mt-0.5">
+                {activeSosTicket.estado === 'ATENDIDA'
+                  ? `${activeSosTicket.atendida_por || activeSosTicket.entidad} · ETA ~${
+                      activeSosTicket.eta_min ?? 4
+                    } min`
+                  : `${activeSosTicket.entidad} · ${activeSosTicket.herido}`}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setSosOpen(true)}
+            className={`min-h-[44px] px-4 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 shadow-xs ${
+              activeSosTicket.estado === 'ATENDIDA'
+                ? 'bg-[#07C160] hover:bg-[#06AD56] text-white'
+                : 'bg-[#E11D48] hover:bg-rose-600 text-white'
+            }`}
+          >
+            <MapPin className="w-4 h-4" />
+            <span>{t.clientSosViewLiveMap}</span>
+          </button>
+        </div>
+      )}
+
+      {/* ==================================================================== */}
       {/* COVER FLOW 3D ESTILO ITUNES + ACCESOS RÁPIDOS POR CATEGORÍA          */}
       {/* ==================================================================== */}
       <RevolutSwitcherBar
@@ -1501,7 +1608,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             className="min-h-[38px] px-3 rounded-xl border border-rose-300 bg-rose-50 text-xs font-bold text-[#C81E5B] flex items-center gap-1.5 chuspa-tactile-btn"
           >
             <ShieldAlert className="w-3.5 h-3.5" />
-            <span>Emergencia SOS</span>
+            <span>{t.authOpSos}</span>
           </button>
         }
       />
@@ -1520,10 +1627,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           <div className="max-w-2xl mx-auto flex flex-col items-center gap-4">
             <div className="space-y-1">
               <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-[#8A6820]">
-                Asistente Inteligente Cusco
+                {t.clientHeroBadge}
               </p>
               <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#04334B]">
-                Cusco Imperial Concierge
+                {t.clientHeroHeading}
               </h1>
               {(conciergeMode !== 'SPHERE_IDLE' || subTab !== 'CONCIERGE') && (
                 <button
@@ -1601,7 +1708,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   type="text"
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
-                  placeholder='Ej: "Taxi al aeropuerto", "Farmacia abierta", "Sastre en San Blas"'
+                  placeholder={t.clientSearchPlaceholder}
                   className="w-full min-h-[50px] pl-11 pr-12 rounded-2xl border border-[#D5CBB8] bg-white text-sm sm:text-base text-[#1C252C] placeholder:text-[#5A6570] focus:outline-none focus:border-[#04334B] shadow-xs"
                 />
                 <button
@@ -1620,7 +1727,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 disabled={loading}
                 className="min-h-[50px] px-7 rounded-2xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-sm font-extrabold whitespace-nowrap shrink-0 chuspa-tactile-btn"
               >
-                {loading ? 'Buscando...' : 'Solicitar'}
+                {loading ? '...' : t.clientSearchButton}
               </button>
             </form>
 
@@ -3381,6 +3488,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           defaultNombre={clienteNombre}
           defaultTelefono={customerDoc?.whatsapp || clienteTelefono}
           defaultDoc={sharedCustomerDoc || customerDoc}
+          onActiveTicketChange={setActiveSosTicket}
         />
       )}
     </div>

@@ -3,6 +3,7 @@ import {
   BarChart3,
   BadgeCheck,
   Bell,
+  BellRing,
   Calendar,
   Camera,
   CarFront,
@@ -40,6 +41,14 @@ import {
 import { apiFetch, ApiError, playLuxuryChime, speakSpanish } from '../lib/api.ts';
 import { buildClientFallbackPanelForRubro } from '../lib/aiPanelBuilder.ts';
 import { haversineKm } from '../lib/cuscoMarkets.ts';
+import {
+  enableFcmPushNotifications,
+  getFcmStatus,
+  notifyOrderPaidViaServiceWorker,
+  subscribeFcmStatus,
+  subscribeOrderPaidEvents,
+  type FcmPushState,
+} from '../lib/fcmPush.ts';
 import { subscribeFirebaseRtdbPath } from '../lib/firebaseRtdb.ts';
 import { compressCatalogImageFile, isSafePhotoUrl } from '../lib/imageUpload.ts';
 import {
@@ -79,11 +88,10 @@ import {
 } from './DispatchAndRouteModules.tsx';
 import { DynamicRubroFields, PerforatedTicketSummary } from './DynamicRubroFields.tsx';
 import { ElectronicInvoiceModal } from './ElectronicInvoiceModal.tsx';
+import { BusinessRollerBox, type BusinessRollerItem } from './BusinessRollerBox.tsx';
 import {
   ExecutiveKpiStrip,
-  RevolutSwitcherBar,
   type ExecutiveMetricItem,
-  type SwitcherCardItem,
 } from './RevolutMerchantSwitcher.tsx';
 
 type BizTab =
@@ -303,7 +311,6 @@ export const BusinessPanel: React.FC = () => {
   const [loginCodigo, setLoginCodigo] = useState('NEG-TX-01');
   const [loginPin, setLoginPin] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
-  const [showDemoGuide, setShowDemoGuide] = useState(false);
 
   // Registro de nuevo negocio multirubro con RUC/DNI + Categoría + Modalidades
   const [regRubro, setRegRubro] = useState<Rubro>('RESTAURANTE');
@@ -351,18 +358,26 @@ export const BusinessPanel: React.FC = () => {
   const [pinInputs, setPinInputs] = useState<Record<number, string>>({});
   const [pinSubmittingId, setPinSubmittingId] = useState<number | null>(null);
   const [pinErrors, setPinErrors] = useState<Record<number, string | null>>({});
+  const [acceptingOrderId, setAcceptingOrderId] = useState<number | null>(null);
+  const [rejectingOrderId, setRejectingOrderId] = useState<number | null>(null);
+  const [orderCardErrors, setOrderCardErrors] = useState<Record<number, string | null>>({});
   const [actionMsg, setActionMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null);
   const [invoiceModal, setInvoiceModal] = useState<{
     order?: PedidoNegocio;
     comprobante?: ComprobanteElectronico;
   } | null>(null);
   const [soundEnabled, setSoundEnabled] = useState(true);
+  const [fcmState, setFcmState] = useState<FcmPushState>(() => getFcmStatus().state);
+  const [fcmActivating, setFcmActivating] = useState(false);
   const seenPendingIdsRef = useRef<Set<number>>(new Set());
+  const seenPaidOrderIdsRef = useRef<Set<number>>(new Set());
   const seededOrdersRef = useRef(false);
   const canNotifyIncomingRef = useRef(true);
   const arrivedTriggeredIdsRef = useRef<Set<number>>(new Set());
   const arrivalInFlightRef = useRef(false);
   const [arrivalModalOrder, setArrivalModalOrder] = useState<PedidoNegocio | null>(null);
+
+  useEffect(() => subscribeFcmStatus((next) => setFcmState(next)), []);
 
   // Recarga modal
   const [recargaOpen, setRecargaOpen] = useState(false);
@@ -464,6 +479,7 @@ export const BusinessPanel: React.FC = () => {
     if (!session) {
       seededOrdersRef.current = false;
       seenPendingIdsRef.current.clear();
+      seenPaidOrderIdsRef.current.clear();
       seededChatMsgIdsRef.current = false;
       seenClientMsgIdsRef.current.clear();
       setChatThreads([]);
@@ -476,6 +492,12 @@ export const BusinessPanel: React.FC = () => {
     const unsubPedidos = subscribeFirebaseRtdbPath('pedidos', () => {
       void loadWorkspace(true);
     });
+    const unsubFcmEvents = subscribeFirebaseRtdbPath('fcm_events', () => {
+      void loadWorkspace(true);
+    });
+    const unsubFcmLocal = subscribeOrderPaidEvents(() => {
+      void loadWorkspace(true);
+    });
     const unsubNegocios = subscribeFirebaseRtdbPath('negocios', () => {
       void loadWorkspace(true);
     });
@@ -485,6 +507,8 @@ export const BusinessPanel: React.FC = () => {
     return () => {
       clearInterval(id);
       unsubPedidos();
+      unsubFcmEvents();
+      unsubFcmLocal();
       unsubNegocios();
       unsubChats();
     };
@@ -635,50 +659,71 @@ export const BusinessPanel: React.FC = () => {
         setArrivalModalOrder(activeTaxi);
       }
 
+      const paidOrdersNow = nextPedidos.filter((p) => {
+        const pg = String(p.pago_estado || '').trim().toUpperCase();
+        return pg === 'PAGADO' || pg === 'APPROVED' || p.estado === 'ENTREGADO_PAGADO';
+      });
+
       if (!seededOrdersRef.current) {
         seededOrdersRef.current = true;
+        seenPaidOrderIdsRef.current = new Set(paidOrdersNow.map((p) => p.id));
         if (isNearFinishOrIdle) {
           seenPendingIdsRef.current = new Set(pendingItems.map((p) => p.id));
         }
-      } else if (isNearFinishOrIdle) {
-        const ms = Math.max(1, Math.round(performance.now() - t0));
-        for (const newest of pendingItems) {
-          if (!seenPendingIdsRef.current.has(newest.id)) {
-            if (soundEnabled) playInDriveNotificationSound();
-            const docLabel =
-              newest.cliente_documento_numero && newest.cliente_documento_tipo
-                ? ` · ${newest.cliente_documento_tipo} ${newest.cliente_documento_numero}`
-                : '';
-            emitCenterNotification({
-              id: `biz-ord-${newest.id}-${newest.estado}`,
-              sender:
-                activeTaxi && session.rubro === 'TRANSPORTE'
-                  ? 'Radar inDrive La Chuspa'
-                  : resRes.negocio.nombre,
-              title:
-                activeTaxi && session.rubro === 'TRANSPORTE'
-                  ? `Próximo Pasajero Cerca · ${newest.codigo}`
-                  : `Nuevo Pedido · ${newest.codigo}`,
-              subtitle: `${newest.item_nombre} · ${formatSoles(newest.monto_centavos)}`,
-              detail: `Cliente: ${newest.cliente_nombre}${docLabel}`,
-              tone: 'ai',
-              placement: 'top',
-              sound: 'indriver',
-              responseMs: ms,
-              speakText:
-                soundEnabled && resRes?.negocio?.alerta_voz_activa !== false
-                  ? activeTaxi && session.rubro === 'TRANSPORTE'
-                    ? `Atención conductor, estás por finalizar tu ruta y hay otro pasajero pidiendo taxi por ${(
-                        newest.monto_centavos / 100
-                      ).toFixed(2)} soles.`
-                    : `Nuevo pedido para ${resRes.negocio.nombre}: ${newest.item_nombre}, por ${(
-                        newest.monto_centavos / 100
-                      ).toFixed(2)} soles.`
-                  : undefined,
+      } else {
+        for (const paidOrd of paidOrdersNow) {
+          if (!seenPaidOrderIdsRef.current.has(paidOrd.id)) {
+            seenPaidOrderIdsRef.current.add(paidOrd.id);
+            void notifyOrderPaidViaServiceWorker({
+              orderCode: paidOrd.codigo,
+              amountCentavos: paidOrd.monto_centavos,
+              businessName: resRes?.negocio?.nombre || session.nombre,
+              paymentGateway: paidOrd.pago_gateway || paidOrd.metodo_pago,
+              paymentRef: paidOrd.pago_referencia || undefined,
+              source: 'RTDB',
             });
           }
         }
-        seenPendingIdsRef.current = new Set(pendingItems.map((p) => p.id));
+        if (isNearFinishOrIdle) {
+          const ms = Math.max(1, Math.round(performance.now() - t0));
+          for (const newest of pendingItems) {
+            if (!seenPendingIdsRef.current.has(newest.id)) {
+              if (soundEnabled) playInDriveNotificationSound();
+              const docLabel =
+                newest.cliente_documento_numero && newest.cliente_documento_tipo
+                  ? ` · ${newest.cliente_documento_tipo} ${newest.cliente_documento_numero}`
+                  : '';
+              emitCenterNotification({
+                id: `biz-ord-${newest.id}-${newest.estado}`,
+                sender:
+                  activeTaxi && session.rubro === 'TRANSPORTE'
+                    ? 'Radar inDrive La Chuspa'
+                    : resRes.negocio.nombre,
+                title:
+                  activeTaxi && session.rubro === 'TRANSPORTE'
+                    ? `Próximo Pasajero Cerca · ${newest.codigo}`
+                    : `Nuevo Pedido · ${newest.codigo}`,
+                subtitle: `${newest.item_nombre} · ${formatSoles(newest.monto_centavos)}`,
+                detail: `Cliente: ${newest.cliente_nombre}${docLabel}`,
+                tone: 'ai',
+                placement: 'top',
+                sound: 'indriver',
+                responseMs: ms,
+                speakText:
+                  soundEnabled && resRes?.negocio?.alerta_voz_activa !== false
+                    ? activeTaxi && session.rubro === 'TRANSPORTE'
+                      ? `Atención conductor, estás por finalizar tu ruta y hay otro pasajero pidiendo taxi por ${(
+                          newest.monto_centavos / 100
+                        ).toFixed(2)} soles.`
+                      : `Nuevo pedido para ${resRes.negocio.nombre}: ${newest.item_nombre}, por ${(
+                          newest.monto_centavos / 100
+                        ).toFixed(2)} soles.`
+                    : undefined,
+              });
+            }
+          }
+          seenPendingIdsRef.current = new Set(pendingItems.map((p) => p.id));
+        }
       }
     } catch (err) {
       if (err instanceof ApiError && err.status === 401) {
@@ -939,54 +984,97 @@ export const BusinessPanel: React.FC = () => {
   }
 
   async function handleAccept(pedidoId: number) {
-    if (!session) return;
+    if (!session || acceptingOrderId === pedidoId || rejectingOrderId === pedidoId) return;
     setActionMsg(null);
+    setOrderCardErrors((prev) => ({ ...prev, [pedidoId]: null }));
+    setAcceptingOrderId(pedidoId);
     try {
-      await apiFetch(`/api/negocio/${session.negocioId}/pedidos/${pedidoId}/aceptar`, {
-        method: 'POST',
-        body: {},
-        token: session.token,
+      const res = await apiFetch<{ ok: boolean; pedido?: PedidoNegocio }>(
+        `/api/negocio/${session.negocioId}/pedidos/${pedidoId}/aceptar`,
+        {
+          method: 'POST',
+          body: {},
+          token: session.token,
+        }
+      );
+
+      setPedidos((prev) =>
+        prev.map((item) => {
+          if (item.id !== pedidoId) return item;
+          if (res?.pedido) return { ...item, ...res.pedido };
+          return {
+            ...item,
+            estado: 'CONFIRMADO_PREPARACION',
+            viaje_etapa: item.categoria === 'TRANSPORTE' ? 'HACIA_PASAJERO' : item.viaje_etapa,
+          };
+        })
+      );
+      setSelectedBizOrder((prev) => (prev?.id === pedidoId ? null : prev));
+
+      const successText =
+        session.rubro === 'TRANSPORTE'
+          ? 'Viaje aceptado. Sigue la ruta en el mapa hacia el Punto A para recoger al pasajero.'
+          : 'Pedido aceptado. Comisión retenida en garantía y enviado a En Curso.';
+      setActionMsg({ type: 'ok', text: successText });
+      emitCenterNotification({
+        id: `biz-accept-ok-${pedidoId}`,
+        sender: session.nombre,
+        title: `Pedido aceptado`,
+        subtitle: session.codigo,
+        detail: successText,
+        tone: 'success',
+        placement: 'top',
       });
-      setActionMsg({
-        type: 'ok',
-        text:
-          session.rubro === 'TRANSPORTE'
-            ? 'Viaje aceptado. Sigue la ruta en el mapa hacia el Punto A para recoger al pasajero.'
-            : 'Pedido aceptado. Comisión retenida en garantía.',
-      });
-      await loadWorkspace(true);
       if (session.rubro === 'TRANSPORTE') {
         setTab('EN_CURSO');
       }
+      void loadWorkspace(true);
     } catch (err) {
-      if (err instanceof ApiError && err.status === 402) {
-        setActionMsg({ type: 'err', text: err.message });
+      const errMsg = err instanceof Error ? err.message : 'No se pudo aceptar el pedido';
+      const isInsufficient =
+        (err instanceof ApiError && err.status === 402) || /saldo insuficiente/i.test(errMsg);
+      setOrderCardErrors((prev) => ({ ...prev, [pedidoId]: errMsg }));
+      setActionMsg({ type: 'err', text: errMsg });
+      emitCenterNotification({
+        id: `biz-accept-err-${pedidoId}`,
+        sender: session.nombre,
+        title: isInsufficient ? 'Saldo insuficiente para aceptar' : 'No se pudo aceptar pedido',
+        subtitle: session.codigo,
+        detail: errMsg,
+        tone: 'warning',
+        placement: 'top',
+      });
+      if (isInsufficient) {
         setRecargaOpen(true);
-      } else {
-        setActionMsg({
-          type: 'err',
-          text: err instanceof Error ? err.message : 'No se pudo aceptar el pedido',
-        });
       }
+    } finally {
+      setAcceptingOrderId((cur) => (cur === pedidoId ? null : cur));
     }
   }
 
   async function handleReject(pedidoId: number) {
-    if (!session) return;
+    if (!session || acceptingOrderId === pedidoId || rejectingOrderId === pedidoId) return;
     setActionMsg(null);
+    setOrderCardErrors((prev) => ({ ...prev, [pedidoId]: null }));
+    setRejectingOrderId(pedidoId);
     try {
       await apiFetch(`/api/negocio/${session.negocioId}/pedidos/${pedidoId}/rechazar`, {
         method: 'POST',
         body: { motivo: 'Sin disponibilidad en este momento' },
         token: session.token,
       });
+      setPedidos((prev) =>
+        prev.map((item) => (item.id === pedidoId ? { ...item, estado: 'CANCELADO' } : item))
+      );
+      setSelectedBizOrder((prev) => (prev?.id === pedidoId ? null : prev));
       setActionMsg({ type: 'ok', text: 'Solicitud rechazada.' });
-      await loadWorkspace(true);
+      void loadWorkspace(true);
     } catch (err) {
-      setActionMsg({
-        type: 'err',
-        text: err instanceof Error ? err.message : 'Error al rechazar',
-      });
+      const errMsg = err instanceof Error ? err.message : 'Error al rechazar';
+      setOrderCardErrors((prev) => ({ ...prev, [pedidoId]: errMsg }));
+      setActionMsg({ type: 'err', text: errMsg });
+    } finally {
+      setRejectingOrderId((cur) => (cur === pedidoId ? null : cur));
     }
   }
 
@@ -1702,46 +1790,59 @@ export const BusinessPanel: React.FC = () => {
     activeUnitId,
   ]);
 
+  const rollerBusinesses: BusinessRollerItem[] = (() => {
+    const map = new Map<string, BusinessRollerItem>();
+    for (const d of DEMO_ACCESS_GUIDE) {
+      const rubro: Rubro = d.codigo.startsWith('NEG-TX')
+        ? 'TRANSPORTE'
+        : d.codigo.startsWith('NEG-TU')
+        ? 'TURISMO'
+        : d.codigo.startsWith('NEG-RE')
+        ? 'RESTAURANTE'
+        : d.codigo.startsWith('NEG-FA')
+        ? 'FARMACIA'
+        : 'CASA_CAMBIO';
+      map.set(d.codigo, {
+        codigo: d.codigo,
+        nombre: d.nota,
+        rubro,
+        demoPin: d.pin,
+      });
+    }
+    if (Array.isArray(directorio)) {
+      for (const b of directorio) {
+        const demo = DEMO_ACCESS_GUIDE.find((d) => d.codigo === b.codigo);
+        map.set(b.codigo, {
+          codigo: b.codigo,
+          nombre: b.nombre,
+          rubro: b.rubro,
+          zona: b.zona,
+          demoPin: demo?.pin,
+        });
+      }
+    }
+    return Array.from(map.values());
+  })();
+
   if (!session) {
-    const quickDemoSwitchers: SwitcherCardItem[] = DEMO_ACCESS_GUIDE.map((item) => ({
-      id: item.codigo,
-      eyebrow: item.codigo,
-      title: item.rubro,
-      subtitle: item.nota,
-      metric: `PIN ${item.pin}`,
-      active: loginCodigo === item.codigo,
-      onClick: () => {
-        setAuthMode('LOGIN');
-        setLoginCodigo(item.codigo);
-        setLoginPin(item.pin);
-        void handleQuickSwitchBusiness(item.codigo);
-      },
-    }));
-
     return (
-      <div className={`${authMode === 'REGISTER' ? 'max-w-3xl' : 'max-w-2xl'} mx-auto py-6 pb-24 space-y-5 transition-all`}>
-        <RevolutSwitcherBar
-          heading="Cambio rápido de negocio"
-          subheading="Desliza y toca cualquier comercio de prueba para abrir su panel al instante"
-          items={quickDemoSwitchers}
-        />
-
-        <div className="rounded-3xl chuspa-paper-card p-6 sm:p-8 space-y-6">
-          <div className="space-y-1.5">
+      <div className="-mx-4 sm:-mx-6 -mt-4 min-h-[calc(100dvh-4rem)] w-auto bg-[#FDFBF7] pb-24 flex flex-col">
+        <div className="w-full flex-1 bg-[#FDFBF7] px-4 sm:px-8 lg:px-12 py-6 sm:py-8 space-y-6">
+          <div className="space-y-1.5 max-w-4xl mx-auto">
             <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8A6820]">
               Portal Multinegocio La Chuspa
             </p>
-            <h1 className="font-display text-3xl font-bold text-[#1C252C]">
+            <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#04334B]">
               {authMode === 'LOGIN' ? 'Acceso al Panel del Negocio' : 'Registra y Configura tu Negocio'}
             </h1>
             <p className="text-sm text-[#5A6570]">
               {authMode === 'LOGIN'
-                ? 'Sesión protegida con PIN de 4 dígitos (bloqueo automático tras 3 intentos fallidos).'
+                ? 'Sesión protegida con PIN de 4 dígitos. Selecciona tu comercio en el rollo y digita tu PIN.'
                 : 'Crea tu cuenta de prestador (Taxi, Restaurante, Botica, Turismo, Hotel, Oficio o Divisas) y configura tu panel.'}
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-[#FAF8F5] border border-[#E6DFD3]">
+          <div className="max-w-4xl mx-auto grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-[#FAF8F5] border border-[#E6DFD3]">
             <button
               type="button"
               onClick={() => {
@@ -1773,49 +1874,36 @@ export const BusinessPanel: React.FC = () => {
           </div>
 
           {loginError && (
-            <div className="rounded-xl border border-[#C81E5B]/35 bg-[#FFF1F2] px-4 py-3 text-xs font-semibold text-[#9F1239]">
+            <div className="max-w-4xl mx-auto rounded-xl border border-[#C81E5B]/35 bg-[#FFF1F2] px-4 py-3 text-xs font-semibold text-[#9F1239]">
               {loginError}
             </div>
           )}
 
           {authMode === 'LOGIN' ? (
-            <form onSubmit={handleLogin} className="space-y-4">
-              <div>
-                <label className="block text-xs font-semibold text-[#5A6570] mb-1">
-                  Selecciona tu negocio
-                </label>
-                <select
-                  value={loginCodigo}
-                  onChange={(e) => setLoginCodigo(e.target.value)}
-                  className="w-full min-h-[46px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-sm text-[#1C252C]"
-                >
-                  {(Array.isArray(directorio) && directorio.length > 0
-                    ? directorio
-                    : DEMO_ACCESS_GUIDE.map((d, idx) => ({
-                        id: idx + 1,
-                        codigo: d.codigo,
-                        nombre: d.nota,
-                        rubro: (d.codigo.startsWith('NEG-TX')
-                          ? 'TRANSPORTE'
-                          : d.codigo.startsWith('NEG-TU')
-                          ? 'TURISMO'
-                          : d.codigo.startsWith('NEG-RE')
-                          ? 'RESTAURANTE'
-                          : d.codigo.startsWith('NEG-FA')
-                          ? 'FARMACIA'
-                          : 'CASA_CAMBIO') as Rubro,
-                      }))
-                  ).map((b) => (
-                    <option key={b.id} value={b.codigo}>
-                      {b.codigo} · {b.nombre} ({RUBRO_LABELS[b.rubro]})
-                    </option>
-                  ))}
-                </select>
-              </div>
+            <form onSubmit={handleLogin} className="max-w-4xl mx-auto space-y-5">
+              <BusinessRollerBox
+                title="Rollo de Negocios · Selecciona tu comercio"
+                subtitle="Gira o busca tu negocio por nombre, rubro o código"
+                items={rollerBusinesses}
+                selectedCodigo={loginCodigo}
+                onSelectCodigo={(codigo, autoPin) => {
+                  setLoginCodigo(codigo);
+                  if (autoPin) setLoginPin(autoPin);
+                  setLoginError(null);
+                }}
+                onConfirmCodigo={(codigo, autoPin) => {
+                  setLoginCodigo(codigo);
+                  if (autoPin) {
+                    setLoginPin(autoPin);
+                    void handleQuickSwitchBusiness(codigo);
+                  }
+                }}
+                confirmLabel="Cargar negocio"
+              />
 
               <div>
                 <label className="block text-xs font-semibold text-[#5A6570] mb-1">
-                  PIN de 4 dígitos
+                  PIN de 4 dígitos ({loginCodigo})
                 </label>
                 <div className="relative">
                   <KeyRound className="w-4 h-4 text-[#8A6820] absolute left-3.5 top-3.5" />
@@ -1840,7 +1928,7 @@ export const BusinessPanel: React.FC = () => {
               </button>
             </form>
           ) : (
-            <form onSubmit={handleRegisterBusiness} className="space-y-4">
+            <form onSubmit={handleRegisterBusiness} className="max-w-4xl mx-auto space-y-4">
               {/* Agente IA Multi-Rubro: crea automáticamente el panel de control y unidades para cualquier negocio */}
               <AiBusinessBuilder
                 nombreComercial={regNombre}
@@ -2096,38 +2184,6 @@ export const BusinessPanel: React.FC = () => {
               </button>
             </form>
           )}
-
-          <div className="pt-3 border-t border-[#E6DFD3]">
-            <button
-              type="button"
-              onClick={() => setShowDemoGuide((v) => !v)}
-              className="text-xs font-semibold text-[#8A6820] hover:underline"
-            >
-              {showDemoGuide ? 'Ocultar credenciales de prueba' : 'Ver credenciales de prueba (entorno demo)'}
-            </button>
-            {showDemoGuide && (
-              <div className="mt-3 space-y-1.5 text-xs">
-                {DEMO_ACCESS_GUIDE.map((item) => (
-                  <button
-                    key={item.codigo}
-                    type="button"
-                    onClick={() => {
-                      setLoginCodigo(item.codigo);
-                      setLoginPin(item.pin);
-                    }}
-                    className="w-full min-h-[42px] flex items-center justify-between px-3 py-2 rounded-xl border border-[#E6DFD3] bg-[#FAF8F5] hover:border-[#D9AA00] text-left"
-                  >
-                    <span>
-                      <span className="font-mono-tabular font-semibold text-[#1C252C]">{item.codigo}</span> · {item.rubro}
-                    </span>
-                    <span className="font-mono-tabular text-[#5A6570]">
-                      PIN {item.pin} · {item.nota}
-                    </span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
         </div>
       </div>
     );
@@ -2181,23 +2237,6 @@ export const BusinessPanel: React.FC = () => {
         activeTaxiRemEta <= 3);
   }
 
-  const switcherItems: SwitcherCardItem[] = DEMO_ACCESS_GUIDE.map((item) => {
-    const dirMatch = directorio.find((d) => d.codigo === item.codigo);
-    return {
-      id: item.codigo,
-      eyebrow: item.codigo,
-      title: dirMatch?.nombre || item.rubro,
-      subtitle: item.nota,
-      metric: session.codigo === item.codigo ? 'Activo ahora' : 'Cambiar panel',
-      active: session.codigo === item.codigo,
-      onClick: () => {
-        if (session.codigo !== item.codigo) {
-          void handleQuickSwitchBusiness(item.codigo);
-        }
-      },
-    };
-  });
-
   const executiveMetrics: ExecutiveMetricItem[] = resumen
     ? [
         {
@@ -2232,21 +2271,32 @@ export const BusinessPanel: React.FC = () => {
 
   return (
     <div className={`space-y-5 ${session.rubro === 'TRANSPORTE' ? 'pb-36 md:pb-24' : 'pb-24 md:pb-12'}`}>
-      <RevolutSwitcherBar
-        heading="Cambiar rápido de negocio"
-        subheading={`Panel activo: ${session.nombre} (${session.codigo})`}
-        items={switcherItems}
-        rightAction={
-          <button
-            type="button"
-            onClick={() => setSession(null)}
-            className="min-h-[38px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs font-bold text-[#9F1239] flex items-center gap-1.5"
-          >
-            <LogOut className="w-3.5 h-3.5" />
-            <span>Salir</span>
-          </button>
-        }
-      />
+      <div className="flex flex-col sm:flex-row sm:items-start gap-2.5">
+        <div className="flex-1 min-w-0">
+          <BusinessRollerBox
+            compact={true}
+            title={`Rollo de Negocios · ${session.nombre}`}
+            subtitle={`Panel activo: ${session.codigo}`}
+            items={rollerBusinesses}
+            selectedCodigo={session.codigo}
+            onSelectCodigo={() => {}}
+            onConfirmCodigo={(codigo) => {
+              if (codigo !== session.codigo) {
+                void handleQuickSwitchBusiness(codigo);
+              }
+            }}
+            confirmLabel="Cambiar negocio"
+          />
+        </div>
+        <button
+          type="button"
+          onClick={() => setSession(null)}
+          className="min-h-[44px] px-4 rounded-2xl border border-[#D5CBB8] bg-white text-xs font-bold text-[#9F1239] flex items-center justify-center gap-1.5 shrink-0 chuspa-tactile-btn"
+        >
+          <LogOut className="w-3.5 h-3.5" />
+          <span>Salir</span>
+        </button>
+      </div>
 
       {/* Cabecera del Conductor (TRANSPORTE cálida) vs Otros Negocios */}
       {session.rubro === 'TRANSPORTE' ? (
@@ -2379,6 +2429,42 @@ export const BusinessPanel: React.FC = () => {
                 <Bell className={`w-3.5 h-3.5 ${soundEnabled ? 'text-[#8A6820]' : 'text-[#5A6570]'}`} />
                 <span>{soundEnabled ? 'Voz & Timbre' : 'Silenciado'}</span>
               </button>
+              {fcmState !== 'unsupported' && (
+                <button
+                  type="button"
+                  disabled={fcmActivating}
+                  onClick={async () => {
+                    setFcmActivating(true);
+                    const res = await enableFcmPushNotifications({
+                      negocioId: session.negocioId,
+                      role: 'BUSINESS',
+                    });
+                    setFcmActivating(false);
+                    if (res.ok) {
+                      setActionMsg({
+                        type: 'ok',
+                        text: 'Alertas push FCM y Service Worker activadas para órdenes PAGADAS.',
+                      });
+                    } else if (res.message) {
+                      setActionMsg({ type: 'err', text: res.message });
+                    }
+                  }}
+                  className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 ${
+                    fcmState === 'fcm-ready' || fcmState === 'sw-ready'
+                      ? 'border-emerald-300 bg-emerald-50 text-[#065F46]'
+                      : 'border-[#D5CBB8] bg-white text-[#04334B]'
+                  }`}
+                >
+                  <BellRing className="w-3.5 h-3.5" />
+                  <span>
+                    {fcmActivating
+                      ? 'Activando...'
+                      : fcmState === 'fcm-ready' || fcmState === 'sw-ready'
+                      ? 'Push FCM Activo'
+                      : 'Activar Push FCM'}
+                  </span>
+                </button>
+              )}
               <button
                 type="button"
                 onClick={() => void handleUpdateWorkspaceGps()}
@@ -2736,14 +2822,20 @@ export const BusinessPanel: React.FC = () => {
                           </button>
                           <button
                             type="button"
+                            disabled={acceptingOrderId === p.id || rejectingOrderId === p.id}
                             onClick={() => void handleAccept(p.id)}
-                            className="min-h-[44px] px-4 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-xs font-extrabold inline-flex items-center gap-1 chuspa-tactile-btn"
+                            className="min-h-[44px] px-4 rounded-xl bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 text-white text-xs font-extrabold inline-flex items-center gap-1 chuspa-tactile-btn"
                           >
                             <Check className="w-3.5 h-3.5" />
-                            <span>Aceptar</span>
+                            <span>{acceptingOrderId === p.id ? 'Aceptando...' : 'Aceptar'}</span>
                           </button>
                         </div>
                       </div>
+                      {orderCardErrors[p.id] && (
+                        <div className="rounded-xl border border-[#BE123C]/35 bg-[#FFF1F2] px-3 py-2 text-xs font-semibold text-[#9F1239]">
+                          {orderCardErrors[p.id]}
+                        </div>
+                      )}
                     </article>
                   );
                 })}
@@ -2843,6 +2935,12 @@ export const BusinessPanel: React.FC = () => {
                       ]}
                     />
 
+                    {orderCardErrors[p.id] && (
+                      <div className="rounded-xl border border-[#BE123C]/35 bg-[#FFF1F2] px-3 py-2 text-xs font-semibold text-[#9F1239]">
+                        {orderCardErrors[p.id]}
+                      </div>
+                    )}
+
                     <div
                       className="flex flex-wrap gap-2.5 pt-1"
                       onClick={(e) => e.stopPropagation()}
@@ -2857,19 +2955,21 @@ export const BusinessPanel: React.FC = () => {
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleReject(p.id)}
-                        className="flex-1 min-h-[44px] rounded-xl border border-[#F2C6CE] bg-[#FFF5F7] text-[#B91C1C] text-sm font-bold flex items-center justify-center gap-1.5"
+                        disabled={acceptingOrderId === p.id || rejectingOrderId === p.id}
+                        onClick={() => void handleReject(p.id)}
+                        className="flex-1 min-h-[44px] rounded-xl border border-[#F2C6CE] bg-[#FFF5F7] text-[#B91C1C] text-sm font-bold flex items-center justify-center gap-1.5 disabled:opacity-60"
                       >
                         <X className="w-4 h-4" />
-                        <span>Rechazar</span>
+                        <span>{rejectingOrderId === p.id ? 'Rechazando...' : 'Rechazar'}</span>
                       </button>
                       <button
                         type="button"
-                        onClick={() => handleAccept(p.id)}
-                        className="flex-1 min-h-[44px] rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-sm font-bold flex items-center justify-center gap-1.5 chuspa-tactile-btn"
+                        disabled={acceptingOrderId === p.id || rejectingOrderId === p.id}
+                        onClick={() => void handleAccept(p.id)}
+                        className="flex-1 min-h-[44px] rounded-xl bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 text-white text-sm font-bold flex items-center justify-center gap-1.5 chuspa-tactile-btn"
                       >
                         <Check className="w-4 h-4" />
-                        <span>Aceptar</span>
+                        <span>{acceptingOrderId === p.id ? 'Aceptando...' : 'Aceptar'}</span>
                       </button>
                     </div>
                   </article>
@@ -4653,29 +4753,44 @@ export const BusinessPanel: React.FC = () => {
                   <div className="flex gap-3">
                     <button
                       type="button"
+                      disabled={
+                        acceptingOrderId === selectedBizOrder.id ||
+                        rejectingOrderId === selectedBizOrder.id
+                      }
                       onClick={() => {
-                        const id = selectedBizOrder.id;
-                        setSelectedBizOrder(null);
-                        void handleReject(id);
+                        void handleReject(selectedBizOrder.id);
                       }}
-                      className="flex-1 min-h-[48px] rounded-2xl border border-[#F2C6CE] bg-[#FFF5F7] text-[#B91C1C] text-sm font-bold flex items-center justify-center gap-1.5"
+                      className="flex-1 min-h-[48px] rounded-2xl border border-[#F2C6CE] bg-[#FFF5F7] text-[#B91C1C] text-sm font-bold flex items-center justify-center gap-1.5 disabled:opacity-60"
                     >
                       <X className="w-4 h-4" />
-                      <span>Rechazar</span>
+                      <span>
+                        {rejectingOrderId === selectedBizOrder.id ? 'Rechazando...' : 'Rechazar'}
+                      </span>
                     </button>
                     <button
                       type="button"
+                      disabled={
+                        acceptingOrderId === selectedBizOrder.id ||
+                        rejectingOrderId === selectedBizOrder.id
+                      }
                       onClick={() => {
-                        const id = selectedBizOrder.id;
-                        setSelectedBizOrder(null);
-                        void handleAccept(id);
+                        void handleAccept(selectedBizOrder.id);
                       }}
-                      className="flex-1 min-h-[48px] rounded-2xl bg-[#15803D] hover:bg-[#166534] text-white text-sm font-bold flex items-center justify-center gap-1.5 chuspa-tactile-btn"
+                      className="flex-1 min-h-[48px] rounded-2xl bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 text-white text-sm font-bold flex items-center justify-center gap-1.5 chuspa-tactile-btn"
                     >
                       <Check className="w-4 h-4" />
-                      <span>Aceptar Pedido</span>
+                      <span>
+                        {acceptingOrderId === selectedBizOrder.id
+                          ? 'Aceptando...'
+                          : 'Aceptar Pedido'}
+                      </span>
                     </button>
                   </div>
+                  {orderCardErrors[selectedBizOrder.id] && (
+                    <div className="rounded-xl border border-[#BE123C]/35 bg-[#FFF1F2] px-3 py-2 text-xs font-semibold text-[#9F1239]">
+                      {orderCardErrors[selectedBizOrder.id]}
+                    </div>
+                  )}
                 </div>
               </div>
             </div>
