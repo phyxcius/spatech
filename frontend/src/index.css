@@ -240,9 +240,10 @@
   }
 }
 
-/* Dynamic Views Flipcard 3D */
+/* Dynamic Views Flipcard 3D + Efecto Vuelo */
 .chuspa-flip-scene {
-  perspective: 1100px;
+  perspective: 1200px;
+  transform-style: preserve-3d;
 }
 
 .chuspa-flip-inner {
@@ -250,13 +251,40 @@
   width: 100%;
   height: 100%;
   transform-style: preserve-3d;
-  transition: transform 360ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    transform 560ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 320ms ease;
+  will-change: transform;
 }
 
-.chuspa-flip-card:hover .chuspa-flip-inner,
-.chuspa-flip-card:focus-within .chuspa-flip-inner,
+@keyframes chuspaCardHoverFloat {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0);
+  }
+  50% {
+    transform: translate3d(0, -4px, 6px);
+  }
+}
+
+.chuspa-flip-float {
+  animation: chuspaCardHoverFloat 4.8s ease-in-out infinite;
+  animation-delay: var(--flip-delay, 0ms);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .chuspa-flip-card:hover .chuspa-flip-float {
+    animation-play-state: paused;
+  }
+  .chuspa-flip-card:hover .chuspa-flip-inner {
+    transform: rotateY(180deg) translate3d(0, -4px, 16px);
+    box-shadow: 0 20px 34px -12px rgba(28, 37, 44, 0.35);
+  }
+}
+
 .chuspa-flip-card.is-flipped .chuspa-flip-inner {
-  transform: rotateY(180deg);
+  transform: rotateY(180deg) translate3d(0, -4px, 16px);
+  box-shadow: 0 20px 34px -12px rgba(28, 37, 44, 0.35);
 }
 
 .chuspa-flip-face {
@@ -273,6 +301,9 @@
 @media (prefers-reduced-motion: reduce) {
   .chuspa-flip-inner {
     transition: none;
+  }
+  .chuspa-flip-float {
+    animation: none;
   }
 }
 

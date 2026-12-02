@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ChevronLeft,
   ChevronRight,
@@ -9,6 +10,7 @@ import {
   MessageCircle,
   Navigation,
   Search,
+  Shuffle,
   Sparkles,
   Utensils,
   Wrench,
@@ -121,7 +123,11 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
   const [sortTab, setSortTab] = useState<FlipcardSortTab>('RECIENTES');
   const [inlineFilter, setInlineFilter] = useState('');
   const [flippedKey, setFlippedKey] = useState<string | null>(null);
+  const [ambientFlippedKey, setAmbientFlippedKey] = useState<string | null>(null);
+  const [deckWaveKey, setDeckWaveKey] = useState(0);
+  const [shuffleOrderSeed, setShuffleOrderSeed] = useState(0);
   const [detailEntryKey, setDetailEntryKey] = useState<string | null>(null);
+  const [modalStepDir, setModalStepDir] = useState<1 | -1>(1);
   const [showRouteMap, setShowRouteMap] = useState(false);
 
   // Adapta el modo visual automáticamente cuando cambia la intención de búsqueda de la IA
@@ -130,6 +136,7 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
     setDetailEntryKey(null);
     setShowRouteMap(false);
     setInlineFilter('');
+    setDeckWaveKey((k) => k + 1);
   }, [featuredMode, plan.intent, plan.defaultView, query, activeCategory]);
 
   const rawEntries: CardEntry[] = useMemo(() => {
@@ -208,9 +215,49 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
         const pb = b.op.precio_centavos > 0 ? b.op.precio_centavos : 999999;
         return pa - pb;
       });
+    } else if (shuffleOrderSeed > 0) {
+      list = [...list].sort((a, b) => {
+        const ha = (a.op.negocio_id * 31 + shuffleOrderSeed * 17) % 97;
+        const hb = (b.op.negocio_id * 31 + shuffleOrderSeed * 17) % 97;
+        return ha - hb;
+      });
     }
     return list;
-  }, [rawEntries, sortTab, inlineFilter]);
+  }, [rawEntries, sortTab, inlineFilter, shuffleOrderSeed]);
+
+  // Efecto cascada automático Dynamic Views Flipcard: voltea tarjetas periódicamente para demostrar vuelo 3D también en móvil
+  useEffect(() => {
+    if (viewMode !== 'FLIPCARD' || detailEntryKey || filteredEntries.length === 0) {
+      setAmbientFlippedKey(null);
+      return;
+    }
+    if (
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+    ) {
+      return;
+    }
+    let idx = 0;
+    let clearFlipTimer: number | null = null;
+    const triggerWaveStep = () => {
+      const target = filteredEntries[idx % filteredEntries.length];
+      idx += 1;
+      if (!target) return;
+      setAmbientFlippedKey(target.key);
+      if (clearFlipTimer) window.clearTimeout(clearFlipTimer);
+      clearFlipTimer = window.setTimeout(() => {
+        setAmbientFlippedKey((curr) => (curr === target.key ? null : curr));
+      }, 1350);
+    };
+
+    const startTimeout = window.setTimeout(triggerWaveStep, 900);
+    const interval = window.setInterval(triggerWaveStep, 2600);
+    return () => {
+      window.clearTimeout(startTimeout);
+      window.clearInterval(interval);
+      if (clearFlipTimer) window.clearTimeout(clearFlipTimer);
+    };
+  }, [viewMode, detailEntryKey, filteredEntries, deckWaveKey]);
 
   const mapPins: GeoMapPin[] = useMemo(
     () =>
@@ -247,12 +294,14 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
 
   function openEntryModal(entry: CardEntry) {
     onSelectKey(entry.key);
+    setModalStepDir(1);
     setDetailEntryKey(entry.key);
     setShowRouteMap(false);
   }
 
   function stepModal(delta: number) {
     if (filteredEntries.length === 0 || activeDetailIndex < 0) return;
+    setModalStepDir(delta >= 0 ? 1 : -1);
     const nextIdx =
       (activeDetailIndex + delta + filteredEntries.length) % filteredEntries.length;
     const next = filteredEntries[nextIdx];
@@ -372,12 +421,12 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
       </div>
 
       {/* ================================================================== */}
-      {/* VISTA A: DYNAMIC VIEWS FLIPCARD MOSAIC (ESTILO PANTALLAZO USUARIO) */}
+      {/* VISTA A: DYNAMIC VIEWS FLIPCARD MOSAIC (ESTILO BLOGGER CON VUELO)  */}
       {/* ================================================================== */}
       {viewMode === 'FLIPCARD' ? (
-        <div className="rounded-3xl border border-[#D5CBB8] bg-[#F2EFE9] overflow-hidden shadow-[0_14px_34px_-16px_rgba(28,37,44,0.18)]">
-          {/* Franja Superior Dynamic Views: Flipcard ▾ | Inicio | Search */}
-          <div className="bg-[#1C252C] text-white px-3.5 py-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="rounded-3xl border border-[#D5CBB8] bg-[#EEEEEE] overflow-hidden shadow-[0_14px_34px_-16px_rgba(28,37,44,0.18)]">
+          {/* Franja Superior Dynamic Views (#333333): Flipcard ▾ | Inicio | Search */}
+          <div className="bg-[#333333] text-white px-3.5 py-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -393,9 +442,11 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
                 onClick={() => {
                   setInlineFilter('');
                   setSortTab('RECIENTES');
+                  setShuffleOrderSeed(0);
+                  setDeckWaveKey((k) => k + 1);
                   onResetHome?.();
                 }}
-                className="min-h-[36px] px-2 rounded-lg text-xs font-semibold text-white/85 hover:text-white whitespace-nowrap shrink-0"
+                className="min-h-[36px] px-2 rounded-lg text-xs font-semibold text-white/90 hover:text-white whitespace-nowrap shrink-0"
               >
                 Inicio
               </button>
@@ -409,14 +460,14 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
                 onChange={(e) => setInlineFilter(e.target.value)}
                 placeholder="Filtrar tarjetas..."
                 aria-label="Filtrar tarjetas Dynamic Views"
-                className="w-full min-h-[36px] pl-8 pr-3 rounded-lg bg-white text-xs text-[#1C252C] placeholder:text-[#8A949E] focus:outline-none"
+                className="w-full min-h-[36px] pl-8 pr-3 rounded-lg bg-white text-xs text-[#333333] placeholder:text-[#8A949E] focus:outline-none"
               />
             </div>
           </div>
 
           {/* Barra de Sub-pestañas Funcionales (Recientes · Cercanos · Mejor tarifa · Abiertos) */}
-          <div className="px-3.5 sm:px-5 pt-3 pb-2 bg-[#ECE8DF] border-b border-[#D5CBB8] flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex flex-wrap items-center border border-[#D5CBB8] bg-white rounded-xl overflow-hidden shadow-2xs">
+          <div className="px-3.5 sm:px-5 pt-3 pb-2 bg-[#EEEEEE] border-b border-[#DCDCDC] flex flex-wrap items-center justify-between gap-2">
+            <div className="inline-flex flex-wrap items-center border border-[#D4D4D4] bg-white rounded-xl overflow-hidden shadow-2xs">
               {(
                 [
                   { id: 'RECIENTES', label: 'Recientes' },
@@ -433,8 +484,8 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
                     idx > 0 ? 'border-l border-[#E6DFD3]' : ''
                   } ${
                     sortTab === tab.id
-                      ? 'bg-[#FDFBF7] text-[#04334B] font-extrabold shadow-inner'
-                      : 'bg-white text-[#5A6570] hover:text-[#1C252C]'
+                      ? 'bg-[#F5F5F5] text-[#009EB8] font-extrabold shadow-inner'
+                      : 'bg-white text-[#555555] hover:text-[#333333]'
                   }`}
                 >
                   {tab.label}
@@ -442,111 +493,179 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
               ))}
             </div>
 
-            {onQuickPrompt && featuredMode && (
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                onClick={() => onQuickPrompt('Quiero un paquete turístico a Machu Picchu', 'TURISMO')}
-                className="min-h-[38px] px-3.5 rounded-xl bg-[#04334B] text-[#F5C400] text-xs font-bold whitespace-nowrap shrink-0 hover:brightness-110"
+                onClick={() => {
+                  setSortTab('RECIENTES');
+                  setShuffleOrderSeed((s) => s + 1);
+                }}
+                className="min-h-[38px] px-3 rounded-xl border border-[#D4D4D4] bg-white hover:border-[#009EB8] text-xs font-bold text-[#333333] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs"
               >
-                Armar paquete Machu Picchu →
+                <Shuffle className="w-3.5 h-3.5 text-[#009EB8]" />
+                <span>Volar tarjetas</span>
               </button>
-            )}
+
+              {onQuickPrompt && featuredMode && (
+                <button
+                  type="button"
+                  onClick={() => onQuickPrompt('Quiero un paquete turístico a Machu Picchu', 'TURISMO')}
+                  className="min-h-[38px] px-3.5 rounded-xl bg-[#04334B] text-[#F5C400] text-xs font-bold whitespace-nowrap shrink-0 hover:brightness-110"
+                >
+                  Armar paquete Machu Picchu →
+                </button>
+              )}
+            </div>
           </div>
 
-          {/* Mosaico Cuadrado 3D Flipcard */}
-          <div className="p-3 sm:p-4">
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-2.5">
-              {filteredEntries.map((entry) => {
-                const isFlipped = flippedKey === entry.key;
-                const isBiz = Boolean(entry.op.es_negocio);
-                const displayTitle = isBiz ? entry.op.negocio_nombre : entry.op.titulo;
-                return (
-                  <div
-                    key={entry.key}
-                    className={`chuspa-flip-scene chuspa-flip-card aspect-square group relative ${
-                      isFlipped ? 'is-flipped' : ''
-                    }`}
-                  >
-                    <div className="chuspa-flip-inner rounded-xl shadow-[0_2px_8px_rgba(28,37,44,0.12)]">
-                      {/* Cara Frontal: Foto cuadrada limpia */}
-                      <button
-                        type="button"
-                        onClick={() => openEntryModal(entry)}
-                        className="chuspa-flip-face w-full h-full rounded-xl overflow-hidden bg-gradient-to-br from-[#EFECE6] to-[#DFD8CA] border border-[#D5CBB8] text-left focus:outline-none focus:ring-2 focus:ring-[#04334B]"
-                      >
-                        <img
-                          src={entry.photoSrc}
-                          alt={displayTitle}
-                          referrerPolicy="no-referrer"
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
-                        />
-                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1C252C]/88 via-[#1C252C]/45 to-transparent p-2.5 pt-8">
-                          <p className="text-[11px] font-bold text-white leading-tight line-clamp-1">
-                            {displayTitle}
-                          </p>
-                          <p className="text-[10px] text-[#F5C400] font-mono-tabular font-bold mt-0.5 truncate">
-                            {entry.priceText} · {entry.op.zona || 'Cusco'}
-                          </p>
-                        </div>
-                      </button>
+          {/* Mosaico Cuadrado 3D Flipcard con Vuelo y Reordenamiento Dinámico */}
+          <div className="p-3 sm:p-4 overflow-hidden">
+            <motion.div
+              layout
+              className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-2.5"
+            >
+              <AnimatePresence mode="popLayout">
+                {filteredEntries.map((entry, idx) => {
+                  const isFlipped =
+                    flippedKey === entry.key || ambientFlippedKey === entry.key;
+                  const isBiz = Boolean(entry.op.es_negocio);
+                  const displayTitle = isBiz ? entry.op.negocio_nombre : entry.op.titulo;
+                  const flyFromX = idx % 2 === 0 ? -42 : 42;
+                  const flyFromY = -44 + (idx % 3) * 22;
+                  const flyRotateY = idx % 2 === 0 ? -78 : 78;
+                  const flyRotateZ = idx % 3 === 0 ? -9 : idx % 3 === 1 ? 8 : -5;
 
-                      {/* Cara Posterior 3D (estilo Dark Dynamic Views Flipcard) */}
-                      <div
-                        onClick={() => openEntryModal(entry)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') {
-                            e.preventDefault();
-                            openEntryModal(entry);
-                          }
-                        }}
-                        className="chuspa-flip-face chuspa-flip-back rounded-xl bg-[#262A2E] text-white p-3 flex flex-col justify-between border border-[#3B4249] cursor-pointer"
-                      >
-                        <div className="space-y-1">
-                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#F5C400] truncate">
-                            {RUBRO_LABELS[entry.op.categoria]}
-                          </p>
-                          <p className="text-xs font-bold leading-snug line-clamp-2">
-                            {displayTitle}
-                          </p>
-                          <p className="text-[11px] text-white/75 line-clamp-2">
-                            {entry.op.zona || 'Cusco'} · ★ {entry.op.calificacion.toFixed(1)}
-                          </p>
-                        </div>
+                  return (
+                    <motion.div
+                      key={`${deckWaveKey}-${entry.key}`}
+                      layout
+                      initial={{
+                        opacity: 0,
+                        x: flyFromX,
+                        y: flyFromY,
+                        rotateX: 28,
+                        rotateY: flyRotateY,
+                        rotateZ: flyRotateZ,
+                        scale: 0.7,
+                      }}
+                      animate={{
+                        opacity: 1,
+                        x: 0,
+                        y: 0,
+                        rotateX: 0,
+                        rotateY: 0,
+                        rotateZ: 0,
+                        scale: 1,
+                      }}
+                      exit={{
+                        opacity: 0,
+                        y: -30,
+                        rotateY: 60,
+                        scale: 0.72,
+                      }}
+                      transition={{
+                        type: 'spring',
+                        stiffness: 225,
+                        damping: 20,
+                        mass: 0.9,
+                        delay: Math.min(idx * 0.045, 0.55),
+                        layout: { type: 'spring', stiffness: 250, damping: 24 },
+                      }}
+                      whileHover={{ y: -6, scale: 1.03, zIndex: 20 }}
+                      whileTap={{ scale: 0.97 }}
+                      className={`chuspa-flip-scene chuspa-flip-card aspect-square group relative ${
+                        isFlipped ? 'is-flipped' : ''
+                      }`}
+                      style={
+                        {
+                          '--flip-delay': `${(idx % 6) * 280}ms`,
+                        } as React.CSSProperties
+                      }
+                    >
+                      <div className="chuspa-flip-float w-full h-full">
+                        <div className="chuspa-flip-inner rounded-xl shadow-[0_6px_16px_rgba(28,37,44,0.16)]">
+                          {/* Cara Frontal: Foto cuadrada limpia */}
+                          <button
+                            type="button"
+                            onClick={() => openEntryModal(entry)}
+                            className="chuspa-flip-face w-full h-full rounded-xl overflow-hidden bg-gradient-to-br from-[#EFECE6] to-[#DFD8CA] border border-[#CCCCCC] text-left focus:outline-none focus:ring-2 focus:ring-[#009EB8]"
+                          >
+                            <img
+                              src={entry.photoSrc}
+                              alt={displayTitle}
+                              referrerPolicy="no-referrer"
+                              className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-110"
+                            />
+                            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-[#1C252C]/90 via-[#1C252C]/45 to-transparent p-2.5 pt-8">
+                              <p className="text-[11px] font-bold text-white leading-tight line-clamp-1">
+                                {displayTitle}
+                              </p>
+                              <p className="text-[10px] text-[#F5C400] font-mono-tabular font-bold mt-0.5 truncate">
+                                {entry.priceText} · {entry.op.zona || 'Cusco'}
+                              </p>
+                            </div>
+                          </button>
 
-                        <div className="space-y-1.5 pt-2 border-t border-white/10">
-                          <div className="flex items-center justify-between text-[11px] font-mono-tabular">
-                            <span className="text-[#F5C400] font-bold">{entry.priceText}</span>
-                            <span className="text-white/70">
-                              {entry.services.length > 0
-                                ? `${entry.services.length} opc.`
-                                : `${entry.op.eta_min}m`}
-                            </span>
+                          {/* Cara Posterior 3D (estilo Dark Dynamic Views Flipcard #333333) */}
+                          <div
+                            onClick={() => openEntryModal(entry)}
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                openEntryModal(entry);
+                              }
+                            }}
+                            className="chuspa-flip-face chuspa-flip-back rounded-xl bg-[#333333] text-white p-3 flex flex-col justify-between border border-[#4A4A4A] cursor-pointer"
+                          >
+                            <div className="space-y-1 text-center pt-1">
+                              <p className="text-[10px] font-bold uppercase tracking-wider text-[#009EB8] truncate">
+                                {RUBRO_LABELS[entry.op.categoria]}
+                              </p>
+                              <p className="text-xs font-bold leading-snug line-clamp-2 text-white">
+                                {displayTitle}
+                              </p>
+                              <p className="text-[11px] text-[#CCCCCC] line-clamp-1">
+                                {entry.op.zona || 'Cusco'} · ★ {entry.op.calificacion.toFixed(1)}
+                              </p>
+                            </div>
+
+                            <div className="space-y-1.5 pt-2 border-t border-white/10">
+                              <div className="flex items-center justify-between text-[11px] font-mono-tabular">
+                                <span className="text-[#F5C400] font-bold">{entry.priceText}</span>
+                                <span className="text-[#CCCCCC]">
+                                  {entry.services.length > 0
+                                    ? `${entry.services.length} opc.`
+                                    : `${entry.op.eta_min}m`}
+                                </span>
+                              </div>
+                              <span className="block w-full text-center py-1.5 rounded-lg bg-[#F5C400] text-[#04334B] text-[11px] font-extrabold">
+                                Ver y reservar
+                              </span>
+                            </div>
                           </div>
-                          <span className="block w-full text-center py-1.5 rounded-lg bg-[#F5C400] text-[#04334B] text-[11px] font-extrabold">
-                            Ver y reservar
-                          </span>
                         </div>
                       </div>
-                    </div>
 
-                    {/* Botón discreto para voltear en móvil/touch si desea ver el reverso antes de abrir */}
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        setFlippedKey((prev) => (prev === entry.key ? null : entry.key));
-                      }}
-                      aria-label={`Voltear tarjeta ${displayTitle}`}
-                      className="md:hidden absolute top-1.5 right-1.5 z-10 w-7 h-7 rounded-lg bg-[#1C252C]/75 text-white text-[10px] font-bold flex items-center justify-center border border-white/20"
-                    >
-                      ↻
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
+                      {/* Botón para voltear tarjeta manualmente en móvil o desktop */}
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setAmbientFlippedKey(null);
+                          setFlippedKey((prev) => (prev === entry.key ? null : entry.key));
+                        }}
+                        aria-label={`Voltear tarjeta ${displayTitle}`}
+                        className="absolute top-1.5 right-1.5 z-10 w-8 h-8 rounded-lg bg-[#333333]/80 hover:bg-[#AD3A2B] text-white text-xs font-bold flex items-center justify-center border border-white/25 transition-colors"
+                      >
+                        ↻
+                      </button>
+                    </motion.div>
+                  );
+                })}
+              </AnimatePresence>
+            </motion.div>
           </div>
         </div>
       ) : (
@@ -826,258 +945,283 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
       )}
 
       {/* ================================================================== */}
-      {/* MODAL DYNAMIC VIEWS FLIPCARD CON DETALLE, RUTA GPS Y RESERVA       */}
+      {/* MODAL DYNAMIC VIEWS FLIPCARD CON VUELO 3D, RUTA GPS Y RESERVA      */}
       {/* ================================================================== */}
-      {activeDetailEntry && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label={`Detalle ${activeDetailEntry.op.negocio_nombre}`}
-          className="fixed inset-0 z-[1150] bg-[#1C252C]/55 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5"
-        >
-          <div className="w-full max-w-3xl max-h-[92vh] rounded-2xl bg-white border border-[#D5CBB8] shadow-2xl flex flex-col overflow-hidden">
-            {/* Barra superior de navegación < > y × idéntica al Dynamic Views Modal */}
-            <div className="px-4 py-3 border-b border-[#E6DFD3] bg-[#FDFBF7] flex items-center justify-between gap-2 shrink-0">
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => stepModal(-1)}
-                  aria-label="Tarjeta anterior"
-                  className="w-10 h-10 rounded-lg border border-[#D5CBB8] bg-white hover:bg-[#FAF8F5] text-[#1C252C] flex items-center justify-center"
-                >
-                  <ChevronLeft className="w-4 h-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => stepModal(1)}
-                  aria-label="Tarjeta siguiente"
-                  className="w-10 h-10 rounded-lg border border-[#D5CBB8] bg-white hover:bg-[#FAF8F5] text-[#1C252C] flex items-center justify-center"
-                >
-                  <ChevronRight className="w-4 h-4" />
-                </button>
-                <span className="text-[11px] font-mono-tabular text-[#5A6570] pl-2">
-                  {activeDetailIndex + 1} / {filteredEntries.length}
-                </span>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setDetailEntryKey(null)}
-                aria-label="Cerrar tarjeta"
-                className="w-10 h-10 rounded-lg border border-[#D5CBB8] bg-white hover:bg-[#FAF8F5] text-[#1C252C] flex items-center justify-center"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            {/* Contenido de la Tarjeta Editorial Dynamic Views */}
-            <div className="flex-1 overflow-y-auto p-5 sm:p-8 space-y-6">
-              <div className="relative flex flex-col items-center text-center gap-2 pt-1">
-                {/* Cinta lateral estilo bookmark Dynamic Views */}
-                <div
-                  className="hidden sm:flex flex-col items-center justify-center w-12 py-2 bg-[#5A6570] text-white absolute left-0 top-0 rounded-t-sm shadow-xs"
-                  style={{
-                    clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%)',
-                  }}
-                >
-                  <span className="text-[9px] font-bold uppercase tracking-wider">
-                    {activeDetailEntry.op.abierto_ahora !== false ? 'HOY' : 'CERR'}
-                  </span>
-                  <span className="text-sm font-extrabold font-mono-tabular pb-2">
-                    ★ {activeDetailEntry.op.calificacion.toFixed(1)}
-                  </span>
-                </div>
-
-                <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8A6820]">
-                  {RUBRO_LABELS[activeDetailEntry.op.categoria]} ·{' '}
-                  {activeDetailEntry.op.zona || 'Cusco'}
-                </p>
-
-                <h3 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-wide text-[#1C252C] max-w-xl">
-                  {activeDetailEntry.op.es_negocio
-                    ? activeDetailEntry.op.negocio_nombre
-                    : activeDetailEntry.op.titulo}
-                </h3>
-
-                <p className="text-xs font-bold uppercase tracking-wider text-[#5A6570]">
-                  {activeDetailEntry.op.negocio_nombre}
-                  {activeDetailEntry.op.distancia_km !== undefined
-                    ? ` · ${activeDetailEntry.op.distancia_km.toFixed(1)} km`
-                    : ''}
-                  {` · ${activeDetailEntry.priceText}`}
-                </p>
-
-                {/* Enlace centrado ( Cómo llegar ) idéntico al pantallazo Dynamic Views */}
-                <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+      <AnimatePresence>
+        {activeDetailEntry && (
+          <motion.div
+            key="flipcard-modal-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label={`Detalle ${activeDetailEntry.op.negocio_nombre}`}
+            className="fixed inset-0 z-[1150] bg-[#1C252C]/55 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5 [perspective:1400px]"
+          >
+            <motion.div
+              key="flipcard-modal-shell"
+              initial={{ opacity: 0, scale: 0.72, y: 42, rotateX: 16, rotateY: -22 }}
+              animate={{ opacity: 1, scale: 1, y: 0, rotateX: 0, rotateY: 0 }}
+              exit={{ opacity: 0, scale: 0.78, y: 32, rotateY: 18 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+              className="w-full max-w-3xl max-h-[92vh] rounded-2xl bg-white border border-[#D5CBB8] shadow-2xl flex flex-col overflow-hidden"
+            >
+              {/* Barra superior de navegación < > y × idéntica al Dynamic Views Modal */}
+              <div className="px-4 py-3 border-b border-[#E6DFD3] bg-[#FDFBF7] flex items-center justify-between gap-2 shrink-0">
+                <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={() => setShowRouteMap((v) => !v)}
-                    className="text-sm font-bold text-[#04334B] hover:underline inline-flex items-center gap-1.5"
+                    onClick={() => stepModal(-1)}
+                    aria-label="Tarjeta anterior"
+                    className="w-10 h-10 rounded-lg border border-[#D5CBB8] bg-white hover:bg-[#FAF8F5] text-[#1C252C] flex items-center justify-center"
                   >
-                    <Navigation className="w-3.5 h-3.5 text-[#04334B]" />
-                    <span>
-                      {showRouteMap ? '( Ocultar ruta en mapa )' : '( Cómo llegar )'}
-                    </span>
+                    <ChevronLeft className="w-4 h-4" />
                   </button>
-                  <a
-                    href={`https://www.google.com/maps/dir/?api=1&origin=${userLat},${userLng}&destination=${activeDetailEntry.lat},${activeDetailEntry.lng}&travelmode=driving`}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="text-xs font-semibold text-[#5A6570] hover:text-[#04334B] inline-flex items-center gap-1"
+                  <button
+                    type="button"
+                    onClick={() => stepModal(1)}
+                    aria-label="Tarjeta siguiente"
+                    className="w-10 h-10 rounded-lg border border-[#D5CBB8] bg-white hover:bg-[#FAF8F5] text-[#1C252C] flex items-center justify-center"
                   >
-                    <ExternalLink className="w-3 h-3" />
-                    <span>Google Maps</span>
-                  </a>
-                </div>
-              </div>
-
-              {/* Mapa de Ruta en Vivo dentro de la tarjeta al pulsar ( Cómo llegar ) */}
-              {showRouteMap && (
-                <div className="rounded-2xl border border-[#D5CBB8] overflow-hidden">
-                  <CuscoGeoMap
-                    mode="TAXI"
-                    userLat={userLat}
-                    userLng={userLng}
-                    originLabel="Tu ubicación actual"
-                    destLat={activeDetailEntry.lat}
-                    destLng={activeDetailEntry.lng}
-                    destLabel={activeDetailEntry.op.negocio_nombre}
-                    pins={[
-                      {
-                        id: activeDetailEntry.key,
-                        lat: activeDetailEntry.lat,
-                        lng: activeDetailEntry.lng,
-                        priceText: activeDetailEntry.priceText,
-                        sublabel: activeDetailEntry.op.negocio_nombre,
-                        tier: 'cheapest',
-                        kind: 'BUSINESS',
-                      },
-                    ]}
-                    selectedPinId={activeDetailEntry.key}
-                    onRequestGps={onRequestGps}
-                    gpsLive={gpsLive}
-                    heightClass="h-[300px] sm:h-[340px]"
-                  />
-                </div>
-              )}
-
-              {/* Foto centrada principal */}
-              <div className="max-w-md mx-auto rounded-2xl overflow-hidden border border-[#E6DFD3] bg-[#FAF8F5] shadow-xs">
-                <img
-                  src={activeDetailEntry.photoSrc}
-                  alt={activeDetailEntry.op.negocio_nombre}
-                  referrerPolicy="no-referrer"
-                  className="w-full max-h-72 object-cover"
-                />
-              </div>
-
-              {/* Descripción completa del negocio y medios aceptados */}
-              <div className="max-w-2xl mx-auto space-y-2 text-center sm:text-left">
-                <p className="text-sm text-[#1C252C] leading-relaxed">
-                  {activeDetailEntry.op.descripcion}
-                </p>
-                <p className="text-xs text-[#5A6570]">
-                  Horario: {activeDetailEntry.op.horario || 'Atención verificada en Cusco'} ·
-                  Medios de pago: Yape · Plin · TAPP · Tarjeta · Efectivo
-                </p>
-              </div>
-
-              {/* Productos / Servicios del establecimiento listos para reservar */}
-              <div className="space-y-3 pt-2 border-t border-[#E6DFD3]">
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-[#04334B]">
-                    Servicios y productos de {activeDetailEntry.op.negocio_nombre} (
-                    {activeDetailEntry.services.length})
-                  </h4>
-                  <div className="flex items-center gap-2">
-                    {onOpenBusinessChat && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const bizId = activeDetailEntry.op.negocio_id;
-                          const bizName = activeDetailEntry.op.negocio_nombre;
-                          setDetailEntryKey(null);
-                          onOpenBusinessChat(bizId, bizName, {
-                            titulo: activeDetailEntry.op.titulo,
-                            precioCentavos: activeDetailEntry.op.precio_centavos,
-                            fotoUrl: activeDetailEntry.photoSrc,
-                          });
-                        }}
-                        className="min-h-[38px] px-3.5 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold inline-flex items-center gap-1.5"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5" />
-                        <span>Chat directo</span>
-                      </button>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => handleDirectReserve(activeDetailEntry)}
-                      className="min-h-[38px] px-4 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold chuspa-tactile-btn"
-                    >
-                      Reservar / Pedir
-                    </button>
-                  </div>
+                    <ChevronRight className="w-4 h-4" />
+                  </button>
+                  <span className="text-[11px] font-mono-tabular text-[#5A6570] pl-2">
+                    {activeDetailIndex + 1} / {filteredEntries.length}
+                  </span>
                 </div>
 
-                {activeDetailEntry.services.length > 0 ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    {activeDetailEntry.services.map((srv) => (
+                <button
+                  type="button"
+                  onClick={() => setDetailEntryKey(null)}
+                  aria-label="Cerrar tarjeta"
+                  className="w-10 h-10 rounded-lg border border-[#D5CBB8] bg-white hover:bg-[#FAF8F5] text-[#1C252C] flex items-center justify-center"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              {/* Contenido de la Tarjeta Editorial Dynamic Views con giro 3D al navegar < > */}
+              <div className="flex-1 overflow-y-auto p-5 sm:p-8">
+                <AnimatePresence mode="wait">
+                  <motion.div
+                    key={activeDetailEntry.key}
+                    initial={{ opacity: 0, x: modalStepDir * 44, rotateY: modalStepDir * 14 }}
+                    animate={{ opacity: 1, x: 0, rotateY: 0 }}
+                    exit={{ opacity: 0, x: -modalStepDir * 44, rotateY: -modalStepDir * 14 }}
+                    transition={{ type: 'spring', stiffness: 280, damping: 25 }}
+                    className="space-y-6"
+                  >
+                    <div className="relative flex flex-col items-center text-center gap-2 pt-1">
+                      {/* Cinta lateral estilo bookmark Dynamic Views (#666666 -> hover #AD3A2B) */}
                       <div
-                        key={srv.id}
-                        className="rounded-2xl border border-[#E6DFD3] bg-[#FAF8F5] p-3.5 space-y-2"
+                        className="hidden sm:flex flex-col items-center justify-center w-12 py-2 bg-[#666666] hover:bg-[#AD3A2B] transition-colors text-white absolute left-0 top-0 rounded-t-sm shadow-xs"
+                        style={{
+                          clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%)',
+                        }}
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <p className="text-sm font-bold text-[#04334B] leading-snug">
-                              {srv.nombre}
-                            </p>
-                            <p className="text-xs text-[#5A6570] line-clamp-2 mt-0.5">
-                              {srv.descripcion}
-                            </p>
-                          </div>
-                          <span className="font-mono-tabular text-sm font-extrabold text-[#04334B] whitespace-nowrap shrink-0">
-                            {formatSoles(srv.precio_centavos)}
-                          </span>
-                        </div>
+                        <span className="text-[9px] font-bold uppercase tracking-wider">
+                          {activeDetailEntry.op.abierto_ahora !== false ? 'HOY' : 'CERR'}
+                        </span>
+                        <span className="text-sm font-extrabold font-mono-tabular pb-2">
+                          ★ {activeDetailEntry.op.calificacion.toFixed(1)}
+                        </span>
+                      </div>
 
-                        {(srv.atributos || srv.unidad_medida) && (
-                          <DynamicRubroFields
-                            rubro={srv.categoria}
-                            unidadMedida={srv.unidad_medida}
-                            atributos={srv.atributos}
-                          />
-                        )}
+                      <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8A6820]">
+                        {RUBRO_LABELS[activeDetailEntry.op.categoria]} ·{' '}
+                        {activeDetailEntry.op.zona || 'Cusco'}
+                      </p>
 
-                        <div className="flex items-center justify-between gap-2 pt-1">
-                          <span className="text-[11px] font-mono-tabular text-[#5A6570]">
-                            Stock: {srv.stock} · {srv.duracion_min} min
+                      <h3 className="font-display text-2xl sm:text-3xl font-bold uppercase tracking-wide text-[#333333] max-w-xl">
+                        {activeDetailEntry.op.es_negocio
+                          ? activeDetailEntry.op.negocio_nombre
+                          : activeDetailEntry.op.titulo}
+                      </h3>
+
+                      <p className="text-xs font-bold uppercase tracking-wider text-[#555555]">
+                        {activeDetailEntry.op.negocio_nombre}
+                        {activeDetailEntry.op.distancia_km !== undefined
+                          ? ` · ${activeDetailEntry.op.distancia_km.toFixed(1)} km`
+                          : ''}
+                        {` · ${activeDetailEntry.priceText}`}
+                      </p>
+
+                      {/* Enlace centrado ( Cómo llegar ) en color Dynamic Views #009EB8 */}
+                      <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+                        <button
+                          type="button"
+                          onClick={() => setShowRouteMap((v) => !v)}
+                          className="text-sm font-bold text-[#009EB8] hover:underline inline-flex items-center gap-1.5"
+                        >
+                          <Navigation className="w-3.5 h-3.5 text-[#009EB8]" />
+                          <span>
+                            {showRouteMap ? '( Ocultar ruta en mapa )' : '( Cómo llegar )'}
                           </span>
+                        </button>
+                        <a
+                          href={`https://www.google.com/maps/dir/?api=1&origin=${userLat},${userLng}&destination=${activeDetailEntry.lat},${activeDetailEntry.lng}&travelmode=driving`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="text-xs font-semibold text-[#5A6570] hover:text-[#009EB8] inline-flex items-center gap-1"
+                        >
+                          <ExternalLink className="w-3 h-3" />
+                          <span>Google Maps</span>
+                        </a>
+                      </div>
+                    </div>
+
+                    {/* Mapa de Ruta en Vivo dentro de la tarjeta al pulsar ( Cómo llegar ) */}
+                    {showRouteMap && (
+                      <div className="rounded-2xl border border-[#D5CBB8] overflow-hidden">
+                        <CuscoGeoMap
+                          mode="TAXI"
+                          userLat={userLat}
+                          userLng={userLng}
+                          originLabel="Tu ubicación actual"
+                          destLat={activeDetailEntry.lat}
+                          destLng={activeDetailEntry.lng}
+                          destLabel={activeDetailEntry.op.negocio_nombre}
+                          pins={[
+                            {
+                              id: activeDetailEntry.key,
+                              lat: activeDetailEntry.lat,
+                              lng: activeDetailEntry.lng,
+                              priceText: activeDetailEntry.priceText,
+                              sublabel: activeDetailEntry.op.negocio_nombre,
+                              tier: 'cheapest',
+                              kind: 'BUSINESS',
+                            },
+                          ]}
+                          selectedPinId={activeDetailEntry.key}
+                          onRequestGps={onRequestGps}
+                          gpsLive={gpsLive}
+                          heightClass="h-[300px] sm:h-[340px]"
+                        />
+                      </div>
+                    )}
+
+                    {/* Foto centrada principal */}
+                    <div className="max-w-md mx-auto rounded-2xl overflow-hidden border border-[#E6DFD3] bg-[#FAF8F5] shadow-xs">
+                      <img
+                        src={activeDetailEntry.photoSrc}
+                        alt={activeDetailEntry.op.negocio_nombre}
+                        referrerPolicy="no-referrer"
+                        className="w-full max-h-72 object-cover"
+                      />
+                    </div>
+
+                    {/* Descripción completa del negocio y medios aceptados */}
+                    <div className="max-w-2xl mx-auto space-y-2 text-center sm:text-left">
+                      <p className="text-sm text-[#333333] leading-relaxed">
+                        {activeDetailEntry.op.descripcion}
+                      </p>
+                      <p className="text-xs text-[#5A6570]">
+                        Horario: {activeDetailEntry.op.horario || 'Atención verificada en Cusco'} ·
+                        Medios de pago: Yape · Plin · TAPP · Tarjeta · Efectivo
+                      </p>
+                    </div>
+
+                    {/* Productos / Servicios del establecimiento listos para reservar */}
+                    <div className="space-y-3 pt-2 border-t border-[#E6DFD3]">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <h4 className="text-xs font-bold uppercase tracking-[0.12em] text-[#04334B]">
+                          Servicios y productos de {activeDetailEntry.op.negocio_nombre} (
+                          {activeDetailEntry.services.length})
+                        </h4>
+                        <div className="flex items-center gap-2">
+                          {onOpenBusinessChat && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                const bizId = activeDetailEntry.op.negocio_id;
+                                const bizName = activeDetailEntry.op.negocio_nombre;
+                                setDetailEntryKey(null);
+                                onOpenBusinessChat(bizId, bizName, {
+                                  titulo: activeDetailEntry.op.titulo,
+                                  precioCentavos: activeDetailEntry.op.precio_centavos,
+                                  fotoUrl: activeDetailEntry.photoSrc,
+                                });
+                              }}
+                              className="min-h-[38px] px-3.5 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold inline-flex items-center gap-1.5"
+                            >
+                              <MessageCircle className="w-3.5 h-3.5" />
+                              <span>Chat directo</span>
+                            </button>
+                          )}
                           <button
                             type="button"
-                            onClick={() => {
-                              setDetailEntryKey(null);
-                              onOrderOption(
-                                buildOrderableOptionFromService(activeDetailEntry, srv)
-                              );
-                            }}
-                            className="min-h-[36px] px-3.5 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] text-[#04334B] text-xs font-extrabold"
+                            onClick={() => handleDirectReserve(activeDetailEntry)}
+                            className="min-h-[38px] px-4 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold chuspa-tactile-btn"
                           >
-                            Reservar
+                            Reservar / Pedir
                           </button>
                         </div>
                       </div>
-                    ))}
-                  </div>
-                ) : (
-                  <p className="text-xs text-[#5A6570] bg-[#FAF8F5] rounded-xl p-3 border border-[#E6DFD3]">
-                    Puedes pulsar «Reservar / Pedir» o «Chat directo» para coordinar tu atención personalizada con este negocio en Cusco.
-                  </p>
-                )}
+
+                      {activeDetailEntry.services.length > 0 ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          {activeDetailEntry.services.map((srv) => (
+                            <div
+                              key={srv.id}
+                              className="rounded-2xl border border-[#E6DFD3] bg-[#FAF8F5] p-3.5 space-y-2"
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="min-w-0">
+                                  <p className="text-sm font-bold text-[#04334B] leading-snug">
+                                    {srv.nombre}
+                                  </p>
+                                  <p className="text-xs text-[#5A6570] line-clamp-2 mt-0.5">
+                                    {srv.descripcion}
+                                  </p>
+                                </div>
+                                <span className="font-mono-tabular text-sm font-extrabold text-[#04334B] whitespace-nowrap shrink-0">
+                                  {formatSoles(srv.precio_centavos)}
+                                </span>
+                              </div>
+
+                              {(srv.atributos || srv.unidad_medida) && (
+                                <DynamicRubroFields
+                                  rubro={srv.categoria}
+                                  unidadMedida={srv.unidad_medida}
+                                  atributos={srv.atributos}
+                                />
+                              )}
+
+                              <div className="flex items-center justify-between gap-2 pt-1">
+                                <span className="text-[11px] font-mono-tabular text-[#5A6570]">
+                                  Stock: {srv.stock} · {srv.duracion_min} min
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setDetailEntryKey(null);
+                                    onOrderOption(
+                                      buildOrderableOptionFromService(activeDetailEntry, srv)
+                                    );
+                                  }}
+                                  className="min-h-[36px] px-3.5 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] text-[#04334B] text-xs font-extrabold"
+                                >
+                                  Reservar
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="text-xs text-[#5A6570] bg-[#FAF8F5] rounded-xl p-3 border border-[#E6DFD3]">
+                          Puedes pulsar «Reservar / Pedir» o «Chat directo» para coordinar tu atención personalizada con este negocio en Cusco.
+                        </p>
+                      )}
+                    </div>
+                  </motion.div>
+                </AnimatePresence>
               </div>
-            </div>
-          </div>
-        </div>
-      )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </section>
   );
 };
