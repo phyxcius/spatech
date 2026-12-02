@@ -34,6 +34,7 @@ import {
 } from './peruDocs.ts';
 import {
   AIRPORT_TRANSFER_LEG_CENTAVOS,
+  computeClientActivityAmountCentavos,
   CUSCO_ACTIVITIES,
   CUSCO_DESTINATIONS,
   CUSCO_TRAVEL_IDEAS,
@@ -2794,16 +2795,18 @@ export async function handleFirebaseRtdbRequest<T>(
                 );
               })();
     const cleanDocNum = docTipo === 'EXTRANJERO' ? rawNum.toUpperCase() : rawDigits;
-    const negocios = toArray(snap.negocios).filter((n) => n.activo !== 0 && n.rubro === 'TURISMO');
-    const targetBiz =
-      negocios.find((n) => n.id === Number(payload.negocio_id)) ||
-      negocios[0] ||
-      toArray(snap.negocios).find((n) => n.activo !== 0);
-    if (!targetBiz) {
+    const allNegocios = toArray(snap.negocios).filter((n) => n.activo !== 0);
+    const negociosTurismo = allNegocios.filter((n) => n.rubro === 'TURISMO');
+    const primaryBiz =
+      negociosTurismo.find((n) => n.id === Number(payload.negocio_id)) ||
+      negociosTurismo[0] ||
+      allNegocios[0];
+    if (!primaryBiz) {
       throw new Error('No hay agencias turísticas activas para recibir la reserva.');
     }
 
     const adults = Math.max(1, Math.min(12, Math.floor(Number(payload.adults) || 2)));
+    const children = Math.max(0, Math.min(10, Math.floor(Number(payload.children) || 0)));
     const extraAcclim = Math.max(0, Math.min(5, Math.floor(Number(payload.extra_acclim_nights) || 0)));
     const actIds = Array.isArray(payload.selected_activity_ids)
       ? Array.from(new Set(payload.selected_activity_ids.map((x: unknown) => String(x || '').trim())))
@@ -2811,7 +2814,6 @@ export async function handleFirebaseRtdbRequest<T>(
     const selectedActs = actIds
       .map((id) => CUSCO_ACTIVITIES.find((a) => a.id === id))
       .filter((a): a is (typeof CUSCO_ACTIVITIES)[number] => Boolean(a));
-    if (selectedActs.length === 0) selectedActs.push(CUSCO_ACTIVITIES[0]);
 
     const rawStops = Array.isArray(payload.stops) ? payload.stops : [];
     const includeHotelAll = Boolean(payload.include_hotel);
@@ -2828,8 +2830,7 @@ export async function handleFirebaseRtdbRequest<T>(
       })
       .filter((x: unknown): x is { stop: (typeof CUSCO_DESTINATIONS)[number]; nights: number; includeHotel: boolean } => Boolean(x));
 
-    const rooms = Math.max(1, Math.ceil(adults / 2));
-    const actsTotal = selectedActs.reduce((sum, a) => sum + a.precio_pp_centavos * adults, 0);
+    const rooms = Math.max(1, Math.ceil((adults + children * 0.5) / 2));
     const hotelTotal =
       resolvedStops.reduce(
         (sum, s) => sum + (s.includeHotel && s.nights > 0 ? s.stop.noche_hotel_centavos * s.nights * rooms : 0),
@@ -2838,15 +2839,22 @@ export async function handleFirebaseRtdbRequest<T>(
       extraAcclim * 32000 * rooms;
     const transportTotal = payload.include_transport !== false ? AIRPORT_TRANSFER_LEG_CENTAVOS * 2 : 0;
     const sorocheTotal = payload.soroche_kit ? SOROCHE_KIT_PRICE_CENTAVOS : 0;
+    if (selectedActs.length === 0 && hotelTotal === 0 && transportTotal === 0 && sorocheTotal === 0) {
+      selectedActs.push(CUSCO_ACTIVITIES[0]);
+    }
+
+    const actsTotal = selectedActs.reduce(
+      (sum, a) => sum + computeClientActivityAmountCentavos(a.precio_pp_centavos, adults, children),
+      0
+    );
     const discount = payload.resident_discount ? Math.round(actsTotal * RESIDENT_DISCOUNT_RATE) : 0;
     const totalCentavos = Math.max(100, actsTotal + hotelTotal + transportTotal + sorocheTotal - discount);
-    const totalNights = Math.max(selectedActs.length, resolvedStops.reduce((s, x) => s + x.nights, 0)) + extraAcclim;
+    const totalNights = Math.max(Math.max(1, selectedActs.length), resolvedStops.reduce((s, x) => s + x.nights, 0)) + extraAcclim;
     const totalDays = Math.max(2, totalNights + 1);
 
-    const codigo = `TRV-CUSCO-${Math.floor(1000 + Math.random() * 9000)}`;
+    const masterCodigo = `TRV-CUSCO-${Math.floor(1000 + Math.random() * 9000)}`;
     const pin = String(Math.floor(1000 + Math.random() * 9000));
     const tel = String(payload.cliente_telefono || '+51984000000');
-    const hashed = await hashPinBrowser(pin, `ord-${codigo}`);
     const metodoTrv = (payload.metodo_pago as MetodoPago) || 'Yape';
     const pagoPhoneTrv = typeof payload.pago_telefono === 'string' ? payload.pago_telefono.trim() : '';
     const pagoOtpTrv = typeof payload.pago_codigo_aprobacion === 'string' ? payload.pago_codigo_aprobacion.trim() : '';
@@ -2860,69 +2868,179 @@ export async function handleFirebaseRtdbRequest<T>(
     const stopSummary =
       resolvedStops.map((s) => `${s.stop.nombre.split('·')[0].trim()} (${s.nights}N)`).join(' → ') ||
       'Cusco → Valle Sagrado → Machu Picchu';
+    const paxLabel =
+      children > 0
+        ? `${adults} adulto${adults === 1 ? '' : 's'}, ${children} niño${children === 1 ? '' : 's'}`
+        : `${adults} adulto${adults === 1 ? '' : 's'}`;
+    const startDateStr = String(payload.start_date || 'Próxima salida').slice(0, 32);
     const resumenItinerario = `${stopSummary} | ${selectedActs.map((a) => a.titulo).join(' + ')}`;
 
-    const pedido: RtdbPedido = {
-      id: Date.now(),
-      codigo,
-      negocio_id: targetBiz.id,
-      referido_negocio_id: null,
-      negocio_nombre: targetBiz.nombre,
-      negocio_zona: targetBiz.zona,
-      emisor_ruc: targetBiz.documento_numero || '20601234565',
-      emisor_razon_social: targetBiz.razon_social || targetBiz.nombre,
-      emisor_direccion: targetBiz.zona || 'Cusco, Perú',
-      categoria: 'TURISMO',
-      item_nombre: `Paquete Cusco (${totalDays}D/${totalNights}N · ${adults} viajeros)`,
-      transcripcion: `[TRAVEL COMPOSITOR CUSCO] Origen: ${String(payload.origin || 'Lima')} · ${resumenItinerario}`,
-      monto_centavos: totalCentavos,
-      metodo_pago: metodoTrv,
-      pago_gateway:
-        metodoTrv === 'Yape'
-          ? 'YAPE_PASARELA'
-          : metodoTrv === 'Plin'
-          ? 'PLIN_CODIGO'
-          : metodoTrv === 'TAPP'
-          ? 'TAPP_BCRP'
-          : metodoTrv === 'Tarjeta'
-          ? 'TARJETA_TRANSFERENCIA'
-          : 'EFECTIVO',
-      pago_referencia:
-        metodoTrv === 'TAPP'
-          ? 'TAPP-SOLICITUD'
-          : pagoOtpTrv
-          ? `${metodoTrv.toUpperCase()}-${pagoPhoneTrv.slice(-4) || '0000'}-OK`
-          : null,
-      pago_estado:
-        metodoTrv === 'Tarjeta'
-          ? 'TRANSFERENCIA_CONFIRMADA'
-          : metodoTrv === 'TAPP'
-          ? 'PENDIENTE_AUTORIZACION'
-          : pagoOtpTrv
-          ? 'CODIGO_AUTORIZADO'
-          : 'PENDIENTE',
-      estado: 'PENDIENTE_CONFIRMACION',
-      created_at: new Date().toISOString(),
-      cliente_nombre: String(payload.cliente_nombre || 'Viajero Verificado'),
-      cliente_telefono_masked: tel.length > 4 ? `***${tel.slice(-4)}` : tel,
-      cliente_documento_tipo: docTipo,
-      cliente_documento_numero: cleanDocNum,
-      cliente_documento_verificado: payload.cliente_documento_verificado ? 1 : 0,
-      cliente_direccion_fiscal: payload.cliente_direccion_fiscal || null,
-      comprobante_tipo: docTipo === 'RUC' ? 'FACTURA' : 'BOLETA',
-      destino_texto: stopSummary.slice(0, 120),
-      pin_salt: hashed.salt,
-      pin_hash: hashed.hash,
-      intentos_pin: 0,
-      pin_bloqueado: 0,
-      comision_plataforma_centavos: Math.round(totalCentavos * 0.03),
-      comision_referido_centavos: 0,
-      comision_retenida_centavos: 0,
-    };
-    await rtdbFetch(`pedidos/${codigo}`, 'PUT', pedido);
+    const providerGroups: Array<{
+      codigo: string;
+      rubro: Rubro;
+      item: string;
+      detalle: string;
+      monto: number;
+    }> = [];
+    const byBizCode = new Map<string, { rubro: Rubro; titles: string[]; raw: number }>();
+    selectedActs.forEach((act) => {
+      const amt = computeClientActivityAmountCentavos(act.precio_pp_centavos, adults, children);
+      const ex = byBizCode.get(act.negocio_codigo);
+      if (ex) {
+        ex.titles.push(act.titulo);
+        ex.raw += amt;
+      } else {
+        byBizCode.set(act.negocio_codigo, {
+          rubro: (act.rubro as Rubro) || 'TURISMO',
+          titles: [act.titulo],
+          raw: amt,
+        });
+      }
+    });
+    let remDisc = discount;
+    const actEntries = Array.from(byBizCode.entries());
+    actEntries.forEach(([negCod, grp], i) => {
+      let d = 0;
+      if (discount > 0 && actsTotal > 0) {
+        if (i === actEntries.length - 1) d = remDisc;
+        else {
+          d = Math.round((grp.raw / actsTotal) * discount);
+          remDisc -= d;
+        }
+      }
+      providerGroups.push({
+        codigo: negCod,
+        rubro: grp.rubro,
+        item: `${grp.titles.join(' + ')} (${paxLabel})`.slice(0, 120),
+        detalle: `${grp.titles.join(' + ')} · ${paxLabel}`,
+        monto: Math.max(0, grp.raw - d),
+      });
+    });
+    if (transportTotal > 0) {
+      providerGroups.push({
+        codigo: 'NEG-TX-01',
+        rubro: 'TRANSPORTE',
+        item: `Traslado Privado Cusco / Estación (${paxLabel})`.slice(0, 120),
+        detalle: `Recojo aeropuerto / estación Ollantaytambo · ${paxLabel}`,
+        monto: transportTotal,
+      });
+    }
+    if (sorocheTotal > 0) {
+      providerGroups.push({
+        codigo: 'NEG-FA-01',
+        rubro: 'FARMACIA',
+        item: `Kit Preventivo para el Soroche (Oxígeno + Muña)`,
+        detalle: `Entrega en hotel · ${paxLabel}`,
+        monto: sorocheTotal,
+      });
+    }
+    if (hotelTotal > 0) {
+      providerGroups.push({
+        codigo: 'NEG-HO-01',
+        rubro: 'HOTEL',
+        item: `Alojamiento Cusco (${totalNights}N · ${paxLabel})`.slice(0, 120),
+        detalle: `Habitaciones reservadas · ${paxLabel}`,
+        monto: hotelTotal,
+      });
+    }
+
+    const createdPedidos: RtdbPedido[] = [];
+    const providerNotices: Array<{
+      pedido_codigo: string;
+      negocio_id: number;
+      negocio_codigo: string;
+      negocio_nombre: string;
+      rubro: string;
+      servicio: string;
+      monto_centavos: number;
+      estado: string;
+    }> = [];
+
+    for (let idx = 0; idx < providerGroups.length; idx++) {
+      const grp = providerGroups[idx];
+      const targetBiz =
+        allNegocios.find((n) => n.codigo === grp.codigo) ||
+        allNegocios.find((n) => n.rubro === grp.rubro) ||
+        primaryBiz;
+      const orderCod = idx === 0 ? masterCodigo : `${masterCodigo}-P${idx + 1}`;
+      const hashed = await hashPinBrowser(pin, `ord-${orderCod}`);
+      const pedido: RtdbPedido = {
+        id: Date.now() + idx,
+        codigo: orderCod,
+        negocio_id: targetBiz.id,
+        referido_negocio_id: null,
+        negocio_nombre: targetBiz.nombre,
+        negocio_zona: targetBiz.zona,
+        emisor_ruc: targetBiz.documento_numero || '20601234565',
+        emisor_razon_social: targetBiz.razon_social || targetBiz.nombre,
+        emisor_direccion: targetBiz.zona || 'Cusco, Perú',
+        categoria: targetBiz.rubro || 'TURISMO',
+        item_nombre: grp.item,
+        transcripcion: `[TRAVEL COMPOSITOR ${masterCodigo}] Fecha: ${startDateStr} · Pasajeros: ${paxLabel} · Origen: ${String(payload.origin || 'Lima')} · ${grp.detalle}`,
+        monto_centavos: grp.monto,
+        metodo_pago: metodoTrv,
+        pago_gateway:
+          metodoTrv === 'Yape'
+            ? 'YAPE_PASARELA'
+            : metodoTrv === 'Plin'
+            ? 'PLIN_CODIGO'
+            : metodoTrv === 'TAPP'
+            ? 'TAPP_BCRP'
+            : metodoTrv === 'Tarjeta'
+            ? 'TARJETA_TRANSFERENCIA'
+            : 'EFECTIVO',
+        pago_referencia:
+          metodoTrv === 'TAPP'
+            ? 'TAPP-SOLICITUD'
+            : pagoOtpTrv
+            ? `${metodoTrv.toUpperCase()}-${pagoPhoneTrv.slice(-4) || '0000'}-OK`
+            : null,
+        pago_estado:
+          metodoTrv === 'Tarjeta'
+            ? 'TRANSFERENCIA_CONFIRMADA'
+            : metodoTrv === 'TAPP'
+            ? 'PENDIENTE_AUTORIZACION'
+            : pagoOtpTrv
+            ? 'CODIGO_AUTORIZADO'
+            : 'PENDIENTE',
+        estado: 'PENDIENTE_CONFIRMACION',
+        created_at: new Date().toISOString(),
+        cliente_nombre: String(payload.cliente_nombre || 'Viajero Verificado'),
+        cliente_telefono_masked: tel.length > 4 ? `***${tel.slice(-4)}` : tel,
+        cliente_documento_tipo: docTipo,
+        cliente_documento_numero: cleanDocNum,
+        cliente_documento_verificado: payload.cliente_documento_verificado ? 1 : 0,
+        cliente_direccion_fiscal: payload.cliente_direccion_fiscal || null,
+        comprobante_tipo: docTipo === 'RUC' ? 'FACTURA' : 'BOLETA',
+        destino_texto: stopSummary.slice(0, 120),
+        fecha_hora_reserva: startDateStr,
+        pin_salt: hashed.salt,
+        pin_hash: hashed.hash,
+        intentos_pin: 0,
+        pin_bloqueado: 0,
+        comision_plataforma_centavos: Math.round(grp.monto * 0.03),
+        comision_referido_centavos: 0,
+        comision_retenida_centavos: 0,
+      };
+      await rtdbFetch(`pedidos/${orderCod}`, 'PUT', pedido);
+      createdPedidos.push(pedido);
+      providerNotices.push({
+        pedido_codigo: orderCod,
+        negocio_id: targetBiz.id,
+        negocio_codigo: targetBiz.codigo,
+        negocio_nombre: targetBiz.nombre,
+        rubro: pedido.categoria,
+        servicio: grp.item,
+        monto_centavos: grp.monto,
+        estado: 'PENDIENTE_CONFIRMACION',
+      });
+    }
+
     return {
-      pedido,
+      pedido: createdPedidos[0],
       cliente_pin: pin,
+      pedidos_creados: createdPedidos,
+      notificaciones_proveedores: providerNotices,
       total_centavos: totalCentavos,
       resumen_itinerario: resumenItinerario,
     } as T;

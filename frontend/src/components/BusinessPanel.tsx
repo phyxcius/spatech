@@ -2503,7 +2503,7 @@ export const BusinessPanel: React.FC = () => {
           <div className="flex flex-wrap gap-2">
             {(
               [
-                { id: 'NUEVOS', label: `Nuevos (${nuevos.length})` },
+                { id: 'NUEVOS', label: `Reservas Pendientes (${nuevos.length})` },
                 {
                   id: 'CHATS',
                   label:

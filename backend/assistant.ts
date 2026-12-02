@@ -305,6 +305,23 @@ function resolveRequestedSector(query: string, forcedCategory?: Rubro): ServerSe
     };
   }
 
+  if (
+    !forcedCategory &&
+    /\b(paquete|paquetes)\s+(turistico|turisticos|a\s+machu|a\s+cusco|cusco|machu|machupicchu)\b|\b(travel\s+compositor|paquete\s+turistico|paquetes\s+turisticos|machu\s*picchu|machupicchu)\b/.test(
+      q
+    )
+  ) {
+    return {
+      sectorKey: 'TURISMO',
+      sectorLabel: SECTOR_LABELS.TURISMO,
+      rubroBase: 'TURISMO',
+      explicit: true,
+      isHospitalityHousekeeping: false,
+      roleSynonyms: [],
+      crossSectorRelatedTerms: [],
+    };
+  }
+
   // 1. Transporte explícito
   if (/(taxi|taxis|uber|indriver|indrive|movilidad|chofer|conductor|carrera|traslado|llevame|llevarme)/.test(q)) {
     return {
@@ -463,7 +480,7 @@ function resolveRequestedSector(query: string, forcedCategory?: Rubro): ServerSe
 
   // 8. Turismo & Guías / Travel Compositor Cusco
   if (
-    /(tour|tours|turismo|turistico|turisticos|paquete|paquetes|travel compositor|compositor|itinerario|circuito|guia|machu|picchu|valle sagrado|maras|moray|excursion|sacsayhuaman|vinicunca|humantay|ollantaytambo|pisac|chinchero)/.test(
+    /(tour|tours|turismo|turistico|turisticos|paquete|paquetes|travel compositor|compositor|itinerario|circuito|guia|machu|machupicchu|picchu|valle sagrado|maras|moray|excursion|sacsayhuaman|vinicunca|humantay|ollantaytambo|pisac|chinchero)/.test(
       q
     ) ||
     forcedCategory === 'TURISMO'

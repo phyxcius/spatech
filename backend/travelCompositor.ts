@@ -29,11 +29,14 @@ export interface TravelDestinationStopSeed {
   rutas_sugeridas: Array<{ id: string; titulo: string; detalle: string; precio_centavos: number }>;
 }
 
+export type TravelServiceRubro = 'TURISMO' | 'RESTAURANTE' | 'TRANSPORTE' | 'FARMACIA' | 'HOTEL';
+
 export interface TravelActivitySeed {
   id: string;
   titulo: string;
   operador: string;
   negocio_codigo: string;
+  rubro?: TravelServiceRubro;
   destino_id: string;
   duracion: string;
   altitud_m: number;
@@ -45,6 +48,7 @@ export interface TravelActivitySeed {
 export const SOROCHE_KIT_PRICE_CENTAVOS = 8500;
 export const AIRPORT_TRANSFER_LEG_CENTAVOS = 4500;
 export const RESIDENT_DISCOUNT_RATE = 0.12;
+export const CHILD_PRICE_RATIO = 0.5;
 
 export const CUSCO_DESTINATIONS_SEED: TravelDestinationStopSeed[] = [
   {
@@ -143,6 +147,7 @@ export const CUSCO_ACTIVITIES_SEED: TravelActivitySeed[] = [
     titulo: 'City tour Cusco y Sacsayhuamán',
     operador: 'Andes Heritage Concierge',
     negocio_codigo: 'NEG-TU-02',
+    rubro: 'TURISMO',
     destino_id: 'cusco-centro',
     duracion: 'Medio día',
     altitud_m: 3500,
@@ -154,6 +159,7 @@ export const CUSCO_ACTIVITIES_SEED: TravelActivitySeed[] = [
     titulo: 'Valle Sagrado de los Incas VIP',
     operador: 'Apu Salkantay Atelier',
     negocio_codigo: 'NEG-TU-01',
+    rubro: 'TURISMO',
     destino_id: 'valle-sagrado',
     duracion: 'Día completo',
     altitud_m: 2900,
@@ -165,6 +171,7 @@ export const CUSCO_ACTIVITIES_SEED: TravelActivitySeed[] = [
     titulo: 'Machu Picchu clásico, tren panorámico',
     operador: 'Apu Salkantay Atelier',
     negocio_codigo: 'NEG-TU-01',
+    rubro: 'TURISMO',
     destino_id: 'machu-picchu',
     duracion: 'Día completo',
     altitud_m: 2430,
@@ -172,10 +179,23 @@ export const CUSCO_ACTIVITIES_SEED: TravelActivitySeed[] = [
     descripcion: 'Tren panorámico ida y vuelta, bus de subida, boleto oficial y guiado de 2h30.',
   },
   {
+    id: 'act-almuerzo-aguas-calientes',
+    titulo: 'Almuerzo Andino en Cusco / Aguas Calientes',
+    operador: 'Cicciolina & Brasa Andina',
+    negocio_codigo: 'NEG-RE-01',
+    rubro: 'RESTAURANTE',
+    destino_id: 'machu-picchu',
+    duracion: '1h 30m',
+    altitud_m: 2430,
+    precio_pp_centavos: 7500,
+    descripcion: 'Menú gourmet andino de 3 tiempos (trucha, alpaca o vegetariano) coordinado con tu ruta.',
+  },
+  {
     id: 'act-humantay',
     titulo: 'Laguna Humantay con desayuno',
     operador: 'Andes Heritage Concierge',
     negocio_codigo: 'NEG-TU-02',
+    rubro: 'TURISMO',
     destino_id: 'humantay',
     duracion: 'Día completo',
     altitud_m: 4200,
@@ -188,6 +208,7 @@ export const CUSCO_ACTIVITIES_SEED: TravelActivitySeed[] = [
     titulo: 'Montaña de 7 Colores Vinicunca',
     operador: 'Apu Salkantay Atelier',
     negocio_codigo: 'NEG-TU-01',
+    rubro: 'TURISMO',
     destino_id: 'vinicunca',
     duracion: 'Día completo',
     altitud_m: 5020,
@@ -211,7 +232,7 @@ export const CUSCO_IDEAS_SEED: TravelIdeaSeed[] = [
     resumen: 'Itinerario diseñado por altitud progresiva para disfrutar Cusco sin soroche.',
     altitud_max_m: 3500,
     default_stop_ids: ['valle-sagrado', 'machu-picchu', 'cusco-centro'],
-    default_activity_ids: ['act-city-sacsayhuaman', 'act-valle-sagrado-vip', 'act-machu-picchu-tren'],
+    default_activity_ids: ['act-city-sacsayhuaman', 'act-valle-sagrado-vip', 'act-machu-picchu-tren', 'act-almuerzo-aguas-calientes'],
   },
   {
     id: 'idea-trek-colores-5d',
@@ -256,12 +277,14 @@ export const CUSCO_IDEAS_SEED: TravelIdeaSeed[] = [
     resumen: 'Combina calles coloniales de San Blas con el espejo turquesa del nevado Salkantay.',
     altitud_max_m: 4200,
     default_stop_ids: ['cusco-centro', 'humantay'],
-    default_activity_ids: ['act-city-sacsayhuaman', 'act-humantay'],
+    default_activity_ids: ['act-city-sacsayhuaman', 'act-humantay', 'act-almuerzo-aguas-calientes'],
   },
 ];
 
 export interface TravelAuthoritativeCalculation {
   adults: number;
+  children: number;
+  effectiveTravelers: number;
   extraAcclimNights: number;
   totalNights: number;
   totalDays: number;
@@ -271,12 +294,32 @@ export interface TravelAuthoritativeCalculation {
   sorocheKitCentavos: number;
   discountCentavos: number;
   totalCentavos: number;
+  residentDiscount: boolean;
   resolvedActivities: TravelActivitySeed[];
   resolvedStops: Array<{ stop: TravelDestinationStopSeed; nights: number; includeHotel: boolean }>;
 }
 
+export interface TravelProviderAllocation {
+  negocio_codigo: string;
+  negocio_nombre_sugerido: string;
+  rubro: TravelServiceRubro;
+  item_nombre: string;
+  detalle: string;
+  monto_centavos: number;
+}
+
+export function computeActivityAmountCentavos(
+  precioAdultoCentavos: number,
+  adults: number,
+  children: number
+): number {
+  const childUnitCentavos = Math.round(precioAdultoCentavos * CHILD_PRICE_RATIO);
+  return precioAdultoCentavos * adults + childUnitCentavos * children;
+}
+
 export function computeTravelCompositorTotal(input: {
   adults: unknown;
+  children?: unknown;
   extra_acclim_nights?: unknown;
   include_transport?: unknown;
   include_hotel?: unknown;
@@ -286,6 +329,7 @@ export function computeTravelCompositorTotal(input: {
   stops?: unknown;
 }): TravelAuthoritativeCalculation {
   const adults = Math.max(1, Math.min(12, Math.floor(Number(input.adults) || 2)));
+  const children = Math.max(0, Math.min(10, Math.floor(Number(input.children) || 0)));
   const extraAcclimNights = Math.max(0, Math.min(5, Math.floor(Number(input.extra_acclim_nights) || 0)));
   const includeTransport = input.include_transport !== false;
   const includeHotelAll = Boolean(input.include_hotel);
@@ -299,10 +343,6 @@ export function computeTravelCompositorTotal(input: {
   const resolvedActivities = actIds
     .map((id) => CUSCO_ACTIVITIES_SEED.find((a) => a.id === id))
     .filter((a): a is TravelActivitySeed => Boolean(a));
-
-  if (resolvedActivities.length === 0) {
-    resolvedActivities.push(CUSCO_ACTIVITIES_SEED[0]);
-  }
 
   const rawStops = Array.isArray(input.stops) ? input.stops : [];
   const resolvedStops: Array<{ stop: TravelDestinationStopSeed; nights: number; includeHotel: boolean }> = [];
@@ -327,13 +367,9 @@ export function computeTravelCompositorTotal(input: {
     );
   }
 
-  const activitiesTotalCentavos = resolvedActivities.reduce(
-    (sum, a) => sum + a.precio_pp_centavos * adults,
-    0
-  );
-
-  // Habitaciones calculadas por ocupación doble (cada 2 viajeros = 1 habitación)
-  const rooms = Math.max(1, Math.ceil(adults / 2));
+  // Habitaciones calculadas por ocupación doble (adultos + niños * 0.5)
+  const effectiveForRooms = adults + children * 0.5;
+  const rooms = Math.max(1, Math.ceil(effectiveForRooms / 2));
   const stopHotelCentavos = resolvedStops.reduce(
     (sum, s) => sum + (s.includeHotel && s.nights > 0 ? s.stop.noche_hotel_centavos * s.nights * rooms : 0),
     0
@@ -341,9 +377,23 @@ export function computeTravelCompositorTotal(input: {
   const acclimNightCentavos = extraAcclimNights * 32000 * rooms;
   const hotelTotalCentavos = stopHotelCentavos + acclimNightCentavos;
 
-  // Traslados llegada + salida aeropuerto Cusco (incluido si está activo el switch de transporte)
   const transportTotalCentavos = includeTransport ? AIRPORT_TRANSFER_LEG_CENTAVOS * 2 : 0;
   const sorocheKitCentavos = sorocheKit ? SOROCHE_KIT_PRICE_CENTAVOS : 0;
+
+  // Si no hay ningún servicio seleccionado (ni actividad, ni hotel, ni transporte, ni kit), respaldar con City Tour base
+  if (
+    resolvedActivities.length === 0 &&
+    hotelTotalCentavos === 0 &&
+    transportTotalCentavos === 0 &&
+    sorocheKitCentavos === 0
+  ) {
+    resolvedActivities.push(CUSCO_ACTIVITIES_SEED[0]);
+  }
+
+  const activitiesTotalCentavos = resolvedActivities.reduce(
+    (sum, a) => sum + computeActivityAmountCentavos(a.precio_pp_centavos, adults, children),
+    0
+  );
 
   const subtotalCentavos =
     activitiesTotalCentavos + hotelTotalCentavos + transportTotalCentavos + sorocheKitCentavos;
@@ -351,11 +401,13 @@ export function computeTravelCompositorTotal(input: {
   const totalCentavos = Math.max(100, subtotalCentavos - discountCentavos);
 
   const stopNightsSum = resolvedStops.reduce((sum, s) => sum + s.nights, 0);
-  const totalNights = Math.max(resolvedActivities.length, stopNightsSum) + extraAcclimNights;
+  const totalNights = Math.max(Math.max(1, resolvedActivities.length), stopNightsSum) + extraAcclimNights;
   const totalDays = Math.max(2, totalNights + 1);
 
   return {
     adults,
+    children,
+    effectiveTravelers: adults + children,
     extraAcclimNights,
     totalNights,
     totalDays,
@@ -365,7 +417,111 @@ export function computeTravelCompositorTotal(input: {
     sorocheKitCentavos,
     discountCentavos,
     totalCentavos,
+    residentDiscount,
     resolvedActivities,
     resolvedStops,
   };
+}
+
+export function splitTravelCompositorByProvider(
+  calc: TravelAuthoritativeCalculation
+): TravelProviderAllocation[] {
+  const allocations: TravelProviderAllocation[] = [];
+  const paxLabel =
+    calc.children > 0
+      ? `${calc.adults} adulto${calc.adults === 1 ? '' : 's'}, ${calc.children} niño${calc.children === 1 ? '' : 's'}`
+      : `${calc.adults} adulto${calc.adults === 1 ? '' : 's'}`;
+
+  // Agrupar actividades por proveedor (ej. NEG-TU-01, NEG-TU-02, NEG-RE-01)
+  const actByCode = new Map<
+    string,
+    { operador: string; rubro: TravelServiceRubro; titles: string[]; rawCentavos: number }
+  >();
+
+  for (const act of calc.resolvedActivities) {
+    const lineCentavos = computeActivityAmountCentavos(act.precio_pp_centavos, calc.adults, calc.children);
+    const existing = actByCode.get(act.negocio_codigo);
+    if (existing) {
+      existing.titles.push(act.titulo);
+      existing.rawCentavos += lineCentavos;
+    } else {
+      actByCode.set(act.negocio_codigo, {
+        operador: act.operador,
+        rubro: act.rubro || 'TURISMO',
+        titles: [act.titulo],
+        rawCentavos: lineCentavos,
+      });
+    }
+  }
+
+  let remainingDiscount = calc.discountCentavos;
+  const entries = Array.from(actByCode.entries());
+  entries.forEach(([codigo, group], idx) => {
+    let disc = 0;
+    if (calc.discountCentavos > 0 && calc.activitiesTotalCentavos > 0) {
+      if (idx === entries.length - 1) {
+        disc = remainingDiscount;
+      } else {
+        disc = Math.round((group.rawCentavos / calc.activitiesTotalCentavos) * calc.discountCentavos);
+        remainingDiscount -= disc;
+      }
+    }
+    const netAmount = Math.max(0, group.rawCentavos - disc);
+    allocations.push({
+      negocio_codigo: codigo,
+      negocio_nombre_sugerido: group.operador,
+      rubro: group.rubro,
+      item_nombre: `${group.titles.join(' + ')} (${paxLabel})`.slice(0, 120),
+      detalle: `${group.titles.join(' + ')} · ${paxLabel}`,
+      monto_centavos: netAmount,
+    });
+  });
+
+  if (calc.transportTotalCentavos > 0) {
+    allocations.push({
+      negocio_codigo: 'NEG-TX-01',
+      negocio_nombre_sugerido: 'Inka Executive Mobility',
+      rubro: 'TRANSPORTE',
+      item_nombre: `Traslado Privado Cusco / Estación (${paxLabel})`.slice(0, 120),
+      detalle: `Recojo aeropuerto / estación Ollantaytambo ida y vuelta · ${paxLabel}`,
+      monto_centavos: calc.transportTotalCentavos,
+    });
+  }
+
+  if (calc.sorocheKitCentavos > 0) {
+    allocations.push({
+      negocio_codigo: 'NEG-FA-01',
+      negocio_nombre_sugerido: 'Botica Imperial San Blas',
+      rubro: 'FARMACIA',
+      item_nombre: `Kit Preventivo para el Soroche (Oxígeno + Muña)`.slice(0, 120),
+      detalle: `Entrega coordinada en tu alojamiento · ${paxLabel}`,
+      monto_centavos: calc.sorocheKitCentavos,
+    });
+  }
+
+  if (calc.hotelTotalCentavos > 0) {
+    const hotelStops = calc.resolvedStops
+      .filter((s) => s.includeHotel && s.nights > 0)
+      .map((s) => `${s.stop.nombre.split('·')[0].trim()} (${s.nights}N)`);
+    if (calc.extraAcclimNights > 0) {
+      hotelStops.push(`Aclimatación Valle Sagrado (${calc.extraAcclimNights}N)`);
+    }
+    allocations.push({
+      negocio_codigo: 'NEG-HO-01',
+      negocio_nombre_sugerido: 'Palacio Nazarenas Suites',
+      rubro: 'HOTEL',
+      item_nombre: `Alojamiento Cusco (${hotelStops.join(', ') || `${calc.totalNights}N`})`.slice(0, 120),
+      detalle: `${hotelStops.join(' + ') || `${calc.totalNights} noches`} · ${paxLabel}`,
+      monto_centavos: calc.hotelTotalCentavos,
+    });
+  }
+
+  // Asegurar paridad exacta con calc.totalCentavos
+  const sum = allocations.reduce((s, a) => s + a.monto_centavos, 0);
+  const diff = calc.totalCentavos - sum;
+  if (diff !== 0 && allocations.length > 0) {
+    allocations[0].monto_centavos = Math.max(100, allocations[0].monto_centavos + diff);
+  }
+
+  return allocations;
 }

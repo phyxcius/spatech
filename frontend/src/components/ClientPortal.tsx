@@ -879,6 +879,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       );
       setModoResultado(nextModo);
       setActiveCategory(returnedCat);
+      if (returnedCat === 'TURISMO') {
+        const wantsDirectoryMap = /\b(solo agencias|solo guias|directorio|mapa agencias)\b/i.test(q);
+        setTourismViewMode(wantsDirectoryMap ? 'MAPA_AGENCIAS' : 'COMPOSITOR');
+      }
       setOpciones(safeOpciones);
       setRegistrosRubroNoEspecificado(unspecifiedList);
       setAlternativasOtrosRubros(otherRubrosList);
@@ -1920,6 +1924,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               directorio={directorio}
               allServicios={allServicios}
               customerDoc={sharedCustomerDoc}
+              initialQuery={query}
               onCustomerDocVerified={handleSharedDocSynced}
               onOrderCreated={onOrderCreated}
               onOpenBusinessChat={onOpenBusinessChat}

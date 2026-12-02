@@ -29,11 +29,14 @@ export interface TravelDestinationStop {
   rutas_sugeridas: Array<{ id: string; titulo: string; detalle: string; precio_centavos: number }>;
 }
 
+export type TravelServiceRubro = 'TURISMO' | 'RESTAURANTE' | 'TRANSPORTE' | 'FARMACIA' | 'HOTEL';
+
 export interface TravelActivityItem {
   id: string;
   titulo: string;
   operador: string;
   negocio_codigo: string;
+  rubro?: TravelServiceRubro;
   destino_id: string;
   duracion: string;
   altitud_m: number;
@@ -47,6 +50,16 @@ export interface TravelActivityItem {
 export const SOROCHE_KIT_PRICE_CENTAVOS = 8500;
 export const AIRPORT_TRANSFER_LEG_CENTAVOS = 4500;
 export const RESIDENT_DISCOUNT_RATE = 0.12;
+export const CHILD_PRICE_RATIO = 0.5;
+
+export function computeClientActivityAmountCentavos(
+  precioAdultoCentavos: number,
+  adults: number,
+  children: number
+): number {
+  const childUnitCentavos = Math.round(precioAdultoCentavos * CHILD_PRICE_RATIO);
+  return precioAdultoCentavos * adults + childUnitCentavos * children;
+}
 
 export const CUSCO_DESTINATIONS: TravelDestinationStop[] = [
   {
@@ -145,6 +158,7 @@ export const CUSCO_ACTIVITIES: TravelActivityItem[] = [
     titulo: 'City tour Cusco y Sacsayhuamán',
     operador: 'Andes Heritage Concierge',
     negocio_codigo: 'NEG-TU-02',
+    rubro: 'TURISMO',
     destino_id: 'cusco-centro',
     duracion: 'Medio día',
     altitud_m: 3500,
@@ -156,6 +170,7 @@ export const CUSCO_ACTIVITIES: TravelActivityItem[] = [
     titulo: 'Valle Sagrado de los Incas VIP',
     operador: 'Apu Salkantay Atelier',
     negocio_codigo: 'NEG-TU-01',
+    rubro: 'TURISMO',
     destino_id: 'valle-sagrado',
     duracion: 'Día completo',
     altitud_m: 2900,
@@ -167,6 +182,7 @@ export const CUSCO_ACTIVITIES: TravelActivityItem[] = [
     titulo: 'Machu Picchu clásico, tren panorámico',
     operador: 'Apu Salkantay Atelier',
     negocio_codigo: 'NEG-TU-01',
+    rubro: 'TURISMO',
     destino_id: 'machu-picchu',
     duracion: 'Día completo',
     altitud_m: 2430,
@@ -174,10 +190,23 @@ export const CUSCO_ACTIVITIES: TravelActivityItem[] = [
     descripcion: 'Tren panorámico ida y vuelta, bus de subida, boleto oficial y guiado de 2h30.',
   },
   {
+    id: 'act-almuerzo-aguas-calientes',
+    titulo: 'Almuerzo Andino en Cusco / Aguas Calientes',
+    operador: 'Cicciolina & Brasa Andina',
+    negocio_codigo: 'NEG-RE-01',
+    rubro: 'RESTAURANTE',
+    destino_id: 'machu-picchu',
+    duracion: '1h 30m',
+    altitud_m: 2430,
+    precio_pp_centavos: 7500,
+    descripcion: 'Menú gourmet andino de 3 tiempos (trucha, alpaca o vegetariano) coordinado con tu ruta.',
+  },
+  {
     id: 'act-humantay',
     titulo: 'Laguna Humantay con desayuno',
     operador: 'Andes Heritage Concierge',
     negocio_codigo: 'NEG-TU-02',
+    rubro: 'TURISMO',
     destino_id: 'humantay',
     duracion: 'Día completo',
     altitud_m: 4200,
@@ -190,6 +219,7 @@ export const CUSCO_ACTIVITIES: TravelActivityItem[] = [
     titulo: 'Montaña de 7 Colores Vinicunca',
     operador: 'Apu Salkantay Atelier',
     negocio_codigo: 'NEG-TU-01',
+    rubro: 'TURISMO',
     destino_id: 'vinicunca',
     duracion: 'Día completo',
     altitud_m: 5020,
@@ -213,7 +243,7 @@ export const CUSCO_TRAVEL_IDEAS: TravelIdea[] = [
     resumen: 'Itinerario diseñado por altitud progresiva para disfrutar Cusco sin soroche.',
     altitud_max_m: 3500,
     default_stop_ids: ['valle-sagrado', 'machu-picchu', 'cusco-centro'],
-    default_activity_ids: ['act-city-sacsayhuaman', 'act-valle-sagrado-vip', 'act-machu-picchu-tren'],
+    default_activity_ids: ['act-city-sacsayhuaman', 'act-valle-sagrado-vip', 'act-machu-picchu-tren', 'act-almuerzo-aguas-calientes'],
   },
   {
     id: 'idea-trek-colores-5d',
@@ -258,7 +288,7 @@ export const CUSCO_TRAVEL_IDEAS: TravelIdea[] = [
     resumen: 'Combina calles coloniales de San Blas con el espejo turquesa del nevado Salkantay.',
     altitud_max_m: 4200,
     default_stop_ids: ['cusco-centro', 'humantay'],
-    default_activity_ids: ['act-city-sacsayhuaman', 'act-humantay'],
+    default_activity_ids: ['act-city-sacsayhuaman', 'act-humantay', 'act-almuerzo-aguas-calientes'],
   },
 ];
 

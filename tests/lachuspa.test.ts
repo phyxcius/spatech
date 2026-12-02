@@ -2823,15 +2823,19 @@ test('23. FCM Service Worker Push: config pública sin exponer server key, regis
   }
 });
 
-test('24. Travel Compositor Cusco: ideas turísticas, intent de paquetes turísticos y reserva autoritativa', async () => {
+test('24. Travel Compositor Cusco: intents turísticos, adultos/niños, TAPP y despacho a Reservas Pendientes por proveedor', async () => {
   const { server, req, db } = await startTestServer();
   try {
-    // 1. Intent "paquetes turisticos" clasifica estrictamente a TURISMO
-    const asisRes = await req('POST', '/api/public/asistente', {
-      query: 'paquetes turisticos en cusco con travel compositor',
-    });
-    assert.equal(asisRes.status, 200);
-    assert.equal(asisRes.data.categoria, 'TURISMO');
+    // 1. Intents turísticos y Machu Picchu clasifican estrictamente a TURISMO
+    for (const q of [
+      'paquetes turisticos en cusco con travel compositor',
+      'Turismo / paquetes turisticos',
+      'quiero un paquete turístico a Machupicchu',
+    ]) {
+      const asisRes = await req('POST', '/api/public/asistente', { query: q });
+      assert.equal(asisRes.status, 200);
+      assert.equal(asisRes.data.categoria, 'TURISMO');
+    }
 
     // 2. Obtener ideas, destinos y actividades conectadas
     const ideasRes = await req('GET', '/api/public/travel-compositor/ideas');
@@ -2846,36 +2850,36 @@ test('24. Travel Compositor Cusco: ideas turísticas, intent de paquetes turíst
     const noDocRes = await req('POST', '/api/public/travel-compositor/reservar', {
       negocio_id: tourBiz.id,
       adults: 2,
-      selected_activity_ids: ['act-city-sacsayhuaman'],
-      metodo_pago: 'Yape',
+      children: 1,
+      selected_activity_ids: ['act-machu-picchu-tren'],
+      metodo_pago: 'TAPP',
       cliente_nombre: 'Viajero Sin Doc',
       cliente_telefono: '+51984111222',
     });
     assert.equal(noDocRes.status, 400);
 
-    // 4. Crear reserva válida con cálculo autoritativo en servidor (2 adultos, 2 actividades + transporte + kit soroche)
-    // City tour (4500*2 = 9000) + Valle Sagrado VIP (18000*2 = 36000) + Transporte ida/vuelta (9000) + Kit Soroche (8500) = 62500 centavos (S/ 625.00)
+    // 4. Crear reserva válida con cálculo autoritativo (2 adultos + 1 niño al 50%, Machu Picchu + Almuerzo + Transporte + Kit Soroche)
+    // Machu Picchu (95000*2 + 47500 = 237500) + Almuerzo (7500*2 + 3750 = 18750) + Transporte (9000) + Kit Soroche (8500) = 273750 centavos
     const bookRes = await req('POST', '/api/public/travel-compositor/reservar', {
       negocio_id: tourBiz.id,
-      idea_id: 'idea-valle-lujo-3d',
+      idea_id: 'idea-cusco-imperial-4d',
       origin: 'Lima (Aeropuerto Jorge Chávez)',
       nationality: 'Perú (PE)',
       travel_class: 'Boutique 4★',
       start_date: '2026-12-18',
       adults: 2,
+      children: 1,
       extra_acclim_nights: 0,
       include_transport: true,
       include_hotel: false,
       soroche_kit: true,
-      selected_activity_ids: ['act-city-sacsayhuaman', 'act-valle-sagrado-vip'],
+      selected_activity_ids: ['act-machu-picchu-tren', 'act-almuerzo-aguas-calientes'],
       stops: [
-        { id: 'valle-sagrado', nights: 1, include_hotel: false },
         { id: 'cusco-centro', nights: 2, include_hotel: false },
+        { id: 'machu-picchu', nights: 1, include_hotel: false },
       ],
       monto_centavos: 100, // intento de manipulación del cliente debe ignorarse
-      metodo_pago: 'Yape',
-      pago_telefono: '984111222',
-      pago_codigo_aprobacion: '123456',
+      metodo_pago: 'TAPP',
       cliente_nombre: 'VALERIA CUSCO TEST',
       cliente_telefono: '+51984111222',
       cliente_documento_tipo: 'DNI',
@@ -2884,19 +2888,59 @@ test('24. Travel Compositor Cusco: ideas turísticas, intent de paquetes turíst
     });
     assert.equal(bookRes.status, 201);
     assert.match(bookRes.data.pedido.codigo, /^TRV-CUSCO-\d+$/);
-    assert.equal(bookRes.data.pedido.categoria, 'TURISMO');
-    assert.equal(bookRes.data.total_centavos, 62500);
-    assert.equal(bookRes.data.pedido.monto_centavos, 62500);
+    assert.equal(bookRes.data.pedido.metodo_pago, 'TAPP');
+    assert.equal(bookRes.data.total_centavos, 273750);
     assert.match(bookRes.data.cliente_pin, /^\d{4}$/);
 
-    // Verificar log WhatsApp registrado en BD
-    const waLog = db
+    // 5. Verificar reparto multi-proveedor y visibilidad en Reservas Pendientes de cada proveedor
+    assert.ok(Array.isArray(bookRes.data.pedidos_creados) && bookRes.data.pedidos_creados.length === 4);
+    const sumSubtotals = bookRes.data.pedidos_creados.reduce(
+      (acc: number, p: any) => acc + Number(p.monto_centavos || 0),
+      0
+    );
+    assert.equal(sumSubtotals, 273750);
+
+    const providersToCheck = [
+      { codigo: 'NEG-TU-01', pin: '3691', expectedAmount: 237500 },
+      { codigo: 'NEG-RE-01', pin: '5792', expectedAmount: 18750 },
+      { codigo: 'NEG-TX-01', pin: '2468', expectedAmount: 9000 },
+      { codigo: 'NEG-FA-01', pin: '7531', expectedAmount: 8500 },
+    ];
+    for (const prov of providersToCheck) {
+      const loginProv = await req('POST', '/api/negocio/login', { codigo: prov.codigo, pin: prov.pin });
+      assert.equal(loginProv.status, 200);
+      const inbox = await req(
+        'GET',
+        `/api/negocio/${loginProv.data.negocio.id}/pedidos`,
+        undefined,
+        loginProv.data.token
+      );
+      assert.equal(inbox.status, 200);
+      const pendingOrder = (inbox.data.pedidos || []).find(
+        (o: any) =>
+          String(o.codigo).startsWith(bookRes.data.pedido.codigo) &&
+          o.estado === 'PENDIENTE_CONFIRMACION' &&
+          o.monto_centavos === prov.expectedAmount
+      );
+      assert.ok(pendingOrder, `Proveedor ${prov.codigo} debe recibir su reserva pendiente (${prov.expectedAmount})`);
+      assert.equal(pendingOrder.fecha_hora_reserva, '2026-12-18');
+    }
+
+    // 6. Verificar logs WhatsApp registrados en BD (viajero + proveedores)
+    const waViajero = db
       .prepare(
-        "SELECT plantilla, estado FROM log_procesos_notificaciones WHERE canal = 'WHATSAPP' AND pedido_codigo = ?"
+        "SELECT plantilla, estado FROM log_procesos_notificaciones WHERE canal = 'WHATSAPP' AND plantilla = 'travel_compositor_reserva' AND pedido_codigo = ?"
       )
       .get(bookRes.data.pedido.codigo) as { plantilla?: string; estado?: string } | undefined;
-    assert.ok(waLog);
-    assert.equal(waLog.plantilla, 'travel_compositor_reserva');
+    assert.ok(waViajero);
+    assert.equal(waViajero.plantilla, 'travel_compositor_reserva');
+
+    const waProvLogs = db
+      .prepare(
+        "SELECT COUNT(*) as total FROM log_procesos_notificaciones WHERE canal = 'WHATSAPP' AND plantilla = 'travel_compositor_proveedor' AND pedido_codigo LIKE ?"
+      )
+      .get(`${bookRes.data.pedido.codigo}%`) as { total: number };
+    assert.equal(waProvLogs.total, 4);
   } finally {
     server.close();
   }

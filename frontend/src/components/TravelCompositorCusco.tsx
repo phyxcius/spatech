@@ -32,6 +32,7 @@ import {
 import { isValidApprovalCode, isValidPeruYapePhone } from '../lib/mercadopago.ts';
 import {
   AIRPORT_TRANSFER_LEG_CENTAVOS,
+  computeClientActivityAmountCentavos,
   CUSCO_ACTIVITIES,
   CUSCO_DESTINATIONS,
   CUSCO_TRAVEL_IDEAS,
@@ -60,6 +61,7 @@ export interface TravelCompositorCuscoProps {
   directorio: DirectorioNegocio[];
   allServicios: ServicioCatalogo[];
   customerDoc: SharedCustomerDoc | null;
+  initialQuery?: string;
   onCustomerDocVerified?: (doc: SharedCustomerDoc) => void;
   onOrderCreated: (pedido: PedidoPublico, pin: string) => void;
   onOpenBusinessChat?: (
@@ -68,6 +70,17 @@ export interface TravelCompositorCuscoProps {
     product?: { titulo: string; precioCentavos: number; fotoUrl?: string | null }
   ) => void;
   onSwitchToDirectoryMap?: () => void;
+}
+
+interface ProviderNoticeItem {
+  pedido_codigo: string;
+  negocio_id: number;
+  negocio_codigo: string;
+  negocio_nombre: string;
+  rubro: string;
+  servicio: string;
+  monto_centavos: number;
+  estado: string;
 }
 
 interface PlannerStopState {
@@ -91,6 +104,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
   directorio,
   allServicios,
   customerDoc,
+  initialQuery = '',
   onCustomerDocVerified,
   onOrderCreated,
   onOpenBusinessChat,
@@ -112,6 +126,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
     return d.toISOString().slice(0, 10);
   });
   const [adults, setAdults] = useState(2);
+  const [children, setChildren] = useState(0);
   const [residentDiscount, setResidentDiscount] = useState(false);
 
   // Estado del compositor
@@ -123,6 +138,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
     'act-city-sacsayhuaman',
     'act-valle-sagrado-vip',
     'act-machu-picchu-tren',
+    'act-almuerzo-aguas-calientes',
   ]);
   const [plannerStops, setPlannerStops] = useState<PlannerStopState[]>(() => [
     { stop: CUSCO_DESTINATIONS[1], nights: 1, includeHotel: false },
@@ -157,7 +173,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
   );
   const [docLoading, setDocLoading] = useState(false);
   const [docError, setDocError] = useState<string | null>(null);
-  const [metodoPago, setMetodoPago] = useState<MetodoPago>('Yape');
+  const [metodoPago, setMetodoPago] = useState<MetodoPago>('TAPP');
   const [pagoTelefono, setPagoTelefono] = useState('');
   const [pagoCodigoAprobacion, setPagoCodigoAprobacion] = useState('');
   const [payerTappId, setPayerTappId] = useState('');
@@ -173,6 +189,10 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
     totalCentavos: number;
     resumen: string;
     negocioNombre: string;
+    startDate: string;
+    adults: number;
+    children: number;
+    providerNotices: ProviderNoticeItem[];
   } | null>(null);
 
   const mapContainerRef = useRef<HTMLDivElement>(null);
@@ -200,6 +220,26 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
       mounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    const q = initialQuery.trim().toLowerCase();
+    if (!q) return;
+    if (/vinicunca|7 colores|humantay|trek/.test(q)) {
+      const trekIdea = CUSCO_TRAVEL_IDEAS[1];
+      setActiveIdeaId(trekIdea.id);
+      setSelectedActivityIds(trekIdea.default_activity_ids);
+    } else if (/machu\s*picchu|machupicchu/.test(q)) {
+      const mpIdea = CUSCO_TRAVEL_IDEAS[0];
+      setActiveIdeaId(mpIdea.id);
+      setSelectedActivityIds([
+        'act-machu-picchu-tren',
+        'act-valle-sagrado-vip',
+        'act-almuerzo-aguas-calientes',
+      ]);
+      setIncludeTransport(true);
+      setSorocheKit(true);
+    }
+  }, [initialQuery]);
 
   useEffect(() => {
     if (!customerDoc) return;
@@ -350,9 +390,9 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
 
   // Cálculo de costos en tiempo real (espejado exactamente por el servidor al reservar)
   const priceBreakdown = useMemo(() => {
-    const rooms = Math.max(1, Math.ceil(adults / 2));
+    const rooms = Math.max(1, Math.ceil((adults + children * 0.5) / 2));
     const activitiesCentavos = selectedActivities.reduce(
-      (sum, a) => sum + a.precio_pp_centavos * adults,
+      (sum, a) => sum + computeClientActivityAmountCentavos(a.precio_pp_centavos, adults, children),
       0
     );
     const stopsHotelCentavos = plannerStops.reduce(
@@ -367,10 +407,8 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
     const discountCentavos = residentDiscount
       ? Math.round(activitiesCentavos * RESIDENT_DISCOUNT_RATE)
       : 0;
-    const totalCentavos = Math.max(
-      100,
-      activitiesCentavos + hotelTotalCentavos + transportCentavos + sorocheCentavos - discountCentavos
-    );
+    const rawSubtotal = activitiesCentavos + hotelTotalCentavos + transportCentavos + sorocheCentavos;
+    const totalCentavos = rawSubtotal > 0 ? Math.max(100, rawSubtotal - discountCentavos) : 0;
 
     const uniqueOperators = new Set<string>();
     selectedActivities.forEach((a) => uniqueOperators.add(a.operador));
@@ -387,9 +425,11 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
       totalCentavos,
       localBusinessesCount: uniqueOperators.size,
       totalDays: altitudeProfile.days.length,
+      hasAtLeastOneService: rawSubtotal > 0,
     };
   }, [
     adults,
+    children,
     selectedActivities,
     plannerStops,
     extraAcclimNights,
@@ -439,7 +479,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
       id: `tc-idea-${idea.id}`,
       title: `Itinerario cargado: ${idea.titulo}`,
       subtitle: `${idea.dias} días · Altitud máx. ${idea.altitud_max_m.toLocaleString('es-PE')} m`,
-      detail: 'Puedes ajustar noches, actividades, hotel y ver el perfil de altura debajo.',
+      detail: 'Puedes escoger o descartar servicios, cambiar fecha, adultos/niños y revisar el balance.',
       tone: 'success',
     });
   }
@@ -447,7 +487,10 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
   function toggleActivity(actId: string) {
     setSelectedActivityIds((prev) => {
       if (prev.includes(actId)) {
-        if (prev.length === 1) return prev;
+        // Evitar dejar el paquete completamente vacío sin ningún servicio
+        const otherSelectedCount = prev.length - 1;
+        const hasOtherService = includeTransport || sorocheKit || priceBreakdown.hotelTotalCentavos > 0;
+        if (otherSelectedCount === 0 && !hasOtherService) return prev;
         return prev.filter((id) => id !== actId);
       }
       return [...prev, actId];
@@ -660,6 +703,8 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
       const res = await apiFetch<{
         pedido: PedidoPublico;
         cliente_pin: string;
+        pedidos_creados?: PedidoPublico[];
+        notificaciones_proveedores?: ProviderNoticeItem[];
         total_centavos: number;
         resumen_itinerario: string;
       }>('/api/public/travel-compositor/reservar', {
@@ -672,6 +717,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
           travel_class: travelClass,
           start_date: startDate,
           adults,
+          children,
           extra_acclim_nights: extraAcclimNights,
           include_transport: includeTransport,
           include_hotel: includeHotelGlobal,
@@ -721,6 +767,21 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
         }
       }
 
+      const notices = Array.isArray(res.notificaciones_proveedores)
+        ? res.notificaciones_proveedores
+        : [
+            {
+              pedido_codigo: finalPedido.codigo,
+              negocio_id: finalPedido.negocio_id,
+              negocio_codigo: primaryAgency.codigo,
+              negocio_nombre: primaryAgency.nombre,
+              rubro: 'TURISMO',
+              servicio: finalPedido.item_nombre,
+              monto_centavos: res.total_centavos || priceBreakdown.totalCentavos,
+              estado: finalPedido.estado,
+            },
+          ];
+
       setCheckoutOpen(false);
       setConfirmedBooking({
         pedido: finalPedido,
@@ -728,14 +789,18 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
         totalCentavos: res.total_centavos || priceBreakdown.totalCentavos,
         resumen: res.resumen_itinerario,
         negocioNombre: primaryAgency.nombre,
+        startDate,
+        adults,
+        children,
+        providerNotices: notices,
       });
 
       emitCenterNotification({
         id: `tc-booked-${finalPedido.codigo}`,
-        sender: primaryAgency.nombre,
+        sender: `${notices.length} Proveedores Cusco`,
         title: `Tu viaje está en marcha · ${finalPedido.codigo}`,
-        subtitle: `${priceBreakdown.totalDays} días · PIN ${res.cliente_pin}`,
-        detail: `${formatSoles(res.total_centavos || priceBreakdown.totalCentavos)} · Voucher enviado por WhatsApp.`,
+        subtitle: `${startDate} · ${adults} adultos${children > 0 ? `, ${children} niños` : ''} · PIN ${res.cliente_pin}`,
+        detail: `${formatSoles(res.total_centavos || priceBreakdown.totalCentavos)} · Notificado a ${notices.length} proveedor(es) en Reservas Pendientes.`,
         tone: 'success',
         placement: 'top',
         sound: 'payment',
@@ -839,8 +904,8 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
             </button>
           </div>
 
-          {/* Buscador principal */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-2.5">
+          {/* Buscador principal con Fecha calendario, Adultos, Niños y Descuento */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
             <label className="block rounded-2xl border border-[#D5CBB8] bg-white px-3 py-2">
               <span className="block text-[10px] uppercase tracking-wider font-bold text-[#8A6820]">
                 Origen del viajero
@@ -896,7 +961,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
 
             <label className="block rounded-2xl border border-[#D5CBB8] bg-white px-3 py-2">
               <span className="block text-[10px] uppercase tracking-wider font-bold text-[#8A6820] flex items-center gap-1">
-                <Calendar className="w-3 h-3" /> Fecha inicio
+                <Calendar className="w-3 h-3" /> Fecha de viaje
               </span>
               <input
                 type="date"
@@ -909,15 +974,16 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
             <div className="rounded-2xl border border-[#D5CBB8] bg-white px-3 py-2 flex items-center justify-between">
               <div>
                 <span className="block text-[10px] uppercase tracking-wider font-bold text-[#8A6820] flex items-center gap-1">
-                  <Users className="w-3 h-3" /> Viajeros
+                  <Users className="w-3 h-3" /> Adultos
                 </span>
                 <span className="font-mono-tabular text-sm font-bold text-[#04334B]">
-                  {adults} {adults === 1 ? 'adulto' : 'adultos'}
+                  {adults}
                 </span>
               </div>
               <div className="flex items-center gap-1">
                 <button
                   type="button"
+                  aria-label="Restar adulto"
                   onClick={() => setAdults((a) => Math.max(1, a - 1))}
                   className="w-7 h-7 rounded-lg border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-bold text-[#04334B]"
                 >
@@ -925,7 +991,37 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                 </button>
                 <button
                   type="button"
+                  aria-label="Sumar adulto"
                   onClick={() => setAdults((a) => Math.min(12, a + 1))}
+                  className="w-7 h-7 rounded-lg border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-bold text-[#04334B]"
+                >
+                  +
+                </button>
+              </div>
+            </div>
+
+            <div className="rounded-2xl border border-[#D5CBB8] bg-white px-3 py-2 flex items-center justify-between">
+              <div>
+                <span className="block text-[10px] uppercase tracking-wider font-bold text-[#8A6820]">
+                  Niños (50% dto.)
+                </span>
+                <span className="font-mono-tabular text-sm font-bold text-[#04334B]">
+                  {children}
+                </span>
+              </div>
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  aria-label="Restar niño"
+                  onClick={() => setChildren((c) => Math.max(0, c - 1))}
+                  className="w-7 h-7 rounded-lg border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-bold text-[#04334B]"
+                >
+                  -
+                </button>
+                <button
+                  type="button"
+                  aria-label="Sumar niño"
+                  onClick={() => setChildren((c) => Math.min(10, c + 1))}
                   className="w-7 h-7 rounded-lg border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-bold text-[#04334B]"
                 >
                   +
@@ -946,7 +1042,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                 Descuento Residente
               </span>
               <span className="text-xs font-bold">
-                {residentDiscount ? '✓ -12% Aplicado' : 'Activar tarifa Perú (-12%)'}
+                {residentDiscount ? '✓ -12% Aplicado' : 'Tarifa Perú (-12%)'}
               </span>
             </button>
           </div>
@@ -1372,20 +1468,26 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
             </span>
           </div>
 
-          {/* Checklist de Actividades / Atractivos locales */}
+          {/* Escoger o descartar cada servicio y proveedor local */}
           <div className="rounded-3xl border border-[#E6DFD3] bg-white p-4 sm:p-5 space-y-3 shadow-xs flex-1">
-            <div className="flex items-center justify-between">
-              <h3 className="text-sm font-extrabold text-[#04334B]">
-                Atractivos & Experiencias en Cusco
-              </h3>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-extrabold text-[#04334B]">
+                  Escoge o descarta servicios de tu paquete
+                </h3>
+                <p className="text-[11px] text-[#5A6570]">
+                  Cada proveedor recibirá su reserva pendiente en tiempo real
+                </p>
+              </div>
               <span className="text-[11px] font-mono-tabular font-bold text-[#8A6820]">
-                {selectedActivities.length} activas
+                {selectedActivities.length} servicios activos
               </span>
             </div>
-            <div className="space-y-2.5 max-h-[320px] overflow-y-auto pr-1">
+            <div className="space-y-2.5 max-h-[360px] overflow-y-auto pr-1">
               {combinedActivities.map((act) => {
                 const active = selectedActivityIds.includes(act.id);
                 const highAlt = act.altitud_m >= 3800;
+                const lineSubtotal = computeClientActivityAmountCentavos(act.precio_pp_centavos, adults, children);
                 return (
                   <div
                     key={act.id}
@@ -1393,14 +1495,21 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                     className={`rounded-2xl border p-3 cursor-pointer transition-all flex items-center justify-between gap-2.5 ${
                       active
                         ? 'border-[#15803D] bg-emerald-50/45'
-                        : 'border-[#E6DFD3] bg-[#FDFBF7] hover:border-[#04334B]'
+                        : 'border-[#E6DFD3] bg-[#FDFBF7] hover:border-[#04334B] opacity-85'
                     }`}
                   >
                     <div className="min-w-0 flex-1 space-y-1">
-                      <p className="text-xs sm:text-sm font-bold text-[#04334B] leading-snug">
-                        {act.titulo}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="px-1.5 py-0.5 rounded bg-[#04334B]/10 text-[#04334B] text-[9px] font-extrabold uppercase">
+                          {act.rubro || 'TURISMO'}
+                        </span>
+                        <p className="text-xs sm:text-sm font-bold text-[#04334B] leading-snug">
+                          {act.titulo}
+                        </p>
+                      </div>
+                      <p className="text-[11px] text-[#5A6570] truncate">
+                        Proveedor: <strong className="text-[#1C252C]">{act.operador}</strong>
                       </p>
-                      <p className="text-[11px] text-[#5A6570] truncate">{act.operador}</p>
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span className="px-2 py-0.5 rounded-lg bg-white border border-[#D5CBB8] text-[10px] font-semibold text-[#1C252C]">
                           {act.duracion}
@@ -1414,21 +1523,34 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                         >
                           {act.altitud_m.toLocaleString('es-PE')} m
                         </span>
+                        <span className="text-[10px] font-mono-tabular text-[#5A6570]">
+                          Ad {formatSoles(act.precio_pp_centavos)}{children > 0 ? ` · Ni ${formatSoles(Math.round(act.precio_pp_centavos * 0.5))}` : ''}
+                        </span>
                       </div>
                     </div>
 
-                    <div className="flex items-center gap-2 shrink-0">
+                    <div className="flex flex-col items-end gap-1.5 shrink-0">
                       <span className="font-mono-tabular text-xs sm:text-sm font-black text-[#04334B]">
-                        {formatSoles(act.precio_pp_centavos)} p/p
+                        {formatSoles(lineSubtotal)}
                       </span>
                       <span
-                        className={`w-9 h-9 rounded-xl flex items-center justify-center ${
+                        className={`px-2.5 py-1 rounded-xl text-[11px] font-extrabold inline-flex items-center gap-1 ${
                           active
                             ? 'bg-[#15803D] text-white'
                             : 'bg-white border border-[#D5CBB8] text-[#04334B]'
                         }`}
                       >
-                        {active ? <Check className="w-4 h-4" /> : <Plus className="w-4 h-4" />}
+                        {active ? (
+                          <>
+                            <Check className="w-3.5 h-3.5" />
+                            <span>Descartar</span>
+                          </>
+                        ) : (
+                          <>
+                            <Plus className="w-3.5 h-3.5" />
+                            <span>Escoger</span>
+                          </>
+                        )}
                       </span>
                     </div>
                   </div>
@@ -1440,15 +1562,15 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
       </div>
 
       {/* ==================================================================== */}
-      {/* 5. TU ITINERARIO DÍA A DÍA + RESUMEN ESTILO COMPROBANTE RECORTADO    */}
+      {/* 5. TU ITINERARIO DÍA A DÍA + BALANCE DETALLADO POR PROVEEDOR         */}
       {/* ==================================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Tu itinerario */}
         <div className="lg:col-span-7 rounded-3xl border border-[#E6DFD3] bg-white p-4 sm:p-6 space-y-4 shadow-xs">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="font-display text-xl font-bold text-[#04334B]">Tu itinerario</h3>
             <span className="text-xs font-mono-tabular text-[#5A6570]">
-              Inicio: {startDate} · {adults} viajeros
+              Fecha: {startDate} · {adults} ad{children > 0 ? `, ${children} ni` : ''}
             </span>
           </div>
 
@@ -1463,7 +1585,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                 <p className="text-xs font-extrabold text-[#04334B]">Día {d.day}</p>
                 {d.day === 1 && includeTransport && (
                   <p className="text-xs text-[#5A6570] mt-0.5">
-                    Llegada: taxi del aeropuerto a tu hotel ({origin})
+                    Llegada: taxi privado del aeropuerto/estación ({origin})
                   </p>
                 )}
                 <p className="text-sm font-bold text-[#1C252C] mt-0.5">{d.label}</p>
@@ -1477,45 +1599,67 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
           </div>
         </div>
 
-        {/* Resumen ticket perforado */}
+        {/* Balance del paquete / Resumen */}
         <div className="lg:col-span-5 rounded-3xl border border-[#E6DFD3] bg-[#FDFBF7] p-4 sm:p-6 space-y-4 chuspa-ticket">
           <div className="flex items-center justify-between pb-3 border-b border-dashed border-[#D5CBB8]">
             <div>
               <p className="text-[10px] uppercase tracking-[0.16em] font-bold text-[#8A6820]">
-                Comprobante unificado
+                Balance en vivo · {startDate}
               </p>
-              <h3 className="font-display text-xl font-bold text-[#04334B]">Resumen</h3>
+              <h3 className="font-display text-xl font-bold text-[#04334B]">Balance de servicios</h3>
             </div>
             <Ticket className="w-5 h-5 text-[#8A6820]" />
           </div>
 
           <div className="space-y-2.5 text-xs">
-            {selectedActivities.map((act) => (
-              <div
-                key={`sum-${act.id}`}
-                className="flex items-start justify-between gap-2 pb-2 border-b border-[#E6DFD3]/70"
-              >
-                <div>
-                  <p className="font-bold text-[#04334B]">{act.operador}</p>
-                  <p className="text-[#5A6570]">
-                    {act.titulo} × {adults} viajeros
-                  </p>
+            {selectedActivities.map((act) => {
+              const actLineTotal = computeClientActivityAmountCentavos(act.precio_pp_centavos, adults, children);
+              return (
+                <div
+                  key={`sum-${act.id}`}
+                  className="flex items-start justify-between gap-2 pb-2 border-b border-[#E6DFD3]/70"
+                >
+                  <div>
+                    <p className="font-bold text-[#04334B]">{act.operador}</p>
+                    <p className="text-[#5A6570]">
+                      {act.titulo} · {adults} ad{children > 0 ? ` + ${children} ni` : ''}
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <span className="font-mono-tabular font-extrabold text-[#04334B]">
+                      {formatSoles(actLineTotal)}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => toggleActivity(act.id)}
+                      title="Descartar este servicio"
+                      className="text-[10px] font-bold text-[#C81E5B] hover:underline"
+                    >
+                      Quitar
+                    </button>
+                  </div>
                 </div>
-                <span className="font-mono-tabular font-extrabold text-[#04334B] shrink-0">
-                  {formatSoles(act.precio_pp_centavos * adults)}
-                </span>
-              </div>
-            ))}
+              );
+            })}
 
             {includeTransport && (
               <div className="flex items-start justify-between gap-2 pb-2 border-b border-[#E6DFD3]/70">
                 <div>
                   <p className="font-bold text-[#04334B]">Inka Executive Mobility</p>
-                  <p className="text-[#5A6570]">Traslado aeropuerto ida y vuelta</p>
+                  <p className="text-[#5A6570]">Traslado privado ida y vuelta</p>
                 </div>
-                <span className="font-mono-tabular font-extrabold text-[#04334B] shrink-0">
-                  {formatSoles(priceBreakdown.transportCentavos)}
-                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="font-mono-tabular font-extrabold text-[#04334B]">
+                    {formatSoles(priceBreakdown.transportCentavos)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setIncludeTransport(false)}
+                    className="text-[10px] font-bold text-[#C81E5B] hover:underline"
+                  >
+                    Quitar
+                  </button>
+                </div>
               </div>
             )}
 
@@ -1525,18 +1669,27 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                   <p className="font-bold text-[#04334B]">Botica Imperial San Blas</p>
                   <p className="text-[#5A6570]">Kit preventivo para el soroche</p>
                 </div>
-                <span className="font-mono-tabular font-extrabold text-[#04334B] shrink-0">
-                  {formatSoles(priceBreakdown.sorocheCentavos)}
-                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="font-mono-tabular font-extrabold text-[#04334B]">
+                    {formatSoles(priceBreakdown.sorocheCentavos)}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setSorocheKit(false)}
+                    className="text-[10px] font-bold text-[#C81E5B] hover:underline"
+                  >
+                    Quitar
+                  </button>
+                </div>
               </div>
             )}
 
             {priceBreakdown.hotelTotalCentavos > 0 && (
               <div className="flex items-start justify-between gap-2 pb-2 border-b border-[#E6DFD3]/70">
                 <div>
-                  <p className="font-bold text-[#04334B]">Alojamiento Curado Cusco</p>
+                  <p className="font-bold text-[#04334B]">Palacio Nazarenas Suites</p>
                   <p className="text-[#5A6570]">
-                    Noches seleccionadas + aclimatación
+                    Noches de hotel seleccionadas + aclimatación
                   </p>
                 </div>
                 <span className="font-mono-tabular font-extrabold text-[#04334B] shrink-0">
@@ -1555,10 +1708,10 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
             )}
           </div>
 
-          <div className="pt-2 border-t border-dashed border-[#D5CBB8] flex items-center justify-between">
+          <div className="pt-2 border-t border-dashed border-[#D5CBB8] flex items-center justify-between gap-2">
             <div>
               <p className="text-[11px] text-[#5A6570]">
-                {priceBreakdown.localBusinessesCount} negocios locales, {priceBreakdown.totalDays} días
+                {priceBreakdown.localBusinessesCount} proveedores recibirán reserva pendiente · {priceBreakdown.totalDays} días
               </p>
               <p className="font-mono-tabular text-2xl font-black text-[#04334B]">
                 {formatSoles(priceBreakdown.totalCentavos)}
@@ -1566,13 +1719,14 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
             </div>
             <button
               type="button"
+              disabled={!priceBreakdown.hasAtLeastOneService}
               onClick={() => {
                 setCheckoutError(null);
                 setCheckoutOpen(true);
               }}
-              className="min-h-[48px] px-6 rounded-2xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-sm font-extrabold inline-flex items-center gap-1.5 chuspa-tactile-btn"
+              className="min-h-[48px] px-5 rounded-2xl bg-[#F5C400] hover:bg-[#E2B400] disabled:opacity-50 border border-[#D9AA00] text-[#04334B] text-sm font-extrabold inline-flex items-center gap-1.5 chuspa-tactile-btn"
             >
-              <span>Reservar todo</span>
+              <span>Pagar y reservar</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>
@@ -1722,7 +1876,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
 
             <div className="rounded-2xl border border-[#E6DFD3] bg-white p-3.5 flex items-center justify-between">
               <span className="text-xs font-bold text-[#5A6570]">
-                Total paquete ({priceBreakdown.totalDays} días · {adults} viajeros)
+                Total paquete ({priceBreakdown.totalDays} días · {adults} ad{children > 0 ? `, ${children} ni` : ''} · {startDate})
               </span>
               <span className="font-mono-tabular text-xl font-black text-[#04334B]">
                 {formatSoles(priceBreakdown.totalCentavos)}
@@ -1807,10 +1961,10 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
               </div>
             </div>
 
-            {/* Selector de método de pago */}
+            {/* Selector de método de pago: TAPP, Plin, Yape, Tarjeta, Efectivo */}
             <div className="space-y-2.5">
               <div className="grid grid-cols-5 gap-1.5">
-                {(['Yape', 'Plin', 'TAPP', 'Tarjeta', 'Efectivo'] as MetodoPago[]).map((m) => (
+                {(['TAPP', 'Plin', 'Yape', 'Tarjeta', 'Efectivo'] as MetodoPago[]).map((m) => (
                   <button
                     key={m}
                     type="button"
@@ -1854,48 +2008,72 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
               className="w-full min-h-[48px] rounded-2xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-sm font-extrabold chuspa-tactile-btn"
             >
               {submitting
-                ? 'Confirmando reserva Cusco...'
-                : `Confirmar y pagar ${formatSoles(priceBreakdown.totalCentavos)}`}
+                ? 'Enviando reservas a proveedores...'
+                : `Confirmar y pagar ${formatSoles(priceBreakdown.totalCentavos)} con ${metodoPago}`}
             </button>
           </form>
         </div>
       )}
 
       {/* ==================================================================== */}
-      {/* 8. CONFIRMACIÓN "TU VIAJE ESTÁ EN MARCHA" + WHATSAPP PREVIEW         */}
+      {/* 8. CONFIRMACIÓN "TU VIAJE ESTÁ EN MARCHA" + NOTIFICACIONES A TODOS   */}
       {/* ==================================================================== */}
       {confirmedBooking && (
         <div
-          className="fixed inset-0 z-[1120] bg-[#04334B]/50 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-[1120] bg-[#04334B]/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
           onClick={() => setConfirmedBooking(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-3xl border border-[#D5CBB8] bg-[#FAF8F5] p-6 space-y-4 shadow-2xl text-center"
+            className="w-full max-w-lg rounded-3xl border border-[#D5CBB8] bg-[#FAF8F5] p-6 space-y-4 shadow-2xl text-center my-auto max-h-[92vh] overflow-y-auto"
           >
             <div className="w-14 h-14 rounded-2xl bg-emerald-100 border border-emerald-300 text-[#15803D] flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <div className="space-y-1">
               <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-[#15803D]">
-                Reserva Unificada Confirmada
+                Reservas enviadas a {confirmedBooking.providerNotices.length} proveedor(es)
               </p>
               <h3 className="font-display text-2xl font-bold text-[#04334B]">
                 Tu viaje está en marcha
               </h3>
               <p className="text-xs text-[#5A6570]">
-                Código: <strong className="font-mono-tabular text-[#04334B]">{confirmedBooking.pedido.codigo}</strong> · PIN de seguridad:{' '}
+                Código maestro: <strong className="font-mono-tabular text-[#04334B]">{confirmedBooking.pedido.codigo}</strong> · PIN de seguridad:{' '}
                 <strong className="font-mono-tabular text-[#04334B]">{confirmedBooking.pin}</strong>
+              </p>
+              <p className="text-[11px] text-[#5A6570]">
+                Fecha: <strong className="text-[#04334B]">{confirmedBooking.startDate}</strong> ·{' '}
+                {confirmedBooking.adults} adulto(s)
+                {confirmedBooking.children > 0 ? `, ${confirmedBooking.children} niño(s)` : ''}
               </p>
             </div>
 
-            <div className="rounded-2xl border border-[#E6DFD3] bg-white p-3.5 text-left text-xs space-y-1.5">
-              <p className="font-bold text-[#04334B]">
-                Agencia coordinadora: {confirmedBooking.negocioNombre}
+            <div className="rounded-2xl border border-[#E6DFD3] bg-white p-3.5 text-left text-xs space-y-2">
+              <p className="font-extrabold text-[#04334B]">
+                Notificaciones enviadas a Reservas Pendientes:
               </p>
-              <p className="text-[#5A6570]">{confirmedBooking.resumen}</p>
-              <p className="font-mono-tabular font-extrabold text-[#04334B] pt-1">
-                Total: {formatSoles(confirmedBooking.totalCentavos)}
+              <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                {confirmedBooking.providerNotices.map((prov) => (
+                  <div
+                    key={prov.pedido_codigo}
+                    className="rounded-xl border border-[#E6DFD3] bg-[#FDFBF7] px-3 py-2 flex items-center justify-between gap-2"
+                  >
+                    <div className="min-w-0">
+                      <p className="font-bold text-[#04334B] truncate">{prov.negocio_nombre}</p>
+                      <p className="text-[11px] text-[#5A6570] truncate">{prov.servicio}</p>
+                      <p className="text-[10px] font-mono-tabular text-[#15803D] font-bold">
+                        {prov.pedido_codigo} · En Reservas Pendientes
+                      </p>
+                    </div>
+                    <span className="font-mono-tabular font-extrabold text-[#04334B] shrink-0">
+                      {formatSoles(prov.monto_centavos)}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              <p className="font-mono-tabular font-extrabold text-[#04334B] pt-1 border-t border-[#E6DFD3] flex justify-between">
+                <span>Total pagado ({confirmedBooking.pedido.metodo_pago})</span>
+                <span>{formatSoles(confirmedBooking.totalCentavos)}</span>
               </p>
             </div>
 
@@ -1937,7 +2115,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
         <div className="rounded-2xl border border-[#D5CBB8] bg-white/95 backdrop-blur-md px-4 py-2.5 shadow-lg flex items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-semibold text-[#5A6570]">
-              {priceBreakdown.localBusinessesCount} negocios locales, {priceBreakdown.totalDays} días
+              {priceBreakdown.localBusinessesCount} proveedores · {adults} ad{children > 0 ? ` + ${children} ni` : ''} · {startDate}
             </p>
             <p className="font-mono-tabular text-lg font-black text-[#04334B]">
               {formatSoles(priceBreakdown.totalCentavos)}
@@ -1945,14 +2123,15 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
           </div>
           <button
             type="button"
+            disabled={!priceBreakdown.hasAtLeastOneService}
             onClick={() => {
               setCheckoutError(null);
               setCheckoutOpen(true);
             }}
-            className="min-h-[44px] px-5 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold inline-flex items-center gap-1.5 chuspa-tactile-btn"
+            className="min-h-[44px] px-5 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] disabled:opacity-50 border border-[#D9AA00] text-[#04334B] text-xs font-extrabold inline-flex items-center gap-1.5 chuspa-tactile-btn"
           >
             <Navigation className="w-3.5 h-3.5" />
-            <span>Reservar todo</span>
+            <span>Pagar ({formatSoles(priceBreakdown.totalCentavos)})</span>
           </button>
         </div>
       </div>

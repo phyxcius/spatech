@@ -452,21 +452,39 @@ const RESTAURANT_CORE_RX =
 export function detectSectorIntent(query: string): SectorIntentInfo {
   const q = normalizeText(query);
 
-  // 0. Estibador / Mudanza y oficios técnicos específicos antes que taxi o ferretería
+  // 0. Estibador / Mudanza y paquetes turísticos Machu Picchu / Travel Compositor
   const tradeMatch = findExactOrSynonymOficioClient(query);
   const CORE_STATIC_OFICIOS = new Set([
     'taxi_transporte',
+    'taxi_movilidad_chofer',
     'farmacia_botica',
     'restaurante_gastronomia',
     'hotel_alojamiento',
     'housekeeping_hoteleria',
     'ferreteria_materiales',
     'turismo_guiado',
+    'turismo_guias',
     'veterinaria_mascotas',
     'contador_asesoria',
     'agencia_empleos',
+    'agencia_empleos_rrhh',
     'casa_cambio',
+    'casa_cambio_divisas',
   ]);
+
+  if (
+    /\b(paquete|paquetes)\s+(turistico|turisticos|a\s+machu|a\s+cusco|cusco|machu|machupicchu)\b|\b(travel\s+compositor|paquete\s+turistico|paquetes\s+turisticos|machu\s*picchu|machupicchu)\b/.test(
+      q
+    )
+  ) {
+    return {
+      sectorKey: 'TURISMO',
+      sectorLabel: SECTOR_LABELS.TURISMO,
+      rubroBase: 'TURISMO',
+      expandedTerms: [],
+      isHospitalityHousekeeping: false,
+    };
+  }
 
   if (tradeMatch && tradeMatch.oficio_id === 'estibador_mudanza') {
     return {
@@ -634,7 +652,7 @@ export function detectSectorIntent(query: string): SectorIntentInfo {
 
   // 9. Turismo, Guías & Travel Compositor
   if (
-    /\b(tour|tours|turismo|turistico|turisticos|paquete|paquetes|travel compositor|compositor|itinerario|circuito|guia|excursion|machu|picchu|valle sagrado|maras|moray|sacsayhuaman|vinicunca|humantay|ollantaytambo|pisac|chinchero)\b/.test(
+    /\b(tour|tours|turismo|turistico|turisticos|paquete|paquetes|travel compositor|compositor|itinerario|circuito|guia|excursion|machu\s*picchu|machupicchu|valle sagrado|maras|moray|sacsayhuaman|vinicunca|humantay|ollantaytambo|pisac|chinchero)\b/.test(
       q
     )
   ) {
