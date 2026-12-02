@@ -472,11 +472,11 @@ export function detectSectorIntent(query: string): SectorIntentInfo {
     'casa_cambio_divisas',
   ]);
 
-  if (
-    /\b(paquete|paquetes)\s+(turistico|turisticos|a\s+machu|a\s+cusco|cusco|machu|machupicchu)\b|\b(travel\s+compositor|paquete\s+turistico|paquetes\s+turisticos|machu\s*picchu|machupicchu)\b/.test(
-      q
-    )
-  ) {
+  const EXPLICIT_TAXI_RX = /\b(taxi|taxis|uber|indriver|indrive|chofer|conductor)\b/;
+  const EXPLICIT_TURISMO_RX =
+    /\b(tour|tours|turismo|turistico|turisticos|paquete|paquetes|travel\s+compositor|compositor|itinerario|circuito|guia\s+de\s+turismo|excursion|machu\s*picchu|machupicchu|valle\s+sagrado|maras|moray|sacsayhuaman|vinicunca|humantay)\b/;
+
+  if (EXPLICIT_TURISMO_RX.test(q) && !EXPLICIT_TAXI_RX.test(q)) {
     return {
       sectorKey: 'TURISMO',
       sectorLabel: SECTOR_LABELS.TURISMO,

@@ -687,6 +687,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
     // 1. Detectar intención estricta: Taxi, Market, Divisas o Categoría de Negocio
     const parsedIntent = detectConciergeIntent(q);
+    const activeSelectedRubro = q.length > 0 ? null : selectedRubro;
     const effectiveMode = forcedCat
       ? forcedCat === 'TRANSPORTE'
         ? 'TAXI'
@@ -694,7 +695,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           ? 'DIVISAS'
           : 'CATALOG'
       : parsedIntent.mode;
-    const effectiveRubro: Rubro = forcedCat ?? selectedRubro ?? parsedIntent.rubro;
+    const effectiveRubro: Rubro = forcedCat ?? activeSelectedRubro ?? parsedIntent.rubro;
 
     if (effectiveMode === 'DIVISAS' || effectiveRubro === 'CASA_CAMBIO') {
       setSubTab('DIVISAS');
@@ -841,7 +842,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         method: 'POST',
         body: {
           query: q,
-          categoria: forcedCat ?? selectedRubro ?? undefined,
+          categoria: forcedCat ?? activeSelectedRubro ?? undefined,
           lat: coords.lat,
           lng: coords.lng,
           destino: parsedIntent.destino || undefined,
@@ -1718,7 +1719,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   ref={inputRef}
                   type="text"
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
+                  onChange={(e) => {
+                    setQuery(e.target.value);
+                    setSelectedRubro(null);
+                  }}
                   placeholder={t.clientSearchPlaceholder}
                   className="w-full min-h-[50px] pl-11 pr-12 rounded-2xl border border-[#D5CBB8] bg-white text-sm sm:text-base text-[#1C252C] placeholder:text-[#5A6570] focus:outline-none focus:border-[#04334B] shadow-xs"
                 />

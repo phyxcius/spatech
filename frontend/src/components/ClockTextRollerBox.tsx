@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { ChevronDown, ChevronUp, CornerDownLeft, Search, SlidersHorizontal } from 'lucide-react';
+import { detectSectorIntent } from '../lib/cuscoMarkets.ts';
 import type { Rubro } from '../types.ts';
 
 export type RollerTargetTab = 'OFICIOS' | 'DIVISAS' | 'BUTACAS' | 'BODEGA' | 'CAMPO';
@@ -158,6 +159,7 @@ export const ClockTextRollerBox: React.FC<ClockTextRollerBoxProps> = ({
 }) => {
   const scrollRef = useRef<HTMLDivElement>(null);
   const scrollTimeoutRef = useRef<number | null>(null);
+  const userInteractedRef = useRef(false);
   const [expanded, setExpanded] = useState(true);
   const [categoryFilter, setCategoryFilter] = useState('');
   const [activeIndex, setActiveIndex] = useState(0);
@@ -188,6 +190,7 @@ export const ClockTextRollerBox: React.FC<ClockTextRollerBoxProps> = ({
 
   useEffect(() => {
     setActiveIndex(0);
+    userInteractedRef.current = false;
     if (scrollRef.current) {
       scrollRef.current.scrollTo({ top: 0, behavior: 'auto' });
     }
@@ -195,6 +198,7 @@ export const ClockTextRollerBox: React.FC<ClockTextRollerBoxProps> = ({
 
   function scrollToIndex(idx: number, smooth = true) {
     const clamped = Math.max(0, Math.min(effectiveItems.length - 1, idx));
+    userInteractedRef.current = true;
     setActiveIndex(clamped);
     const el = scrollRef.current;
     if (el) {
@@ -212,8 +216,25 @@ export const ClockTextRollerBox: React.FC<ClockTextRollerBoxProps> = ({
   useEffect(() => {
     const trimmed = value.trim().toLowerCase();
     if (!trimmed) return;
-    const idx = effectiveItems.findIndex((it) => it.text.toLowerCase() === trimmed);
+    let idx = effectiveItems.findIndex((it) => it.text.toLowerCase() === trimmed);
+    if (idx < 0) {
+      const sector = detectSectorIntent(value);
+      if (sector.sectorKey === 'TURISMO') {
+        idx = effectiveItems.findIndex((it) => it.id === 'cat-paquetes-travel' || it.rubro === 'TURISMO');
+      } else if (sector.sectorKey === 'CASA_CAMBIO') {
+        idx = effectiveItems.findIndex((it) => it.targetTab === 'DIVISAS' || it.rubro === 'CASA_CAMBIO');
+      } else if (sector.sectorKey === 'OFICIO_ESPECIFICO') {
+        idx = effectiveItems.findIndex(
+          (it) =>
+            it.targetTab === 'OFICIOS' &&
+            trimmed.split(/\s+/).some((w) => w.length >= 4 && `${it.text} ${it.keywords}`.toLowerCase().includes(w))
+        );
+      } else {
+        idx = effectiveItems.findIndex((it) => it.rubro === sector.rubroBase);
+      }
+    }
     if (idx >= 0 && idx !== activeIndex) {
+      userInteractedRef.current = false;
       setActiveIndex(idx);
       const el = scrollRef.current;
       if (el) {
@@ -240,7 +261,8 @@ export const ClockTextRollerBox: React.FC<ClockTextRollerBoxProps> = ({
       );
       setActiveIndex(snapped);
       const item = effectiveItems[snapped];
-      if (item && item.text !== value) {
+      if (userInteractedRef.current && item && item.text !== value) {
+        userInteractedRef.current = false;
         onChangeText(item.text, item.rubro);
       }
     }, 100);
@@ -326,6 +348,15 @@ export const ClockTextRollerBox: React.FC<ClockTextRollerBoxProps> = ({
             <div
               ref={scrollRef}
               onScroll={handleContainerScroll}
+              onPointerDown={() => {
+                userInteractedRef.current = true;
+              }}
+              onWheel={() => {
+                userInteractedRef.current = true;
+              }}
+              onTouchStart={() => {
+                userInteractedRef.current = true;
+              }}
               role="listbox"
               aria-label="Rollo de categorías La Chuspa"
               className="relative z-10 h-full overflow-y-auto snap-y snap-mandatory"

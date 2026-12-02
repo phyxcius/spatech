@@ -2826,16 +2826,22 @@ test('23. FCM Service Worker Push: config pública sin exponer server key, regis
 test('24. Travel Compositor Cusco: intents turísticos, adultos/niños, TAPP y despacho a Reservas Pendientes por proveedor', async () => {
   const { server, req, db } = await startTestServer();
   try {
-    // 1. Intents turísticos y Machu Picchu clasifican estrictamente a TURISMO
+    // 1. Intents turísticos y Machu Picchu clasifican estrictamente a TURISMO (y taxi explícito a TRANSPORTE)
     for (const q of [
       'paquetes turisticos en cusco con travel compositor',
       'Turismo / paquetes turisticos',
       'quiero un paquete turístico a Machupicchu',
+      'tour valle sagrado con traslado',
     ]) {
       const asisRes = await req('POST', '/api/public/asistente', { query: q });
       assert.equal(asisRes.status, 200);
       assert.equal(asisRes.data.categoria, 'TURISMO');
     }
+    const taxiExplicitRes = await req('POST', '/api/public/asistente', {
+      query: 'taxi a Machu Picchu',
+    });
+    assert.equal(taxiExplicitRes.status, 200);
+    assert.equal(taxiExplicitRes.data.categoria, 'TRANSPORTE');
 
     // 2. Obtener ideas, destinos y actividades conectadas
     const ideasRes = await req('GET', '/api/public/travel-compositor/ideas');

@@ -1177,16 +1177,20 @@ function buildOptionsPrecision(
   const catalogMatch = findExactOrSynonymOficioClient(rawQuery, catalogList);
   const CORE_OFICIOS = new Set([
     'taxi_transporte',
+    'taxi_movilidad_chofer',
     'farmacia_botica',
     'restaurante_gastronomia',
     'hotel_alojamiento',
     'housekeeping_hoteleria',
     'ferreteria_materiales',
     'turismo_guiado',
+    'turismo_guias',
     'veterinaria_mascotas',
     'contador_asesoria',
     'agencia_empleos',
+    'agencia_empleos_rrhh',
     'casa_cambio',
+    'casa_cambio_divisas',
   ]);
   const isCustomTrade =
     sectorIntent.sectorKey === 'OFICIO_ESPECIFICO' ||
