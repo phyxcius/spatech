@@ -87,15 +87,15 @@ export const RevolutSwitcherBar: React.FC<RevolutSwitcherBarProps> = ({
   return (
     <section
       aria-label={heading}
-      className="rounded-3xl chuspa-cream-card p-4 sm:p-5 space-y-3 overflow-hidden min-w-0 w-full"
+      className="rounded-3xl glass-card p-4 sm:p-5 space-y-3 overflow-hidden min-w-0 w-full"
     >
       <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8A6820]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8A6820] dark:text-[#F5C400]">
             {heading}
           </p>
           {subheading && (
-            <p className="text-xs text-[#5A6570] mt-0.5 break-words">{subheading}</p>
+            <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 break-words">{subheading}</p>
           )}
         </div>
         {rightAction && <div className="shrink-0">{rightAction}</div>}
@@ -261,10 +261,10 @@ export const RevolutSwitcherBar: React.FC<RevolutSwitcherBarProps> = ({
       </div>
 
       {/* Pie centrado estilo iTunes Cover Flow (Título + Subtítulo + Abrir) */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 pt-1 border-t border-[#E6DFD3]">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 pt-2 border-t border-slate-900/10 dark:border-white/10">
         <div className="text-center sm:text-left min-w-0 flex-1">
-          <p className="text-sm font-bold text-[#1C252C] truncate">{activeItem.title}</p>
-          <p className="text-xs text-[#5A6570] truncate">
+          <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{activeItem.title}</p>
+          <p className="text-xs text-slate-600 dark:text-slate-300 truncate">
             {activeItem.subtitle || activeItem.eyebrow}
             {activeItem.metric ? ` · ${activeItem.metric}` : ''}
           </p>
@@ -327,25 +327,25 @@ export const ExecutiveKpiStrip: React.FC<ExecutiveKpiStripProps> = ({ metrics })
       {visible.map((m) => {
         const valueColor =
           m.tone === 'positive'
-            ? 'text-[#15803D]'
+            ? 'text-[#15803D] dark:text-emerald-400'
             : m.tone === 'warning'
-              ? 'text-[#B45309]'
+              ? 'text-[#B45309] dark:text-amber-300'
               : m.tone === 'accent'
-                ? 'text-[#1565F5]'
-                : 'text-[#1C252C]';
+                ? 'text-[#1565F5] dark:text-sky-400'
+                : 'text-slate-900 dark:text-white';
         return (
           <div
             key={m.id}
-            className="rounded-2xl bg-white border border-[#E6DFD3] px-4 py-3.5 space-y-1 shadow-[0_1px_2px_rgba(28,37,44,0.03)]"
+            className="rounded-2xl glass-card-interactive px-4 py-3.5 space-y-1"
           >
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#5A6570] truncate">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-600 dark:text-slate-300 truncate">
               {m.label}
             </p>
             <p className={`font-mono-tabular text-xl sm:text-2xl font-bold ${valueColor}`}>
               {m.value}
             </p>
             {m.hint && (
-              <p className="text-[11px] text-[#5A6570] truncate">{m.hint}</p>
+              <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate">{m.hint}</p>
             )}
           </div>
         );

@@ -224,51 +224,51 @@ const RUBRO_PANEL_THEME: Record<
 > = {
   TRANSPORTE: {
     badge: 'Panel Taxista · Movilidad Cusco',
-    cardBg: 'border-[#D5CBB8] bg-white chuspa-paper-card',
-    tileBg: 'border-[#E6DFD3] bg-[#FDFBF7]',
-    accentText: 'text-[#5B21B6]',
-    activeTab: 'bg-[#04334B] text-white border-[#04334B] chuspa-tactile-btn',
+    cardBg: 'glass-card-elevated',
+    tileBg: 'border-slate-900/10 dark:border-white/10 bg-white/55 dark:bg-white/5',
+    accentText: 'text-[#5B21B6] dark:text-[#C4B5FD]',
+    activeTab: 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] border-[#04334B] dark:border-[#F5C400] chuspa-tactile-btn',
     primaryBtn: 'bg-[#F5C400] text-[#04334B] hover:bg-[#eab800] border border-[#D9AA00] chuspa-tactile-btn',
   },
   FARMACIA: {
     badge: 'Panel Botica 24h · Salud & Atención',
-    cardBg: 'border-[#D5CBB8] bg-white chuspa-paper-card',
-    tileBg: 'border-[#E6DFD3] bg-[#FDFBF7]',
-    accentText: 'text-[#15803D]',
-    activeTab: 'bg-[#04334B] text-white border-[#04334B] chuspa-tactile-btn',
+    cardBg: 'glass-card-elevated',
+    tileBg: 'border-slate-900/10 dark:border-white/10 bg-white/55 dark:bg-white/5',
+    accentText: 'text-[#15803D] dark:text-[#6EE7B7]',
+    activeTab: 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] border-[#04334B] dark:border-[#F5C400] chuspa-tactile-btn',
     primaryBtn: 'bg-[#15803D] text-white hover:bg-[#166534] chuspa-tactile-btn',
   },
   RESTAURANTE: {
     badge: 'Panel Comercio & Gastronomía',
-    cardBg: 'border-[#D5CBB8] bg-white chuspa-paper-card',
-    tileBg: 'border-[#E6DFD3] bg-[#FDFBF7]',
-    accentText: 'text-[#B45309]',
-    activeTab: 'bg-[#04334B] text-white border-[#04334B] chuspa-tactile-btn',
-    primaryBtn: 'bg-[#04334B] text-white hover:bg-[#064566] chuspa-tactile-btn',
+    cardBg: 'glass-card-elevated',
+    tileBg: 'border-slate-900/10 dark:border-white/10 bg-white/55 dark:bg-white/5',
+    accentText: 'text-[#B45309] dark:text-[#FCD34D]',
+    activeTab: 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] border-[#04334B] dark:border-[#F5C400] chuspa-tactile-btn',
+    primaryBtn: 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] hover:bg-[#064566] dark:hover:bg-[#eab800] chuspa-tactile-btn',
   },
   TURISMO: {
     badge: 'Panel Turismo VIP · Guías Cusco',
-    cardBg: 'border-[#D5CBB8] bg-white chuspa-paper-card',
-    tileBg: 'border-[#E6DFD3] bg-[#FDFBF7]',
-    accentText: 'text-[#1E40AF]',
-    activeTab: 'bg-[#04334B] text-white border-[#04334B] chuspa-tactile-btn',
-    primaryBtn: 'bg-[#04334B] text-white hover:bg-[#064566] chuspa-tactile-btn',
+    cardBg: 'glass-card-elevated',
+    tileBg: 'border-slate-900/10 dark:border-white/10 bg-white/55 dark:bg-white/5',
+    accentText: 'text-[#1E40AF] dark:text-[#93C5FD]',
+    activeTab: 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] border-[#04334B] dark:border-[#F5C400] chuspa-tactile-btn',
+    primaryBtn: 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] hover:bg-[#064566] dark:hover:bg-[#eab800] chuspa-tactile-btn',
   },
   HOTEL: {
     badge: 'Panel Hotelería & Hospedaje',
-    cardBg: 'border-[#D5CBB8] bg-white chuspa-paper-card',
-    tileBg: 'border-[#E6DFD3] bg-[#FDFBF7]',
-    accentText: 'text-[#6D28D9]',
-    activeTab: 'bg-[#04334B] text-white border-[#04334B] chuspa-tactile-btn',
-    primaryBtn: 'bg-[#04334B] text-white hover:bg-[#064566] chuspa-tactile-btn',
+    cardBg: 'glass-card-elevated',
+    tileBg: 'border-slate-900/10 dark:border-white/10 bg-white/55 dark:bg-white/5',
+    accentText: 'text-[#6D28D9] dark:text-[#C4B5FD]',
+    activeTab: 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] border-[#04334B] dark:border-[#F5C400] chuspa-tactile-btn',
+    primaryBtn: 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] hover:bg-[#064566] dark:hover:bg-[#eab800] chuspa-tactile-btn',
   },
   CASA_CAMBIO: {
     badge: 'Panel Mesa de Cambio · Divisas',
-    cardBg: 'border-[#D5CBB8] bg-white chuspa-paper-card',
-    tileBg: 'border-[#E6DFD3] bg-[#FDFBF7]',
-    accentText: 'text-[#0F766E]',
-    activeTab: 'bg-[#04334B] text-white border-[#04334B] chuspa-tactile-btn',
-    primaryBtn: 'bg-[#04334B] text-white hover:bg-[#064566] chuspa-tactile-btn',
+    cardBg: 'glass-card-elevated',
+    tileBg: 'border-slate-900/10 dark:border-white/10 bg-white/55 dark:bg-white/5',
+    accentText: 'text-[#0F766E] dark:text-[#5EEAD4]',
+    activeTab: 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] border-[#04334B] dark:border-[#F5C400] chuspa-tactile-btn',
+    primaryBtn: 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] hover:bg-[#064566] dark:hover:bg-[#eab800] chuspa-tactile-btn',
   },
 };
 
@@ -1826,23 +1826,23 @@ export const BusinessPanel: React.FC = () => {
 
   if (!session) {
     return (
-      <div className="-mx-4 sm:-mx-6 -mt-4 min-h-[calc(100dvh-4rem)] w-auto bg-[#FDFBF7] pb-24 flex flex-col">
-        <div className="w-full flex-1 bg-[#FDFBF7] px-4 sm:px-8 lg:px-12 py-6 sm:py-8 space-y-6">
-          <div className="space-y-1.5 max-w-4xl mx-auto">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8A6820]">
+      <div className="min-h-[calc(100dvh-6rem)] w-full pb-24 flex flex-col">
+        <div className="glass-card-elevated max-w-4xl mx-auto w-full px-5 sm:px-8 py-6 sm:py-8 space-y-6 rounded-3xl">
+          <div className="space-y-1.5">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8A6820] dark:text-[#F5C400]">
               Portal Multinegocio La Chuspa
             </p>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#04334B]">
+            <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#04334B] dark:text-white">
               {authMode === 'LOGIN' ? 'Acceso al Panel del Negocio' : 'Registra y Configura tu Negocio'}
             </h1>
-            <p className="text-sm text-[#5A6570]">
+            <p className="text-sm text-slate-600 dark:text-slate-300">
               {authMode === 'LOGIN'
                 ? 'Sesión protegida con PIN de 4 dígitos. Selecciona tu comercio en el rollo y digita tu PIN.'
                 : 'Crea tu cuenta de prestador (Taxi, Restaurante, Botica, Turismo, Hotel, Oficio o Divisas) y configura tu panel.'}
             </p>
           </div>
 
-          <div className="max-w-4xl mx-auto grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-[#FAF8F5] border border-[#E6DFD3]">
+          <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-white/55 dark:bg-white/6 border border-slate-900/10 dark:border-white/10">
             <button
               type="button"
               onClick={() => {
@@ -1851,8 +1851,8 @@ export const BusinessPanel: React.FC = () => {
               }}
               className={`min-h-[44px] rounded-xl text-xs font-bold transition-colors ${
                 authMode === 'LOGIN'
-                  ? 'bg-[#04334B] text-white chuspa-tactile-btn'
-                  : 'text-[#5A6570]'
+                  ? 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] chuspa-tactile-btn'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               Ya tengo código
@@ -1865,8 +1865,8 @@ export const BusinessPanel: React.FC = () => {
               }}
               className={`min-h-[44px] rounded-xl text-xs font-bold transition-colors ${
                 authMode === 'REGISTER'
-                  ? 'bg-[#04334B] text-white chuspa-tactile-btn'
-                  : 'text-[#5A6570]'
+                  ? 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] chuspa-tactile-btn'
+                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
               }`}
             >
               Crear Nuevo Negocio
@@ -1874,7 +1874,7 @@ export const BusinessPanel: React.FC = () => {
           </div>
 
           {loginError && (
-            <div className="max-w-4xl mx-auto rounded-xl border border-[#C81E5B]/35 bg-[#FFF1F2] px-4 py-3 text-xs font-semibold text-[#9F1239]">
+            <div className="glass-badge glass-badge-danger w-full justify-start rounded-xl px-4 py-3 text-xs">
               {loginError}
             </div>
           )}
@@ -2291,38 +2291,42 @@ export const BusinessPanel: React.FC = () => {
         <button
           type="button"
           onClick={() => setSession(null)}
-          className="min-h-[44px] px-4 rounded-2xl border border-[#D5CBB8] bg-white text-xs font-bold text-[#9F1239] flex items-center justify-center gap-1.5 shrink-0 chuspa-tactile-btn"
+          className="glass-badge glass-badge-danger min-h-[44px] px-4 rounded-2xl shrink-0 chuspa-tactile-btn"
         >
           <LogOut className="w-3.5 h-3.5" />
           <span>Salir</span>
         </button>
       </div>
 
-      {/* Cabecera del Conductor (TRANSPORTE cálida) vs Otros Negocios */}
+      {/* Cabecera del Conductor (TRANSPORTE Liquid Glass) vs Otros Negocios */}
       {session.rubro === 'TRANSPORTE' ? (
-        <section className="rounded-3xl overflow-hidden chuspa-paper-card">
-          <div className="bg-[#FDFBF7] border-b border-[#E6DFD3] text-[#1C252C] px-4 py-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+        <section className="glass-card-elevated rounded-3xl overflow-hidden">
+          <div className="border-b border-slate-900/10 dark:border-white/10 text-slate-900 dark:text-white px-4 py-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-11 h-11 rounded-2xl bg-[#F5C400] border border-[#D9AA00] text-[#04334B] flex items-center justify-center text-xl shadow-xs shrink-0">
                 🚕
               </div>
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#5B21B6]">
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#5B21B6] dark:text-[#C4B5FD]">
                   Panel Taxista · {session.codigo}
                 </p>
-                <h1 className="font-display text-lg sm:text-xl font-bold truncate leading-tight">
+                <h1 className="font-display text-lg sm:text-xl font-bold truncate leading-tight text-slate-900 dark:text-white">
                   {activeTaxiUnit?.conductor_nombre || session.nombre}
                 </h1>
                 <button
                   type="button"
                   onClick={() => void handleToggleDriverAvailability()}
-                  className="mt-0.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#5A6570] hover:text-[#1C252C]"
+                  className={`mt-1 glass-badge ${
+                    activeTaxiUnit?.estado === 'DISPONIBLE' || resumen?.negocio.en_linea
+                      ? 'glass-badge-success'
+                      : 'glass-badge-danger'
+                  }`}
                 >
                   <span
                     className={`w-2 h-2 rounded-full ${
                       activeTaxiUnit?.estado === 'DISPONIBLE' || resumen?.negocio.en_linea
-                        ? 'bg-[#15803D]'
-                        : 'bg-[#BE123C]'
+                        ? 'bg-emerald-500'
+                        : 'bg-rose-500'
                     }`}
                   />
                   <span className="truncate">
@@ -2340,9 +2344,9 @@ export const BusinessPanel: React.FC = () => {
                   type="button"
                   onClick={() => setRecargaOpen(true)}
                   title="Saldo libre / Recargar"
-                  className="min-h-[42px] px-3.5 rounded-xl bg-white border border-[#D5CBB8] text-xs font-mono-tabular font-bold text-[#04334B] flex items-center gap-1.5 chuspa-tactile-btn"
+                  className="min-h-[42px] px-3.5 rounded-xl bg-white/75 dark:bg-white/10 border border-slate-900/10 dark:border-white/15 text-xs font-mono-tabular font-bold text-[#04334B] dark:text-[#F5C400] flex items-center gap-1.5 chuspa-tactile-btn"
                 >
-                  <Wallet className="w-4 h-4 text-[#8A6820]" />
+                  <Wallet className="w-4 h-4 text-[#8A6820] dark:text-[#F5C400]" />
                   <span>{formatSoles(resumen.negocio.saldo_libre)}</span>
                 </button>
               )}
@@ -2350,14 +2354,14 @@ export const BusinessPanel: React.FC = () => {
                 type="button"
                 onClick={() => setSoundEnabled((v) => !v)}
                 aria-label={soundEnabled ? 'Silenciar alertas' : 'Activar alertas'}
-                className="min-h-[42px] min-w-[42px] rounded-xl bg-white border border-[#D5CBB8] flex items-center justify-center"
+                className="min-h-[42px] min-w-[42px] rounded-xl bg-white/75 dark:bg-white/10 border border-slate-900/10 dark:border-white/15 flex items-center justify-center"
               >
-                <Bell className={`w-4 h-4 ${soundEnabled ? 'text-[#8A6820]' : 'text-[#5A6570]'}`} />
+                <Bell className={`w-4 h-4 ${soundEnabled ? 'text-[#8A6820] dark:text-[#F5C400]' : 'text-slate-500 dark:text-slate-400'}`} />
               </button>
               <button
                 type="button"
                 onClick={() => setSession(null)}
-                className="min-h-[42px] px-3.5 rounded-xl bg-white border border-[#D5CBB8] text-xs font-bold text-[#9F1239] flex items-center gap-1.5"
+                className="glass-badge glass-badge-danger min-h-[42px] px-3.5 rounded-xl"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Salir</span>
@@ -2365,12 +2369,12 @@ export const BusinessPanel: React.FC = () => {
             </div>
           </div>
 
-          <div className="bg-[#ECFDF5] text-[#065F46] px-4 py-2.5 sm:px-6 flex items-center justify-between gap-2 text-xs">
+          <div className="bg-emerald-500/12 dark:bg-emerald-500/15 text-emerald-900 dark:text-emerald-200 px-4 py-2.5 sm:px-6 flex items-center justify-between gap-2 text-xs">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#15803D] shrink-0" />
+              <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 shrink-0" />
               <div className="min-w-0 leading-tight">
                 <p className="font-bold truncate">GPS Satelital Conectado</p>
-                <p className="text-[11px] text-[#047857] truncate">
+                <p className="text-[11px] opacity-85 truncate">
                   Transmitiendo en vivo · {nuevos.length} solicitud(es) · {enCurso.length} en ruta
                 </p>
               </div>
@@ -2389,7 +2393,7 @@ export const BusinessPanel: React.FC = () => {
       ) : (
         <section
           style={panelIa ? { borderColor: `${panelIa.tema_color.primaryHex}55` } : undefined}
-          className={`rounded-3xl border p-5 sm:p-6 space-y-5 ${roleTheme.cardBg}`}
+          className={`rounded-3xl p-5 sm:p-6 space-y-5 ${roleTheme.cardBg}`}
         >
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div>
@@ -2399,9 +2403,11 @@ export const BusinessPanel: React.FC = () => {
               >
                 {panelIa?.badge_panel || roleTheme.badge} · {session.codigo}
               </p>
-              <h1 className="font-display text-3xl font-bold text-[#1C252C] mt-0.5">{session.nombre}</h1>
+              <h1 className="font-display text-3xl font-bold text-slate-900 dark:text-white mt-0.5">
+                {session.nombre}
+              </h1>
               {panelIa && (
-                <p className="text-xs text-[#5A6570] mt-0.5">
+                <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
                   {panelIa.rubro_titulo} — {panelIa.subtitulo_panel}
                 </p>
               )}
@@ -2411,10 +2417,8 @@ export const BusinessPanel: React.FC = () => {
                 <button
                   type="button"
                   onClick={handleToggleOnline}
-                  className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-bold flex items-center gap-1.5 ${
-                    resumen.negocio.en_linea
-                      ? 'border-[#15803D]/35 bg-[#ECFDF5] text-[#15803D]'
-                      : 'border-[#BE123C]/35 bg-[#FFF1F2] text-[#BE123C]'
+                  className={`glass-badge min-h-[44px] px-3.5 rounded-xl whitespace-nowrap shrink-0 ${
+                    resumen.negocio.en_linea ? 'glass-badge-success' : 'glass-badge-danger'
                   }`}
                 >
                   <Power className="w-3.5 h-3.5" />
@@ -2424,9 +2428,9 @@ export const BusinessPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSoundEnabled((v) => !v)}
-                className="min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs font-semibold text-[#1C252C] flex items-center gap-1.5"
+                className="min-h-[44px] px-3.5 rounded-xl border border-slate-900/10 dark:border-white/15 bg-white/70 dark:bg-white/10 text-xs font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
-                <Bell className={`w-3.5 h-3.5 ${soundEnabled ? 'text-[#8A6820]' : 'text-[#5A6570]'}`} />
+                <Bell className={`w-3.5 h-3.5 ${soundEnabled ? 'text-[#8A6820] dark:text-[#F5C400]' : 'text-slate-500 dark:text-slate-400'}`} />
                 <span>{soundEnabled ? 'Voz & Timbre' : 'Silenciado'}</span>
               </button>
               {fcmState !== 'unsupported' && (
@@ -2449,10 +2453,10 @@ export const BusinessPanel: React.FC = () => {
                       setActionMsg({ type: 'err', text: res.message });
                     }
                   }}
-                  className={`min-h-[44px] px-3.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 ${
+                  className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                     fcmState === 'fcm-ready' || fcmState === 'sw-ready'
-                      ? 'border-emerald-300 bg-emerald-50 text-[#065F46]'
-                      : 'border-[#D5CBB8] bg-white text-[#04334B]'
+                      ? 'glass-badge glass-badge-success'
+                      : 'border border-slate-900/10 dark:border-white/15 bg-white/70 dark:bg-white/10 text-[#04334B] dark:text-slate-100'
                   }`}
                 >
                   <BellRing className="w-3.5 h-3.5" />
@@ -2469,7 +2473,7 @@ export const BusinessPanel: React.FC = () => {
                 type="button"
                 onClick={() => void handleUpdateWorkspaceGps()}
                 disabled={driverGpsSending}
-                className="min-h-[44px] px-3.5 rounded-xl border border-[#1565F5]/30 bg-[#EFF6FF] text-[#1E40AF] text-xs font-semibold flex items-center gap-1.5"
+                className="glass-badge glass-badge-info min-h-[44px] px-3.5 rounded-xl whitespace-nowrap shrink-0"
               >
                 <Crosshair className="w-3.5 h-3.5" />
                 <span>{driverGpsSending ? 'Ubicando...' : 'GPS Celular'}</span>
@@ -2477,7 +2481,7 @@ export const BusinessPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={() => loadWorkspace(false)}
-                className="min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs font-semibold text-[#1C252C] flex items-center gap-1.5"
+                className="min-h-[44px] px-3.5 rounded-xl border border-slate-900/10 dark:border-white/15 bg-white/70 dark:bg-white/10 text-xs font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Actualizar</span>
@@ -2485,7 +2489,7 @@ export const BusinessPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setRecargaOpen(true)}
-                className={`min-h-[44px] px-4 rounded-xl text-xs font-bold flex items-center gap-1.5 ${roleTheme.primaryBtn}`}
+                className={`min-h-[44px] px-4 rounded-xl text-xs font-bold flex items-center gap-1.5 whitespace-nowrap shrink-0 ${roleTheme.primaryBtn}`}
               >
                 <Wallet className="w-3.5 h-3.5" />
                 <span>Recargar Saldo</span>
@@ -2494,7 +2498,7 @@ export const BusinessPanel: React.FC = () => {
           </div>
 
           {executiveMetrics.length > 0 && (
-            <div className="pt-2 border-t border-[#E6DFD3]">
+            <div className="pt-2 border-t border-slate-900/10 dark:border-white/10">
               <ExecutiveKpiStrip metrics={executiveMetrics} />
             </div>
           )}
@@ -2535,8 +2539,8 @@ export const BusinessPanel: React.FC = () => {
                   tab === t.id
                     ? roleTheme.activeTab
                     : t.id === 'CHATS' && chatsUnreadTotal > 0
-                    ? 'border-[#07C160]/50 bg-[#ECFDF5] text-[#078C48]'
-                    : 'border-[#E6DFD3] bg-[#FAF8F5] text-[#475569] hover:border-[#C5B9A3]'
+                    ? 'glass-badge glass-badge-success'
+                    : 'border-slate-900/10 dark:border-white/10 bg-white/55 dark:bg-white/8 text-slate-700 dark:text-slate-200 hover:border-slate-900/25 dark:hover:border-white/25'
                 }`}
               >
                 {t.id === 'CONFIGURACION' && <Settings className="w-3.5 h-3.5" />}
@@ -2550,10 +2554,8 @@ export const BusinessPanel: React.FC = () => {
 
       {actionMsg && (
         <div
-          className={`rounded-2xl border px-4 py-3 text-xs sm:text-sm font-medium ${
-            actionMsg.type === 'ok'
-              ? 'border-[#15803D]/35 bg-[#ECFDF5] text-[#15803D]'
-              : 'border-[#BE123C]/35 bg-[#FFF1F2] text-[#9F1239]'
+          className={`glass-badge w-full justify-start rounded-2xl px-4 py-3 text-xs sm:text-sm ${
+            actionMsg.type === 'ok' ? 'glass-badge-success' : 'glass-badge-danger'
           }`}
         >
           {actionMsg.text}

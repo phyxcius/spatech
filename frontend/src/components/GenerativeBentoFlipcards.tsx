@@ -418,16 +418,16 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
   return (
     <section className="space-y-4">
       {/* Encabezado Generativo Adaptable */}
-      <div className="rounded-2xl border border-[#E6DFD3] bg-white px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col md:flex-row md:items-center justify-between gap-3 shadow-[0_2px_10px_rgba(28,37,44,0.04)]">
+      <div className="glass-card px-4 py-3.5 sm:px-5 sm:py-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div className="min-w-0 space-y-1">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8A6820] flex items-center gap-1.5">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8A6820] dark:text-[#F5C400] flex items-center gap-1.5">
             {intentBadgeIcon}
             <span>{eyebrow || plan.headline}</span>
           </p>
-          <h2 className="font-display text-xl sm:text-2xl font-bold text-[#04334B] leading-tight">
+          <h2 className="font-display text-xl sm:text-2xl font-bold text-[#04334B] dark:text-white leading-tight">
             {title}
           </h2>
-          <p className="text-xs text-[#5A6570] max-w-2xl">
+          <p className="text-xs text-slate-600 dark:text-slate-300 max-w-2xl">
             {subtitle || plan.explanation}
           </p>
         </div>
@@ -439,8 +439,8 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
             onClick={() => setViewMode('FLIPCARD')}
             className={`min-h-[42px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
               viewMode === 'FLIPCARD'
-                ? 'bg-[#1C252C] border-[#1C252C] text-[#F5C400]'
-                : 'bg-[#FAF8F5] border-[#D5CBB8] text-[#1C252C] hover:border-[#04334B]'
+                ? 'bg-[#1C252C] dark:bg-[#F5C400] border-[#1C252C] dark:border-[#F5C400] text-[#F5C400] dark:text-[#04334B]'
+                : 'bg-white/65 dark:bg-white/10 border-slate-900/10 dark:border-white/15 text-slate-900 dark:text-slate-100 hover:border-[#04334B] dark:hover:border-white/30'
             }`}
           >
             <Grid className="w-3.5 h-3.5" />
@@ -451,8 +451,8 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
             onClick={() => setViewMode('BENTO_MAP')}
             className={`min-h-[42px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
               viewMode === 'BENTO_MAP'
-                ? 'bg-[#04334B] border-[#04334B] text-[#F5C400]'
-                : 'bg-[#FAF8F5] border-[#D5CBB8] text-[#1C252C] hover:border-[#04334B]'
+                ? 'bg-[#04334B] dark:bg-[#F5C400] border-[#04334B] dark:border-[#F5C400] text-[#F5C400] dark:text-[#04334B]'
+                : 'bg-white/65 dark:bg-white/10 border-slate-900/10 dark:border-white/15 text-slate-900 dark:text-slate-100 hover:border-[#04334B] dark:hover:border-white/30'
             }`}
           >
             <LayoutGrid className="w-3.5 h-3.5" />
@@ -464,8 +464,8 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
               onClick={onToggleRoller}
               className={`min-h-[42px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
                 showRoller
-                  ? 'bg-[#04334B] border-[#04334B] text-[#F5C400]'
-                  : 'bg-[#FAF8F5] border-[#D5CBB8] text-[#1C252C] hover:border-[#04334B]'
+                  ? 'bg-[#04334B] dark:bg-[#F5C400] border-[#04334B] dark:border-[#F5C400] text-[#F5C400] dark:text-[#04334B]'
+                  : 'bg-white/65 dark:bg-white/10 border-slate-900/10 dark:border-white/15 text-slate-900 dark:text-slate-100 hover:border-[#04334B] dark:hover:border-white/30'
               }`}
             >
               <SlidersHorizontal className="w-3.5 h-3.5" />
@@ -478,8 +478,8 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
               onClick={onToggleCoverFlow}
               className={`min-h-[42px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
                 showCoverFlow
-                  ? 'bg-[#04334B] border-[#04334B] text-[#F5C400]'
-                  : 'bg-[#FAF8F5] border-[#D5CBB8] text-[#1C252C] hover:border-[#04334B]'
+                  ? 'bg-[#04334B] dark:bg-[#F5C400] border-[#04334B] dark:border-[#F5C400] text-[#F5C400] dark:text-[#04334B]'
+                  : 'bg-white/65 dark:bg-white/10 border-slate-900/10 dark:border-white/15 text-slate-900 dark:text-slate-100 hover:border-[#04334B] dark:hover:border-white/30'
               }`}
             >
               <Layers className="w-3.5 h-3.5" />
@@ -496,9 +496,9 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
       {/* VISTA A: DYNAMIC VIEWS FLIPCARD MOSAIC (ESTILO BLOGGER CON VUELO)  */}
       {/* ================================================================== */}
       {viewMode === 'FLIPCARD' ? (
-        <div className="rounded-3xl border border-[#D5CBB8] bg-[#EEEEEE] overflow-hidden shadow-[0_14px_34px_-16px_rgba(28,37,44,0.18)]">
-          {/* Franja Superior Dynamic Views (#333333): Flipcard ▾ | Inicio | Search */}
-          <div className="bg-[#333333] text-white px-3.5 py-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="glass-card-elevated rounded-3xl overflow-hidden">
+          {/* Franja Superior Dynamic Views: Flipcard ▾ | Inicio | Search */}
+          <div className="bg-slate-900/90 dark:bg-slate-950/90 backdrop-blur-md border-b border-white/10 text-white px-3.5 py-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -525,20 +525,20 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
             </div>
 
             <div className="relative flex-1 max-w-xs min-w-[160px]">
-              <Search className="w-3.5 h-3.5 text-[#8A949E] absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
               <input
                 type="text"
                 value={inlineFilter}
                 onChange={(e) => setInlineFilter(e.target.value)}
                 placeholder="Filtrar tarjetas..."
                 aria-label="Filtrar tarjetas Dynamic Views"
-                className="w-full min-h-[36px] pl-8 pr-3 rounded-lg bg-white text-xs text-[#333333] placeholder:text-[#8A949E] focus:outline-none"
+                className="w-full min-h-[36px] pl-8 pr-3 rounded-lg bg-white/95 dark:bg-slate-900/85 border border-white/20 text-xs text-slate-900 dark:text-slate-100 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#F5C400]/50"
               />
             </div>
           </div>
 
           {/* ABECEDARIO A-Z ENCIMA DE LAS CATEGORÍAS DE NEGOCIOS INSCRITAS */}
-          <div className="px-3.5 sm:px-5 pt-3 pb-3 bg-[#EEEEEE] border-b border-[#DCDCDC] space-y-2.5">
+          <div className="px-3.5 sm:px-5 pt-3 pb-3 bg-white/40 dark:bg-slate-900/45 border-b border-slate-900/10 dark:border-white/10 space-y-2.5">
             {/* Fila 1: Abecedario A -> Z */}
             <div className="flex items-center gap-1 overflow-x-auto pb-1">
               {ALPHABET_LETTERS.map((letter) => {
@@ -555,10 +555,10 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
                     }}
                     className={`min-h-[36px] px-2.5 rounded-lg border text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
                       isSelected
-                        ? 'bg-[#04334B] border-[#04334B] text-[#F5C400] shadow-xs'
+                        ? 'bg-[#04334B] dark:bg-[#F5C400] border-[#04334B] dark:border-[#F5C400] text-[#F5C400] dark:text-[#04334B] shadow-xs'
                         : hasCats
-                        ? 'bg-white border-[#D4D4D4] text-[#1C252C] hover:border-[#009EB8] hover:text-[#009EB8]'
-                        : 'bg-[#F7F5F0] border-[#E2DDD2] text-[#8A949E] hover:border-[#C5B9A3]'
+                        ? 'bg-white/75 dark:bg-white/10 border-slate-900/10 dark:border-white/15 text-slate-900 dark:text-slate-100 hover:border-[#009EB8] hover:text-[#009EB8] dark:hover:text-[#38BDF8]'
+                        : 'bg-white/35 dark:bg-white/5 border-slate-900/5 dark:border-white/10 text-slate-400 dark:text-slate-500 hover:border-slate-400'
                     }`}
                   >
                     {letter === 'TODAS' ? 'Todas A–Z' : letter}
@@ -570,7 +570,7 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
             {/* Fila 2: Categorías de Negocios Inscritas Ordenadas Alfabéticamente A -> Z */}
             <div className="space-y-1.5">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[11px] font-bold text-[#555555]">
+                <p className="text-[11px] font-bold text-slate-700 dark:text-slate-200">
                   {selectedLetter === 'TODAS'
                     ? `Categorías de negocios inscritas A–Z (${visibleCategories.length})`
                     : `Categorías con la letra «${selectedLetter}» (${visibleCategories.length})`}
@@ -584,7 +584,7 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
                         setSelectedAlphaCat(null);
                         setDeckWaveKey((k) => k + 1);
                       }}
-                      className="text-[11px] font-bold text-[#009EB8] hover:underline whitespace-nowrap"
+                      className="text-[11px] font-bold text-[#009EB8] dark:text-[#38BDF8] hover:underline whitespace-nowrap"
                     >
                       Ver todas A–Z
                     </button>
@@ -595,7 +595,7 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
                       onClick={() =>
                         onQuickPrompt('Quiero un paquete turístico a Machu Picchu', 'TURISMO')
                       }
-                      className="min-h-[34px] px-3 rounded-lg bg-[#04334B] text-[#F5C400] text-[11px] font-bold whitespace-nowrap shrink-0 hover:brightness-110"
+                      className="min-h-[34px] px-3 rounded-lg bg-[#04334B] dark:bg-[#F5C400] text-[#F5C400] dark:text-[#04334B] text-[11px] font-bold whitespace-nowrap shrink-0 hover:brightness-110"
                     >
                       Armar paquete Machu Picchu →
                     </button>
@@ -618,14 +618,14 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
                         className={`min-h-[36px] px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
                           active
                             ? 'bg-[#009EB8] border-[#009EB8] text-white font-bold shadow-xs'
-                            : 'bg-white border-[#D4D4D4] text-[#333333] hover:border-[#009EB8] hover:text-[#009EB8]'
+                            : 'bg-white/75 dark:bg-white/10 border-slate-900/10 dark:border-white/15 text-slate-800 dark:text-slate-100 hover:border-[#009EB8] hover:text-[#009EB8] dark:hover:text-[#38BDF8]'
                         }`}
                       >
                         <span>{cat.label}</span>
                         {cat.enrolledCount > 0 && (
                           <span
                             className={`text-[10px] font-mono-tabular ${
-                              active ? 'text-white/90' : 'text-[#737B84]'
+                              active ? 'text-white/90' : 'text-slate-500 dark:text-slate-400'
                             }`}
                           >
                             ({cat.enrolledCount})
@@ -636,7 +636,7 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
                   })}
                 </div>
               ) : (
-                <p className="text-xs text-[#666666] bg-white/75 border border-[#DCDCDC] rounded-lg px-3 py-2">
+                <p className="text-xs text-slate-600 dark:text-slate-300 bg-white/60 dark:bg-white/5 border border-slate-900/10 dark:border-white/10 rounded-lg px-3 py-2">
                   No hay subtipos inscritos aún bajo la letra «{selectedLetter}». Selecciona otra letra del abecedario o escribe en el buscador superior.
                 </p>
               )}
@@ -646,14 +646,14 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
           {/* Mosaico Cuadrado 3D Flipcard con Vuelo y Reordenamiento Dinámico */}
           <div className="p-3 sm:p-4 overflow-hidden">
             {filteredEntries.length === 0 ? (
-              <div className="rounded-2xl border border-[#D4D4D4] bg-white p-6 text-center space-y-3">
-                <p className="text-sm font-bold text-[#1C252C]">
+              <div className="glass-card p-6 text-center space-y-3">
+                <p className="text-sm font-bold text-slate-900 dark:text-white">
                   No hay negocios inscritos aún en «
                   {selectedAlphaCat?.label ||
                     (selectedLetter !== 'TODAS' ? `letra ${selectedLetter}` : inlineFilter)}
                   ».
                 </p>
-                <p className="text-xs text-[#5A6570] max-w-md mx-auto">
+                <p className="text-xs text-slate-600 dark:text-slate-300 max-w-md mx-auto">
                   Puedes buscar disponibilidad en tiempo real con el Agente IA o volver a explorar todo el directorio A–Z de Cusco.
                 </p>
                 <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
@@ -663,7 +663,7 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
                       onClick={() =>
                         onQuickPrompt(selectedAlphaCat.label, selectedAlphaCat.rubroHint)
                       }
-                      className="min-h-[40px] px-4 rounded-xl bg-[#04334B] text-[#F5C400] text-xs font-bold whitespace-nowrap"
+                      className="min-h-[40px] px-4 rounded-xl bg-[#04334B] dark:bg-[#F5C400] text-[#F5C400] dark:text-[#04334B] text-xs font-bold whitespace-nowrap"
                     >
                       Buscar «{selectedAlphaCat.label}» con IA →
                     </button>
@@ -676,7 +676,7 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
                       setInlineFilter('');
                       setDeckWaveKey((k) => k + 1);
                     }}
-                    className="min-h-[40px] px-4 rounded-xl border border-[#D4D4D4] bg-[#FAF8F5] text-xs font-bold text-[#1C252C] whitespace-nowrap"
+                    className="min-h-[40px] px-4 rounded-xl border border-slate-900/15 dark:border-white/15 bg-white/70 dark:bg-white/10 text-xs font-bold text-slate-900 dark:text-slate-100 whitespace-nowrap"
                   >
                     Ver todas las categorías (A–Z)
                   </button>
@@ -863,14 +863,14 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
 
             {/* Tarjeta Bento Adaptativa: Menú Gastronómico / Ficha Técnica / Lista de Cercanía */}
             <div
-              className={`${plan.secondarySpanClass} rounded-3xl border border-[#D5CBB8] bg-white p-4 flex flex-col max-h-[540px] shadow-[0_10px_28px_-14px_rgba(28,37,44,0.16)]`}
+              className={`${plan.secondarySpanClass} glass-card-elevated rounded-3xl p-4 flex flex-col max-h-[540px]`}
             >
-              <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-[#E6DFD3]">
+              <div className="flex items-center justify-between gap-2 pb-3 mb-3 border-b border-slate-900/10 dark:border-white/10">
                 <div>
-                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8A6820]">
+                  <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8A6820] dark:text-[#F5C400]">
                     {plan.primaryZoneLabel}
                   </p>
-                  <p className="text-sm font-bold text-[#04334B]">
+                  <p className="text-sm font-bold text-[#04334B] dark:text-white">
                     {plan.intent === 'CULINARY_MENU'
                       ? 'Platos y Menús Disponibles'
                       : plan.intent === 'HARDWARE_SPECS'
@@ -880,7 +880,7 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
                       : 'Resultados Adaptados'}
                   </p>
                 </div>
-                <span className="font-mono-tabular text-xs font-extrabold text-[#04334B]">
+                <span className="glass-badge glass-badge-info font-mono-tabular">
                   {filteredEntries.length}
                 </span>
               </div>
@@ -898,8 +898,8 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
                       onClick={() => onSelectKey(entry.key)}
                       className={`rounded-2xl border p-3 transition-all cursor-pointer space-y-2 ${
                         isSelected
-                          ? 'border-[#04334B] bg-[#FFFDF4] shadow-xs'
-                          : 'border-[#E6DFD3] bg-[#FAF8F5] hover:border-[#C5B9A3]'
+                          ? 'border-[#04334B] dark:border-[#F5C400] bg-white/85 dark:bg-white/12 shadow-xs'
+                          : 'border-slate-900/10 dark:border-white/10 bg-white/55 dark:bg-white/5 hover:border-slate-900/25 dark:hover:border-white/25'
                       }`}
                     >
                       <div className="flex items-start gap-3">
@@ -907,40 +907,41 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
                           src={entry.photoSrc}
                           alt={displayTitle}
                           referrerPolicy="no-referrer"
-                          className="w-16 h-16 rounded-xl object-cover border border-[#D5CBB8] shrink-0"
+                          className="w-16 h-16 rounded-xl object-cover border border-slate-900/10 dark:border-white/15 shrink-0"
                         />
                         <div className="min-w-0 flex-1 space-y-0.5">
                           <div className="flex items-start justify-between gap-2">
-                            <p className="text-xs sm:text-sm font-bold text-[#04334B] truncate">
+                            <p className="text-xs sm:text-sm font-bold text-[#04334B] dark:text-white truncate">
                               {displayTitle}
                             </p>
-                            <span className="font-mono-tabular text-xs font-extrabold text-[#04334B] whitespace-nowrap shrink-0">
+                            <span className="font-mono-tabular text-xs font-extrabold text-[#04334B] dark:text-[#F5C400] whitespace-nowrap shrink-0">
                               {entry.priceText}
                             </span>
                           </div>
-                          <p className="text-[11px] text-[#5A6570] line-clamp-2">
+                          <p className="text-[11px] text-slate-600 dark:text-slate-300 line-clamp-2">
                             {isBiz
                               ? entry.op.descripcion
                               : `${entry.op.negocio_nombre} · ${entry.op.descripcion}`}
                           </p>
-                          <p className="text-[11px] text-[#5A6570]">
+                          <p className="text-[11px] text-slate-600 dark:text-slate-300 flex flex-wrap items-center gap-1.5 pt-0.5">
                             <span
-                              className={
+                              className={`glass-badge ${
                                 entry.op.abierto_ahora !== false
-                                  ? 'text-[#15803D] font-semibold'
-                                  : 'text-[#C81E5B] font-semibold'
-                              }
+                                  ? 'glass-badge-success'
+                                  : 'glass-badge-danger'
+                              }`}
                             >
                               {entry.op.abierto_ahora !== false ? 'Abierto' : 'Cerrado'}
                             </span>
-                            {' · '}
-                            {entry.op.zona || 'Cusco'}
-                            {entry.op.distancia_km !== undefined
-                              ? ` · ${entry.op.distancia_km.toFixed(1)} km`
-                              : ''}
-                            {entry.op.unidad_medida
-                              ? ` · Por ${entry.op.unidad_medida}`
-                              : ''}
+                            <span>
+                              {entry.op.zona || 'Cusco'}
+                              {entry.op.distancia_km !== undefined
+                                ? ` · ${entry.op.distancia_km.toFixed(1)} km`
+                                : ''}
+                              {entry.op.unidad_medida
+                                ? ` · Por ${entry.op.unidad_medida}`
+                                : ''}
+                            </span>
                           </p>
                         </div>
                       </div>

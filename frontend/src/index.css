@@ -6,18 +6,103 @@
     --font-display: 'Cormorant Garamond', Georgia, serif;
     --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
-    --chuspa-canvas: #faf8f5;
-    --chuspa-cream: #fdfbf7;
+    --chuspa-canvas: #eef3f8;
+    --chuspa-cream: #f8fafc;
     --chuspa-paper: #ffffff;
-    --chuspa-hairline: #e6dfd3;
-    --chuspa-hairline-strong: #d5cbb8;
+    --chuspa-hairline: rgba(15, 23, 42, 0.09);
+    --chuspa-hairline-strong: rgba(15, 23, 42, 0.16);
     --chuspa-navy: #04334b;
     --chuspa-cobalt: #1565f5;
     --chuspa-gold: #f5c400;
     --chuspa-amber: #b45309;
-    --chuspa-ink: #1c252c;
-    --chuspa-muted: #5a6570;
-    --chuspa-border: #e6dfd3;
+    --chuspa-ink: #0f172a;
+    --chuspa-muted: #475569;
+    --chuspa-border: rgba(15, 23, 42, 0.1);
+
+    /* ======================================================================
+       GLASSMORPHISM CORE · MODO CLARO (macOS Vibrancy / Liquid Glass)
+       ====================================================================== */
+    --glass-blur-sm: 10px;
+    --glass-blur-md: 16px;
+    --glass-blur-lg: 22px;
+    --glass-radius: 16px;
+    --glass-radius-lg: 24px;
+
+    --glass-bg: rgba(255, 255, 255, 0.72);
+    --glass-bg-elevated: rgba(255, 255, 255, 0.84);
+    --glass-bg-subtle: rgba(248, 250, 252, 0.58);
+    --glass-bg-nav: rgba(255, 255, 255, 0.74);
+    --glass-bg-spotlight: linear-gradient(
+      145deg,
+      rgba(255, 255, 255, 0.84) 0%,
+      rgba(241, 247, 253, 0.72) 55%,
+      rgba(254, 249, 231, 0.76) 100%
+    );
+    --glass-bg-table: rgba(255, 255, 255, 0.94);
+    --glass-bg-input: rgba(241, 245, 249, 0.78);
+    --glass-fallback-bg: #f8fafc;
+
+    --glass-border: rgba(255, 255, 255, 0.62);
+    --glass-border-outer: rgba(15, 23, 42, 0.08);
+    --glass-border-hover: rgba(255, 255, 255, 0.92);
+    --glass-specular: rgba(255, 255, 255, 0.82);
+
+    --glass-shadow:
+      0 10px 30px -10px rgba(15, 23, 42, 0.12),
+      0 1px 3px rgba(15, 23, 42, 0.05),
+      inset 0 1px 0 rgba(255, 255, 255, 0.85);
+    --glass-shadow-hover:
+      0 18px 40px -12px rgba(4, 51, 75, 0.18),
+      0 2px 6px rgba(15, 23, 42, 0.06),
+      inset 0 1px 0 rgba(255, 255, 255, 0.95);
+
+    --glass-ink: #0f172a;
+    --glass-muted: #475569;
+  }
+
+  .dark {
+    --chuspa-canvas: #070b14;
+    --chuspa-cream: #0d1322;
+    --chuspa-paper: #111827;
+    --chuspa-hairline: rgba(255, 255, 255, 0.1);
+    --chuspa-hairline-strong: rgba(255, 255, 255, 0.18);
+    --chuspa-ink: #f8fafc;
+    --chuspa-muted: #cbd5e1;
+    --chuspa-border: rgba(255, 255, 255, 0.12);
+
+    /* ======================================================================
+       GLASSMORPHISM CORE · MODO OSCURO (Obsidian Liquid Glass)
+       ====================================================================== */
+    --glass-bg: rgba(17, 24, 39, 0.68);
+    --glass-bg-elevated: rgba(22, 31, 48, 0.82);
+    --glass-bg-subtle: rgba(30, 41, 59, 0.56);
+    --glass-bg-nav: rgba(11, 17, 30, 0.76);
+    --glass-bg-spotlight: linear-gradient(
+      145deg,
+      rgba(22, 32, 52, 0.82) 0%,
+      rgba(15, 23, 42, 0.74) 55%,
+      rgba(28, 37, 56, 0.78) 100%
+    );
+    --glass-bg-table: rgba(15, 23, 42, 0.94);
+    --glass-bg-input: rgba(15, 23, 42, 0.76);
+    --glass-fallback-bg: #111827;
+
+    --glass-border: rgba(255, 255, 255, 0.12);
+    --glass-border-outer: rgba(255, 255, 255, 0.08);
+    --glass-border-hover: rgba(255, 255, 255, 0.24);
+    --glass-specular: rgba(255, 255, 255, 0.16);
+
+    --glass-shadow:
+      0 14px 36px -10px rgba(0, 0, 0, 0.55),
+      0 2px 6px rgba(0, 0, 0, 0.35),
+      inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    --glass-shadow-hover:
+      0 20px 44px -10px rgba(0, 0, 0, 0.68),
+      0 4px 10px rgba(0, 0, 0, 0.42),
+      inset 0 1px 0 rgba(255, 255, 255, 0.2);
+
+    --glass-ink: #f8fafc;
+    --glass-muted: #cbd5e1;
   }
 
   html, body {
@@ -28,9 +113,10 @@
   body {
     font-family: var(--font-sans);
     background-color: var(--chuspa-canvas);
-    color: var(--chuspa-ink);
+    color: var(--glass-ink);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 220ms ease, color 220ms ease;
   }
 }
 
@@ -45,6 +131,209 @@
 
 .tabular-nums {
   font-variant-numeric: tabular-nums;
+}
+
+/* ==========================================================================
+   SISTEMA GLASSMORPHISM GLOBAL (Navbar, Sidebar, Spotlight, Dashboards)
+   ========================================================================== */
+.glass-app-canvas {
+  background-color: var(--chuspa-canvas);
+  background-image:
+    radial-gradient(at 8% 10%, rgba(245, 196, 0, 0.18) 0px, transparent 42%),
+    radial-gradient(at 92% 14%, rgba(21, 101, 245, 0.16) 0px, transparent 44%),
+    radial-gradient(at 78% 82%, rgba(7, 193, 96, 0.12) 0px, transparent 42%),
+    radial-gradient(at 18% 85%, rgba(4, 51, 75, 0.11) 0px, transparent 46%);
+  background-attachment: scroll;
+}
+
+.dark .glass-app-canvas {
+  background-color: var(--chuspa-canvas);
+  background-image:
+    radial-gradient(at 10% 10%, rgba(21, 101, 245, 0.24) 0px, transparent 45%),
+    radial-gradient(at 88% 14%, rgba(245, 196, 0, 0.14) 0px, transparent 42%),
+    radial-gradient(at 82% 84%, rgba(16, 185, 129, 0.14) 0px, transparent 44%),
+    radial-gradient(at 14% 82%, rgba(56, 189, 248, 0.14) 0px, transparent 46%);
+}
+
+.glass-navbar {
+  background: var(--glass-bg-nav);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+}
+
+.glass-sidebar {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  outline: 1px solid var(--glass-border-outer);
+  border-radius: var(--glass-radius);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(var(--glass-blur-md)) saturate(175%);
+  -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(175%);
+}
+
+.glass-spotlight {
+  background: var(--glass-bg-spotlight);
+  border: 1px solid var(--glass-border);
+  outline: 1px solid var(--glass-border-outer);
+  border-radius: var(--glass-radius-lg);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(var(--glass-blur-lg)) saturate(190%);
+  -webkit-backdrop-filter: blur(var(--glass-blur-lg)) saturate(190%);
+}
+
+.glass-card {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  outline: 1px solid var(--glass-border-outer);
+  border-radius: var(--glass-radius);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(var(--glass-blur-md)) saturate(165%);
+  -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(165%);
+}
+
+.glass-card-elevated {
+  background: var(--glass-bg-elevated);
+  border: 1px solid var(--glass-border);
+  outline: 1px solid var(--glass-border-outer);
+  border-radius: var(--glass-radius);
+  box-shadow: var(--glass-shadow-hover);
+  backdrop-filter: blur(var(--glass-blur-lg)) saturate(180%);
+  -webkit-backdrop-filter: blur(var(--glass-blur-lg)) saturate(180%);
+}
+
+.glass-card-interactive {
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  outline: 1px solid var(--glass-border-outer);
+  border-radius: var(--glass-radius);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(var(--glass-blur-md)) saturate(170%);
+  -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(170%);
+  transition:
+    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 180ms ease,
+    box-shadow 180ms ease,
+    background-color 180ms ease;
+}
+
+.glass-card-interactive:hover {
+  transform: translateY(-2px);
+  border-color: var(--glass-border-hover);
+  box-shadow: var(--glass-shadow-hover);
+}
+
+/* Badges de estado semitransparentes funcionales */
+.glass-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  border-radius: 9999px;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid transparent;
+}
+
+.glass-badge-success {
+  background: rgba(16, 185, 129, 0.16);
+  border-color: rgba(16, 185, 129, 0.34);
+  color: #065f46;
+}
+.dark .glass-badge-success {
+  background: rgba(16, 185, 129, 0.2);
+  border-color: rgba(52, 211, 153, 0.35);
+  color: #6ee7b7;
+}
+
+.glass-badge-pending {
+  background: rgba(245, 158, 11, 0.18);
+  border-color: rgba(245, 158, 11, 0.38);
+  color: #92400e;
+}
+.dark .glass-badge-pending {
+  background: rgba(245, 158, 11, 0.2);
+  border-color: rgba(251, 191, 36, 0.36);
+  color: #fde68a;
+}
+
+.glass-badge-danger {
+  background: rgba(225, 29, 72, 0.14);
+  border-color: rgba(225, 29, 72, 0.32);
+  color: #9f1239;
+}
+.dark .glass-badge-danger {
+  background: rgba(244, 63, 94, 0.2);
+  border-color: rgba(251, 113, 133, 0.35);
+  color: #fda4af;
+}
+
+.glass-badge-info {
+  background: rgba(21, 101, 245, 0.13);
+  border-color: rgba(21, 101, 245, 0.3);
+  color: #1e40af;
+}
+.dark .glass-badge-info {
+  background: rgba(59, 130, 246, 0.22);
+  border-color: rgba(96, 165, 250, 0.36);
+  color: #bfdbfe;
+}
+
+/* Tablas e Inputs (alta legibilidad y cero fatiga visual) */
+.glass-table-wrap {
+  background: var(--glass-bg-table);
+  border: 1px solid var(--glass-border-outer);
+  border-radius: var(--glass-radius);
+  box-shadow: var(--glass-shadow);
+}
+
+.glass-table-row:hover {
+  background: var(--glass-bg-subtle);
+}
+
+.glass-input {
+  background: var(--glass-bg-input);
+  border: 1px solid var(--glass-border-outer);
+  color: var(--glass-ink);
+  caret-color: #1565f5;
+  transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.glass-input::placeholder {
+  color: var(--glass-muted);
+  opacity: 0.85;
+}
+
+.glass-input:focus {
+  outline: none;
+  border-color: #1565f5;
+  box-shadow: 0 0 0 3px rgba(21, 101, 245, 0.16);
+}
+
+/* Fallback legible para navegadores/dispositivos sin soporte backdrop-filter */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass-navbar,
+  .glass-sidebar,
+  .glass-spotlight,
+  .glass-card,
+  .glass-card-elevated,
+  .glass-card-interactive {
+    background: var(--glass-fallback-bg);
+  }
+}
+
+/* Optimización fluida en móviles (menor carga de composición GPU en pantallas táctiles) */
+@media (max-width: 640px) {
+  .glass-sidebar,
+  .glass-card,
+  .glass-card-interactive {
+    backdrop-filter: blur(10px) saturate(145%);
+    -webkit-backdrop-filter: blur(10px) saturate(145%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -125,75 +414,75 @@
   animation: chuspa-glow-spin 3.8s linear infinite;
 }
 
-/* Esqueuomorfismo Híbrido Moderno: fichas físicas de papel, libretas y recibos recortados */
+/* Superficies híbridas Glassmorphism compatibles con modo claro y oscuro */
 .chuspa-paper-card {
-  background-color: #ffffff;
-  border: 1px solid #e6dfd3;
-  box-shadow:
-    0 1px 2px rgba(28, 37, 44, 0.04),
-    0 10px 24px -14px rgba(105, 84, 46, 0.16);
+  background: var(--glass-bg-elevated);
+  border: 1px solid var(--glass-border);
+  outline: 1px solid var(--glass-border-outer);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(var(--glass-blur-md)) saturate(170%);
+  -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(170%);
 }
 
 .chuspa-cream-card {
-  background-color: #fdfbf7;
-  border: 1px solid #e6dfd3;
-  box-shadow:
-    0 1px 2px rgba(28, 37, 44, 0.04),
-    0 8px 18px -12px rgba(105, 84, 46, 0.14);
+  background: var(--glass-bg);
+  border: 1px solid var(--glass-border);
+  outline: 1px solid var(--glass-border-outer);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(var(--glass-blur-md)) saturate(165%);
+  -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(165%);
 }
 
 .chuspa-notebook-pad {
-  background-color: #fdfbf7;
+  background-color: var(--glass-bg-table);
   background-image: repeating-linear-gradient(
     to bottom,
     transparent 0px,
     transparent 31px,
-    rgba(213, 203, 184, 0.28) 32px
+    rgba(148, 163, 184, 0.16) 32px
   );
-  border: 1px solid #e6dfd3;
+  border: 1px solid var(--glass-border-outer);
 }
 
 .chuspa-ticket-card {
-  background-color: #fdfbf7;
-  border: 1px solid #dfd6c7;
-  box-shadow:
-    0 2px 6px rgba(28, 37, 44, 0.05),
-    inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  background: var(--glass-bg-elevated);
+  border: 1px solid var(--glass-border-outer);
+  box-shadow: var(--glass-shadow);
+  backdrop-filter: blur(var(--glass-blur-sm));
+  -webkit-backdrop-filter: blur(var(--glass-blur-sm));
 }
 
 .chuspa-ticket-divider {
-  border-top: 1px dashed #cfc3af;
+  border-top: 1px dashed rgba(148, 163, 184, 0.45);
 }
 
 .chuspa-tactile-btn {
   transition: transform 120ms ease, box-shadow 120ms ease, background-color 150ms ease;
   box-shadow:
-    0 2px 0 rgba(28, 37, 44, 0.14),
-    0 6px 14px -6px rgba(28, 37, 44, 0.16);
+    0 2px 0 rgba(15, 23, 42, 0.14),
+    0 6px 14px -6px rgba(15, 23, 42, 0.18);
 }
 
 .chuspa-tactile-btn:active:not(:disabled) {
   transform: translateY(1.5px);
   box-shadow:
-    0 0 0 rgba(28, 37, 44, 0.12),
-    0 2px 6px -4px rgba(28, 37, 44, 0.16);
+    0 0 0 rgba(15, 23, 42, 0.12),
+    0 2px 6px -4px rgba(15, 23, 42, 0.16);
 }
 
-/* Compatibilidad con clases previas manteniendo estética cálida y limpia */
+/* Compatibilidad con clases previas manteniendo acabado cristal translúcido */
 .chuspa-google-border {
   position: relative;
-  border-color: #e6dfd3;
-  box-shadow:
-    0 1px 3px rgba(28, 37, 44, 0.05),
-    0 12px 28px -14px rgba(105, 84, 46, 0.16);
+  border-color: var(--glass-border);
+  box-shadow: var(--glass-shadow);
 }
 
 .chuspa-google-btn {
   position: relative;
   transition: transform 120ms ease, box-shadow 120ms ease;
   box-shadow:
-    0 2px 0 rgba(28, 37, 44, 0.14),
-    0 6px 16px -6px rgba(28, 37, 44, 0.18);
+    0 2px 0 rgba(15, 23, 42, 0.14),
+    0 6px 16px -6px rgba(15, 23, 42, 0.18);
 }
 
 .chuspa-google-btn:active:not(:disabled) {
@@ -210,7 +499,7 @@
 }
 
 .chuspa-edge-scroll::-webkit-scrollbar-thumb {
-  background: rgba(145, 130, 108, 0.35);
+  background: rgba(100, 116, 139, 0.35);
   border-radius: 9999px;
 }
 

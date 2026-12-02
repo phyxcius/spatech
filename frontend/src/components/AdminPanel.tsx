@@ -843,15 +843,15 @@ export const AdminPanel: React.FC = () => {
   if (!token) {
     return (
       <div className="max-w-md mx-auto py-8 pb-24">
-        <div className="rounded-3xl border border-[#D4AF37]/45 bg-gradient-to-br from-[#FFFDF7] via-[#FEF9E7] to-white dark:from-[#171104] dark:via-[#0F0C05] dark:to-[#1B1304] p-6 sm:p-8 space-y-5 shadow-2xl chuspa-google-border">
+        <div className="glass-card-elevated rounded-3xl border-[#D4AF37]/45 bg-gradient-to-br from-amber-50/70 via-white/65 to-white/50 dark:from-amber-950/35 dark:via-slate-900/70 dark:to-slate-950/75 p-6 sm:p-8 space-y-5 chuspa-google-border">
           <div>
-            <p className="text-xs uppercase tracking-[0.2em] font-bold text-[#9A7B2C] dark:text-[#F5E199]">
+            <p className="text-xs uppercase tracking-[0.2em] font-bold text-[#8A6820] dark:text-[#F5E199]">
               Tesorería Dorada & Auditoría HQ
             </p>
-            <h1 className="font-display text-3xl font-semibold mt-1 text-[#14171F] dark:text-[#F5E199]">
+            <h1 className="font-display text-3xl font-semibold mt-1 text-slate-900 dark:text-[#F5E199]">
               {requiresClaim ? 'Configurar PIN Maestro' : 'Administrador La Chuspa'}
             </h1>
-            <p className="text-xs text-[#6A717E] dark:text-[#C5B389] mt-1">
+            <p className="text-xs text-slate-600 dark:text-slate-300 mt-1">
               {requiresClaim
                 ? 'Primer arranque en vista previa: define tu PIN maestro de administración (mínimo 4 caracteres).'
                 : 'Ingresa el PIN maestro de administración para auditar el libro contable y aprobar recargas.'}
@@ -859,7 +859,7 @@ export const AdminPanel: React.FC = () => {
           </div>
 
           {authError && (
-            <div className="rounded-xl border border-[#C81E5B]/40 bg-[#C81E5B]/10 px-4 py-3 text-xs text-[#C81E5B]">
+            <div className="glass-badge glass-badge-danger w-full justify-start rounded-xl px-4 py-3 text-xs">
               {authError}
             </div>
           )}
@@ -873,7 +873,7 @@ export const AdminPanel: React.FC = () => {
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value)}
                 placeholder={requiresClaim ? 'Define nuevo PIN maestro' : 'PIN maestro'}
-                className="w-full min-h-[48px] pl-10 pr-4 rounded-xl border border-[#D4AF37]/35 bg-[#F8F7F4] dark:bg-[#0B0904] text-sm font-mono-tabular"
+                className="glass-input w-full min-h-[48px] pl-10 pr-4 rounded-xl text-sm font-mono-tabular"
               />
             </div>
             <button
@@ -890,14 +890,14 @@ export const AdminPanel: React.FC = () => {
 
   return (
     <div className="space-y-6 pb-24 md:pb-12">
-      {/* Cabecera Admin · Dorado Elegante Luxury */}
-      <section className="rounded-3xl border border-[#D4AF37]/45 bg-gradient-to-br from-[#FFFDF7] via-[#FEF7DC]/70 to-white dark:from-[#171104] dark:via-[#100C04] dark:to-[#1D1405] p-6 space-y-5 shadow-2xl chuspa-google-border">
+      {/* Cabecera Admin · Dorado Elegante Liquid Glass */}
+      <section className="glass-card-elevated rounded-3xl border-[#D4AF37]/45 bg-gradient-to-br from-amber-50/65 via-white/60 to-white/45 dark:from-amber-950/30 dark:via-slate-900/65 dark:to-slate-950/75 p-6 space-y-5 chuspa-google-border">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
-            <p className="text-xs uppercase tracking-[0.2em] font-bold text-[#9A7B2C] dark:text-[#F5E199]">
+            <p className="text-xs uppercase tracking-[0.2em] font-bold text-[#8A6820] dark:text-[#F5E199]">
               Panel Dorado Imperial · Control Central La Chuspa HQ
             </p>
-            <h1 className="font-display text-3xl font-semibold mt-0.5 text-[#14171F] dark:text-[#FFF5D6]">
+            <h1 className="font-display text-3xl font-semibold mt-0.5 text-slate-900 dark:text-[#FFF5D6]">
               Tesorería, Comisiones & Auditoría
             </h1>
           </div>
@@ -906,7 +906,7 @@ export const AdminPanel: React.FC = () => {
             <button
               type="button"
               onClick={loadPanel}
-              className="min-h-[44px] px-3.5 rounded-xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 text-xs font-semibold flex items-center gap-1.5 text-[#7C5E12] dark:text-[#F5E199]"
+              className="min-h-[44px] px-3.5 rounded-xl border border-[#D4AF37]/40 bg-amber-500/12 dark:bg-amber-400/15 text-xs font-semibold flex items-center gap-1.5 text-[#7C5E12] dark:text-[#F5E199] backdrop-blur-sm whitespace-nowrap shrink-0"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Actualizar</span>
@@ -914,7 +914,7 @@ export const AdminPanel: React.FC = () => {
             <button
               type="button"
               onClick={() => setToken(null)}
-              className="min-h-[44px] px-3.5 rounded-xl border border-rose-500/35 text-xs text-[#C81E5B] flex items-center gap-1.5"
+              className="glass-badge glass-badge-danger min-h-[44px] px-3.5 rounded-xl whitespace-nowrap shrink-0"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Cerrar Sesión</span>
@@ -924,28 +924,43 @@ export const AdminPanel: React.FC = () => {
 
         {data && (
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2 border-t border-[#D4AF37]/25">
-            <div className="p-4 rounded-2xl border border-[#D4AF37]/25 bg-white/80 dark:bg-[#0B0904]/90">
-              <p className="text-xs text-[#7C5E12] dark:text-[#C5B389]">Cuadre del Libro Contable</p>
-              <p
-                className={`text-lg font-semibold mt-1 flex items-center gap-2 ${
-                  data.auditoria.cuadra ? 'text-[#1FA855]' : 'text-[#C81E5B]'
-                }`}
-              >
-                <ShieldCheck className="w-5 h-5" />
-                <span>{data.auditoria.cuadra ? 'Cuadre Verificado (100%)' : 'Descuadre Detectado'}</span>
+            <div className="glass-card-interactive p-4 rounded-2xl border-[#D4AF37]/30">
+              <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Cuadre del Libro Contable
               </p>
+              <div className="mt-2">
+                <span
+                  className={`glass-badge ${
+                    data.auditoria.cuadra ? 'glass-badge-success' : 'glass-badge-danger'
+                  } text-xs px-3 py-1`}
+                >
+                  <ShieldCheck className="w-4 h-4 shrink-0" />
+                  <span>
+                    {data.auditoria.cuadra ? 'Cuadre Verificado (100%)' : 'Descuadre Detectado'}
+                  </span>
+                </span>
+              </div>
             </div>
-            <div className="p-4 rounded-2xl border border-[#D4AF37]/25 bg-white/80 dark:bg-[#0B0904]/90">
-              <p className="text-xs text-[#7C5E12] dark:text-[#C5B389]">Ingreso Neto Plataforma</p>
-              <p className="font-mono-tabular text-2xl font-bold mt-1 text-[#9A7B2C] dark:text-[#F5E199]">
+            <div className="glass-card-interactive p-4 rounded-2xl border-[#D4AF37]/30">
+              <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Ingreso Neto Plataforma
+              </p>
+              <p className="font-mono-tabular text-2xl font-bold mt-1 text-[#8A6820] dark:text-[#F5E199]">
                 {formatSoles(data.auditoria.ingresos_plataforma_centavos)}
               </p>
             </div>
-            <div className="p-4 rounded-2xl border border-[#D4AF37]/25 bg-white/80 dark:bg-[#0B0904]/90">
-              <p className="text-xs text-[#7C5E12] dark:text-[#C5B389]">Recargas Pendientes</p>
-              <p className="font-mono-tabular text-2xl font-bold mt-1 text-[#9A7B2C] dark:text-[#F5E199]">
-                {data.recargas.filter((r) => r.estado === 'PENDIENTE').length}
+            <div className="glass-card-interactive p-4 rounded-2xl border-[#D4AF37]/30">
+              <p className="text-xs font-semibold text-slate-600 dark:text-slate-300">
+                Recargas Pendientes
               </p>
+              <div className="mt-1 flex items-center justify-between gap-2">
+                <p className="font-mono-tabular text-2xl font-bold text-[#8A6820] dark:text-[#F5E199]">
+                  {data.recargas.filter((r) => r.estado === 'PENDIENTE').length}
+                </p>
+                {data.recargas.filter((r) => r.estado === 'PENDIENTE').length > 0 && (
+                  <span className="glass-badge glass-badge-pending">Por revisar</span>
+                )}
+              </div>
             </div>
           </div>
         )}
@@ -969,7 +984,7 @@ export const AdminPanel: React.FC = () => {
               className={`min-h-[44px] px-4 rounded-xl text-xs font-semibold border whitespace-nowrap shrink-0 transition-all inline-flex items-center gap-1.5 ${
                 tab === t.id
                   ? 'bg-gradient-to-r from-[#B8860B] via-[#D4AF37] to-[#F5E199] text-[#0B0E14] border-[#D4AF37] shadow-md chuspa-google-btn'
-                  : 'border-[#D4AF37]/25 text-[#6A5A2B] dark:text-[#C5B389] hover:border-[#D4AF37]/60'
+                  : 'bg-white/60 dark:bg-white/8 border-[#D4AF37]/25 text-slate-800 dark:text-slate-200 hover:border-[#D4AF37]/60'
               }`}
             >
               {t.id === 'MODO_DEV' && <Code2 className="w-3.5 h-3.5" />}
@@ -982,10 +997,8 @@ export const AdminPanel: React.FC = () => {
 
       {statusMsg && (
         <div
-          className={`rounded-2xl border px-4 py-3 text-xs sm:text-sm ${
-            statusMsg.type === 'ok'
-              ? 'border-[#1FA855]/40 bg-[#1FA855]/10 text-[#1FA855]'
-              : 'border-[#C81E5B]/40 bg-[#C81E5B]/10 text-[#C81E5B]'
+          className={`glass-badge w-full justify-start rounded-2xl px-4 py-3 text-xs sm:text-sm ${
+            statusMsg.type === 'ok' ? 'glass-badge-success' : 'glass-badge-danger'
           }`}
         >
           {statusMsg.text}
