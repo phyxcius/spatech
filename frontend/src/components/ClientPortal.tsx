@@ -207,6 +207,13 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   const [directorio, setDirectorio] = useState<DirectorioNegocio[]>([]);
   const [allServicios, setAllServicios] = useState<ServicioCatalogo[]>([]);
   const [tourismViewMode, setTourismViewMode] = useState<'COMPOSITOR' | 'MAPA_AGENCIAS'>('COMPOSITOR');
+  const resultsSectionRef = useRef<HTMLDivElement>(null);
+
+  function scrollToResults() {
+    window.setTimeout(() => {
+      resultsSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 80);
+  }
   const [selectedBusinessDrawer, setSelectedBusinessDrawer] = useState<ConciergeOpcion | null>(null);
   const [selectedCatalogKey, setSelectedCatalogKey] = useState<string | null>(null);
   const [showCatalogPriceTable, setShowCatalogPriceTable] = useState(false);
@@ -546,6 +553,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       setQuery(externalPromptSignal.query);
       setSphereExpanded(true);
       void handleSearch(externalPromptSignal.query, externalPromptSignal.categoria, true);
+      if (externalPromptSignal.categoria === 'TURISMO') {
+        scrollToResults();
+      }
       if (!isDocValid) {
         notifyDocumentAlertIfNeeded('Solicitud al Agente', false);
       }
@@ -824,6 +834,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       setTourismViewMode(wantsDirectoryMap ? 'MAPA_AGENCIAS' : 'COMPOSITOR');
     }
     setConciergeMode('CATALOG');
+    if (!silent) {
+      scrollToResults();
+    }
     if (parsedIntent.fromMyLocation || gpsStatus !== 'live') requestGps();
     setLoading(true);
     try {
@@ -1814,6 +1827,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       {/* ==================================================================== */}
       {/* MODO 1: TAXI POR GEOLOCALIZACIÓN (INDRIVE / FACILITO)                */}
       {/* ==================================================================== */}
+      <div ref={resultsSectionRef} className="scroll-mt-4 space-y-5">
       {subTab === 'CONCIERGE' && conciergeMode === 'TAXI_INDRIVE' && (
         <TaxiInDriveFlow
           userLat={coords.lat}
@@ -1855,18 +1869,25 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
               <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-[#4285F4] dark:text-[#60A5FA]">
-                Precisión por Rubro · La Chuspa · {rubroSolicitado || RUBRO_LABELS[activeCategory]}
+                {activeCategory === 'TURISMO' && tourismViewMode === 'COMPOSITOR'
+                  ? 'Travel Compositor · La Chuspa · Turismo Cusco & Machu Picchu'
+                  : `Precisión por Rubro · La Chuspa · ${rubroSolicitado || RUBRO_LABELS[activeCategory]}`}
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#14171F] dark:text-[#F4F1EA]">
-                {rubroSolicitado || RUBRO_LABELS[activeCategory]} ({opciones.length}{' '}
-                {modoResultado === 'NEGOCIOS' ? 'establecimientos exactos' : 'coincidencias exactas'})
+                {activeCategory === 'TURISMO' && tourismViewMode === 'COMPOSITOR'
+                  ? 'Paquetes Turísticos a Machu Picchu y Cusco'
+                  : `${rubroSolicitado || RUBRO_LABELS[activeCategory]} (${opciones.length} ${
+                      modoResultado === 'NEGOCIOS' ? 'establecimientos exactos' : 'coincidencias exactas'
+                    })`}
               </h2>
               <p className="text-xs sm:text-sm text-[#6A717E] dark:text-[#98A0AD]">
-                {opciones.length === 0
-                  ? `Sin coincidencias exactas dentro de ${rubroSolicitado || RUBRO_LABELS[activeCategory]}. No mezclamos otros sectores.`
-                  : modoResultado === 'NEGOCIOS'
-                  ? 'Mostrando únicamente establecimientos verificados de este rubro · Toca uno para ver sus productos'
-                  : 'Filtrado primero por rubro exacto y luego por rol, término o atributo'}
+                {activeCategory === 'TURISMO' && tourismViewMode === 'COMPOSITOR'
+                  ? 'Escoge o descarta cada servicio, define fecha de calendario y pasajeros (adultos/niños) y paga con TAPP, Plin, Yape, Tarjeta o Efectivo'
+                  : opciones.length === 0
+                    ? `Sin coincidencias exactas dentro de ${rubroSolicitado || RUBRO_LABELS[activeCategory]}. No mezclamos otros sectores.`
+                    : modoResultado === 'NEGOCIOS'
+                      ? 'Mostrando únicamente establecimientos verificados de este rubro · Toca uno para ver sus productos'
+                      : 'Filtrado primero por rubro exacto y luego por rol, término o atributo'}
               </p>
               {oficioNormalizado && (
                 <div className="flex flex-wrap items-center gap-1.5 pt-1.5 text-[11px]">
@@ -2478,6 +2499,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           )}
         </section>
       )}
+      </div>
 
       {/* SUBVISTA: DIVISAS */}
       {subTab === 'DIVISAS' && (

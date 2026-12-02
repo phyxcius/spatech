@@ -151,6 +151,16 @@ interface ClockTextRollerBoxProps {
 
 const ITEM_HEIGHT = 48;
 
+const ROLLER_STOP_WORDS = new Set(['para', 'con', 'por', 'los', 'las', 'del', 'una', 'uno', 'que', 'quiero']);
+
+function normalizeRollerStr(raw: string): string {
+  return raw
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
 export const ClockTextRollerBox: React.FC<ClockTextRollerBoxProps> = ({
   value,
   onChangeText,
@@ -165,24 +175,36 @@ export const ClockTextRollerBox: React.FC<ClockTextRollerBoxProps> = ({
   const [activeIndex, setActiveIndex] = useState(0);
 
   const effectiveItems = useMemo<RollerPromptItem[]>(() => {
-    const q = categoryFilter.trim().toLowerCase();
-    const filtered = q
-      ? items.filter(
-          (it) =>
-            it.text.toLowerCase().includes(q) ||
-            it.categoryLabel.toLowerCase().includes(q) ||
-            it.keywords.toLowerCase().includes(q)
-        )
-      : items;
+    const qNorm = normalizeRollerStr(categoryFilter);
+    if (!qNorm) return items;
 
-    if (filtered.length > 0) return filtered;
+    const tokens = qNorm
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/)
+      .filter((w) => w.length >= 3 && !ROLLER_STOP_WORDS.has(w));
 
+    const scored = items
+      .map((it) => {
+        const hay = normalizeRollerStr(`${it.text} ${it.categoryLabel} ${it.keywords}`);
+        if (hay.includes(qNorm)) return { it, score: 100 };
+        if (tokens.length === 0) return { it, score: 0 };
+        const hits = tokens.filter((t) => hay.includes(t)).length;
+        return { it, score: hits };
+      })
+      .filter((x) => x.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .map((x) => x.it);
+
+    if (scored.length > 0) return scored;
+
+    const inferredSector = detectSectorIntent(categoryFilter);
     return [
       {
         id: 'cat-custom-search',
         text: `Buscar "${categoryFilter.trim()}" en Cusco`,
-        categoryLabel: 'PERSONALIZADO',
+        categoryLabel: inferredSector.sectorKey === 'TURISMO' ? 'TURISMO' : 'PERSONALIZADO',
         keywords: categoryFilter.trim(),
+        rubro: inferredSector.rubroBase,
       },
       ...items.slice(0, 5),
     ];
@@ -271,12 +293,17 @@ export const ClockTextRollerBox: React.FC<ClockTextRollerBoxProps> = ({
   const currentItem = effectiveItems[activeIndex] || effectiveItems[0];
 
   function handleConfirmItem(item: RollerPromptItem) {
+    const rawFilter = categoryFilter.trim();
+    const rawVal = value.trim();
+    const contextualSource = rawFilter || rawVal;
     const cleanPrompt =
-      item.id === 'cat-custom-search' && categoryFilter.trim()
-        ? categoryFilter.trim()
-        : item.openConnectedOnly
-          ? ''
-          : item.text;
+      item.id === 'cat-custom-search' && rawFilter
+        ? rawFilter
+        : item.id === 'cat-paquetes-travel' && /(machu|vinicunca|humantay|valle)/i.test(contextualSource)
+          ? contextualSource
+          : item.openConnectedOnly
+            ? ''
+            : item.text;
     onSubmitPrompt(cleanPrompt, item.rubro, item.targetTab);
   }
 

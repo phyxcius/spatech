@@ -1006,6 +1006,18 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                           </div>
                         </div>
 
+                        {/* Acceso directo a Travel Compositor cuando la consulta es turística */}
+                        {!isUser && msg.meta?.categoria === 'TURISMO' && (
+                          <button
+                            type="button"
+                            onClick={() => onOpenConciergeQuery('paquetes turísticos a Machu Picchu', 'TURISMO')}
+                            className="w-full min-h-[40px] px-3.5 py-2 rounded-xl bg-[#04334B] hover:bg-[#064361] text-[#F5C400] text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs"
+                          >
+                            <Sparkles className="w-3.5 h-3.5" />
+                            <span>Abrir Travel Compositor · Paquetes a Machu Picchu</span>
+                          </button>
+                        )}
+
                         {/* Tarjetas estructuradas del Agente Concierge dentro del chat */}
                         {opciones.length > 0 && (
                           <div className="space-y-2">

@@ -2831,6 +2831,8 @@ test('24. Travel Compositor Cusco: intents turísticos, adultos/niños, TAPP y d
       'paquetes turisticos en cusco con travel compositor',
       'Turismo / paquetes turisticos',
       'quiero un paquete turístico a Machupicchu',
+      'paquetes turísticos a Machu Picchu',
+      'quiero paquetes turísticos a Machu Picchu',
       'tour valle sagrado con traslado',
     ]) {
       const asisRes = await req('POST', '/api/public/asistente', { query: q });
