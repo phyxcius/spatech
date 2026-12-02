@@ -2,66 +2,23 @@ import React, { useEffect } from 'react';
 import { motion } from 'motion/react';
 import {
   ArrowLeft,
-  Layers,
   MapPin,
   Mic,
   MicOff,
   Search,
-  SlidersHorizontal,
   Volume2,
   X,
 } from 'lucide-react';
-import type { Rubro } from '../types.ts';
 import { IncaSolarDiscButton } from './RealisticHumanoidWidget.tsx';
-
-export interface QuickIntentPrompt {
-  id: string;
-  label: string;
-  query: string;
-  categoria?: Rubro;
-}
-
-const QUICK_SPOTLIGHT_PROMPTS: QuickIntentPrompt[] = [
-  {
-    id: 'sp-near',
-    label: 'Cerca de mí en mapa',
-    query: 'Restaurantes y boticas abiertas cerca de mi ubicación',
-    categoria: 'RESTAURANTE',
-  },
-  {
-    id: 'sp-menu',
-    label: 'Menú y gastronomía',
-    query: 'Quiero ver el menú y platos de comida cusqueña hoy',
-    categoria: 'RESTAURANTE',
-  },
-  {
-    id: 'sp-taxi',
-    label: 'Taxi aeropuerto',
-    query: 'Quiero un taxi cerca al aeropuerto Velasco Astete',
-    categoria: 'TRANSPORTE',
-  },
-  {
-    id: 'sp-machu',
-    label: 'Paquetes Machu Picchu',
-    query: 'Quiero un paquete turístico a Machu Picchu',
-    categoria: 'TURISMO',
-  },
-  {
-    id: 'sp-oficios',
-    label: 'Ferretería y oficios',
-    query: 'Ferretería o gasfitero con tarifas por unidad',
-  },
-];
 
 interface SpotlightSearchBarProps {
   docked: boolean;
   query: string;
   onChangeQuery: (val: string) => void;
-  onSubmitSearch: (customQuery?: string, forcedCat?: Rubro) => void;
+  onSubmitSearch: (customQuery?: string) => void;
   onResetHome: () => void;
   onVoicePress: () => void;
   onSpeakReply: () => void;
-  onToggleSpeakReplies: () => void;
   onRequestGps: () => void;
   inputRef: React.RefObject<HTMLInputElement | null>;
   loading: boolean;
@@ -69,18 +26,11 @@ interface SpotlightSearchBarProps {
   avatarSpeaking: boolean;
   avatarMouthLevel: number;
   gpsStatus: 'default' | 'live' | 'denied';
-  speakReplies: boolean;
   replyText: string;
   lastTranscript: string | null;
   lastResponseMs: number | null;
-  heroBadge: string;
-  heroHeading: string;
   placeholder: string;
   searchButtonLabel: string;
-  showRoller: boolean;
-  onToggleRoller: () => void;
-  showCoverFlow: boolean;
-  onToggleCoverFlow: () => void;
 }
 
 export const SpotlightSearchBar: React.FC<SpotlightSearchBarProps> = ({
@@ -91,7 +41,6 @@ export const SpotlightSearchBar: React.FC<SpotlightSearchBarProps> = ({
   onResetHome,
   onVoicePress,
   onSpeakReply,
-  onToggleSpeakReplies,
   onRequestGps,
   inputRef,
   loading,
@@ -99,18 +48,11 @@ export const SpotlightSearchBar: React.FC<SpotlightSearchBarProps> = ({
   avatarSpeaking,
   avatarMouthLevel,
   gpsStatus,
-  speakReplies,
   replyText,
   lastTranscript,
   lastResponseMs,
-  heroBadge,
-  heroHeading,
   placeholder,
   searchButtonLabel,
-  showRoller,
-  onToggleRoller,
-  showCoverFlow,
-  onToggleCoverFlow,
 }) => {
   // Atajo Mac Spotlight Cmd+K / Ctrl+K para enfocar inmediatamente el buscador
   useEffect(() => {
@@ -198,19 +140,6 @@ export const SpotlightSearchBar: React.FC<SpotlightSearchBarProps> = ({
               </button>
               <button
                 type="button"
-                onClick={onToggleRoller}
-                title="Abrir o cerrar rollo de categorías"
-                className={`min-h-[44px] px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
-                  showRoller
-                    ? 'bg-[#04334B] border-[#04334B] text-[#F5C400]'
-                    : 'bg-white border-[#D5CBB8] text-[#1C252C] hover:border-[#04334B]'
-                }`}
-              >
-                <SlidersHorizontal className="w-3.5 h-3.5" />
-                <span className="hidden md:inline">Categorías</span>
-              </button>
-              <button
-                type="button"
                 onClick={onRequestGps}
                 title="GPS en vivo"
                 className={`min-h-[44px] px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
@@ -228,8 +157,6 @@ export const SpotlightSearchBar: React.FC<SpotlightSearchBarProps> = ({
           {/* Línea conversacional híbrida de la IA debajo de la barra superior */}
           <div className="flex items-center justify-between gap-3 pt-1 border-t border-[#E6DFD3]/70 text-xs">
             <div className="flex items-center gap-2 min-w-0">
-              <span className="font-bold text-[#04334B] shrink-0">Agente Cusco</span>
-              <span aria-hidden="true" className="text-[#8A6820]">·</span>
               <p className="text-[#1C252C] truncate font-medium">
                 {lastTranscript ? `«${lastTranscript}» — ` : ''}
                 {replyText}
@@ -256,7 +183,7 @@ export const SpotlightSearchBar: React.FC<SpotlightSearchBarProps> = ({
     );
   }
 
-  // Estado Inicial Centrado (Spotlight Flotante en Hero de Inicio)
+  // Estado Inicial Centrado Limpio (Solo Disco Solar + Barra Spotlight)
   return (
     <motion.section
       layout
@@ -266,24 +193,15 @@ export const SpotlightSearchBar: React.FC<SpotlightSearchBarProps> = ({
       className="rounded-3xl chuspa-paper-card overflow-hidden"
     >
       <div
-        className="px-4 sm:px-8 pt-7 pb-8 relative"
+        className="px-4 sm:px-8 py-6 sm:py-7 relative"
         style={{
           backgroundImage:
-            'radial-gradient(circle at 50% 24%, rgba(245, 196, 0, 0.22), transparent 62%), linear-gradient(180deg, #FDFBF7 0%, #FBF5E4 55%, #FAF8F5 100%)',
+            'radial-gradient(circle at 50% 28%, rgba(245, 196, 0, 0.2), transparent 62%), linear-gradient(180deg, #FDFBF7 0%, #FBF5E4 55%, #FAF8F5 100%)',
         }}
       >
         <div className="max-w-3xl mx-auto flex flex-col items-center text-center gap-4">
-          <div className="space-y-1.5 max-w-2xl">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8A6820]">
-              {heroBadge}
-            </p>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight text-[#04334B] [text-wrap:balance]">
-              {heroHeading}
-            </h1>
-          </div>
-
-          {/* Disco Solar Inca centrado con feedback de escucha y voz */}
-          <div className="flex flex-col items-center gap-2 py-1">
+          {/* Disco Solar Inca centrado */}
+          <div className="flex flex-col items-center gap-2">
             <IncaSolarDiscButton
               sizeClass="w-24 h-24 sm:w-28 sm:h-28"
               listening={voiceActive}
@@ -291,22 +209,24 @@ export const SpotlightSearchBar: React.FC<SpotlightSearchBarProps> = ({
               mouthLevel={avatarMouthLevel}
               onClick={onVoicePress}
               ariaLabel="Presionar Disco Solar Inca para hablar"
-              title="Presiona para hablar con el Agente La Chuspa"
+              title="Presiona para hablar"
             />
-            <div className="flex items-center justify-center gap-2 max-w-xl">
-              <p className="text-xs sm:text-sm text-[#5A6570] font-medium leading-relaxed">
-                {lastTranscript ? `Escuché: «${lastTranscript}» — ` : ''}
-                {replyText}
-              </p>
-              <button
-                type="button"
-                onClick={onSpeakReply}
-                aria-label="Escuchar guía de voz"
-                className="w-8 h-8 rounded-full border border-[#D5CBB8] bg-white text-[#04334B] flex items-center justify-center shrink-0 hover:border-[#04334B]"
-              >
-                <Volume2 className="w-3.5 h-3.5" />
-              </button>
-            </div>
+            {(lastTranscript || voiceActive) && (
+              <div className="flex items-center justify-center gap-2 max-w-xl">
+                <p className="text-xs sm:text-sm text-[#5A6570] font-medium leading-relaxed">
+                  {lastTranscript ? `Escuché: «${lastTranscript}» — ` : ''}
+                  {replyText}
+                </p>
+                <button
+                  type="button"
+                  onClick={onSpeakReply}
+                  aria-label="Escuchar guía de voz"
+                  className="w-8 h-8 rounded-full border border-[#D5CBB8] bg-white text-[#04334B] flex items-center justify-center shrink-0 hover:border-[#04334B]"
+                >
+                  <Volume2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            )}
           </div>
 
           {/* Barra Central Flotante estilo Mac Spotlight / ChatGPT */}
@@ -367,71 +287,6 @@ export const SpotlightSearchBar: React.FC<SpotlightSearchBarProps> = ({
               </button>
             </div>
           </form>
-
-          {/* Intenciones directas adaptables (Generative UI triggers) */}
-          <div className="flex flex-wrap items-center justify-center gap-2 max-w-2xl">
-            {QUICK_SPOTLIGHT_PROMPTS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  onChangeQuery(item.query);
-                  onSubmitSearch(item.query, item.categoria);
-                }}
-                className="min-h-[38px] px-3.5 rounded-xl border border-[#E6DFD3] bg-white hover:border-[#04334B] hover:bg-[#FFFDF4] text-xs font-semibold text-[#1C252C] whitespace-nowrap shrink-0 transition-colors"
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
-
-          {/* Controles compactos de utilidades */}
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-            <button
-              type="button"
-              onClick={onRequestGps}
-              className="min-h-[40px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs font-semibold text-[#1C252C] flex items-center gap-1.5 hover:border-[#04334B] whitespace-nowrap shrink-0"
-            >
-              <MapPin className="w-3.5 h-3.5 text-[#15803D]" />
-              <span>{gpsStatus === 'live' ? 'GPS Activo' : 'Activar mi GPS'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={onToggleSpeakReplies}
-              className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                speakReplies
-                  ? 'border-[#04334B] bg-[#FFFDF4] text-[#04334B]'
-                  : 'border-[#D5CBB8] bg-white text-[#5A6570]'
-              }`}
-            >
-              <Volume2 className="w-3.5 h-3.5" />
-              <span>{speakReplies ? 'Voz Activa' : 'Voz Silenciada'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={onToggleRoller}
-              className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                showRoller
-                  ? 'border-[#04334B] bg-[#04334B] text-[#F5C400]'
-                  : 'border-[#D5CBB8] bg-white text-[#1C252C] hover:border-[#04334B]'
-              }`}
-            >
-              <SlidersHorizontal className="w-3.5 h-3.5" />
-              <span>{showRoller ? 'Ocultar Rollo' : 'Rollo de Categorías'}</span>
-            </button>
-            <button
-              type="button"
-              onClick={onToggleCoverFlow}
-              className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
-                showCoverFlow
-                  ? 'border-[#04334B] bg-[#04334B] text-[#F5C400]'
-                  : 'border-[#D5CBB8] bg-white text-[#1C252C] hover:border-[#04334B]'
-              }`}
-            >
-              <Layers className="w-3.5 h-3.5" />
-              <span>{showCoverFlow ? 'Ocultar Cover Flow' : 'Cover Flow 3D'}</span>
-            </button>
-          </div>
         </div>
       </div>
     </motion.section>

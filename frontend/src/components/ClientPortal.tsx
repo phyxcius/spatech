@@ -23,7 +23,7 @@ import {
   resolveCuscoDestination,
   type RequestedMarketItem,
 } from '../lib/cuscoMarkets.ts';
-import { apiFetch, speakSpanish, stopSpeaking, subscribeSpeechCadence } from '../lib/api.ts';
+import { apiFetch, speakSpanish, subscribeSpeechCadence } from '../lib/api.ts';
 import { subscribeFirebaseRtdbPath } from '../lib/firebaseRtdb.ts';
 import { subscribeAvatarSpeech } from '../lib/heygenAvatar.ts';
 import { useI18n } from '../lib/i18n.tsx';
@@ -190,7 +190,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   const [avatarSpeaking, setAvatarSpeaking] = useState(false);
   const [avatarMouthLevel, setAvatarMouthLevel] = useState(0);
   const [lastTranscript, setLastTranscript] = useState<string | null>(null);
-  const [speakReplies, setSpeakReplies] = useState(true);
+  const [speakReplies] = useState(true);
   const [lastResponseMs, setLastResponseMs] = useState<number | null>(null);
   const [replyText, setReplyText] = useState<string>(
     'Presiona el Disco Solar Inca y dime qué necesitas en Cusco: taxi, farmacia, restaurante, hotel, tour u oficio.'
@@ -1372,7 +1372,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
   const featuredHomeOpciones = useMemo<ConciergeOpcion[]>(() => {
     if (directorio.length === 0) return [];
-    return directorio.slice(0, 12).map((biz) => {
+    return directorio.map((biz) => {
       const svcs = allServicios.filter(
         (s) => s.negocio_id === biz.id && (s.disponible ?? 1) === 1
       );
@@ -1565,6 +1565,76 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     },
   ];
 
+  const handleToggleRoller = () => {
+    setShowRoller((prev) => {
+      const next = !prev;
+      if (next) setShowCoverFlow(false);
+      return next;
+    });
+  };
+
+  const handleToggleCoverFlow = () => {
+    setShowCoverFlow((prev) => {
+      const next = !prev;
+      if (next) setShowRoller(false);
+      return next;
+    });
+  };
+
+  const navPanelsNode = (showCoverFlow || showRoller) ? (
+    <div className="space-y-4">
+      {showCoverFlow && (
+        <RevolutSwitcherBar
+          heading="Cover Flow 3D · Acceso rápido por servicio"
+          subheading="Desliza el carrusel 3D y toca para abrir sus negocios conectados"
+          items={switcherItems}
+          rightAction={
+            <button
+              type="button"
+              onClick={() => setSosOpen(true)}
+              className="min-h-[38px] px-3 rounded-xl border border-rose-300 bg-rose-50 text-xs font-bold text-[#C81E5B] flex items-center gap-1.5 chuspa-tactile-btn"
+            >
+              <ShieldAlert className="w-3.5 h-3.5" />
+              <span>{t.authOpSos}</span>
+            </button>
+          }
+        />
+      )}
+
+      {showRoller && (
+        <div className="rounded-3xl chuspa-paper-card p-4 sm:p-5">
+          <ClockTextRollerBox
+            value={query}
+            onChangeText={(nextText, rubro) => {
+              setQuery(nextText);
+              setSelectedRubro(rubro || null);
+            }}
+            onSubmitPrompt={(promptText, rubro, targetTab?: RollerTargetTab) => {
+              setShowRoller(false);
+              setQuery(promptText);
+              setSelectedRubro(rubro || null);
+              if (
+                targetTab === 'DIVISAS' ||
+                targetTab === 'BUTACAS' ||
+                targetTab === 'CAMPO' ||
+                targetTab === 'BODEGA'
+              ) {
+                setSubTab(targetTab);
+                return;
+              }
+              if (targetTab === 'OFICIOS' && !rubro) {
+                setSubTab('OFICIOS');
+                return;
+              }
+              setSubTab('CONCIERGE');
+              void handleSearch(promptText, rubro);
+            }}
+          />
+        </div>
+      )}
+    </div>
+  ) : null;
+
   return (
     <div className="space-y-6 pb-24 md:pb-12 min-w-0 w-full overflow-x-hidden">
       {/* ==================================================================== */}
@@ -1626,27 +1696,6 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       )}
 
       {/* ==================================================================== */}
-      {/* COVER FLOW 3D OPCIONAL                                               */}
-      {/* ==================================================================== */}
-      {showCoverFlow && (
-        <RevolutSwitcherBar
-          heading="Acceso rápido por servicio · Cover Flow"
-          subheading="Desliza el carrusel 3D y toca para abrir sus negocios conectados"
-          items={switcherItems}
-          rightAction={
-            <button
-              type="button"
-              onClick={() => setSosOpen(true)}
-              className="min-h-[38px] px-3 rounded-xl border border-rose-300 bg-rose-50 text-xs font-bold text-[#C81E5B] flex items-center gap-1.5 chuspa-tactile-btn"
-            >
-              <ShieldAlert className="w-3.5 h-3.5" />
-              <span>{t.authOpSos}</span>
-            </button>
-          }
-        />
-      )}
-
-      {/* ==================================================================== */}
       {/* BUSCADOR SPOTLIGHT FLOTANTE -> SE FIJA ARRIBA AL BUSCAR              */}
       {/* ==================================================================== */}
       <SpotlightSearchBar
@@ -1656,25 +1705,17 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           setQuery(val);
           setSelectedRubro(null);
         }}
-        onSubmitSearch={(customQ, forcedCat) => {
+        onSubmitSearch={(customQ) => {
           setShowRoller(false);
           setShowCoverFlow(false);
-          if (forcedCat) {
-            setSelectedRubro(forcedCat);
-          } else if (!customQ) {
+          if (!customQ) {
             setSelectedRubro(null);
           }
-          void handleSearch(customQ, forcedCat);
+          void handleSearch(customQ);
         }}
         onResetHome={handleResetHome}
         onVoicePress={handleSpherePress}
         onSpeakReply={() => speakSpanish(replyText)}
-        onToggleSpeakReplies={() => {
-          const next = !speakReplies;
-          setSpeakReplies(next);
-          if (next) speakSpanish(replyText);
-          else stopSpeaking();
-        }}
         onRequestGps={requestGps}
         inputRef={inputRef}
         loading={loading}
@@ -1682,52 +1723,12 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         avatarSpeaking={avatarSpeaking}
         avatarMouthLevel={avatarMouthLevel}
         gpsStatus={gpsStatus}
-        speakReplies={speakReplies}
         replyText={replyText}
         lastTranscript={lastTranscript}
         lastResponseMs={lastResponseMs}
-        heroBadge={t.clientHeroBadge}
-        heroHeading={t.clientHeroHeading}
         placeholder={t.clientSearchPlaceholder}
         searchButtonLabel={t.clientSearchButton}
-        showRoller={showRoller}
-        onToggleRoller={() => setShowRoller((v) => !v)}
-        showCoverFlow={showCoverFlow}
-        onToggleCoverFlow={() => setShowCoverFlow((v) => !v)}
       />
-
-      {/* ROLLO DE CATEGORÍAS DESPLEGABLE (POR DEMANDA) */}
-      {showRoller && (
-        <div className="rounded-3xl chuspa-paper-card p-4 sm:p-5">
-          <ClockTextRollerBox
-            value={query}
-            onChangeText={(nextText, rubro) => {
-              setQuery(nextText);
-              setSelectedRubro(rubro || null);
-            }}
-            onSubmitPrompt={(promptText, rubro, targetTab?: RollerTargetTab) => {
-              setShowRoller(false);
-              setQuery(promptText);
-              setSelectedRubro(rubro || null);
-              if (
-                targetTab === 'DIVISAS' ||
-                targetTab === 'BUTACAS' ||
-                targetTab === 'CAMPO' ||
-                targetTab === 'BODEGA'
-              ) {
-                setSubTab(targetTab);
-                return;
-              }
-              if (targetTab === 'OFICIOS' && !rubro) {
-                setSubTab('OFICIOS');
-                return;
-              }
-              setSubTab('CONCIERGE');
-              void handleSearch(promptText, rubro);
-            }}
-          />
-        </div>
-      )}
 
       {errorMsg && (
         <div className="rounded-2xl border border-rose-500/40 bg-rose-50 px-4 py-3 text-sm text-rose-700">
@@ -1764,6 +1765,11 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             setSelectedRubro(cat || null);
             void handleSearch(promptQ, cat);
           }}
+          showRoller={showRoller}
+          onToggleRoller={handleToggleRoller}
+          showCoverFlow={showCoverFlow}
+          onToggleCoverFlow={handleToggleCoverFlow}
+          extraNavPanel={navPanelsNode}
         />
       )}
 
@@ -1954,6 +1960,11 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               onResetHome={handleResetHome}
               showPriceTable={showCatalogPriceTable}
               onTogglePriceTable={() => setShowCatalogPriceTable((v) => !v)}
+              showRoller={showRoller}
+              onToggleRoller={handleToggleRoller}
+              showCoverFlow={showCoverFlow}
+              onToggleCoverFlow={handleToggleCoverFlow}
+              extraNavPanel={navPanelsNode}
             />
           )}
 

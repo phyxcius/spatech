@@ -5,17 +5,25 @@ import {
   ChevronRight,
   ExternalLink,
   Grid,
+  Layers,
   LayoutGrid,
   MapPin,
   MessageCircle,
   Navigation,
   Search,
-  Shuffle,
+  SlidersHorizontal,
   Sparkles,
   Utensils,
   Wrench,
   X,
 } from 'lucide-react';
+import {
+  ALPHABET_LETTERS,
+  buildAlphabetCategories,
+  matchesAlphabetFilter,
+  type AlphabetCategoryItem,
+  type AlphabetLetter,
+} from '../lib/alphabetCategories.ts';
 import {
   buildGenerativeUiPlan,
   resolveFlipcardPhoto,
@@ -30,8 +38,6 @@ import {
 } from '../types.ts';
 import { CuscoGeoMap, type GeoMapPin } from './CuscoGeoMap.tsx';
 import { DynamicRubroFields } from './DynamicRubroFields.tsx';
-
-export type FlipcardSortTab = 'RECIENTES' | 'CERCANOS' | 'MEJOR_TARIFA' | 'ABIERTOS';
 
 export interface GenerativeBentoFlipcardsProps {
   title: string;
@@ -60,6 +66,11 @@ export interface GenerativeBentoFlipcardsProps {
   onQuickPrompt?: (query: string, categoria?: Rubro) => void;
   showPriceTable?: boolean;
   onTogglePriceTable?: () => void;
+  showRoller?: boolean;
+  onToggleRoller?: () => void;
+  showCoverFlow?: boolean;
+  onToggleCoverFlow?: () => void;
+  extraNavPanel?: React.ReactNode;
 }
 
 interface CardEntry {
@@ -105,6 +116,11 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
   onQuickPrompt,
   showPriceTable = false,
   onTogglePriceTable,
+  showRoller = false,
+  onToggleRoller,
+  showCoverFlow = false,
+  onToggleCoverFlow,
+  extraNavPanel,
 }) => {
   const plan = useMemo(
     () =>
@@ -120,12 +136,12 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
   const [viewMode, setViewMode] = useState<'BENTO_MAP' | 'FLIPCARD'>(() =>
     featuredMode ? 'FLIPCARD' : plan.defaultView
   );
-  const [sortTab, setSortTab] = useState<FlipcardSortTab>('RECIENTES');
+  const [selectedLetter, setSelectedLetter] = useState<AlphabetLetter>('TODAS');
+  const [selectedAlphaCat, setSelectedAlphaCat] = useState<AlphabetCategoryItem | null>(null);
   const [inlineFilter, setInlineFilter] = useState('');
   const [flippedKey, setFlippedKey] = useState<string | null>(null);
   const [ambientFlippedKey, setAmbientFlippedKey] = useState<string | null>(null);
   const [deckWaveKey, setDeckWaveKey] = useState(0);
-  const [shuffleOrderSeed, setShuffleOrderSeed] = useState(0);
   const [detailEntryKey, setDetailEntryKey] = useState<string | null>(null);
   const [modalStepDir, setModalStepDir] = useState<1 | -1>(1);
   const [showRouteMap, setShowRouteMap] = useState(false);
@@ -136,8 +152,33 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
     setDetailEntryKey(null);
     setShowRouteMap(false);
     setInlineFilter('');
+    setSelectedLetter('TODAS');
+    setSelectedAlphaCat(null);
     setDeckWaveKey((k) => k + 1);
   }, [featuredMode, plan.intent, plan.defaultView, query, activeCategory]);
+
+  const alphabetCategories = useMemo(
+    () => buildAlphabetCategories(directorio, opciones),
+    [directorio, opciones]
+  );
+
+  const availableLetters = useMemo(() => {
+    const set = new Set<string>();
+    for (const cat of alphabetCategories) {
+      set.add(cat.letter);
+    }
+    return set;
+  }, [alphabetCategories]);
+
+  const visibleCategories = useMemo(() => {
+    const base =
+      selectedLetter === 'TODAS'
+        ? alphabetCategories
+        : alphabetCategories.filter((cat) => cat.letter === selectedLetter);
+    return [...base].sort((a, b) =>
+      a.label.localeCompare(b.label, 'es', { sensitivity: 'base' })
+    );
+  }, [alphabetCategories, selectedLetter]);
 
   const rawEntries: CardEntry[] = useMemo(() => {
     return opciones.map((op, idx) => {
@@ -194,36 +235,36 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
 
   const filteredEntries = useMemo(() => {
     const f = inlineFilter.trim().toLowerCase();
-    let list = rawEntries.filter((entry) => {
-      if (sortTab === 'ABIERTOS' && entry.op.abierto_ahora === false) {
+    const list = rawEntries.filter((entry) => {
+      if (
+        !matchesAlphabetFilter({
+          op: entry.op,
+          biz: entry.biz,
+          letter: selectedLetter,
+          selectedCategory: selectedAlphaCat,
+        })
+      ) {
         return false;
       }
       if (!f) return true;
-      const hay = `${entry.op.negocio_nombre} ${entry.op.titulo} ${entry.op.descripcion} ${entry.op.zona || ''} ${
-        entry.biz?.oficio_especifico || ''
+      const hay = `${entry.op.negocio_nombre} ${entry.op.titulo} ${entry.op.descripcion} ${
+        entry.op.zona || ''
+      } ${entry.biz?.tipo_negocio || ''} ${entry.biz?.oficio_especifico || ''} ${
+        RUBRO_LABELS[entry.op.categoria]
       }`.toLowerCase();
       return hay.includes(f);
     });
 
-    if (sortTab === 'CERCANOS') {
-      list = [...list].sort(
-        (a, b) => (a.op.distancia_km ?? 99) - (b.op.distancia_km ?? 99)
-      );
-    } else if (sortTab === 'MEJOR_TARIFA') {
-      list = [...list].sort((a, b) => {
-        const pa = a.op.precio_centavos > 0 ? a.op.precio_centavos : 999999;
-        const pb = b.op.precio_centavos > 0 ? b.op.precio_centavos : 999999;
-        return pa - pb;
+    return [...list].sort((a, b) => {
+      const catA = a.biz?.tipo_negocio || a.biz?.oficio_especifico || RUBRO_LABELS[a.op.categoria];
+      const catB = b.biz?.tipo_negocio || b.biz?.oficio_especifico || RUBRO_LABELS[b.op.categoria];
+      const catCmp = catA.localeCompare(catB, 'es', { sensitivity: 'base' });
+      if (catCmp !== 0) return catCmp;
+      return a.op.negocio_nombre.localeCompare(b.op.negocio_nombre, 'es', {
+        sensitivity: 'base',
       });
-    } else if (shuffleOrderSeed > 0) {
-      list = [...list].sort((a, b) => {
-        const ha = (a.op.negocio_id * 31 + shuffleOrderSeed * 17) % 97;
-        const hb = (b.op.negocio_id * 31 + shuffleOrderSeed * 17) % 97;
-        return ha - hb;
-      });
-    }
-    return list;
-  }, [rawEntries, sortTab, inlineFilter, shuffleOrderSeed]);
+    });
+  }, [rawEntries, selectedLetter, selectedAlphaCat, inlineFilter]);
 
   // Efecto cascada automático Dynamic Views Flipcard: voltea tarjetas periódicamente para demostrar vuelo 3D también en móvil
   useEffect(() => {
@@ -391,7 +432,7 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
           </p>
         </div>
 
-        {/* Selector de Vista Generativa: Flipcard Mosaic vs Bento Adaptable + Mapa */}
+        {/* Selector de Navegación: Dynamic Flipcard · Bento + Mapa · Rollo de Categorías · Cover Flow 3D */}
         <div className="flex flex-wrap items-center gap-2 shrink-0">
           <button
             type="button"
@@ -417,8 +458,39 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
             <LayoutGrid className="w-3.5 h-3.5" />
             <span>Bento + Mapa</span>
           </button>
+          {onToggleRoller && (
+            <button
+              type="button"
+              onClick={onToggleRoller}
+              className={`min-h-[42px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+                showRoller
+                  ? 'bg-[#04334B] border-[#04334B] text-[#F5C400]'
+                  : 'bg-[#FAF8F5] border-[#D5CBB8] text-[#1C252C] hover:border-[#04334B]'
+              }`}
+            >
+              <SlidersHorizontal className="w-3.5 h-3.5" />
+              <span>Rollo de Categorías</span>
+            </button>
+          )}
+          {onToggleCoverFlow && (
+            <button
+              type="button"
+              onClick={onToggleCoverFlow}
+              className={`min-h-[42px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+                showCoverFlow
+                  ? 'bg-[#04334B] border-[#04334B] text-[#F5C400]'
+                  : 'bg-[#FAF8F5] border-[#D5CBB8] text-[#1C252C] hover:border-[#04334B]'
+              }`}
+            >
+              <Layers className="w-3.5 h-3.5" />
+              <span>Cover Flow 3D</span>
+            </button>
+          )}
         </div>
       </div>
+
+      {/* Paneles desplegables de navegación (Rollo de Categorías / Cover Flow 3D) */}
+      {extraNavPanel}
 
       {/* ================================================================== */}
       {/* VISTA A: DYNAMIC VIEWS FLIPCARD MOSAIC (ESTILO BLOGGER CON VUELO)  */}
@@ -441,8 +513,8 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
                 type="button"
                 onClick={() => {
                   setInlineFilter('');
-                  setSortTab('RECIENTES');
-                  setShuffleOrderSeed(0);
+                  setSelectedLetter('TODAS');
+                  setSelectedAlphaCat(null);
                   setDeckWaveKey((k) => k + 1);
                   onResetHome?.();
                 }}
@@ -465,61 +537,152 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
             </div>
           </div>
 
-          {/* Barra de Sub-pestañas Funcionales (Recientes · Cercanos · Mejor tarifa · Abiertos) */}
-          <div className="px-3.5 sm:px-5 pt-3 pb-2 bg-[#EEEEEE] border-b border-[#DCDCDC] flex flex-wrap items-center justify-between gap-2">
-            <div className="inline-flex flex-wrap items-center border border-[#D4D4D4] bg-white rounded-xl overflow-hidden shadow-2xs">
-              {(
-                [
-                  { id: 'RECIENTES', label: 'Recientes' },
-                  { id: 'CERCANOS', label: 'Cercanos' },
-                  { id: 'MEJOR_TARIFA', label: 'Mejor tarifa' },
-                  { id: 'ABIERTOS', label: 'Abiertos' },
-                ] as Array<{ id: FlipcardSortTab; label: string }>
-              ).map((tab, idx) => (
-                <button
-                  key={tab.id}
-                  type="button"
-                  onClick={() => setSortTab(tab.id)}
-                  className={`min-h-[38px] px-3.5 text-xs font-semibold whitespace-nowrap shrink-0 transition-colors ${
-                    idx > 0 ? 'border-l border-[#E6DFD3]' : ''
-                  } ${
-                    sortTab === tab.id
-                      ? 'bg-[#F5F5F5] text-[#009EB8] font-extrabold shadow-inner'
-                      : 'bg-white text-[#555555] hover:text-[#333333]'
-                  }`}
-                >
-                  {tab.label}
-                </button>
-              ))}
+          {/* ABECEDARIO A-Z ENCIMA DE LAS CATEGORÍAS DE NEGOCIOS INSCRITAS */}
+          <div className="px-3.5 sm:px-5 pt-3 pb-3 bg-[#EEEEEE] border-b border-[#DCDCDC] space-y-2.5">
+            {/* Fila 1: Abecedario A -> Z */}
+            <div className="flex items-center gap-1 overflow-x-auto pb-1">
+              {ALPHABET_LETTERS.map((letter) => {
+                const isSelected = selectedLetter === letter;
+                const hasCats = letter === 'TODAS' || availableLetters.has(letter);
+                return (
+                  <button
+                    key={letter}
+                    type="button"
+                    onClick={() => {
+                      setSelectedLetter(letter);
+                      setSelectedAlphaCat(null);
+                      setDeckWaveKey((k) => k + 1);
+                    }}
+                    className={`min-h-[36px] px-2.5 rounded-lg border text-xs font-bold whitespace-nowrap shrink-0 transition-colors ${
+                      isSelected
+                        ? 'bg-[#04334B] border-[#04334B] text-[#F5C400] shadow-xs'
+                        : hasCats
+                        ? 'bg-white border-[#D4D4D4] text-[#1C252C] hover:border-[#009EB8] hover:text-[#009EB8]'
+                        : 'bg-[#F7F5F0] border-[#E2DDD2] text-[#8A949E] hover:border-[#C5B9A3]'
+                    }`}
+                  >
+                    {letter === 'TODAS' ? 'Todas A–Z' : letter}
+                  </button>
+                );
+              })}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setSortTab('RECIENTES');
-                  setShuffleOrderSeed((s) => s + 1);
-                }}
-                className="min-h-[38px] px-3 rounded-xl border border-[#D4D4D4] bg-white hover:border-[#009EB8] text-xs font-bold text-[#333333] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 shadow-2xs"
-              >
-                <Shuffle className="w-3.5 h-3.5 text-[#009EB8]" />
-                <span>Volar tarjetas</span>
-              </button>
+            {/* Fila 2: Categorías de Negocios Inscritas Ordenadas Alfabéticamente A -> Z */}
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-[11px] font-bold text-[#555555]">
+                  {selectedLetter === 'TODAS'
+                    ? `Categorías de negocios inscritas A–Z (${visibleCategories.length})`
+                    : `Categorías con la letra «${selectedLetter}» (${visibleCategories.length})`}
+                </p>
+                <div className="flex items-center gap-2">
+                  {(selectedLetter !== 'TODAS' || selectedAlphaCat) && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setSelectedLetter('TODAS');
+                        setSelectedAlphaCat(null);
+                        setDeckWaveKey((k) => k + 1);
+                      }}
+                      className="text-[11px] font-bold text-[#009EB8] hover:underline whitespace-nowrap"
+                    >
+                      Ver todas A–Z
+                    </button>
+                  )}
+                  {onQuickPrompt && featuredMode && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onQuickPrompt('Quiero un paquete turístico a Machu Picchu', 'TURISMO')
+                      }
+                      className="min-h-[34px] px-3 rounded-lg bg-[#04334B] text-[#F5C400] text-[11px] font-bold whitespace-nowrap shrink-0 hover:brightness-110"
+                    >
+                      Armar paquete Machu Picchu →
+                    </button>
+                  )}
+                </div>
+              </div>
 
-              {onQuickPrompt && featuredMode && (
-                <button
-                  type="button"
-                  onClick={() => onQuickPrompt('Quiero un paquete turístico a Machu Picchu', 'TURISMO')}
-                  className="min-h-[38px] px-3.5 rounded-xl bg-[#04334B] text-[#F5C400] text-xs font-bold whitespace-nowrap shrink-0 hover:brightness-110"
-                >
-                  Armar paquete Machu Picchu →
-                </button>
+              {visibleCategories.length > 0 ? (
+                <div className="flex flex-wrap items-center gap-1.5 max-h-[124px] overflow-y-auto pr-1">
+                  {visibleCategories.map((cat) => {
+                    const active = selectedAlphaCat?.id === cat.id;
+                    return (
+                      <button
+                        key={cat.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedAlphaCat((prev) => (prev?.id === cat.id ? null : cat));
+                          setDeckWaveKey((k) => k + 1);
+                        }}
+                        className={`min-h-[36px] px-3 rounded-lg border text-xs font-semibold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+                          active
+                            ? 'bg-[#009EB8] border-[#009EB8] text-white font-bold shadow-xs'
+                            : 'bg-white border-[#D4D4D4] text-[#333333] hover:border-[#009EB8] hover:text-[#009EB8]'
+                        }`}
+                      >
+                        <span>{cat.label}</span>
+                        {cat.enrolledCount > 0 && (
+                          <span
+                            className={`text-[10px] font-mono-tabular ${
+                              active ? 'text-white/90' : 'text-[#737B84]'
+                            }`}
+                          >
+                            ({cat.enrolledCount})
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : (
+                <p className="text-xs text-[#666666] bg-white/75 border border-[#DCDCDC] rounded-lg px-3 py-2">
+                  No hay subtipos inscritos aún bajo la letra «{selectedLetter}». Selecciona otra letra del abecedario o escribe en el buscador superior.
+                </p>
               )}
             </div>
           </div>
 
           {/* Mosaico Cuadrado 3D Flipcard con Vuelo y Reordenamiento Dinámico */}
           <div className="p-3 sm:p-4 overflow-hidden">
+            {filteredEntries.length === 0 ? (
+              <div className="rounded-2xl border border-[#D4D4D4] bg-white p-6 text-center space-y-3">
+                <p className="text-sm font-bold text-[#1C252C]">
+                  No hay negocios inscritos aún en «
+                  {selectedAlphaCat?.label ||
+                    (selectedLetter !== 'TODAS' ? `letra ${selectedLetter}` : inlineFilter)}
+                  ».
+                </p>
+                <p className="text-xs text-[#5A6570] max-w-md mx-auto">
+                  Puedes buscar disponibilidad en tiempo real con el Agente IA o volver a explorar todo el directorio A–Z de Cusco.
+                </p>
+                <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
+                  {onQuickPrompt && selectedAlphaCat && (
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onQuickPrompt(selectedAlphaCat.label, selectedAlphaCat.rubroHint)
+                      }
+                      className="min-h-[40px] px-4 rounded-xl bg-[#04334B] text-[#F5C400] text-xs font-bold whitespace-nowrap"
+                    >
+                      Buscar «{selectedAlphaCat.label}» con IA →
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedLetter('TODAS');
+                      setSelectedAlphaCat(null);
+                      setInlineFilter('');
+                      setDeckWaveKey((k) => k + 1);
+                    }}
+                    className="min-h-[40px] px-4 rounded-xl border border-[#D4D4D4] bg-[#FAF8F5] text-xs font-bold text-[#1C252C] whitespace-nowrap"
+                  >
+                    Ver todas las categorías (A–Z)
+                  </button>
+                </div>
+              </div>
+            ) : (
             <motion.div
               layout
               className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 lg:grid-cols-6 gap-2 sm:gap-2.5"
@@ -666,6 +829,7 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
                 })}
               </AnimatePresence>
             </motion.div>
+            )}
           </div>
         </div>
       ) : (
