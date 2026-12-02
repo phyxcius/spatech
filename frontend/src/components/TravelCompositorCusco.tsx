@@ -2111,7 +2111,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
       )}
 
       {/* Barra fija inferior de resumen estilo Travel Compositor */}
-      <div className="fixed bottom-16 md:bottom-4 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:max-w-xl z-[750]">
+      <div className="fixed bottom-24 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:max-w-xl z-[750]">
         <div className="rounded-2xl border border-[#D5CBB8] bg-white/95 backdrop-blur-md px-4 py-2.5 shadow-lg flex items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-semibold text-[#5A6570]">

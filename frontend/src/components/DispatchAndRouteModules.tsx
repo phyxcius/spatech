@@ -1300,7 +1300,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
       )}
 
       {/* Menú Flotante Center Button exclusivo del módulo de Emergencias (siempre a la mano) */}
-      <div className="fixed bottom-18 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-auto sm:min-w-[380px] z-[860]">
+      <div className="fixed bottom-24 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-auto sm:min-w-[380px] z-[860]">
         <div className="rounded-2xl bg-white/95 backdrop-blur-md border border-[#D5CBB8] p-1.5 shadow-lg grid grid-cols-2 gap-1.5">
           <button
             type="button"

@@ -1,19 +1,25 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  ArrowLeft,
   ArrowLeftRight,
   BadgeCheck,
   CarFront,
+  Home,
   Hotel,
   Image as ImageIcon,
   MapPin,
   MessageCircle,
   Mic,
+  MicOff,
   Pill,
+  Search,
+  Send,
   ShieldAlert,
   Sparkles,
   Sprout,
   Ticket,
   Utensils,
+  Volume2,
   Wrench,
   X,
 } from 'lucide-react';
@@ -71,7 +77,6 @@ import {
 import { ClockTextRollerBox, type RollerTargetTab } from './ClockTextRollerBox.tsx';
 import { RevolutSwitcherBar, type SwitcherCardItem } from './RevolutMerchantSwitcher.tsx';
 import { DynamicRubroFields, PerforatedTicketSummary } from './DynamicRubroFields.tsx';
-import { SpotlightSearchBar } from './SpotlightSearchBar.tsx';
 import { TaxiInDriveFlow } from './TaxiInDriveFlow.tsx';
 import { TravelCompositorCusco } from './TravelCompositorCusco.tsx';
 import {
@@ -166,6 +171,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   });
   const [conciergeMode, setConciergeMode] = useState<ConciergeMode>('SPHERE_IDLE');
   const [sphereExpanded, setSphereExpanded] = useState(false);
+  const [homePromptOpen, setHomePromptOpen] = useState(false);
+  const [homePromptText, setHomePromptText] = useState('');
 
   useEffect(() => {
     try {
@@ -193,7 +200,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   const [speakReplies] = useState(true);
   const [lastResponseMs, setLastResponseMs] = useState<number | null>(null);
   const [replyText, setReplyText] = useState<string>(
-    'Presiona el Disco Solar Inca y dime qué necesitas en Cusco: taxi, farmacia, restaurante, hotel, tour u oficio.'
+    'Busca cualquier cosa. Desde un taxi o pedir una pizza o pollo a la brasa. Presiona el botón y habla.'
   );
   const [activeCategory, setActiveCategory] = useState<Rubro>('TRANSPORTE');
   const [taxiOpciones, setTaxiOpciones] = useState<ConciergeOpcion[]>([]);
@@ -640,7 +647,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     if (openAssistantSignal > 0) {
       setSubTab('CONCIERGE');
       setSphereExpanded(true);
-      setTimeout(() => inputRef.current?.focus(), 80);
+      setHomePromptText('');
+      setHomePromptOpen(true);
+      setTimeout(() => inputRef.current?.focus(), 100);
     }
   }, [openAssistantSignal]);
 
@@ -655,8 +664,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     if (openVoiceSignal > 0) {
       setSubTab('CONCIERGE');
       setSphereExpanded(true);
+      setHomePromptText('');
+      setHomePromptOpen(true);
       handleVoiceCapture();
-      setTimeout(() => inputRef.current?.focus(), 80);
+      setTimeout(() => inputRef.current?.focus(), 140);
     }
   }, [openVoiceSignal]);
 
@@ -742,6 +753,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       const parsed = parseMarketQuery(q);
       setRequestedMarketItems(parsed);
       setConciergeMode('MARKET_MAP');
+      if (!silent) {
+        scrollToResults();
+      }
       const ms = Math.max(1, Math.round(performance.now() - t0));
       setLastResponseMs(ms);
       const itemsText = parsed.map((p) => p.label.split(' ')[0]).join(', ');
@@ -768,6 +782,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       setDestino(nextDestino);
       setConciergeMode('TAXI_INDRIVE');
       setActiveCategory('TRANSPORTE');
+      if (!silent) {
+        scrollToResults();
+      }
       if (parsedIntent.fromMyLocation || gpsStatus !== 'live') requestGps();
 
       setLoading(true);
@@ -951,6 +968,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   function handleSpherePress() {
     setSubTab('CONCIERGE');
     setSphereExpanded(true);
+    setHomePromptText('');
+    setHomePromptOpen(true);
     handleVoiceCapture();
     setTimeout(() => inputRef.current?.focus(), 120);
   }
@@ -963,10 +982,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
     if (!SpeechRec) {
       setReplyText(
-        'Dictado nativo no disponible en este navegador; usa el buscador o el rollo de categorías.'
+        'Dictado nativo no disponible en este navegador; escribe lo que buscas y presiona Solicitar.'
       );
       if (speakReplies) {
-        speakSpanish('Escribe o elige la categoría que deseas buscar en Cusco.');
+        speakSpanish('Escribe lo que deseas buscar o pedir en Cusco.');
       }
       return;
     }
@@ -976,7 +995,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       rec.interimResults = false;
       rec.maxAlternatives = 1;
       setVoiceActive(true);
-      setReplyText('Escuchando... dime si necesitas taxi, restaurante, botica, tour o market.');
+      setReplyText('Escuchando... di qué necesitas, por ejemplo: quiero un taxi, pizza o pollo a la brasa.');
       rec.onresult = (event: any) => {
         const transcript = (event.results?.[0]?.[0]?.transcript || '').trim();
         setVoiceActive(false);
@@ -985,6 +1004,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           onFieldCaptured(transcript);
           return;
         }
+        setHomePromptOpen(false);
         setLastTranscript(transcript);
         setQuery(transcript);
         setSelectedRubro(null);
@@ -1413,13 +1433,14 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     setSubTab('CONCIERGE');
     setConciergeMode('SPHERE_IDLE');
     setSphereExpanded(false);
+    setHomePromptOpen(false);
     setShowCatalogPriceTable(false);
     setSelectedBusinessDrawer(null);
     setLastTranscript(null);
     setQuery('');
     setSelectedRubro(null);
     setReplyText(
-      'Presiona el Disco Solar Inca y dime qué necesitas en Cusco: taxi, farmacia, restaurante, hotel, tour u oficio.'
+      'Busca cualquier cosa. Desde un taxi o pedir una pizza o pollo a la brasa. Presiona el botón y habla.'
     );
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -1696,101 +1717,191 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       )}
 
       {/* ==================================================================== */}
-      {/* BUSCADOR SPOTLIGHT FLOTANTE -> SE FIJA ARRIBA AL BUSCAR              */}
+      {/* BARRA COMPACTA DE SOLICITUD ACTIVA (SIN DISCO SOLAR NI CAJA INICIAL) */}
       {/* ==================================================================== */}
-      <SpotlightSearchBar
-        docked={subTab !== 'CONCIERGE' || conciergeMode !== 'SPHERE_IDLE'}
-        query={query}
-        onChangeQuery={(val) => {
-          setQuery(val);
-          setSelectedRubro(null);
-        }}
-        onSubmitSearch={(customQ) => {
-          setShowRoller(false);
-          setShowCoverFlow(false);
-          if (!customQ) {
-            setSelectedRubro(null);
-          }
-          void handleSearch(customQ);
-        }}
-        onResetHome={handleResetHome}
-        onVoicePress={handleSpherePress}
-        onSpeakReply={() => speakSpanish(replyText)}
-        onRequestGps={requestGps}
-        inputRef={inputRef}
-        loading={loading}
-        voiceActive={voiceActive}
-        avatarSpeaking={avatarSpeaking}
-        avatarMouthLevel={avatarMouthLevel}
-        gpsStatus={gpsStatus}
-        replyText={replyText}
-        lastTranscript={lastTranscript}
-        lastResponseMs={lastResponseMs}
-        placeholder={t.clientSearchPlaceholder}
-        searchButtonLabel={t.clientSearchButton}
-      />
+      {(subTab !== 'CONCIERGE' || conciergeMode !== 'SPHERE_IDLE') && (
+        <div className="glass-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={handleResetHome}
+              className="min-h-[40px] px-3 rounded-xl glass-card-interactive text-xs font-bold text-[#04334B] dark:text-slate-100 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              <span>Inicio</span>
+            </button>
+            <div className="min-w-0">
+              {lastTranscript && (
+                <p className="text-[11px] font-bold text-[#8A6820] dark:text-[#F5C400] truncate">
+                  Solicitaste: «{lastTranscript}»
+                </p>
+              )}
+              <p className="text-xs text-slate-700 dark:text-slate-200 truncate">
+                {replyText}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleSpherePress}
+              className="min-h-[40px] px-3.5 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 chuspa-tactile-btn"
+            >
+              <Mic className="w-3.5 h-3.5" />
+              <span>Hablar / Otro pedido</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => speakSpanish(replyText)}
+              aria-label="Escuchar respuesta"
+              className="min-h-[40px] min-w-[40px] rounded-xl glass-card-interactive text-[#04334B] dark:text-[#F5C400] flex items-center justify-center"
+            >
+              <Volume2 className="w-4 h-4" />
+            </button>
+          </div>
+        </div>
+      )}
 
       {errorMsg && (
-        <div className="rounded-2xl border border-rose-500/40 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="glass-badge glass-badge-danger w-full justify-start rounded-2xl px-4 py-3 text-sm">
           {errorMsg}
         </div>
       )}
 
       {/* ==================================================================== */}
-      {/* MODO 0 (INICIO): FLIPCARDS DESTACADAS EN DYNAMIC VIEWS               */}
+      {/* MODO 0 (BIENVENIDA AL ENTRAR CON DNI O RUC): SIN DISCO SOLAR NI CARDS */}
       {/* ==================================================================== */}
-      {subTab === 'CONCIERGE' && conciergeMode === 'SPHERE_IDLE' && featuredHomeOpciones.length > 0 && (
-        <GenerativeBentoFlipcards
-          featuredMode
-          eyebrow="Dynamic Views Flipcard · Explora Cusco"
-          title="Negocios y Experiencias Conectadas en Cusco"
-          subtitle="Toca cualquier tarjeta para ver su descripción, servicios, calcular ruta en Google Maps (Cómo llegar) o generar tu reserva directa."
-          query=""
-          activeCategory="RESTAURANTE"
-          modoResultado="NEGOCIOS"
-          opciones={featuredHomeOpciones}
-          directorio={directorio}
-          allServicios={allServicios}
-          userLat={coords.lat}
-          userLng={coords.lng}
-          gpsLive={gpsStatus === 'live'}
-          onRequestGps={requestGps}
-          selectedKey={selectedCatalogKey}
-          onSelectKey={(k) => setSelectedCatalogKey(k)}
-          onOrderOption={(op) => openCatalogItemOrBusiness(op)}
-          onOpenBusinessChat={onOpenBusinessChat}
-          onResetHome={handleResetHome}
-          onQuickPrompt={(promptQ, cat) => {
-            setQuery(promptQ);
-            setSelectedRubro(cat || null);
-            void handleSearch(promptQ, cat);
-          }}
-          showRoller={showRoller}
-          onToggleRoller={handleToggleRoller}
-          showCoverFlow={showCoverFlow}
-          onToggleCoverFlow={handleToggleCoverFlow}
-          extraNavPanel={navPanelsNode}
-        />
+      {subTab === 'CONCIERGE' && conciergeMode === 'SPHERE_IDLE' && (
+        <section
+          aria-label="Bienvenida La Chuspa"
+          className="py-6 sm:py-12 flex items-center justify-center"
+        >
+          <div className="w-full max-w-2xl rounded-3xl glass-spotlight p-6 sm:p-10 text-center space-y-5">
+            {isDocValid && docVerificado && (
+              <div className="inline-flex items-center gap-2 glass-badge glass-badge-success px-3.5 py-1.5 text-xs">
+                <BadgeCheck className="w-4 h-4 shrink-0" />
+                <span>
+                  Bienvenido/a, {docVerificado.nombre_completo || clienteNombre} · {docVerificado.tipo}{' '}
+                  {docVerificado.numero}
+                </span>
+              </div>
+            )}
+
+            <div className="space-y-3">
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8A6820] dark:text-[#F5C400]">
+                Asistente Cusco · Voz y Solicitud Directa
+              </p>
+              <h1 className="font-display text-2xl sm:text-4xl font-bold text-[#04334B] dark:text-white leading-tight">
+                Busca cualquier cosa.
+              </h1>
+              <p className="text-base sm:text-lg font-medium text-slate-700 dark:text-slate-200 max-w-xl mx-auto leading-relaxed">
+                Desde un taxi o pedir una pizza o pollo a la brasa.{' '}
+                <span className="font-extrabold text-[#04334B] dark:text-[#F5C400]">
+                  Presiona el botón y habla.
+                </span>
+              </p>
+            </div>
+
+            <div className="pt-2 flex flex-col items-center gap-2.5">
+              <button
+                type="button"
+                onClick={handleSpherePress}
+                className="min-h-[50px] px-6 rounded-2xl bg-gradient-to-r from-[#F5C400] via-[#FFD83B] to-[#E2B400] border border-[#D9AA00] text-[#04334B] text-sm font-extrabold inline-flex items-center gap-2.5 shadow-md chuspa-tactile-btn"
+              >
+                <Home className="w-4 h-4" />
+                <span>Presiona el botón Home y habla</span>
+                <Mic className="w-4 h-4" />
+              </button>
+              <p className="text-xs text-slate-500 dark:text-slate-400">
+                También puedes tocar el <strong className="text-[#04334B] dark:text-[#F5C400]">Home button</strong> ubicado abajo al centro en cualquier momento.
+              </p>
+            </div>
+          </div>
+        </section>
       )}
 
       {/* ==================================================================== */}
-      {/* MODO 1: TAXI POR GEOLOCALIZACIÓN (INDRIVE / FACILITO)                */}
+      {/* MODO 1: TAXI -> DYNAMIC VIEWS FLIPCARD (POR DEFECTO) + FLUJO INDRIVE */}
       {/* ==================================================================== */}
       <div ref={resultsSectionRef} className="scroll-mt-36 space-y-5">
-      {subTab === 'CONCIERGE' && conciergeMode === 'TAXI_INDRIVE' && (
-        <TaxiInDriveFlow
-          userLat={coords.lat}
-          userLng={coords.lng}
-          gpsLive={gpsStatus === 'live'}
-          onRequestGps={requestGps}
-          initialDestination={destino}
-          driverCatalog={taxiOpciones}
-          speakEnabled={speakReplies}
-          customerDoc={sharedCustomerDoc}
-          onCustomerDocVerified={handleSharedDocSynced}
-          onOrderCreated={onOrderCreated}
-        />
-      )}
+      {subTab === 'CONCIERGE' && conciergeMode === 'TAXI_INDRIVE' && (() => {
+        const taxiFlipOptions: ConciergeOpcion[] =
+          taxiOpciones.length > 0
+            ? taxiOpciones
+            : directorio
+                .filter((b) => b.rubro === 'TRANSPORTE')
+                .map((b) => ({
+                  tipo: 'TAXI',
+                  es_negocio: true,
+                  negocio_id: b.id,
+                  negocio_nombre: b.nombre,
+                  categoria: 'TRANSPORTE',
+                  titulo: b.nombre,
+                  descripcion: b.descripcion || `Taxi verificado en ${b.zona || 'Cusco'}`,
+                  zona: b.zona,
+                  lat: b.lat,
+                  lng: b.lng,
+                  abierto_ahora: b.en_linea === 1,
+                  horario: b.en_linea === 1 ? 'Disponible ahora' : 'Sujeto a disponibilidad',
+                  calificacion: b.calificacion || 4.8,
+                  eta_min: 5,
+                  precio_centavos: 1200,
+                  mejor_precio: true,
+                  disponible: b.en_linea === 1,
+                }));
+
+        return (
+          <div className="space-y-6">
+            {taxiFlipOptions.length > 0 && (
+              <GenerativeBentoFlipcards
+                defaultViewMode="FLIPCARD"
+                eyebrow="Dynamic Views Flipcard · Explora Cusco"
+                title={`Taxis y Movilidad Conectada en Cusco (${taxiFlipOptions.length})`}
+                subtitle="Vista Dynamic Flipcard abierta por defecto. Toca una unidad para ver su ficha y reservar, o cambia a Bento + Mapa, Rollo de Categorías o Cover Flow 3D."
+                query={query || 'quiero un taxi'}
+                activeCategory="TRANSPORTE"
+                modoResultado="NEGOCIOS"
+                opciones={taxiFlipOptions}
+                directorio={directorio}
+                allServicios={allServicios}
+                userLat={coords.lat}
+                userLng={coords.lng}
+                gpsLive={gpsStatus === 'live'}
+                onRequestGps={requestGps}
+                selectedKey={selectedCatalogKey}
+                onSelectKey={(k) => setSelectedCatalogKey(k)}
+                onOrderOption={(op) => openCatalogItemOrBusiness(op)}
+                onOpenBusinessChat={onOpenBusinessChat}
+                onResetHome={handleResetHome}
+                onQuickPrompt={(promptQ, cat) => {
+                  setQuery(promptQ);
+                  setSelectedRubro(cat || null);
+                  void handleSearch(promptQ, cat);
+                }}
+                showRoller={showRoller}
+                onToggleRoller={handleToggleRoller}
+                showCoverFlow={showCoverFlow}
+                onToggleCoverFlow={handleToggleCoverFlow}
+                extraNavPanel={navPanelsNode}
+              />
+            )}
+
+            <TaxiInDriveFlow
+              userLat={coords.lat}
+              userLng={coords.lng}
+              gpsLive={gpsStatus === 'live'}
+              onRequestGps={requestGps}
+              initialDestination={destino}
+              driverCatalog={taxiOpciones}
+              speakEnabled={speakReplies}
+              customerDoc={sharedCustomerDoc}
+              onCustomerDocVerified={handleSharedDocSynced}
+              onOrderCreated={onOrderCreated}
+            />
+          </div>
+        );
+      })()}
 
       {/* ==================================================================== */}
       {/* MODO 2: MARKETS ABIERTOS EN MAPA + COMPARADOR DE PRODUCTOS           */}
@@ -1938,6 +2049,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             </div>
           ) : (
             <GenerativeBentoFlipcards
+              defaultViewMode="FLIPCARD"
+              eyebrow="Dynamic Views Flipcard · Explora Cusco"
               title={`${rubroSolicitado || RUBRO_LABELS[activeCategory]} (${opciones.length} ${
                 modoResultado === 'NEGOCIOS' ? 'negocios' : 'opciones'
               })`}
@@ -1958,6 +2071,11 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               onOrderOption={(op) => openCatalogItemOrBusiness(op)}
               onOpenBusinessChat={onOpenBusinessChat}
               onResetHome={handleResetHome}
+              onQuickPrompt={(promptQ, cat) => {
+                setQuery(promptQ);
+                setSelectedRubro(cat || null);
+                void handleSearch(promptQ, cat);
+              }}
               showPriceTable={showCatalogPriceTable}
               onTogglePriceTable={() => setShowCatalogPriceTable((v) => !v)}
               showRoller={showRoller}
@@ -3188,6 +3306,89 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           defaultDoc={sharedCustomerDoc || customerDoc}
           onActiveTicketChange={setActiveSosTicket}
         />
+      )}
+
+      {homePromptOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Solicitar servicio o producto"
+          className="fixed inset-x-3 bottom-24 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-lg z-[950]"
+        >
+          <div className="glass-spotlight rounded-3xl p-4 sm:p-5 space-y-3.5 shadow-2xl">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <button
+                  type="button"
+                  onClick={() => handleVoiceCapture()}
+                  aria-label="Activar micrófono"
+                  className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-all ${
+                    voiceActive
+                      ? 'bg-[#E11D48] text-white animate-pulse shadow-md'
+                      : 'bg-[#04334B] dark:bg-[#F5C400] text-[#F5C400] dark:text-[#04334B]'
+                  }`}
+                >
+                  {voiceActive ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                </button>
+                <div className="min-w-0">
+                  <p className="text-xs font-extrabold text-[#04334B] dark:text-white truncate">
+                    {voiceActive ? 'Escuchando tu pedido...' : '¿Qué servicio o producto buscas?'}
+                  </p>
+                  <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+                    Habla o escribe: taxi, pizza, pollo a la brasa, botica, tour...
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setHomePromptOpen(false)}
+                aria-label="Cerrar solicitud"
+                className="w-9 h-9 rounded-xl glass-card-interactive flex items-center justify-center text-slate-700 dark:text-slate-200 shrink-0"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                const trimmed = homePromptText.trim();
+                if (!trimmed) {
+                  handleVoiceCapture();
+                  return;
+                }
+                setHomePromptOpen(false);
+                setLastTranscript(trimmed);
+                setQuery(trimmed);
+                setSelectedRubro(null);
+                setShowRoller(false);
+                setShowCoverFlow(false);
+                void handleSearch(trimmed);
+              }}
+              className="flex items-center gap-2"
+            >
+              <div className="relative flex-1 flex items-center">
+                <Search className="w-4 h-4 text-[#04334B] dark:text-[#F5C400] absolute left-3 pointer-events-none" />
+                <input
+                  ref={inputRef}
+                  type="text"
+                  value={homePromptText}
+                  onChange={(e) => setHomePromptText(e.target.value)}
+                  placeholder="Ej: Quiero un taxi, una pizza, pollo a la brasa..."
+                  className="glass-input w-full min-h-[46px] pl-9 pr-3 rounded-xl text-sm"
+                />
+              </div>
+              <button
+                type="submit"
+                disabled={loading}
+                className="min-h-[46px] px-4 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 chuspa-tactile-btn"
+              >
+                <Send className="w-3.5 h-3.5" />
+                <span>{loading ? 'Buscando...' : 'Solicitar'}</span>
+              </button>
+            </form>
+          </div>
+        </div>
       )}
     </div>
   );

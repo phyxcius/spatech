@@ -4,10 +4,10 @@ import {
   Briefcase,
   Compass,
   Grid,
+  Home,
   MapPin,
   MapPinned,
   MessageCircle,
-  Mic,
   Moon,
   Shield,
   Siren,
@@ -405,6 +405,7 @@ function AppContent({
 
   function handleUserAuthenticated(payload: { token: string; usuario: UserAccount }) {
     try {
+      window.sessionStorage.removeItem('lachuspa_client_subtab_v1');
       window.history.replaceState(null, '', '#/centro');
     } catch {
       // ignore history errors
@@ -430,6 +431,7 @@ function AppContent({
   function handleLogout() {
     try {
       window.sessionStorage.removeItem(APP_SESSION_KEY);
+      window.sessionStorage.removeItem('lachuspa_client_subtab_v1');
       const rawDraft =
         window.sessionStorage.getItem('lachuspa_auth_flow_state_v1') ||
         window.localStorage.getItem('lachuspa_auth_flow_state_v1');
@@ -525,16 +527,6 @@ function AppContent({
       seq: (prev?.seq || 0) + 1,
       negocioId,
     }));
-  }
-
-  function handleCenterButtonClick() {
-    if (view === 'CONCIERGE' && wechatTab === 'CENTER_HUB') {
-      setCenterMenuOpen((v) => !v);
-    } else {
-      setWechatTab('CENTER_HUB');
-      setView('CONCIERGE');
-      setCenterMenuOpen(false);
-    }
   }
 
   if (isClientGateActive) {
@@ -767,24 +759,24 @@ function AppContent({
         </div>
       )}
 
-      {/* Top Navbar Glassmorphism (Contrato 3 zonas limpio) */}
-      <header className="sticky top-0 z-[800] h-16 border-b glass-navbar text-slate-900 dark:text-slate-50">
-        <div className="max-w-[1440px] mx-auto h-full px-4 sm:px-6 flex items-center justify-between gap-8">
+      {/* Top Navbar Glassmorphism (Menú principal arriba en móvil y desktop) */}
+      <header className="sticky top-0 z-[800] border-b glass-navbar text-slate-900 dark:text-slate-50">
+        <div className="max-w-[1440px] mx-auto h-16 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-8">
           <button
             type="button"
             onClick={() => {
               setWechatTab('CENTER_HUB');
               setView('CONCIERGE');
             }}
-            className="font-display text-2xl sm:text-3xl font-bold tracking-tight whitespace-nowrap shrink-0 flex items-center gap-1.5"
+            className="font-display text-xl sm:text-3xl font-bold tracking-tight whitespace-nowrap shrink-0 flex items-center gap-1.5"
           >
             <span className="text-[#8A6820] dark:text-[#F5C400]">La</span>
             <span className="text-[#04334B] dark:text-white">Chuspa</span>
           </button>
 
-          {/* Zona 2: 5 enlaces principales single-line */}
+          {/* Zona 2 (Desktop): enlaces principales arriba */}
           {userSession ? (
-            <nav className="hidden lg:flex items-center gap-6 text-sm font-medium">
+            <nav className="hidden lg:flex items-center gap-5 text-sm font-medium">
               <button
                 type="button"
                 onClick={() => {
@@ -821,6 +813,34 @@ function AppContent({
               <button
                 type="button"
                 onClick={() => {
+                  setView('CONCIERGE');
+                  setWechatTab('CONTACTOS');
+                }}
+                className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                  view === 'CONCIERGE' && wechatTab === 'CONTACTOS'
+                    ? 'border-[#07C160] text-[#04334B] dark:text-[#6EE7B7] font-bold'
+                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
+                }`}
+              >
+                {t.navContacts}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setView('CONCIERGE');
+                  setWechatTab('DESCUBRIR');
+                }}
+                className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
+                  view === 'CONCIERGE' && wechatTab === 'DESCUBRIR'
+                    ? 'border-[#07C160] text-[#04334B] dark:text-[#6EE7B7] font-bold'
+                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
+                }`}
+              >
+                {t.navDiscover}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
                   setWechatTab('CENTER_HUB');
                   setView('SEGUIMIENTO');
                 }}
@@ -835,30 +855,16 @@ function AppContent({
               <button
                 type="button"
                 onClick={() => {
-                  setWechatTab('CENTER_HUB');
-                  setView('NEGOCIO');
+                  setView('CONCIERGE');
+                  setWechatTab('YO');
                 }}
                 className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                  view === 'NEGOCIO'
-                    ? 'border-[#D9AA00] text-[#04334B] dark:text-[#F5C400] font-bold'
+                  view === 'CONCIERGE' && wechatTab === 'YO'
+                    ? 'border-[#07C160] text-[#04334B] dark:text-[#6EE7B7] font-bold'
                     : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
                 }`}
               >
-                {t.navBusiness}
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setWechatTab('CENTER_HUB');
-                  setView('CENTRAL_SOS');
-                }}
-                className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
-                  view === 'CENTRAL_SOS'
-                    ? 'border-[#E11D48] text-[#E11D48] dark:text-rose-400 font-bold'
-                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
-                }`}
-              >
-                {t.navEmergencies}
+                {t.navMe}
               </button>
             </nav>
           ) : (
@@ -874,13 +880,13 @@ function AppContent({
           )}
 
           {/* Zona 3: Tema Glass + SOS + Menú Central */}
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setDarkMode((v) => !v)}
               aria-label={darkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
               title={darkMode ? 'Modo Claro' : 'Modo Oscuro'}
-              className="min-h-[42px] min-w-[42px] rounded-xl glass-card-interactive flex items-center justify-center text-slate-800 dark:text-amber-300 shrink-0"
+              className="min-h-[40px] min-w-[40px] sm:min-h-[42px] sm:min-w-[42px] rounded-xl glass-card-interactive flex items-center justify-center text-slate-800 dark:text-amber-300 shrink-0"
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -888,7 +894,7 @@ function AppContent({
               type="button"
               onClick={triggerSosModal}
               aria-label={t.btnSos}
-              className="min-h-[42px] px-3.5 rounded-xl bg-[#E11D48] hover:bg-rose-600 text-white text-xs font-extrabold tracking-wide whitespace-nowrap shrink-0 flex items-center gap-1.5 shadow-sm chuspa-tactile-btn"
+              className="min-h-[40px] sm:min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-[#E11D48] hover:bg-rose-600 text-white text-xs font-extrabold tracking-wide whitespace-nowrap shrink-0 flex items-center gap-1.5 shadow-sm chuspa-tactile-btn"
             >
               <Siren className="w-4 h-4" />
               <span>{t.btnSos}</span>
@@ -897,7 +903,7 @@ function AppContent({
               <button
                 type="button"
                 onClick={() => setCenterMenuOpen((v) => !v)}
-                className="min-h-[42px] px-3.5 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold whitespace-nowrap shrink-0 flex items-center gap-1.5 shadow-xs chuspa-tactile-btn"
+                className="min-h-[40px] sm:min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold whitespace-nowrap shrink-0 flex items-center gap-1.5 shadow-xs chuspa-tactile-btn"
               >
                 <Grid className="w-4 h-4" />
                 <span>{t.btnCenter}</span>
@@ -905,6 +911,104 @@ function AppContent({
             )}
           </div>
         </div>
+
+        {/* Menú superior móvil/tablet (trasladado de la parte inferior arriba) */}
+        {userSession && (
+          <nav
+            aria-label="Menú superior La Chuspa"
+            className="lg:hidden border-t border-slate-900/10 dark:border-white/10"
+          >
+            <div className="max-w-[1440px] mx-auto grid grid-cols-5 h-12 px-1">
+              <button
+                type="button"
+                onClick={() => {
+                  setView('CONCIERGE');
+                  setWechatTab('CENTER_HUB');
+                  setCenterMenuOpen(false);
+                }}
+                className={`h-full border-b-2 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors whitespace-nowrap ${
+                  view === 'CONCIERGE' && wechatTab === 'CENTER_HUB'
+                    ? 'border-[#D9AA00] text-[#04334B] dark:text-[#F5C400] font-bold'
+                    : 'border-transparent text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                <Home className="w-4 h-4" />
+                <span>{t.navHome}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setView('CONCIERGE');
+                  setWechatTab('CHATS');
+                  setCenterMenuOpen(false);
+                }}
+                className={`h-full relative border-b-2 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors whitespace-nowrap ${
+                  view === 'CONCIERGE' && wechatTab === 'CHATS'
+                    ? 'border-[#07C160] text-[#07C160] dark:text-[#6EE7B7] font-bold'
+                    : 'border-transparent text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                <div className="relative">
+                  <MessageCircle className="w-4 h-4" />
+                  {wechatUnreadCount > 0 && (
+                    <span className="absolute -top-1 -right-2 min-w-[14px] h-[14px] px-1 rounded-full bg-[#E11D48] text-white text-[9px] font-bold flex items-center justify-center">
+                      {wechatUnreadCount}
+                    </span>
+                  )}
+                </div>
+                <span>{t.navChats}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setView('CONCIERGE');
+                  setWechatTab('CONTACTOS');
+                  setCenterMenuOpen(false);
+                }}
+                className={`h-full border-b-2 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors whitespace-nowrap ${
+                  view === 'CONCIERGE' && wechatTab === 'CONTACTOS'
+                    ? 'border-[#07C160] text-[#07C160] dark:text-[#6EE7B7] font-bold'
+                    : 'border-transparent text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                <Users className="w-4 h-4" />
+                <span>{t.navContacts}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setView('CONCIERGE');
+                  setWechatTab('DESCUBRIR');
+                  setCenterMenuOpen(false);
+                }}
+                className={`h-full border-b-2 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors whitespace-nowrap ${
+                  view === 'CONCIERGE' && wechatTab === 'DESCUBRIR'
+                    ? 'border-[#07C160] text-[#07C160] dark:text-[#6EE7B7] font-bold'
+                    : 'border-transparent text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                <Compass className="w-4 h-4" />
+                <span>{t.navDiscover}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setView('CONCIERGE');
+                  setWechatTab('YO');
+                  setCenterMenuOpen(false);
+                }}
+                className={`h-full border-b-2 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors whitespace-nowrap ${
+                  view === 'CONCIERGE' && wechatTab === 'YO'
+                    ? 'border-[#07C160] text-[#07C160] dark:text-[#6EE7B7] font-bold'
+                    : 'border-transparent text-slate-600 dark:text-slate-300'
+                }`}
+              >
+                <User className="w-4 h-4" />
+                <span>{t.navMe}</span>
+              </button>
+            </div>
+          </nav>
+        )}
       </header>
 
       {/* Sub-barra Titular + Sonido (compacta en móvil/tablet; en desktop se complementa con Sidebar) */}
@@ -1149,143 +1253,31 @@ function AppContent({
         </div>
       )}
 
-      {/* Menú Inferior Estático WeChat + Voz en pulgar + Center Button (Glassmorphism) */}
+      {/* Botón Home centrado en la parte inferior para pedir / solicitar servicio o producto por voz o texto */}
       {userSession && (
-        <nav
-          aria-label="Menú inferior estático La Chuspa"
-          className="fixed bottom-0 left-0 right-0 z-[900] h-16 glass-navbar border-t"
-        >
-          <div className="max-w-3xl mx-auto h-full grid grid-cols-6 items-center px-1">
-            {/* 1. Chats */}
-            <button
-              type="button"
-              onClick={() => {
-                setView('CONCIERGE');
-                setWechatTab('CHATS');
-                setCenterMenuOpen(false);
-              }}
-              className={`h-full min-h-[44px] relative flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-[11px] font-medium transition-colors whitespace-nowrap ${
-                view === 'CONCIERGE' && wechatTab === 'CHATS'
-                  ? 'text-[#07C160] dark:text-[#6EE7B7] font-bold'
-                  : 'text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              <div className="relative">
-                <MessageCircle className="w-5 h-5" />
-                {wechatUnreadCount > 0 && (
-                  <span className="absolute -top-1 -right-2 min-w-[16px] h-[16px] px-1 rounded-full bg-[#E11D48] text-white text-[9px] font-bold flex items-center justify-center">
-                    {wechatUnreadCount}
-                  </span>
-                )}
-              </div>
-              <span className="truncate max-w-full">{t.navChats}</span>
-            </button>
-
-            {/* 2. Contactos */}
-            <button
-              type="button"
-              onClick={() => {
-                setView('CONCIERGE');
-                setWechatTab('CONTACTOS');
-                setCenterMenuOpen(false);
-              }}
-              className={`h-full min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-[11px] font-medium transition-colors whitespace-nowrap ${
-                view === 'CONCIERGE' && wechatTab === 'CONTACTOS'
-                  ? 'text-[#07C160] dark:text-[#6EE7B7] font-bold'
-                  : 'text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              <Users className="w-5 h-5" />
-              <span className="truncate max-w-full">{t.navContacts}</span>
-            </button>
-
-            {/* 3. CENTER BUTTON: Disco Solar Inca / Menú Central La Chuspa */}
-            <div className="h-full flex flex-col items-center justify-center relative">
-              <button
-                type="button"
-                onClick={handleCenterButtonClick}
-                aria-label={t.centerHubTitle}
-                title={t.centerHubTitle}
-                className="w-12 h-12 -mt-3.5 rounded-full bg-gradient-to-br from-[#F5C400] via-[#FFD83B] to-[#D9A700] border-4 border-white dark:border-slate-900 shadow-lg flex items-center justify-center text-[#04334B] hover:brightness-105 active:scale-95 transition-all"
-              >
-                <svg viewBox="0 0 32 32" className="w-6 h-6" aria-hidden="true">
-                  <circle cx="16" cy="16" r="8" fill="none" stroke="#04334B" strokeWidth="2" />
-                  <circle cx="16" cy="16" r="4" fill="#04334B" />
-                  <path
-                    d="M16 2v4M16 26v4M2 16h4M27 16h3M6.1 6.1l2.8 2.8M23.1 23.1l2.8 2.8M25.9 6.1l-2.8 2.8M8.9 23.1l-2.8 2.8"
-                    stroke="#04334B"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </button>
-              <span
-                className={`text-[10px] font-bold leading-none mt-0.5 whitespace-nowrap ${
-                  wechatTab === 'CENTER_HUB'
-                    ? 'text-[#04334B] dark:text-[#F5C400]'
-                    : 'text-slate-600 dark:text-slate-300'
-                }`}
-              >
-                {t.btnCenter}
+        <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-[900] pointer-events-none flex flex-col items-center">
+          <button
+            type="button"
+            onClick={() => {
+              setView('CONCIERGE');
+              setWechatTab('CENTER_HUB');
+              setCenterMenuOpen(false);
+              setVoiceTriggerSignal((s) => s + 1);
+            }}
+            aria-label="Home button · Pedir o solicitar servicio o producto"
+            title="Presiona Home button para pedir o hablar"
+            className="pointer-events-auto group relative flex flex-col items-center justify-center gap-1 focus:outline-none"
+          >
+            <span className="w-16 h-16 rounded-full glass-spotlight border-2 border-[#D9AA00]/80 dark:border-[#F5C400]/75 shadow-[0_12px_32px_-6px_rgba(4,51,75,0.42)] flex items-center justify-center transition-transform duration-150 group-hover:scale-105 group-active:scale-95">
+              <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#F5C400] via-[#FFD83B] to-[#D9A700] text-[#04334B] flex items-center justify-center shadow-inner">
+                <Home className="w-5 h-5 stroke-[2.4]" />
               </span>
-            </div>
-
-            {/* 4. VOZ EN PULGAR (Barra inferior fija con micrófono directo al Agente IA) */}
-            <button
-              type="button"
-              onClick={() => {
-                setView('CONCIERGE');
-                setWechatTab('CENTER_HUB');
-                setCenterMenuOpen(false);
-                setVoiceTriggerSignal((s) => s + 1);
-              }}
-              aria-label={t.navVoice}
-              title={t.meTapAndTalk}
-              className="h-full min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-[11px] font-bold text-[#04334B] dark:text-slate-100 hover:text-[#07C160] transition-colors whitespace-nowrap"
-            >
-              <span className="w-8 h-8 rounded-full bg-[#04334B] dark:bg-[#F5C400] text-[#F5C400] dark:text-[#04334B] flex items-center justify-center shadow-xs">
-                <Mic className="w-4 h-4" />
-              </span>
-              <span className="leading-none">{t.navVoice}</span>
-            </button>
-
-            {/* 5. Descubrir */}
-            <button
-              type="button"
-              onClick={() => {
-                setView('CONCIERGE');
-                setWechatTab('DESCUBRIR');
-                setCenterMenuOpen(false);
-              }}
-              className={`h-full min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-[11px] font-medium transition-colors whitespace-nowrap ${
-                view === 'CONCIERGE' && wechatTab === 'DESCUBRIR'
-                  ? 'text-[#07C160] dark:text-[#6EE7B7] font-bold'
-                  : 'text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              <Compass className="w-5 h-5" />
-              <span className="truncate max-w-full">{t.navDiscover}</span>
-            </button>
-
-            {/* 6. Yo */}
-            <button
-              type="button"
-              onClick={() => {
-                setView('CONCIERGE');
-                setWechatTab('YO');
-                setCenterMenuOpen(false);
-              }}
-              className={`h-full min-h-[44px] flex flex-col items-center justify-center gap-0.5 text-[10px] sm:text-[11px] font-medium transition-colors whitespace-nowrap ${
-                view === 'CONCIERGE' && wechatTab === 'YO'
-                  ? 'text-[#07C160] dark:text-[#6EE7B7] font-bold'
-                  : 'text-slate-600 dark:text-slate-300'
-              }`}
-            >
-              <User className="w-5 h-5" />
-              <span className="truncate max-w-full">{t.navMe}</span>
-            </button>
-          </div>
-        </nav>
+            </span>
+            <span className="px-2.5 py-0.5 rounded-full glass-card text-[10px] font-extrabold tracking-wide text-[#04334B] dark:text-[#F5C400] shadow-xs whitespace-nowrap">
+              Home button
+            </span>
+          </button>
+        </div>
       )}
     </div>
   );

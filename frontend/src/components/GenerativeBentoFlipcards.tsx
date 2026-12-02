@@ -71,6 +71,7 @@ export interface GenerativeBentoFlipcardsProps {
   showCoverFlow?: boolean;
   onToggleCoverFlow?: () => void;
   extraNavPanel?: React.ReactNode;
+  defaultViewMode?: 'FLIPCARD' | 'BENTO_MAP';
 }
 
 interface CardEntry {
@@ -121,6 +122,7 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
   showCoverFlow = false,
   onToggleCoverFlow,
   extraNavPanel,
+  defaultViewMode,
 }) => {
   const plan = useMemo(
     () =>
@@ -134,7 +136,7 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
   );
 
   const [viewMode, setViewMode] = useState<'BENTO_MAP' | 'FLIPCARD'>(() =>
-    featuredMode ? 'FLIPCARD' : plan.defaultView
+    defaultViewMode ?? (featuredMode ? 'FLIPCARD' : plan.defaultView)
   );
   const [selectedLetter, setSelectedLetter] = useState<AlphabetLetter>('TODAS');
   const [selectedAlphaCat, setSelectedAlphaCat] = useState<AlphabetCategoryItem | null>(null);
@@ -148,14 +150,14 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
 
   // Adapta el modo visual automáticamente cuando cambia la intención de búsqueda de la IA
   useEffect(() => {
-    setViewMode(featuredMode ? 'FLIPCARD' : plan.defaultView);
+    setViewMode(defaultViewMode ?? (featuredMode ? 'FLIPCARD' : plan.defaultView));
     setDetailEntryKey(null);
     setShowRouteMap(false);
     setInlineFilter('');
     setSelectedLetter('TODAS');
     setSelectedAlphaCat(null);
     setDeckWaveKey((k) => k + 1);
-  }, [featuredMode, plan.intent, plan.defaultView, query, activeCategory]);
+  }, [defaultViewMode, featuredMode, plan.intent, plan.defaultView, query, activeCategory]);
 
   const alphabetCategories = useMemo(
     () => buildAlphabetCategories(directorio, opciones),
