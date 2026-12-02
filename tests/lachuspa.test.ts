@@ -2823,3 +2823,83 @@ test('23. FCM Service Worker Push: config pública sin exponer server key, regis
   }
 });
 
+test('24. Travel Compositor Cusco: ideas turísticas, intent de paquetes turísticos y reserva autoritativa', async () => {
+  const { server, req, db } = await startTestServer();
+  try {
+    // 1. Intent "paquetes turisticos" clasifica estrictamente a TURISMO
+    const asisRes = await req('POST', '/api/public/asistente', {
+      query: 'paquetes turisticos en cusco con travel compositor',
+    });
+    assert.equal(asisRes.status, 200);
+    assert.equal(asisRes.data.categoria, 'TURISMO');
+
+    // 2. Obtener ideas, destinos y actividades conectadas
+    const ideasRes = await req('GET', '/api/public/travel-compositor/ideas');
+    assert.equal(ideasRes.status, 200);
+    assert.ok(Array.isArray(ideasRes.data.ideas) && ideasRes.data.ideas.length >= 4);
+    assert.ok(Array.isArray(ideasRes.data.destinos) && ideasRes.data.destinos.length >= 5);
+    assert.ok(Array.isArray(ideasRes.data.negocios_turismo) && ideasRes.data.negocios_turismo.length >= 2);
+    assert.ok(ideasRes.data.botica_soroche);
+
+    // 3. Rechazar reserva sin documento válido
+    const tourBiz = ideasRes.data.negocios_turismo[0];
+    const noDocRes = await req('POST', '/api/public/travel-compositor/reservar', {
+      negocio_id: tourBiz.id,
+      adults: 2,
+      selected_activity_ids: ['act-city-sacsayhuaman'],
+      metodo_pago: 'Yape',
+      cliente_nombre: 'Viajero Sin Doc',
+      cliente_telefono: '+51984111222',
+    });
+    assert.equal(noDocRes.status, 400);
+
+    // 4. Crear reserva válida con cálculo autoritativo en servidor (2 adultos, 2 actividades + transporte + kit soroche)
+    // City tour (4500*2 = 9000) + Valle Sagrado VIP (18000*2 = 36000) + Transporte ida/vuelta (9000) + Kit Soroche (8500) = 62500 centavos (S/ 625.00)
+    const bookRes = await req('POST', '/api/public/travel-compositor/reservar', {
+      negocio_id: tourBiz.id,
+      idea_id: 'idea-valle-lujo-3d',
+      origin: 'Lima (Aeropuerto Jorge Chávez)',
+      nationality: 'Perú (PE)',
+      travel_class: 'Boutique 4★',
+      start_date: '2026-12-18',
+      adults: 2,
+      extra_acclim_nights: 0,
+      include_transport: true,
+      include_hotel: false,
+      soroche_kit: true,
+      selected_activity_ids: ['act-city-sacsayhuaman', 'act-valle-sagrado-vip'],
+      stops: [
+        { id: 'valle-sagrado', nights: 1, include_hotel: false },
+        { id: 'cusco-centro', nights: 2, include_hotel: false },
+      ],
+      monto_centavos: 100, // intento de manipulación del cliente debe ignorarse
+      metodo_pago: 'Yape',
+      pago_telefono: '984111222',
+      pago_codigo_aprobacion: '123456',
+      cliente_nombre: 'VALERIA CUSCO TEST',
+      cliente_telefono: '+51984111222',
+      cliente_documento_tipo: 'DNI',
+      cliente_documento_numero: '45678912',
+      cliente_documento_verificado: true,
+    });
+    assert.equal(bookRes.status, 201);
+    assert.match(bookRes.data.pedido.codigo, /^TRV-CUSCO-\d+$/);
+    assert.equal(bookRes.data.pedido.categoria, 'TURISMO');
+    assert.equal(bookRes.data.total_centavos, 62500);
+    assert.equal(bookRes.data.pedido.monto_centavos, 62500);
+    assert.match(bookRes.data.cliente_pin, /^\d{4}$/);
+
+    // Verificar log WhatsApp registrado en BD
+    const waLog = db
+      .prepare(
+        "SELECT plantilla, estado FROM log_procesos_notificaciones WHERE canal = 'WHATSAPP' AND pedido_codigo = ?"
+      )
+      .get(bookRes.data.pedido.codigo) as { plantilla?: string; estado?: string } | undefined;
+    assert.ok(waLog);
+    assert.equal(waLog.plantilla, 'travel_compositor_reserva');
+  } finally {
+    server.close();
+  }
+});
+
+

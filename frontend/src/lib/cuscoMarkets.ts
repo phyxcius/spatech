@@ -632,9 +632,9 @@ export function detectSectorIntent(query: string): SectorIntentInfo {
     };
   }
 
-  // 9. Turismo & Guías
+  // 9. Turismo, Guías & Travel Compositor
   if (
-    /\b(tour|tours|turismo|guia|excursion|machu|picchu|valle sagrado|maras|moray|sacsayhuaman|vinicunca)\b/.test(
+    /\b(tour|tours|turismo|turistico|turisticos|paquete|paquetes|travel compositor|compositor|itinerario|circuito|guia|excursion|machu|picchu|valle sagrado|maras|moray|sacsayhuaman|vinicunca|humantay|ollantaytambo|pisac|chinchero)\b/.test(
       q
     )
   ) {
@@ -737,7 +737,7 @@ export function classifyRecordSectorClient(params: {
   if (/(casa de cambio|divisa|dolares|euros)/.test(probeText)) {
     return { specified: true, sectorKey: 'CASA_CAMBIO', sectorLabel: SECTOR_LABELS.CASA_CAMBIO };
   }
-  if (/(turismo|guia|machu|excursion)/.test(probeText)) {
+  if (/(turismo|turistico|paquete|itinerario|guia|machu|excursion|valle sagrado|vinicunca|humantay)/.test(probeText)) {
     return { specified: true, sectorKey: 'TURISMO', sectorLabel: SECTOR_LABELS.TURISMO };
   }
 

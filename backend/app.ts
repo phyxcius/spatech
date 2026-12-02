@@ -30,6 +30,12 @@ import {
   registerFcmToken,
   unregisterFcmToken,
 } from './fcm.ts';
+import {
+  computeTravelCompositorTotal,
+  CUSCO_ACTIVITIES_SEED,
+  CUSCO_DESTINATIONS_SEED,
+  CUSCO_IDEAS_SEED,
+} from './travelCompositor.ts';
 
 function safeParseJson<T>(raw: unknown): T | null {
   if (typeof raw !== 'string' || !raw.trim()) return null;
@@ -1599,6 +1605,292 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
       res.status(201).json({
         pedido: sanitizeOrderPublic(created),
         cliente_pin: pin,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  // Travel Compositor Cusco: ideas curadas + catálogo vivo de turismo + reserva unificada
+  app.get('/api/public/travel-compositor/ideas', publicLimiter, (_req, res, next) => {
+    try {
+      const tourismBiz = db
+        .prepare(
+          `SELECT id, codigo, nombre, zona, lat, lng, calificacion, telefono, descripcion
+           FROM negocios WHERE activo = 1 AND rubro = 'TURISMO' ORDER BY calificacion DESC, id ASC`
+        )
+        .all() as Array<{
+        id: number;
+        codigo: string;
+        nombre: string;
+        zona: string;
+        lat: number;
+        lng: number;
+        calificacion: number;
+        telefono: string;
+        descripcion: string;
+      }>;
+
+      const tourismItems = db
+        .prepare(
+          `SELECT sc.id, sc.negocio_id, n.codigo AS negocio_codigo, n.nombre AS negocio_nombre,
+                  sc.nombre, sc.descripcion, sc.precio_centavos, sc.duracion_min, sc.foto_url
+           FROM servicios_catalogo sc
+           JOIN negocios n ON n.id = sc.negocio_id
+           WHERE sc.disponible = 1 AND sc.categoria = 'TURISMO' AND n.activo = 1
+           ORDER BY sc.id ASC`
+        )
+        .all() as Array<{
+        id: number;
+        negocio_id: number;
+        negocio_codigo: string;
+        negocio_nombre: string;
+        nombre: string;
+        descripcion: string;
+        precio_centavos: number;
+        duracion_min: number;
+        foto_url: string | null;
+      }>;
+
+      const boticaSoroche = db
+        .prepare(
+          `SELECT n.id AS negocio_id, n.nombre AS negocio_nombre, n.zona, sc.id AS servicio_id, sc.nombre AS servicio_nombre, sc.precio_centavos
+           FROM negocios n
+           LEFT JOIN servicios_catalogo sc ON sc.negocio_id = n.id AND sc.disponible = 1
+           WHERE n.activo = 1 AND n.rubro = 'FARMACIA'
+           ORDER BY n.id ASC LIMIT 1`
+        )
+        .get() as
+        | {
+            negocio_id: number;
+            negocio_nombre: string;
+            zona: string;
+            servicio_id: number | null;
+            servicio_nombre: string | null;
+            precio_centavos: number | null;
+          }
+        | undefined;
+
+      res.json({
+        ideas: CUSCO_IDEAS_SEED,
+        destinos: CUSCO_DESTINATIONS_SEED,
+        actividades: CUSCO_ACTIVITIES_SEED.map((act) => {
+          const biz =
+            tourismBiz.find((b) => b.codigo === act.negocio_codigo) ||
+            tourismBiz[0];
+          const liveItem = tourismItems.find(
+            (s) => s.negocio_codigo === act.negocio_codigo && s.nombre.toLowerCase().includes(act.titulo.split(' ')[0].toLowerCase())
+          );
+          return {
+            ...act,
+            negocio_id: biz?.id || tourismBiz[0]?.id || null,
+            servicio_id: liveItem?.id || null,
+          };
+        }),
+        negocios_turismo: tourismBiz,
+        servicios_turismo: tourismItems,
+        botica_soroche: boticaSoroche || null,
+      });
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.post('/api/public/travel-compositor/reservar', publicLimiter, (req, res, next) => {
+    try {
+      const body = req.body || {};
+      const {
+        negocio_id,
+        idea_id,
+        origin,
+        nationality,
+        travel_class,
+        start_date,
+        adults,
+        extra_acclim_nights,
+        include_transport,
+        include_hotel,
+        soroche_kit,
+        resident_discount,
+        selected_activity_ids,
+        stops,
+        metodo_pago,
+        cliente_nombre,
+        cliente_telefono,
+        promotor_codigo,
+      } = body;
+
+      if (!METODOS_PAGO.includes(metodo_pago as MetodoPago)) {
+        throw new HttpError(400, 'Método de pago inválido');
+      }
+      if (typeof cliente_nombre !== 'string' || cliente_nombre.trim().length < 2) {
+        throw new HttpError(400, 'Nombre del viajero obligatorio');
+      }
+      if (typeof cliente_telefono !== 'string' || cliente_telefono.trim().length < 6) {
+        throw new HttpError(400, 'WhatsApp del viajero obligatorio');
+      }
+
+      const { docTipo, docNum, docVerif, docDireccionFiscal, comprobanteTipo } =
+        parseClienteDocumentoInput(body);
+
+      const requestedNegocioId = Number(negocio_id);
+      const negocio =
+        (Number.isInteger(requestedNegocioId) && requestedNegocioId > 0
+          ? (db
+              .prepare("SELECT * FROM negocios WHERE id = ? AND activo = 1 AND rubro = 'TURISMO'")
+              .get(requestedNegocioId) as unknown as NegocioRow | undefined)
+          : undefined) ||
+        (db
+          .prepare("SELECT * FROM negocios WHERE activo = 1 AND rubro = 'TURISMO' ORDER BY id ASC LIMIT 1")
+          .get() as unknown as NegocioRow | undefined);
+
+      if (!negocio) {
+        throw new HttpError(404, 'No hay agencias turísticas activas en Cusco para recibir el paquete');
+      }
+
+      // Cálculo autoritativo en servidor (nunca confía en totales enviados por el cliente)
+      const calc = computeTravelCompositorTotal({
+        adults,
+        extra_acclim_nights,
+        include_transport,
+        include_hotel,
+        soroche_kit,
+        resident_discount,
+        selected_activity_ids,
+        stops,
+      });
+
+      const pagoPhone = typeof body.pago_telefono === 'string' ? body.pago_telefono.trim() : '';
+      const pagoOtp = typeof body.pago_codigo_aprobacion === 'string' ? body.pago_codigo_aprobacion.trim() : '';
+      if ((metodo_pago === 'Yape' || metodo_pago === 'Plin') && pagoPhone && !/^9\d{8}$/.test(pagoPhone)) {
+        throw new HttpError(400, 'El celular Yape/Plin debe tener 9 dígitos iniciando en 9');
+      }
+      if ((metodo_pago === 'Yape' || metodo_pago === 'Plin') && pagoOtp && !/^\d{6}$/.test(pagoOtp)) {
+        throw new HttpError(400, 'El código de aprobación Yape/Plin debe tener 6 dígitos');
+      }
+
+      let validPromo: string | null = null;
+      if (typeof promotor_codigo === 'string' && promotor_codigo.trim()) {
+        const promo = db
+          .prepare('SELECT codigo FROM partners_afiliados WHERE codigo = ? AND activo = 1')
+          .get(promotor_codigo.trim().toUpperCase()) as { codigo: string } | undefined;
+        if (promo) validPromo = promo.codigo;
+      }
+
+      const ideaMatch = CUSCO_IDEAS_SEED.find((i) => i.id === String(idea_id || '').trim());
+      const stopNames = calc.resolvedStops.map((s) => `${s.stop.nombre.split('·')[0].trim()} (${s.nights}N)`).join(' → ');
+      const actNames = calc.resolvedActivities.map((a) => a.titulo).join(' + ');
+      const packageTitle = ideaMatch
+        ? `Paquete Cusco: ${ideaMatch.titulo} (${calc.totalDays}D/${calc.totalNights}N)`
+        : `Paquete Cusco Personalizado (${calc.totalDays}D · ${calc.adults} viajeros)`;
+      const resumenItinerario = `${stopNames} | Actividades: ${actNames}${
+        calc.sorocheKitCentavos > 0 ? ' + Kit Soroche' : ''
+      }${calc.extraAcclimNights > 0 ? ` + ${calc.extraAcclimNights} noche(s) aclimatación` : ''}`;
+
+      const pin = generateOrderPin();
+      const { hash, salt } = hashPin(pin);
+      const codigo = generateCode('TRV-CUSCO');
+
+      const pagoGateway =
+        metodo_pago === 'Yape'
+          ? 'YAPE_PASARELA'
+          : metodo_pago === 'Plin'
+            ? 'PLIN_CODIGO'
+            : metodo_pago === 'TAPP'
+              ? 'TAPP_BCRP'
+              : metodo_pago === 'Tarjeta'
+                ? 'TARJETA_TRANSFERENCIA'
+                : 'EFECTIVO';
+      const pagoEstado =
+        metodo_pago === 'Tarjeta'
+          ? 'TRANSFERENCIA_CONFIRMADA'
+          : metodo_pago === 'TAPP'
+            ? 'PENDIENTE_AUTORIZACION'
+            : pagoOtp
+              ? 'CODIGO_AUTORIZADO'
+              : 'PENDIENTE';
+      const pagoRef =
+        metodo_pago === 'TAPP'
+          ? 'TAPP-SOLICITUD'
+          : pagoOtp
+            ? `${metodo_pago.toUpperCase()}-${pagoPhone.slice(-4) || '0000'}-OK`
+            : null;
+
+      const transcripcion = [
+        `[TRAVEL COMPOSITOR CUSCO]`,
+        `Origen: ${typeof origin === 'string' && origin.trim() ? origin.trim().slice(0, 80) : 'Lima'}`,
+        `Nacionalidad: ${typeof nationality === 'string' && nationality.trim() ? nationality.trim().slice(0, 40) : 'Perú'}`,
+        `Clase: ${typeof travel_class === 'string' && travel_class.trim() ? travel_class.trim().slice(0, 40) : 'Turista / Boutique'}`,
+        `Inicio: ${typeof start_date === 'string' && start_date.trim() ? start_date.trim().slice(0, 20) : 'Próxima salida'}`,
+        `Viajeros: ${calc.adults}`,
+        resumenItinerario,
+      ]
+        .join(' · ')
+        .slice(0, 460);
+
+      const insertRes = db
+        .prepare(`
+          INSERT INTO pedidos_ordenes (
+            codigo, negocio_id, referido_negocio_id, promotor_codigo, categoria,
+            servicio_id, unidad_id, item_nombre, transcripcion, monto_centavos,
+            metodo_pago, estado, cliente_nombre, cliente_telefono,
+            cliente_documento_tipo, cliente_documento_numero, cliente_documento_verificado,
+            cliente_direccion_fiscal, comprobante_tipo,
+            pago_gateway, pago_referencia, pago_estado,
+            destino_texto, eta_min, fecha_hora_reserva, pin_hash, pin_salt, pin_cifrado, expires_at
+          )
+          VALUES (?, ?, NULL, ?, 'TURISMO', NULL, NULL, ?, ?, ?, ?, 'PENDIENTE_CONFIRMACION', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 15, ?, ?, ?, NULL, datetime('now', '+4 hours'))
+        `)
+        .run(
+          codigo,
+          negocio.id,
+          validPromo,
+          packageTitle.slice(0, 120),
+          transcripcion,
+          calc.totalCentavos,
+          metodo_pago,
+          cliente_nombre.trim(),
+          cliente_telefono.trim(),
+          docTipo,
+          docNum,
+          docVerif,
+          docDireccionFiscal,
+          comprobanteTipo,
+          pagoGateway,
+          pagoRef,
+          pagoEstado,
+          stopNames.slice(0, 160) || 'Cusco & Machu Picchu',
+          typeof start_date === 'string' && start_date.trim() ? start_date.trim().slice(0, 32) : null,
+          hash,
+          salt
+        );
+
+      logWhatsAppNotification(
+        db,
+        cliente_telefono.trim(),
+        'travel_compositor_reserva',
+        codigo,
+        `Tu viaje Cusco ${codigo} está en marcha (${calc.totalDays}D/${calc.totalNights}N · ${calc.adults} viajeros). Agencia coordinadora: ${negocio.nombre}. PIN de validación: ${pin}.`
+      );
+
+      const created = db
+        .prepare('SELECT * FROM pedidos_ordenes WHERE id = ?')
+        .get(Number(insertRes.lastInsertRowid)) as unknown as PedidoRow;
+
+      void syncOrderPinToFirebaseRtdb(codigo, pin);
+
+      res.status(201).json({
+        pedido: sanitizeOrderPublic(created),
+        cliente_pin: pin,
+        total_centavos: calc.totalCentavos,
+        resumen_itinerario: resumenItinerario,
+        desglose: {
+          actividades_centavos: calc.activitiesTotalCentavos,
+          hoteles_centavos: calc.hotelTotalCentavos,
+          transporte_centavos: calc.transportTotalCentavos,
+          kit_soroche_centavos: calc.sorocheKitCentavos,
+          descuento_centavos: calc.discountCentavos,
+        },
       });
     } catch (err) {
       next(err);

@@ -522,15 +522,20 @@ export const EmergencyDispatchCenter: React.FC = () => {
     let startLat = station.lat;
     let startLng = station.lng;
 
-    // Si el dispositivo tiene GPS activo del equipo de rescate, inicia desde su ubicación real
+    // Si el dispositivo tiene GPS activo del equipo de rescate, inicia desde su ubicación real (con timeout corto para nunca congelar)
     if (typeof navigator !== 'undefined' && navigator.geolocation) {
       try {
-        const pos = await new Promise<GeolocationPosition>((resolve, reject) =>
-          navigator.geolocation.getCurrentPosition(resolve, reject, {
-            enableHighAccuracy: true,
-            timeout: 2500,
-          })
-        );
+        const pos = await Promise.race([
+          new Promise<GeolocationPosition>((resolve, reject) =>
+            navigator.geolocation.getCurrentPosition(resolve, reject, {
+              enableHighAccuracy: true,
+              timeout: 1500,
+            })
+          ),
+          new Promise<never>((_, reject) =>
+            setTimeout(() => reject(new Error('geo-timeout')), 1600)
+          ),
+        ]);
         startLat = pos.coords.latitude;
         startLng = pos.coords.longitude;
       } catch {
@@ -926,6 +931,81 @@ export const EmergencyDispatchCenter: React.FC = () => {
               );
             })}
           </div>
+
+          {/* Mapa de Ruta de Auxilio en Tiempo Real (siempre visible en el panel de emergencias) */}
+          {focusedAlert && (
+            <div className="rounded-3xl border border-[#E6DFD3] bg-white p-4 sm:p-5 shadow-xs space-y-3.5">
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+                <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] uppercase tracking-[0.16em] font-black text-[#E11D48] flex items-center gap-1.5">
+                      <Navigation className="w-3.5 h-3.5" />
+                      Mapa de Ruta de Auxilio en Tiempo Real · #{focusedAlert.codigo}
+                    </span>
+                    <span className="px-2 py-0.5 rounded-lg bg-[#FDFBF7] border border-[#D5CBB8] font-mono-tabular text-[11px] font-bold text-[#04334B]">
+                      {routeMetrics
+                        ? `${routeMetrics.km} km · ETA ${routeMetrics.etaMin} min`
+                        : `${focusedAlert.distancia_km ?? focusedAlert.distancia ?? '0.9 km'} · ETA ${
+                            focusedAlert.eta_min ?? focusedAlert.eta ?? '3 min'
+                          }`}
+                    </span>
+                  </div>
+                  <p className="text-xs sm:text-sm font-bold text-[#04334B] mt-1 truncate">
+                    {focusedAlert.herido_nombre || focusedAlert.cliente_nombre} — {focusedAlert.ubicacion_texto}
+                  </p>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 shrink-0">
+                  {focusedAlert.estado === 'ACTIVA' ? (
+                    <button
+                      type="button"
+                      onClick={() => void handleTakeAuxilio(focusedAlert)}
+                      className="min-h-[38px] px-3.5 rounded-xl bg-[#E11D48] hover:bg-rose-600 text-white text-xs font-extrabold uppercase tracking-wider flex items-center gap-1.5 chuspa-tactile-btn"
+                    >
+                      <Siren className="w-3.5 h-3.5" />
+                      <span>{t.sosAcceptActivateRoute}</span>
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      disabled={gpsUpdatingCode === focusedAlert.codigo}
+                      onClick={() => handleAdvanceUnitStep(focusedAlert)}
+                      className="min-h-[38px] px-3.5 rounded-xl bg-[#F5C400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold"
+                    >
+                      Avanzar Unidad →
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => setSosMenuTab('RUTA')}
+                    className="min-h-[38px] px-3.5 rounded-xl bg-[#04334B] text-[#F5C400] text-xs font-bold flex items-center gap-1.5"
+                  >
+                    <Route className="w-3.5 h-3.5" />
+                    <span>Ampliar Ruta</span>
+                  </button>
+                </div>
+              </div>
+
+              <EmergencyGoogleMap
+                unitLat={focusedUnitLat}
+                unitLng={focusedUnitLng}
+                unitLabel={focusedAlert.atendida_por || focusedStation.label}
+                unitEntity={
+                  selectedEntity === 'TODOS' ? focusedAlert.resolvedEntity : selectedEntity
+                }
+                emergencyLat={focusedVictimLat}
+                emergencyLng={focusedVictimLng}
+                emergencyLabel={focusedAlert.herido_nombre || focusedAlert.cliente_nombre}
+                emergencySublabel={focusedAlert.ubicacion_texto}
+                showRoute={true}
+                alerts={mapPins}
+                selectedCodigo={focusedAlert.codigo}
+                onSelectAlert={(code) => setFocusedCodigo(code)}
+                onRouteMetrics={setRouteMetrics}
+                heightClass="h-[260px] sm:h-[310px]"
+              />
+            </div>
+          )}
 
           {/* Cola Sincronizada de Emergencias */}
           <div className="space-y-3">

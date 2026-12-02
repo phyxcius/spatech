@@ -54,10 +54,17 @@ export const CUSCO_ROLLER_PROMPTS: RollerPromptItem[] = [
     openConnectedOnly: true,
   },
   {
+    id: 'cat-paquetes-travel',
+    text: 'Paquetes Turísticos · Travel Compositor Cusco',
+    categoryLabel: 'PAQUETES',
+    keywords: 'paquete paquetes turisticos travel compositor itinerario circuito multidestino cusco machu picchu humantay vinicunca',
+    rubro: 'TURISMO',
+  },
+  {
     id: 'cat-turismo',
     text: 'Tours, Guías & Machu Picchu VIP',
     categoryLabel: 'TURISMO',
-    keywords: 'tour guia machu picchu valle sagrado excursion',
+    keywords: 'tour guia machu picchu valle sagrado excursion paquetes turisticos',
     rubro: 'TURISMO',
     openConnectedOnly: true,
   },

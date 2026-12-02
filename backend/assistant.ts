@@ -461,9 +461,9 @@ function resolveRequestedSector(query: string, forcedCategory?: Rubro): ServerSe
     };
   }
 
-  // 8. Turismo & Guías
+  // 8. Turismo & Guías / Travel Compositor Cusco
   if (
-    /(tour|tours|turismo|guia|machu|picchu|valle sagrado|maras|moray|excursion|sacsayhuaman|vinicunca)/.test(
+    /(tour|tours|turismo|turistico|turisticos|paquete|paquetes|travel compositor|compositor|itinerario|circuito|guia|machu|picchu|valle sagrado|maras|moray|excursion|sacsayhuaman|vinicunca|humantay|ollantaytambo|pisac|chinchero)/.test(
       q
     ) ||
     forcedCategory === 'TURISMO'
@@ -608,7 +608,7 @@ function classifyRecordSector(params: {
   if (/(casa de cambio|divisa|dolares|euros)/.test(probe)) {
     return { specified: true, sectorKey: 'CASA_CAMBIO', sectorLabel: SECTOR_LABELS.CASA_CAMBIO };
   }
-  if (/(turismo|guia|machu|excursion)/.test(probe)) {
+  if (/(turismo|turistico|paquete|itinerario|guia|machu|excursion|valle sagrado|vinicunca|humantay)/.test(probe)) {
     return { specified: true, sectorKey: 'TURISMO', sectorLabel: SECTOR_LABELS.TURISMO };
   }
 

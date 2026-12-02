@@ -76,6 +76,7 @@ import { IncaSolarDiscButton } from './RealisticHumanoidWidget.tsx';
 import { RevolutSwitcherBar, type SwitcherCardItem } from './RevolutMerchantSwitcher.tsx';
 import { DynamicRubroFields, PerforatedTicketSummary } from './DynamicRubroFields.tsx';
 import { TaxiInDriveFlow } from './TaxiInDriveFlow.tsx';
+import { TravelCompositorCusco } from './TravelCompositorCusco.tsx';
 import {
   YapePlinTransferCheckoutBox,
   type NegocioPagoInfo,
@@ -205,6 +206,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   const [modoResultado, setModoResultado] = useState<'NEGOCIOS' | 'PRODUCTOS'>('NEGOCIOS');
   const [directorio, setDirectorio] = useState<DirectorioNegocio[]>([]);
   const [allServicios, setAllServicios] = useState<ServicioCatalogo[]>([]);
+  const [tourismViewMode, setTourismViewMode] = useState<'COMPOSITOR' | 'MAPA_AGENCIAS'>('COMPOSITOR');
   const [selectedBusinessDrawer, setSelectedBusinessDrawer] = useState<ConciergeOpcion | null>(null);
   const [selectedCatalogKey, setSelectedCatalogKey] = useState<string | null>(null);
   const [showCatalogPriceTable, setShowCatalogPriceTable] = useState(false);
@@ -816,6 +818,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     setShowCatalogPriceTable(false);
     setSelectedCatalogKey(null);
     setActiveCategory(effectiveRubro);
+    if (effectiveRubro === 'TURISMO') {
+      const wantsDirectoryMap = /\b(solo agencias|solo guias|directorio|mapa agencias)\b/i.test(q);
+      setTourismViewMode(wantsDirectoryMap ? 'MAPA_AGENCIAS' : 'COMPOSITOR');
+    }
     setConciergeMode('CATALOG');
     if (parsedIntent.fromMyLocation || gpsStatus !== 'live') requestGps();
     setLoading(true);
@@ -1479,17 +1485,18 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     },
     {
       id: 'sw-turismo',
-      eyebrow: 'Turismo Cusco',
-      title: 'Tours & Machu Picchu',
-      subtitle: 'Agencias y guías conectados',
-      metric: 'VIP',
+      eyebrow: 'Travel Compositor',
+      title: 'Paquetes & Machu Picchu',
+      subtitle: 'Arma tu ruta Cusco o elige guía',
+      metric: 'Armar viaje',
       active: subTab === 'CONCIERGE' && conciergeMode === 'CATALOG' && activeCategory === 'TURISMO',
       icon: <Sparkles className="w-4 h-4" />,
       onClick: () => {
         setSubTab('CONCIERGE');
         setSelectedRubro('TURISMO');
-        setQuery('');
-        void handleSearch('', 'TURISMO');
+        setTourismViewMode('COMPOSITOR');
+        setQuery('Paquetes Turísticos · Travel Compositor Cusco');
+        void handleSearch('Paquetes Turísticos Cusco', 'TURISMO');
       },
     },
     {
@@ -1874,7 +1881,51 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             </div>
           </div>
 
-          {opciones.length === 0 ? (
+          {activeCategory === 'TURISMO' && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E6DFD3] bg-[#FAF8F5] p-2">
+              <div className="inline-flex flex-wrap gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setTourismViewMode('COMPOSITOR')}
+                  className={`min-h-[40px] px-4 rounded-xl text-xs font-extrabold transition-all ${
+                    tourismViewMode === 'COMPOSITOR'
+                      ? 'bg-[#04334B] text-[#F5C400] shadow-xs'
+                      : 'bg-white text-[#5A6570] border border-[#D5CBB8] hover:border-[#04334B]'
+                  }`}
+                >
+                  Travel Compositor · Armar Paquete Cusco
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTourismViewMode('MAPA_AGENCIAS')}
+                  className={`min-h-[40px] px-4 rounded-xl text-xs font-extrabold transition-all ${
+                    tourismViewMode === 'MAPA_AGENCIAS'
+                      ? 'bg-[#04334B] text-[#F5C400] shadow-xs'
+                      : 'bg-white text-[#5A6570] border border-[#D5CBB8] hover:border-[#04334B]'
+                  }`}
+                >
+                  Agencias y Guías Conectados en Mapa ({opciones.length})
+                </button>
+              </div>
+              <span className="text-[11px] font-semibold text-[#8A6820] px-2">
+                {tourismViewMode === 'COMPOSITOR'
+                  ? 'Motor multidestino + perfil de altura Cusco'
+                  : 'Explorando operadores conectados en GPS'}
+              </span>
+            </div>
+          )}
+
+          {activeCategory === 'TURISMO' && tourismViewMode === 'COMPOSITOR' ? (
+            <TravelCompositorCusco
+              directorio={directorio}
+              allServicios={allServicios}
+              customerDoc={sharedCustomerDoc}
+              onCustomerDocVerified={handleSharedDocSynced}
+              onOrderCreated={onOrderCreated}
+              onOpenBusinessChat={onOpenBusinessChat}
+              onSwitchToDirectoryMap={() => setTourismViewMode('MAPA_AGENCIAS')}
+            />
+          ) : opciones.length === 0 ? (
             <div className="rounded-2xl border border-amber-300/60 dark:border-amber-500/30 bg-white dark:bg-[#0D1322] p-7 sm:p-9 text-center space-y-3 chuspa-google-border">
               <p className="text-sm sm:text-base font-bold text-[#0B2538] dark:text-white">
                 No encontramos resultados exactos en el rubro {rubroSolicitado || RUBRO_LABELS[activeCategory]}
