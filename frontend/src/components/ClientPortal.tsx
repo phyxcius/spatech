@@ -8,15 +8,12 @@ import {
   MapPin,
   MessageCircle,
   Mic,
-  MicOff,
   Pill,
-  Search,
   ShieldAlert,
   Sparkles,
   Sprout,
   Ticket,
   Utensils,
-  Volume2,
   Wrench,
   X,
 } from 'lucide-react';
@@ -50,7 +47,6 @@ import {
   type ServicioCatalogo,
   type SharedCustomerDoc,
 } from '../types.ts';
-import { CuscoGeoMap, type GeoMapPin } from './CuscoGeoMap.tsx';
 import {
   EmergencyDispatchCenter,
   readPersistedActiveSosTicket,
@@ -59,6 +55,7 @@ import {
   type ActiveSosTicketSummary,
   type EmergencyItem,
 } from './DispatchAndRouteModules.tsx';
+import { GenerativeBentoFlipcards } from './GenerativeBentoFlipcards.tsx';
 import { MarketComparatorFlow } from './MarketComparatorFlow.tsx';
 import {
   BodegaMinimarketModule,
@@ -72,9 +69,9 @@ import {
   VITE_MP_PUBLIC_KEY,
 } from '../lib/mercadopago.ts';
 import { ClockTextRollerBox, type RollerTargetTab } from './ClockTextRollerBox.tsx';
-import { IncaSolarDiscButton } from './RealisticHumanoidWidget.tsx';
 import { RevolutSwitcherBar, type SwitcherCardItem } from './RevolutMerchantSwitcher.tsx';
 import { DynamicRubroFields, PerforatedTicketSummary } from './DynamicRubroFields.tsx';
+import { SpotlightSearchBar } from './SpotlightSearchBar.tsx';
 import { TaxiInDriveFlow } from './TaxiInDriveFlow.tsx';
 import { TravelCompositorCusco } from './TravelCompositorCusco.tsx';
 import {
@@ -89,6 +86,7 @@ interface ClientPortalProps {
   onOrderCreated: (pedido: PedidoPublico, pin: string) => void;
   openAssistantSignal: number;
   openSosSignal?: number;
+  openVoiceSignal?: number;
   initialCoords?: { lat: number; lng: number; gpsVerificado?: boolean } | null;
   externalPromptSignal?: { seq: number; query: string; categoria?: Rubro } | null;
   openBusinessCatalogSignal?: { seq: number; negocioId: number } | null;
@@ -141,6 +139,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   onOrderCreated,
   openAssistantSignal,
   openSosSignal = 0,
+  openVoiceSignal = 0,
   initialCoords = null,
   externalPromptSignal = null,
   openBusinessCatalogSignal = null,
@@ -217,6 +216,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   const [selectedBusinessDrawer, setSelectedBusinessDrawer] = useState<ConciergeOpcion | null>(null);
   const [selectedCatalogKey, setSelectedCatalogKey] = useState<string | null>(null);
   const [showCatalogPriceTable, setShowCatalogPriceTable] = useState(false);
+  const [showRoller, setShowRoller] = useState(false);
+  const [showCoverFlow, setShowCoverFlow] = useState(false);
   const [requestedMarketItems, setRequestedMarketItems] = useState<RequestedMarketItem[]>(() =>
     parseMarketQuery('leche, atún y arroz')
   );
@@ -649,6 +650,15 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       setSosOpen(true);
     }
   }, [openSosSignal]);
+
+  useEffect(() => {
+    if (openVoiceSignal > 0) {
+      setSubTab('CONCIERGE');
+      setSphereExpanded(true);
+      handleVoiceCapture();
+      setTimeout(() => inputRef.current?.focus(), 80);
+    }
+  }, [openVoiceSignal]);
 
   useEffect(() => {
     if (subTab === 'DIVISAS') {
@@ -1360,63 +1370,59 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   }
 
 
-  const catalogMapEntries = useMemo(() => {
-    const offsets: Array<[number, number]> = [
-      [0.0018, -0.0016],
-      [-0.0021, 0.0024],
-      [0.0028, 0.0019],
-      [-0.0015, -0.0028],
-      [0.0034, -0.0008],
-      [-0.0029, 0.0009],
-    ];
-    return opciones
-      .filter((op) => op.tipo !== 'TAXI' && op.categoria === activeCategory)
-      .map((op, idx) => {
-        const key = `${op.negocio_id}-${op.unidad_id || op.servicio_id || idx}`;
-        const biz = directorio.find((d) => d.id === op.negocio_id);
-        const [dLat, dLng] = offsets[idx % offsets.length];
-        const baseLat = op.lat ?? biz?.lat ?? coords.lat;
-        const baseLng = op.lng ?? biz?.lng ?? coords.lng;
-        const hasRealCoords = Boolean(op.lat || biz?.lat);
-        const lat = Number((baseLat + (idx === 0 && hasRealCoords ? 0 : dLat * 0.25)).toFixed(5));
-        const lng = Number((baseLng + (idx === 0 && hasRealCoords ? 0 : dLng * 0.25)).toFixed(5));
-        const priceText = op.es_negocio
-          ? op.horario === '24 horas'
-            ? 'Abierta 24h'
-            : op.abierto_ahora !== false
-            ? 'Abierta'
-            : 'Cerrada'
-          : op.tipo === 'DIVISA' && op.tasa_compra
-          ? `S/ ${op.tasa_compra.toFixed(3)}`
-          : formatSoles(op.precio_centavos);
-        return { key, op, lat, lng, priceText };
-      });
-  }, [opciones, activeCategory, directorio, coords.lat, coords.lng]);
+  const featuredHomeOpciones = useMemo<ConciergeOpcion[]>(() => {
+    if (directorio.length === 0) return [];
+    return directorio.slice(0, 12).map((biz) => {
+      const svcs = allServicios.filter(
+        (s) => s.negocio_id === biz.id && (s.disponible ?? 1) === 1
+      );
+      const minPrice = svcs.reduce(
+        (min, s) => (min === 0 || s.precio_centavos < min ? s.precio_centavos : min),
+        0
+      );
+      const firstPhoto = svcs.find((s) => Boolean(s.foto_url))?.foto_url || null;
+      return {
+        tipo: 'CATALOGO',
+        es_negocio: true,
+        total_productos: svcs.length,
+        negocio_id: biz.id,
+        negocio_nombre: biz.nombre,
+        categoria: biz.rubro,
+        titulo: biz.nombre,
+        descripcion:
+          biz.descripcion ||
+          `${biz.oficio_especifico || RUBRO_LABELS[biz.rubro]} verificado en ${biz.zona || 'Cusco'}`,
+        foto_url: firstPhoto,
+        zona: biz.zona,
+        lat: biz.lat,
+        lng: biz.lng,
+        abierto_ahora: biz.en_linea === 1,
+        horario: biz.en_linea === 1 ? 'Atención hoy' : 'Horario sujeto a reserva',
+        calificacion: biz.calificacion || 4.8,
+        eta_min: 15,
+        precio_centavos: minPrice,
+        mejor_precio: minPrice > 0,
+        disponible: biz.en_linea === 1,
+        oficio_especifico: biz.oficio_especifico,
+        oficio_id: biz.oficio_id || undefined,
+      };
+    });
+  }, [directorio, allServicios]);
 
-  const catalogPins: GeoMapPin[] = useMemo(
-    () =>
-      catalogMapEntries.map((entry, idx) => ({
-        id: entry.key,
-        lat: entry.lat,
-        lng: entry.lng,
-        priceText: entry.priceText,
-        sublabel: entry.op.negocio_nombre,
-        detailTitle: entry.op.es_negocio
-          ? `${entry.op.negocio_nombre} · ${entry.op.zona || 'Cusco'}`
-          : `${entry.op.titulo} · ${entry.op.negocio_nombre}`,
-        tier:
-          entry.op.abierto_ahora === false
-            ? 'closed'
-            : entry.op.mejor_precio
-            ? 'cheapest'
-            : idx % 3 === 2
-            ? 'high'
-            : 'mid',
-        kind: 'BUSINESS',
-        isOpen: entry.op.abierto_ahora !== false,
-      })),
-    [catalogMapEntries]
-  );
+  function handleResetHome() {
+    setSubTab('CONCIERGE');
+    setConciergeMode('SPHERE_IDLE');
+    setSphereExpanded(false);
+    setShowCatalogPriceTable(false);
+    setSelectedBusinessDrawer(null);
+    setLastTranscript(null);
+    setQuery('');
+    setSelectedRubro(null);
+    setReplyText(
+      'Presiona el Disco Solar Inca y dime qué necesitas en Cusco: taxi, farmacia, restaurante, hotel, tour u oficio.'
+    );
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
 
   function openCatalogItemOrBusiness(op: ConciergeOpcion) {
     if (op.tipo === 'DIVISA') {
@@ -1620,214 +1626,151 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       )}
 
       {/* ==================================================================== */}
-      {/* COVER FLOW 3D ESTILO ITUNES + ACCESOS RÁPIDOS POR CATEGORÍA          */}
+      {/* COVER FLOW 3D OPCIONAL                                               */}
       {/* ==================================================================== */}
-      <RevolutSwitcherBar
-        heading="Acceso rápido por servicio · Cover Flow"
-        subheading="Desliza el carrusel 3D y toca Buscar en la esquina para abrir sus negocios conectados"
-        items={switcherItems}
-        rightAction={
-          <button
-            type="button"
-            onClick={() => setSosOpen(true)}
-            className="min-h-[38px] px-3 rounded-xl border border-rose-300 bg-rose-50 text-xs font-bold text-[#C81E5B] flex items-center gap-1.5 chuspa-tactile-btn"
-          >
-            <ShieldAlert className="w-3.5 h-3.5" />
-            <span>{t.authOpSos}</span>
-          </button>
-        }
+      {showCoverFlow && (
+        <RevolutSwitcherBar
+          heading="Acceso rápido por servicio · Cover Flow"
+          subheading="Desliza el carrusel 3D y toca para abrir sus negocios conectados"
+          items={switcherItems}
+          rightAction={
+            <button
+              type="button"
+              onClick={() => setSosOpen(true)}
+              className="min-h-[38px] px-3 rounded-xl border border-rose-300 bg-rose-50 text-xs font-bold text-[#C81E5B] flex items-center gap-1.5 chuspa-tactile-btn"
+            >
+              <ShieldAlert className="w-3.5 h-3.5" />
+              <span>{t.authOpSos}</span>
+            </button>
+          }
+        />
+      )}
+
+      {/* ==================================================================== */}
+      {/* BUSCADOR SPOTLIGHT FLOTANTE -> SE FIJA ARRIBA AL BUSCAR              */}
+      {/* ==================================================================== */}
+      <SpotlightSearchBar
+        docked={subTab !== 'CONCIERGE' || conciergeMode !== 'SPHERE_IDLE'}
+        query={query}
+        onChangeQuery={(val) => {
+          setQuery(val);
+          setSelectedRubro(null);
+        }}
+        onSubmitSearch={(customQ, forcedCat) => {
+          setShowRoller(false);
+          setShowCoverFlow(false);
+          if (forcedCat) {
+            setSelectedRubro(forcedCat);
+          } else if (!customQ) {
+            setSelectedRubro(null);
+          }
+          void handleSearch(customQ, forcedCat);
+        }}
+        onResetHome={handleResetHome}
+        onVoicePress={handleSpherePress}
+        onSpeakReply={() => speakSpanish(replyText)}
+        onToggleSpeakReplies={() => {
+          const next = !speakReplies;
+          setSpeakReplies(next);
+          if (next) speakSpanish(replyText);
+          else stopSpeaking();
+        }}
+        onRequestGps={requestGps}
+        inputRef={inputRef}
+        loading={loading}
+        voiceActive={voiceActive}
+        avatarSpeaking={avatarSpeaking}
+        avatarMouthLevel={avatarMouthLevel}
+        gpsStatus={gpsStatus}
+        speakReplies={speakReplies}
+        replyText={replyText}
+        lastTranscript={lastTranscript}
+        lastResponseMs={lastResponseMs}
+        heroBadge={t.clientHeroBadge}
+        heroHeading={t.clientHeroHeading}
+        placeholder={t.clientSearchPlaceholder}
+        searchButtonLabel={t.clientSearchButton}
+        showRoller={showRoller}
+        onToggleRoller={() => setShowRoller((v) => !v)}
+        showCoverFlow={showCoverFlow}
+        onToggleCoverFlow={() => setShowCoverFlow((v) => !v)}
       />
 
-      {/* ==================================================================== */}
-      {/* ENTRADA IMPERIAL CUSCO CÁLIDA CON DISCO SOLAR INCA CENTRADO          */}
-      {/* ==================================================================== */}
-      <section className="rounded-3xl chuspa-paper-card overflow-hidden">
-        <div
-          className="px-5 sm:px-8 pt-7 pb-8 text-center relative border-b border-[#E6DFD3]"
-          style={{
-            backgroundImage:
-              'radial-gradient(circle at 50% 38%, rgba(245, 196, 0, 0.24), transparent 62%), linear-gradient(180deg, #FDFBF7 0%, #FBF5E4 55%, #FAF8F5 100%)',
-          }}
-        >
-          <div className="max-w-2xl mx-auto flex flex-col items-center gap-4">
-            <div className="space-y-1">
-              <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-[#8A6820]">
-                {t.clientHeroBadge}
-              </p>
-              <h1 className="font-display text-2xl sm:text-3xl font-bold tracking-tight text-[#04334B]">
-                {t.clientHeroHeading}
-              </h1>
-              {(conciergeMode !== 'SPHERE_IDLE' || subTab !== 'CONCIERGE') && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setSubTab('CONCIERGE');
-                    setConciergeMode('SPHERE_IDLE');
-                    setSphereExpanded(false);
-                    setShowCatalogPriceTable(false);
-                    setSelectedBusinessDrawer(null);
-                    setLastTranscript(null);
-                    setReplyText(
-                      'Presiona el Disco Solar Inca y dime qué necesitas en Cusco: taxi, farmacia, restaurante, hotel, tour u oficio.'
-                    );
-                  }}
-                  className="text-xs font-bold text-[#04334B] hover:underline"
-                >
-                  ← Volver a la vista inicial
-                </button>
-              )}
-            </div>
-
-            {/* Disco Solar Inca en el centro */}
-            <div className="py-1">
-              <IncaSolarDiscButton
-                sizeClass="w-28 h-28 sm:w-32 sm:h-32"
-                listening={voiceActive}
-                speaking={avatarSpeaking}
-                mouthLevel={avatarMouthLevel}
-                onClick={handleSpherePress}
-                ariaLabel="Presionar Disco Solar Inca para solicitar"
-                title="Presiona el Disco Solar Inca para dictar o activar tu solicitud"
-              />
-            </div>
-
-            <div className="space-y-1.5 max-w-xl">
-              {lastTranscript && (
-                <p className="text-xs font-mono-tabular font-semibold text-[#8A6820]">
-                  Escuché: «{lastTranscript}»
-                </p>
-              )}
-              <div className="flex items-center justify-center gap-2">
-                <p className="text-sm sm:text-base text-[#1C252C] font-medium leading-relaxed">
-                  {replyText}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => speakSpanish(replyText)}
-                  aria-label="Escuchar voz"
-                  className="w-9 h-9 rounded-full border border-[#D5CBB8] bg-white text-[#04334B] flex items-center justify-center shrink-0 hover:border-[#04334B] shadow-xs"
-                >
-                  <Volume2 className="w-4 h-4" />
-                </button>
-              </div>
-              {lastResponseMs !== null && (
-                <p className="text-[11px] font-mono-tabular text-[#5A6570]">
-                  Respuesta en {lastResponseMs} ms
-                </p>
-              )}
-            </div>
-
-            {/* Buscador táctil centrado bajo el Disco Solar Inca */}
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                setSelectedRubro(null);
-                handleSearch();
-              }}
-              className="flex flex-col sm:flex-row gap-2.5 w-full max-w-xl pt-1"
-            >
-              <div className="relative flex-1 flex items-center">
-                <Search className="w-4 h-4 text-[#04334B] absolute left-4 pointer-events-none" />
-                <input
-                  ref={inputRef}
-                  type="text"
-                  value={query}
-                  onChange={(e) => {
-                    setQuery(e.target.value);
-                    setSelectedRubro(null);
-                  }}
-                  placeholder={t.clientSearchPlaceholder}
-                  className="w-full min-h-[50px] pl-11 pr-12 rounded-2xl border border-[#D5CBB8] bg-white text-sm sm:text-base text-[#1C252C] placeholder:text-[#5A6570] focus:outline-none focus:border-[#04334B] shadow-xs"
-                />
-                <button
-                  type="button"
-                  onClick={() => handleVoiceCapture()}
-                  aria-label="Dictar por voz"
-                  className={`absolute right-2 w-9 h-9 rounded-xl flex items-center justify-center ${
-                    voiceActive ? 'bg-[#E11D48] text-white' : 'text-[#04334B] hover:bg-[#FAF8F5]'
-                  }`}
-                >
-                  {voiceActive ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-                </button>
-              </div>
-              <button
-                type="submit"
-                disabled={loading}
-                className="min-h-[50px] px-7 rounded-2xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-sm font-extrabold whitespace-nowrap shrink-0 chuspa-tactile-btn"
-              >
-                {loading ? '...' : t.clientSearchButton}
-              </button>
-            </form>
-
-            {/* Rollo de texto estilo configurador de reloj para buscar categorías en Agente La Chuspa */}
-            <ClockTextRollerBox
-              value={query}
-              onChangeText={(nextText, rubro) => {
-                setQuery(nextText);
-                setSelectedRubro(rubro || null);
-              }}
-              onSubmitPrompt={(promptText, rubro, targetTab?: RollerTargetTab) => {
-                setQuery(promptText);
-                setSelectedRubro(rubro || null);
-                if (targetTab === 'DIVISAS' || targetTab === 'BUTACAS' || targetTab === 'CAMPO' || targetTab === 'BODEGA') {
-                  setSubTab(targetTab);
-                  return;
-                }
-                if (targetTab === 'OFICIOS' && !rubro) {
-                  setSubTab('OFICIOS');
-                  return;
-                }
-                setSubTab('CONCIERGE');
-                void handleSearch(promptText, rubro);
-              }}
-            />
-            {/* Barra compacta de utilidades GPS y Voz (sin botones redundantes de categorías) */}
-            <div className="flex flex-wrap items-center justify-center gap-2 pt-1">
-              <button
-                type="button"
-                onClick={requestGps}
-                className="min-h-[40px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs font-semibold text-[#1C252C] flex items-center gap-1.5 hover:border-[#04334B]"
-              >
-                <MapPin className="w-3.5 h-3.5 text-[#15803D]" />
-                <span>{gpsStatus === 'live' ? 'GPS Activo' : 'Activar mi GPS'}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  const next = !speakReplies;
-                  setSpeakReplies(next);
-                  if (next) speakSpanish(replyText);
-                  else stopSpeaking();
-                }}
-                className={`min-h-[40px] px-3.5 rounded-xl border text-xs font-semibold flex items-center gap-1.5 ${
-                  speakReplies
-                    ? 'border-[#04334B] bg-[#FFFDF4] text-[#04334B]'
-                    : 'border-[#D5CBB8] bg-white text-[#5A6570]'
-                }`}
-              >
-                <Volume2 className="w-3.5 h-3.5" />
-                <span>{speakReplies ? 'Voz Activa' : 'Voz Silenciada'}</span>
-              </button>
-            </div>
-          </div>
+      {/* ROLLO DE CATEGORÍAS DESPLEGABLE (POR DEMANDA) */}
+      {showRoller && (
+        <div className="rounded-3xl chuspa-paper-card p-4 sm:p-5">
+          <ClockTextRollerBox
+            value={query}
+            onChangeText={(nextText, rubro) => {
+              setQuery(nextText);
+              setSelectedRubro(rubro || null);
+            }}
+            onSubmitPrompt={(promptText, rubro, targetTab?: RollerTargetTab) => {
+              setShowRoller(false);
+              setQuery(promptText);
+              setSelectedRubro(rubro || null);
+              if (
+                targetTab === 'DIVISAS' ||
+                targetTab === 'BUTACAS' ||
+                targetTab === 'CAMPO' ||
+                targetTab === 'BODEGA'
+              ) {
+                setSubTab(targetTab);
+                return;
+              }
+              if (targetTab === 'OFICIOS' && !rubro) {
+                setSubTab('OFICIOS');
+                return;
+              }
+              setSubTab('CONCIERGE');
+              void handleSearch(promptText, rubro);
+            }}
+          />
         </div>
-      </section>
+      )}
 
       {errorMsg && (
-        <div className="rounded-2xl border border-rose-500/40 bg-rose-50 dark:bg-rose-950/30 px-4 py-3 text-sm text-rose-700 dark:text-rose-300">
+        <div className="rounded-2xl border border-rose-500/40 bg-rose-50 px-4 py-3 text-sm text-rose-700">
           {errorMsg}
         </div>
       )}
 
       {/* ==================================================================== */}
-      {/* MODO 0 (INICIO): SIN MAPA NI LISTA DE PRECIOS HASTA SOLICITAR        */}
-      {/* El mapa se activa únicamente cuando el cliente solicita al agente    */}
+      {/* MODO 0 (INICIO): FLIPCARDS DESTACADAS EN DYNAMIC VIEWS               */}
       {/* ==================================================================== */}
+      {subTab === 'CONCIERGE' && conciergeMode === 'SPHERE_IDLE' && featuredHomeOpciones.length > 0 && (
+        <GenerativeBentoFlipcards
+          featuredMode
+          eyebrow="Dynamic Views Flipcard · Explora Cusco"
+          title="Negocios y Experiencias Conectadas en Cusco"
+          subtitle="Toca cualquier tarjeta para ver su descripción, servicios, calcular ruta en Google Maps (Cómo llegar) o generar tu reserva directa."
+          query=""
+          activeCategory="RESTAURANTE"
+          modoResultado="NEGOCIOS"
+          opciones={featuredHomeOpciones}
+          directorio={directorio}
+          allServicios={allServicios}
+          userLat={coords.lat}
+          userLng={coords.lng}
+          gpsLive={gpsStatus === 'live'}
+          onRequestGps={requestGps}
+          selectedKey={selectedCatalogKey}
+          onSelectKey={(k) => setSelectedCatalogKey(k)}
+          onOrderOption={(op) => openCatalogItemOrBusiness(op)}
+          onOpenBusinessChat={onOpenBusinessChat}
+          onResetHome={handleResetHome}
+          onQuickPrompt={(promptQ, cat) => {
+            setQuery(promptQ);
+            setSelectedRubro(cat || null);
+            void handleSearch(promptQ, cat);
+          }}
+        />
+      )}
 
       {/* ==================================================================== */}
       {/* MODO 1: TAXI POR GEOLOCALIZACIÓN (INDRIVE / FACILITO)                */}
       {/* ==================================================================== */}
-      <div ref={resultsSectionRef} className="scroll-mt-4 space-y-5">
+      <div ref={resultsSectionRef} className="scroll-mt-36 space-y-5">
       {subTab === 'CONCIERGE' && conciergeMode === 'TAXI_INDRIVE' && (
         <TaxiInDriveFlow
           userLat={coords.lat}
@@ -1988,368 +1931,30 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               </div>
             </div>
           ) : (
-            <div className="space-y-5">
-              {/* Mapa grande centrado + Carrusel lateral derecho */}
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-                <div className="lg:col-span-8">
-                  <CuscoGeoMap
-                    mode="MARKET"
-                    userLat={coords.lat}
-                    userLng={coords.lng}
-                    pins={catalogPins}
-                    selectedPinId={selectedCatalogKey ?? catalogMapEntries[0]?.key ?? null}
-                    onSelectPin={(id) => {
-                      setSelectedCatalogKey(id);
-                      const found = catalogMapEntries.find((e) => e.key === id);
-                      if (!found) return;
-                      openCatalogItemOrBusiness(found.op);
-                    }}
-                    onRequestPinAction={(id) => {
-                      const found = catalogMapEntries.find((e) => e.key === id);
-                      if (!found) return;
-                      openCatalogItemOrBusiness(found.op);
-                    }}
-                    onRequestGps={requestGps}
-                    gpsLive={gpsStatus === 'live'}
-                    heightClass="h-[52vh] sm:h-[520px] min-h-[400px]"
-                  />
-                </div>
-
-                <div className="lg:col-span-4 rounded-3xl border border-[#D8E2EC] dark:border-white/15 bg-white dark:bg-[#052030] p-3.5 flex flex-col max-h-[520px] shadow-md">
-                  <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-[#D8E2EC] dark:border-white/10">
-                    <div>
-                      <p className="text-xs font-bold text-[#0B2538] dark:text-white">
-                        {modoResultado === 'NEGOCIOS'
-                          ? 'Establecimientos Disponibles'
-                          : 'Productos Encontrados'}
-                      </p>
-                      <p className="text-[10px] text-[#516478] dark:text-slate-400">
-                        {modoResultado === 'NEGOCIOS'
-                          ? 'Toca un establecimiento para ver sus productos'
-                          : 'Desliza de arriba a abajo para elegir'}
-                      </p>
-                    </div>
-                    <span className="text-[11px] font-mono-tabular font-bold text-[#1565F5]">
-                      {catalogMapEntries.length}
-                    </span>
-                  </div>
-
-                  <div className="flex-1 overflow-y-auto space-y-2.5 pr-1">
-                    {catalogMapEntries.map((entry) => {
-                      const selected =
-                        (selectedCatalogKey ?? catalogMapEntries[0]?.key) === entry.key;
-                      const isBiz = Boolean(entry.op.es_negocio);
-                      return (
-                        <div
-                          key={entry.key}
-                          onClick={() => setSelectedCatalogKey(entry.key)}
-                          className={`rounded-2xl border p-3 cursor-pointer transition-all space-y-1.5 ${
-                            selected
-                              ? 'border-[#1565F5] bg-[#EBF3FF]/70 dark:bg-[#1565F5]/15 shadow-sm'
-                              : 'border-[#D8E2EC] dark:border-white/10 bg-[#F7FAFC] dark:bg-[#031622]'
-                          }`}
-                        >
-                          <div className="flex items-start justify-between gap-2.5">
-                            {isSafePhotoUrl(entry.op.foto_url) && (
-                              <img
-                                src={entry.op.foto_url || ''}
-                                alt={isBiz ? entry.op.negocio_nombre : entry.op.titulo}
-                                referrerPolicy="no-referrer"
-                                className="w-12 h-12 rounded-xl object-cover border border-black/10 shrink-0"
-                              />
-                            )}
-                            <div className="min-w-0 flex-1">
-                              <p className="text-xs font-bold text-[#0B2538] dark:text-white truncate">
-                                {entry.op.negocio_nombre}
-                              </p>
-                              <p className="text-[11px] text-[#516478] dark:text-slate-300 line-clamp-2">
-                                {isBiz ? entry.op.descripcion : entry.op.titulo}
-                              </p>
-                            </div>
-                            <span className="text-[11px] font-mono-tabular font-extrabold text-[#1565F5] dark:text-[#F5C400] shrink-0">
-                              {entry.priceText}
-                            </span>
-                          </div>
-                          <div className="flex items-center justify-between gap-2 pt-1">
-                            <span className="text-[10px] text-[#516478] dark:text-slate-400">
-                              <span
-                                className={
-                                  entry.op.abierto_ahora !== false
-                                    ? 'text-emerald-600 dark:text-emerald-400 font-semibold'
-                                    : 'text-rose-500 font-semibold'
-                                }
-                              >
-                                {entry.op.abierto_ahora !== false
-                                  ? `Abierta${entry.op.horario ? ` · ${entry.op.horario}` : ''}`
-                                  : 'Cerrado'}
-                              </span>
-                              {' · '}
-                              {entry.op.zona || 'Cusco'}
-                              {entry.op.distancia_km !== undefined
-                                ? ` · ${entry.op.distancia_km.toFixed(1)} km`
-                                : ''}
-                            </span>
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              {onOpenBusinessChat && (
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    onOpenBusinessChat(
-                                      entry.op.negocio_id,
-                                      entry.op.negocio_nombre,
-                                      !isBiz
-                                        ? {
-                                            titulo: entry.op.titulo,
-                                            precioCentavos: entry.op.precio_centavos,
-                                            fotoUrl: entry.op.foto_url || null,
-                                          }
-                                        : undefined
-                                    );
-                                  }}
-                                  className="min-h-[30px] px-2.5 rounded-lg bg-[#07C160] hover:bg-[#06AD56] text-white text-[11px] font-bold inline-flex items-center gap-1"
-                                >
-                                  <MessageCircle className="w-3 h-3" />
-                                  <span>Chat</span>
-                                </button>
-                              )}
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  openCatalogItemOrBusiness(entry.op);
-                                }}
-                                className="min-h-[30px] px-3 rounded-lg bg-[#F5C400] hover:bg-[#E2B400] text-[#04334B] text-[11px] font-extrabold shrink-0"
-                              >
-                                {isBiz ? 'Ver productos' : 'Solicitar'}
-                              </button>
-                            </div>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              </div>
-
-              {/* Solo mostrar tabla comparativa de precios cuando el usuario pidió un PRODUCTO concreto */}
-              {modoResultado === 'PRODUCTOS' && (
-                <>
-                  <div className="flex items-center justify-end">
-                    <button
-                      type="button"
-                      onClick={() => setShowCatalogPriceTable((v) => !v)}
-                      className="text-xs font-semibold text-[#1565F5] dark:text-[#60A5FA] hover:underline"
-                    >
-                      {showCatalogPriceTable
-                        ? 'Ocultar lista comparativa'
-                        : 'Ver lista comparativa de precios →'}
-                    </button>
-                  </div>
-
-                  {showCatalogPriceTable && (
-                    <div className="rounded-3xl border border-[#D8E2EC] dark:border-white/15 bg-white dark:bg-[#052030] p-4 sm:p-5 shadow-md overflow-hidden">
-                      <div className="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-[#D8E2EC] dark:border-white/10">
-                        <div>
-                          <h3 className="text-sm font-bold text-[#0B2538] dark:text-white">
-                            Lista Comparativa · La Chuspa
-                          </h3>
-                          <p className="text-[11px] text-[#516478] dark:text-slate-400">
-                            Ordenado de menor a mayor tarifa para escoger al proveedor
-                          </p>
-                        </div>
-                        <span className="text-[11px] font-mono-tabular font-semibold text-[#1565F5]">
-                          {catalogMapEntries.length} opciones
-                        </span>
-                      </div>
-                      <div className="overflow-x-auto">
-                        <table className="w-full text-left text-xs border-collapse">
-                          <thead>
-                            <tr className="border-b border-[#D8E2EC] dark:border-white/10 text-[11px] uppercase tracking-wider text-[#516478] dark:text-slate-400">
-                              <th className="py-2.5 pr-3 font-semibold">Negocio</th>
-                              <th className="py-2.5 pr-3 font-semibold">Servicio / Producto</th>
-                          <th className="py-2.5 pr-3 font-semibold">Distancia · ETA</th>
-                          <th className="py-2.5 pr-3 font-semibold text-right">Precio</th>
-                          <th className="py-2.5 pl-3 font-semibold text-right">Acción</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-[#D8E2EC]/70 dark:divide-white/10">
-                        {catalogMapEntries.map((entry) => {
-                          const op = entry.op;
-                          return (
-                            <tr
-                              key={`tbl-${entry.key}`}
-                              onClick={() => setSelectedCatalogKey(entry.key)}
-                              className={`cursor-pointer transition-colors ${
-                                entry.key === selectedCatalogKey
-                                  ? 'bg-[#EBF3FF] dark:bg-[#1565F5]/15'
-                                  : 'hover:bg-[#F7FAFC] dark:hover:bg-white/[0.03]'
-                              }`}
-                            >
-                              <td className="py-3 pr-3 font-semibold text-[#0B2538] dark:text-white">
-                                <div>{op.negocio_nombre}</div>
-                                <div className="text-[10px] font-mono-tabular text-[#516478] dark:text-slate-400">
-                                  ★ {op.calificacion.toFixed(2)}
-                                </div>
-                              </td>
-                              <td className="py-3 pr-3 text-[#516478] dark:text-slate-300">
-                                <div className="font-medium text-[#0B2538] dark:text-white">
-                                  {op.titulo}
-                                </div>
-                                {op.mejor_precio && (
-                                  <span className="text-[10px] font-bold text-[#1565F5] dark:text-[#F5C400]">
-                                    Mejor tarifa encontrada
-                                  </span>
-                                )}
-                              </td>
-                              <td className="py-3 pr-3 font-mono-tabular text-[#516478] dark:text-slate-400 whitespace-nowrap">
-                                {op.distancia_km !== undefined ? `${op.distancia_km.toFixed(1)} km · ` : ''}
-                                {op.eta_min} min
-                              </td>
-                              <td className="py-3 pr-3 text-right font-mono-tabular font-black text-sm whitespace-nowrap text-[#0B2538] dark:text-white">
-                                {entry.priceText}
-                              </td>
-                              <td className="py-3 pl-3 text-right whitespace-nowrap">
-                                <button
-                                  type="button"
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    if (op.tipo === 'DIVISA') {
-                                      setSubTab('DIVISAS');
-                                    } else {
-                                      setSheetError(null);
-                                      setSelectedOption(op);
-                                      if (!isDocValid) {
-                                        notifyDocumentAlertIfNeeded(op.titulo, false);
-                                      }
-                                    }
-                                  }}
-                                  className="min-h-[34px] px-3.5 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] text-[#04334B] text-[11px] font-extrabold"
-                                >
-                                  {op.tipo === 'DIVISA' ? 'Cotizar' : 'Escoger'}
-                                </button>
-                              </td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
-                  </div>
-                </div>
-                  )}
-                </>
+            <GenerativeBentoFlipcards
+              title={`${rubroSolicitado || RUBRO_LABELS[activeCategory]} (${opciones.length} ${
+                modoResultado === 'NEGOCIOS' ? 'negocios' : 'opciones'
+              })`}
+              query={query}
+              activeCategory={activeCategory}
+              modoResultado={modoResultado}
+              opciones={opciones.filter(
+                (op) => op.tipo !== 'TAXI' && op.categoria === activeCategory
               )}
-
-              {/* Tarjetas completas debajo para detalle extendido */}
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                {catalogMapEntries.map((entry) => {
-                  const op = entry.op;
-                  const isHighlighted = entry.key === selectedCatalogKey;
-                  const isBiz = Boolean(op.es_negocio);
-                  return (
-                    <article
-                      key={entry.key}
-                      onClick={() => setSelectedCatalogKey(entry.key)}
-                      className={`rounded-2xl border bg-white dark:bg-[#0D1322] p-6 flex flex-col justify-between gap-5 transition-all cursor-pointer ${
-                        isHighlighted
-                          ? 'border-[#4285F4] ring-2 ring-[#4285F4]/35 shadow-xl'
-                          : op.mejor_precio
-                          ? 'border-[#D4AF37]/60'
-                          : 'border-black/10 dark:border-white/10'
-                      }`}
-                    >
-                      <div className="space-y-2.5">
-                        {isSafePhotoUrl(op.foto_url) && (
-                          <div className="rounded-xl overflow-hidden border border-black/10 dark:border-white/10 h-40 bg-[#F7FAFC] dark:bg-[#052030]">
-                            <img
-                              src={op.foto_url || ''}
-                              alt={isBiz ? op.negocio_nombre : op.titulo}
-                              referrerPolicy="no-referrer"
-                              className="w-full h-full object-cover"
-                            />
-                          </div>
-                        )}
-                        <div className="flex items-center justify-between gap-2 text-xs text-[#6A717E] dark:text-[#98A0AD]">
-                          <span className="truncate">{op.zona || op.negocio_nombre}</span>
-                          <span className="font-mono-tabular shrink-0">
-                            ★ {op.calificacion.toFixed(2)}
-                          </span>
-                        </div>
-                        <h3 className="font-display text-2xl font-semibold leading-snug text-[#14171F] dark:text-[#F4F1EA]">
-                          {isBiz ? op.negocio_nombre : op.titulo}
-                        </h3>
-                        <p className="text-xs sm:text-sm text-[#555B66] dark:text-[#A3A9B5] leading-relaxed">
-                          {op.descripcion}
-                        </p>
-                        <div className="text-xs text-[#6A717E] dark:text-[#98A0AD] flex flex-wrap items-center gap-2 pt-1">
-                          <span>{isBiz ? (op.horario || 'Disponible') : `${op.eta_min} min aprox.`}</span>
-                          {op.distancia_km !== undefined && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="font-mono-tabular">{op.distancia_km.toFixed(1)} km</span>
-                            </>
-                          )}
-                          {!isBiz && op.mejor_precio && (
-                            <>
-                              <span aria-hidden="true">·</span>
-                              <span className="text-[#34A853] font-semibold">Mejor tarifa</span>
-                            </>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="flex flex-wrap items-center justify-between gap-2.5 pt-4 border-t border-black/8 dark:border-white/8">
-                        <div>
-                          <p className="text-[11px] uppercase tracking-wider text-[#6A717E] dark:text-[#98A0AD]">
-                            {isBiz
-                              ? 'Estado del establecimiento'
-                              : `Tarifa verificada${op.unidad_medida ? ` · por ${op.unidad_medida}` : ''}`}
-                          </p>
-                          <p className="font-mono-tabular text-xl font-semibold text-[#14171F] dark:text-[#F4F1EA]">
-                            {entry.priceText}
-                          </p>
-                        </div>
-                        <div className="flex items-center gap-2 shrink-0">
-                          {onOpenBusinessChat && (
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                onOpenBusinessChat(
-                                  op.negocio_id,
-                                  op.negocio_nombre,
-                                  !isBiz
-                                    ? {
-                                        titulo: op.titulo,
-                                        precioCentavos: op.precio_centavos,
-                                        fotoUrl: op.foto_url || null,
-                                      }
-                                    : undefined
-                                );
-                              }}
-                              className="min-h-[44px] px-3.5 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold whitespace-nowrap inline-flex items-center gap-1.5"
-                            >
-                              <MessageCircle className="w-3.5 h-3.5" />
-                              <span>Chat</span>
-                            </button>
-                          )}
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openCatalogItemOrBusiness(op);
-                            }}
-                            className="min-h-[44px] px-5 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] text-[#04334B] text-xs font-extrabold whitespace-nowrap shrink-0 transition-colors shadow-xs"
-                          >
-                            {op.tipo === 'DIVISA' ? 'Cotizar' : isBiz ? 'Ver productos' : 'Solicitar'}
-                          </button>
-                        </div>
-                      </div>
-                    </article>
-                  );
-                })}
-              </div>
-            </div>
+              directorio={directorio}
+              allServicios={allServicios}
+              userLat={coords.lat}
+              userLng={coords.lng}
+              gpsLive={gpsStatus === 'live'}
+              onRequestGps={requestGps}
+              selectedKey={selectedCatalogKey}
+              onSelectKey={(k) => setSelectedCatalogKey(k)}
+              onOrderOption={(op) => openCatalogItemOrBusiness(op)}
+              onOpenBusinessChat={onOpenBusinessChat}
+              onResetHome={handleResetHome}
+              showPriceTable={showCatalogPriceTable}
+              onTogglePriceTable={() => setShowCatalogPriceTable((v) => !v)}
+            />
           )}
 
           {/* Regla 4: Registros con rubro no especificado (separados y claramente etiquetados) */}

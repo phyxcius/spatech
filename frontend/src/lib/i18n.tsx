@@ -38,6 +38,7 @@ export interface TranslationDict {
   navHome: string;
   navDiscover: string;
   navMe: string;
+  navVoice: string;
   navTracking: string;
   navBusiness: string;
   navEmergencies: string;
@@ -178,6 +179,7 @@ const ES: TranslationDict = {
   navHome: 'Inicio',
   navDiscover: 'Descubrir',
   navMe: 'Yo',
+  navVoice: 'Voz',
   navTracking: 'Seguimiento',
   navBusiness: 'Negocio / Taxis',
   navEmergencies: 'Emergencias',
@@ -319,6 +321,7 @@ const EN: TranslationDict = {
   navHome: 'Home',
   navDiscover: 'Discover',
   navMe: 'Me',
+  navVoice: 'Voice',
   navTracking: 'Tracking',
   navBusiness: 'Business / Taxis',
   navEmergencies: 'Emergencies',
@@ -461,6 +464,7 @@ const QU: TranslationDict = {
   navHome: 'Qallariy',
   navDiscover: 'Tarikuy',
   navMe: 'Ñuqa',
+  navVoice: 'Rimay',
   navTracking: 'Qatipay',
   navBusiness: 'Qhatu / Taxi',
   navEmergencies: 'Utqay Yanapay',
@@ -538,6 +542,7 @@ const PT: TranslationDict = {
   navHome: 'Início',
   navDiscover: 'Descobrir',
   navMe: 'Eu',
+  navVoice: 'Voz',
   navTracking: 'Rastreio',
   navBusiness: 'Negócio / Táxis',
   navEmergencies: 'Emergências',
@@ -601,6 +606,7 @@ const FR: TranslationDict = {
   navHome: 'Accueil',
   navDiscover: 'Découvrir',
   navMe: 'Moi',
+  navVoice: 'Voix',
   navTracking: 'Suivi',
   navBusiness: 'Commerce / Taxis',
   navEmergencies: 'Urgences',
@@ -662,6 +668,7 @@ const DE: TranslationDict = {
   navHome: 'Start',
   navDiscover: 'Entdecken',
   navMe: 'Ich',
+  navVoice: 'Sprache',
   navTracking: 'Verfolgung',
   navBusiness: 'Gewerbe / Taxis',
   navEmergencies: 'Notfälle',
@@ -706,6 +713,7 @@ const IT: TranslationDict = {
   navHome: 'Home',
   navDiscover: 'Scopri',
   navMe: 'Io',
+  navVoice: 'Voce',
   navTracking: 'Tracciamento',
   navBusiness: 'Attività / Taxi',
   navEmergencies: 'Emergenze',
@@ -744,6 +752,7 @@ const ZH: TranslationDict = {
   navHome: '首页',
   navDiscover: '发现',
   navMe: '我',
+  navVoice: '语音',
   navTracking: '订单追踪',
   navBusiness: '商家 / 出租车',
   navEmergencies: '紧急救援',
@@ -818,6 +827,7 @@ const JA: TranslationDict = {
   navHome: 'ホーム',
   navDiscover: '発見',
   navMe: 'マイ',
+  navVoice: '音声',
   navTracking: '追跡',
   navBusiness: '店舗 / タクシー',
   navEmergencies: '緊急SOS',
@@ -861,6 +871,7 @@ const KO: TranslationDict = {
   navHome: '홈',
   navDiscover: '발견',
   navMe: '나',
+  navVoice: '음성',
   navTracking: '실시간 추적',
   navBusiness: '비즈니스 / 택시',
   navEmergencies: '긴급 SOS',
@@ -894,6 +905,7 @@ const RU: TranslationDict = {
   navHome: 'Главная',
   navDiscover: 'Обзор',
   navMe: 'Я',
+  navVoice: 'Голос',
   navTracking: 'Отслеживание',
   navBusiness: 'Бизнес / Такси',
   navEmergencies: 'Экстренная помощь',
@@ -925,6 +937,7 @@ const AR: TranslationDict = {
   navHome: 'الرئيسية',
   navDiscover: 'اكتشف',
   navMe: 'أنا',
+  navVoice: 'صوت',
   navTracking: 'التتبع',
   navBusiness: 'الأعمال / تاكسي',
   navEmergencies: 'الطوارئ',
