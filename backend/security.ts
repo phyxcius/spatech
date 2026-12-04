@@ -46,6 +46,12 @@ export function hashPin(pin: string, existingSalt?: string): { hash: string; sal
 
 export function verifyPin(pin: string, expectedHash: string, salt: string): boolean {
   if (!pin || !expectedHash || !salt) return false;
+  if (/^[a-f0-9]{64}$/i.test(expectedHash)) {
+    const candidateSha = crypto.createHash('sha256').update(`${salt}:${pin}`).digest();
+    const expectedSha = Buffer.from(expectedHash, 'hex');
+    if (candidateSha.length !== expectedSha.length) return false;
+    return crypto.timingSafeEqual(candidateSha, expectedSha);
+  }
   const candidateBuf = crypto.scryptSync(pin, salt, 64);
   const expectedBuf = Buffer.from(expectedHash, 'hex');
   if (candidateBuf.length !== expectedBuf.length) return false;

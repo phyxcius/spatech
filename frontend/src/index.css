@@ -31,7 +31,7 @@
     --glass-bg: rgba(255, 255, 255, 0.72);
     --glass-bg-elevated: rgba(255, 255, 255, 0.84);
     --glass-bg-subtle: rgba(248, 250, 252, 0.58);
-    --glass-bg-nav: rgba(255, 255, 255, 0.74);
+    --glass-bg-nav: rgba(255, 255, 255, 0.94);
     --glass-bg-spotlight: linear-gradient(
       145deg,
       rgba(255, 255, 255, 0.84) 0%,
@@ -76,7 +76,7 @@
     --glass-bg: rgba(17, 24, 39, 0.68);
     --glass-bg-elevated: rgba(22, 31, 48, 0.82);
     --glass-bg-subtle: rgba(30, 41, 59, 0.56);
-    --glass-bg-nav: rgba(11, 17, 30, 0.76);
+    --glass-bg-nav: rgba(11, 17, 30, 0.94);
     --glass-bg-spotlight: linear-gradient(
       145deg,
       rgba(22, 32, 52, 0.82) 0%,
@@ -157,10 +157,10 @@
 
 .glass-navbar {
   background: var(--glass-bg-nav);
-  border-color: var(--glass-border);
+  border-color: var(--glass-border-outer);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(18px) saturate(180%);
-  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  backdrop-filter: blur(22px) saturate(190%);
+  -webkit-backdrop-filter: blur(22px) saturate(190%);
 }
 
 .glass-sidebar {
@@ -414,6 +414,78 @@
   animation: chuspa-glow-spin 3.8s linear infinite;
 }
 
+@keyframes chuspa-aistudio-pulse {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: scale(0.992);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.012);
+  }
+}
+
+.chuspa-aistudio-border-halo {
+  position: relative;
+}
+
+.chuspa-aistudio-border-halo::before {
+  content: '';
+  position: absolute;
+  inset: -6px;
+  border-radius: 1.75rem;
+  background: conic-gradient(
+    from 0deg,
+    #4285f4,
+    #38bdf8,
+    #34d399,
+    #facc15,
+    #f472b6,
+    #a855f7,
+    #4285f4
+  );
+  filter: blur(14px);
+  opacity: 0.72;
+  z-index: 0;
+  pointer-events: none;
+  animation: chuspa-aistudio-pulse 2.6s ease-in-out infinite;
+}
+
+.chuspa-aistudio-border-shell {
+  position: relative;
+  z-index: 1;
+  border-radius: 1.5rem;
+  padding: 2.5px;
+  overflow: hidden;
+  box-shadow:
+    0 24px 55px -14px rgba(37, 99, 235, 0.36),
+    0 12px 32px -12px rgba(168, 85, 247, 0.28);
+}
+
+.chuspa-aistudio-border-ring {
+  position: absolute;
+  inset: -75%;
+  background: conic-gradient(
+    from 0deg,
+    #4285f4 0deg,
+    #38bdf8 60deg,
+    #34d399 125deg,
+    #facc15 190deg,
+    #f472b6 250deg,
+    #a855f7 310deg,
+    #4285f4 360deg
+  );
+  animation: chuspa-glow-spin 3.2s linear infinite;
+  pointer-events: none;
+}
+
+.chuspa-aistudio-border-inner {
+  position: relative;
+  z-index: 1;
+  border-radius: calc(1.5rem - 2.5px);
+}
+
 /* Superficies híbridas Glassmorphism compatibles con modo claro y oscuro */
 .chuspa-paper-card {
   background: var(--glass-bg-elevated);
@@ -591,7 +663,9 @@
   .chuspa-flip-inner {
     transition: none;
   }
-  .chuspa-flip-float {
+  .chuspa-flip-float,
+  .chuspa-aistudio-border-ring,
+  .chuspa-aistudio-border-halo::before {
     animation: none;
   }
 }

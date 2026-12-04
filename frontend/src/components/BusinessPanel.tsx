@@ -578,7 +578,6 @@ export const BusinessPanel: React.FC = () => {
           (m) => !seenClientMsgIdsRef.current.has(m.id)
         );
         if (newClientMsgs.length > 0) {
-          if (soundEnabled) playWhatsAppNotificationSound();
           const newestChat = newClientMsgs[newClientMsgs.length - 1];
           emitCenterNotification({
             id: `biz-chat-${newestChat.id}`,
@@ -688,7 +687,6 @@ export const BusinessPanel: React.FC = () => {
           const ms = Math.max(1, Math.round(performance.now() - t0));
           for (const newest of pendingItems) {
             if (!seenPendingIdsRef.current.has(newest.id)) {
-              if (soundEnabled) playInDriveNotificationSound();
               const docLabel =
                 newest.cliente_documento_numero && newest.cliente_documento_tipo
                   ? ` · ${newest.cliente_documento_tipo} ${newest.cliente_documento_numero}`
@@ -1018,12 +1016,14 @@ export const BusinessPanel: React.FC = () => {
       setActionMsg({ type: 'ok', text: successText });
       emitCenterNotification({
         id: `biz-accept-ok-${pedidoId}`,
+        badge: 'Pedido Aceptado · La Chuspa',
         sender: session.nombre,
-        title: `Pedido aceptado`,
-        subtitle: session.codigo,
+        title: `¡Pedido aceptado!`,
+        subtitle: `${session.nombre} · ${session.codigo}`,
         detail: successText,
         tone: 'success',
-        placement: 'top',
+        placement: 'center',
+        sound: 'accepted',
       });
       if (session.rubro === 'TRANSPORTE') {
         setTab('EN_CURSO');
@@ -2982,7 +2982,7 @@ export const BusinessPanel: React.FC = () => {
         );
       })()}
 
-      {/* TAB CHATS SINCRONIZADOS CON CLIENTES WECHAT */}
+      {/* TAB CHATS SINCRONIZADOS CON CLIENTES LA CHUSPA */}
       {tab === 'CHATS' && (() => {
         const activeThread =
           chatThreads.find((t) => t.usuario_id === activeChatUserId) || chatThreads[0] || null;

@@ -208,25 +208,39 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
 
       if (prevEstadoRef.current && prevEstadoRef.current !== res.pedido.estado) {
         const ms = Math.max(1, Math.round(performance.now() - t0));
+        const nextEstado = res.pedido.estado;
+        const isAccepted = nextEstado === 'CONFIRMADO_PREPARACION';
+        const isDelivered = nextEstado === 'ENTREGADO_PAGADO';
+        const isCanceled = nextEstado === 'CANCELADO';
+        const isCenterAlert = isAccepted || isDelivered || isCanceled;
         emitCenterNotification({
-          id: `track-${res.pedido.codigo}-${res.pedido.estado}`,
+          id: `order-status-${res.pedido.codigo}-${nextEstado}`,
+          badge: isAccepted
+            ? 'Pedido Aceptado · Tiempo Real'
+            : isDelivered
+            ? 'Pedido Entregado · Completado'
+            : isCanceled
+            ? 'Actualización de Pedido'
+            : 'La Chuspa WhatsApp',
           sender: res.pedido.negocio_nombre || 'La Chuspa WhatsApp',
-          title: `Actualización · ${res.pedido.codigo}`,
-          subtitle: `${ESTADO_LABELS[res.pedido.estado]} · ${res.pedido.negocio_nombre}`,
+          title: isAccepted
+            ? `¡Pedido aceptado por ${res.pedido.negocio_nombre}!`
+            : isDelivered
+            ? `¡Pedido completado · ${res.pedido.codigo}!`
+            : `Actualización · ${res.pedido.codigo}`,
+          subtitle: `${res.pedido.item_nombre} · ${formatSoles(res.pedido.monto_centavos)} (${ESTADO_LABELS[nextEstado]})`,
           detail:
-            res.pedido.eta_min && res.pedido.estado === 'CONFIRMADO_PREPARACION'
-              ? `Tiempo estimado de llegada: ${res.pedido.eta_min} minutos.`
-              : `Tu solicitud cambió a ${ESTADO_LABELS[res.pedido.estado]}.`,
-          tone:
-            res.pedido.estado === 'CANCELADO'
-              ? 'warning'
-              : res.pedido.estado === 'ENTREGADO_PAGADO'
-              ? 'success'
-              : 'info',
-          placement: 'top',
-          sound: 'whatsapp',
+            res.pedido.eta_min && isAccepted
+              ? `El negocio confirmó tu solicitud. Tiempo estimado de llegada: ${res.pedido.eta_min} minutos.`
+              : `Tu solicitud ${res.pedido.codigo} cambió a ${ESTADO_LABELS[nextEstado]}.`,
+          tone: isCanceled ? 'warning' : isAccepted || isDelivered ? 'success' : 'info',
+          placement: isCenterAlert ? 'center' : 'top',
+          sound: isAccepted ? 'accepted' : isDelivered ? 'payment' : 'whatsapp',
+          meta: `${res.pedido.codigo} · PIN ${res.pedido.metodo_pago}`,
           responseMs: ms,
-          speakText: `Tu pedido ${res.pedido.codigo} pasó a ${ESTADO_LABELS[res.pedido.estado]}.`,
+          speakText: isAccepted
+            ? `Tu pedido ${res.pedido.codigo} fue aceptado por ${res.pedido.negocio_nombre}.`
+            : `Tu pedido ${res.pedido.codigo} pasó a ${ESTADO_LABELS[nextEstado]}.`,
         });
       }
       prevEstadoRef.current = res.pedido.estado;

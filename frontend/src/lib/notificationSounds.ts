@@ -156,3 +156,37 @@ export function playPaymentSuccessSound(): void {
     // Ignore autoplay errors
   }
 }
+
+/**
+ * Tono brillante de entrada para confirmación/aceptación de pedido (G5 -> C6 -> G6)
+ */
+export function playOrderAcceptedSound(): void {
+  if (!soundEnabled) return;
+  try {
+    const ctx = getOrCreateAudioContext();
+    if (!ctx) return;
+    scheduleTone(ctx, 783.99, 0.0, 0.14, 0.13, 'triangle');
+    scheduleTone(ctx, 1046.5, 0.09, 0.16, 0.15, 'sine');
+    scheduleTone(ctx, 1567.98, 0.18, 0.34, 0.16, 'sine');
+    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      navigator.vibrate([90, 45, 110]);
+    }
+  } catch {
+    // Ignore autoplay errors
+  }
+}
+
+/**
+ * Tono suave descendente de salida al cerrarse una notificación (E6 -> B5)
+ */
+export function playNotificationExitSound(): void {
+  if (!soundEnabled) return;
+  try {
+    const ctx = getOrCreateAudioContext();
+    if (!ctx) return;
+    scheduleTone(ctx, 1318.51, 0.0, 0.11, 0.085, 'sine');
+    scheduleTone(ctx, 987.77, 0.07, 0.17, 0.075, 'triangle');
+  } catch {
+    // Ignore autoplay errors
+  }
+}

@@ -719,7 +719,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
               mobileThreadOpen ? 'hidden md:flex' : 'flex'
             } md:col-span-4 lg:col-span-4 flex-col border-r border-[#E5E7EB] dark:border-[#064666] bg-white dark:bg-[#052030]`}
           >
-            {/* Cabecera estilo WeChat */}
+            {/* Cabecera estilo La Chuspa */}
             <div className="px-4 py-3 bg-[#EDEDED] dark:bg-[#04334B] border-b border-black/5 dark:border-white/10 flex items-center justify-between relative">
               <h1 className="text-base font-bold text-[#111827] dark:text-white">{t.navChats}</h1>
               <div className="flex items-center gap-1">
@@ -734,7 +734,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                 <button
                   type="button"
                   onClick={() => setPlusMenuOpen((v) => !v)}
-                  aria-label="Menú rápido de WeChat"
+                  aria-label="Menú rápido de La Chuspa"
                   className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-[#111827] dark:text-white hover:bg-black/5"
                 >
                   <Plus className="w-5 h-5" />
@@ -2100,7 +2100,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
           {meSubview === 'ABOUT' ? (
             <div className="text-xs text-[#4B5563] dark:text-slate-300 space-y-2 leading-relaxed">
               <p className="font-bold text-sm text-[#04334B] dark:text-[#F5C400]">
-                La Chuspa Cusco · Plataforma Multinegocio &amp; Concierge WeChat Style
+                La Chuspa Cusco · Plataforma Multinegocio &amp; Concierge Digital
               </p>
               <p>
                 Integra identidad verificada RENIEC / SUNAT / Pasaporte, validación de seguridad por WhatsApp, chat en vivo con el Agente Disco Solar Inca, taxis InDrive, comparador de mercados, oficios universales y central de emergencias SOS.

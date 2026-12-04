@@ -87,8 +87,10 @@ import {
   validarSoloPin,
 } from './finance.ts';
 import {
+  deleteRtdbNode,
   getFirebaseSyncState,
   getRtdbBaseUrl,
+  hydrateDatabaseFromFirebaseRtdb,
   syncNegocioPinToFirebaseRtdb,
   syncOrderPinToFirebaseRtdb,
   syncSnapshotToFirebaseRtdb,
@@ -1451,6 +1453,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         .get(Number(insertRes.lastInsertRowid)) as unknown as PedidoRow;
 
       void syncOrderPinToFirebaseRtdb(codigo, pin);
+      void syncSnapshotToFirebaseRtdb(db);
 
       res.status(201).json({
         pedido: sanitizeOrderPublic(created),
@@ -1602,6 +1605,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         .get(Number(insertRes.lastInsertRowid)) as unknown as PedidoRow;
 
       void syncOrderPinToFirebaseRtdb(codigo, pin);
+      void syncSnapshotToFirebaseRtdb(db);
 
       res.status(201).json({
         pedido: sanitizeOrderPublic(created),
@@ -1939,6 +1943,8 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         `Tu viaje Cusco ${masterCodigo} está en marcha (${calc.totalDays}D/${calc.totalNights}N · ${paxSummary} · Fecha ${startDateClean}). Se notificó a ${providerNotices.length} proveedor(es): ${providerNotices.map((p) => p.negocio_nombre).join(', ')}. PIN: ${pin}.`
       );
 
+      void syncSnapshotToFirebaseRtdb(db);
+
       res.status(201).json({
         pedido: sanitizeOrderPublic(primaryCreated),
         cliente_pin: pin,
@@ -2165,6 +2171,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         .get(Number(insertRes.lastInsertRowid)) as unknown as PedidoRow;
 
       void syncOrderPinToFirebaseRtdb(codigo, pin);
+      void syncSnapshotToFirebaseRtdb(db);
 
       res.status(201).json({
         pedido: sanitizeOrderPublic(created),
@@ -2474,20 +2481,27 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
     }
   });
 
-  app.get('/api/public/pedidos/:codigo', publicLimiter, (req, res, next) => {
+  app.get('/api/public/pedidos/:codigo', publicLimiter, async (req, res, next) => {
     try {
       const codigo = String(req.params.codigo || '').trim().toUpperCase();
-      const row = db
-        .prepare(`
-          SELECT p.*, n.nombre AS negocio_nombre, n.zona AS negocio_zona, n.lat AS negocio_lat, n.lng AS negocio_lng,
-                 n.documento_numero AS emisor_ruc, COALESCE(n.razon_social, n.nombre) AS emisor_razon_social, n.zona AS emisor_direccion,
-                 u.conductor_nombre, u.placa, u.modelo, u.lat AS unidad_lat, u.lng AS unidad_lng
-          FROM pedidos_ordenes p
-          JOIN negocios n ON n.id = p.negocio_id
-          LEFT JOIN unidades_conductores u ON u.id = p.unidad_id
-          WHERE p.codigo = ?
-        `)
-        .get(codigo) as unknown as (PedidoRow & { cliente_telefono: string }) | undefined;
+      const queryOrder = () =>
+        db
+          .prepare(`
+            SELECT p.*, n.nombre AS negocio_nombre, n.zona AS negocio_zona, n.lat AS negocio_lat, n.lng AS negocio_lng,
+                   n.documento_numero AS emisor_ruc, COALESCE(n.razon_social, n.nombre) AS emisor_razon_social, n.zona AS emisor_direccion,
+                   u.conductor_nombre, u.placa, u.modelo, u.lat AS unidad_lat, u.lng AS unidad_lng
+            FROM pedidos_ordenes p
+            JOIN negocios n ON n.id = p.negocio_id
+            LEFT JOIN unidades_conductores u ON u.id = p.unidad_id
+            WHERE p.codigo = ?
+          `)
+          .get(codigo) as unknown as (PedidoRow & { cliente_telefono: string }) | undefined;
+
+      let row = queryOrder();
+      if (!row) {
+        await hydrateDatabaseFromFirebaseRtdb(db);
+        row = queryOrder();
+      }
       if (!row) throw new HttpError(404, 'Pedido no encontrado');
 
       const mensajes = db
@@ -2580,6 +2594,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         pedido.id,
         typeof motivo === 'string' && motivo.trim() ? motivo.trim() : 'Cancelado por el cliente'
       );
+      void syncSnapshotToFirebaseRtdb(db);
       res.json({ pedido: sanitizeOrderPublic(updated) });
     } catch (err) {
       next(err);
@@ -3433,6 +3448,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
       });
 
       void syncNegocioPinToFirebaseRtdb(negocio.codigo, cleanPin);
+      void syncSnapshotToFirebaseRtdb(db);
 
       res.status(201).json({
         token,
@@ -3610,6 +3626,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
       const negocioId = Number(req.params.negocioId);
       const enLinea = req.body?.en_linea ? 1 : 0;
       db.prepare('UPDATE negocios SET en_linea = ? WHERE id = ?').run(enLinea, negocioId);
+      void syncSnapshotToFirebaseRtdb(db);
       res.json({ ok: true, en_linea: enLinea === 1 });
     } catch (err) {
       next(err);
@@ -3911,6 +3928,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
       );
 
       const updated = db.prepare('SELECT * FROM negocios WHERE id = ?').get(negocioId) as unknown as NegocioRow;
+      void syncSnapshotToFirebaseRtdb(db);
       res.json({
         ok: true,
         negocio: sanitizeNegocioForOwner(updated),
@@ -4034,6 +4052,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         const negocioId = Number(req.params.negocioId);
         const pedidoId = Number(req.params.pedidoId);
         const updated = aceptarPedido(db, pedidoId, negocioId);
+        void syncSnapshotToFirebaseRtdb(db);
         res.json({
           pedido: sanitizeOrderForBusiness(updated as unknown as Record<string, unknown>, negocioId),
         });
@@ -4067,6 +4086,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
             ? req.body.motivo.trim()
             : 'Rechazado por el prestador'
         );
+        void syncSnapshotToFirebaseRtdb(db);
         res.json({
           pedido: sanitizeOrderForBusiness(updated as unknown as Record<string, unknown>, negocioId),
         });
@@ -4085,6 +4105,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         const pedidoId = Number(req.params.pedidoId);
         const { pin } = req.body || {};
         const result = validarSoloPin(db, pedidoId, negocioId, String(pin || ''));
+        void syncSnapshotToFirebaseRtdb(db);
         res.json({
           ok: true,
           pedido: sanitizeOrderForBusiness(result.pedido as unknown as Record<string, unknown>, negocioId),
@@ -4112,6 +4133,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           negocioId,
           etapaRaw as 'EN_RUTA_DESTINO' | 'LLEGADO_DESTINO'
         );
+        void syncSnapshotToFirebaseRtdb(db);
         res.json({
           ok: true,
           pedido: sanitizeOrderForBusiness(updated as unknown as Record<string, unknown>, negocioId),
@@ -4135,6 +4157,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           paymentGateway: result.pedido.pago_gateway || result.pedido.metodo_pago,
           statusLabel: 'PAGADO',
         });
+        void syncSnapshotToFirebaseRtdb(db);
         res.json({
           ok: true,
           pedido: sanitizeOrderForBusiness(result.pedido as unknown as Record<string, unknown>, negocioId),
@@ -4201,6 +4224,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           paymentGateway: result.pedido.pago_gateway || result.pedido.metodo_pago,
           statusLabel: 'PAGADO',
         });
+        void syncSnapshotToFirebaseRtdb(db);
 
         res.json({
           pedido: sanitizeOrderForBusiness(enriched as unknown as Record<string, unknown>, negocioId),
@@ -4302,6 +4326,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         db.prepare(
           "UPDATE pedidos_ordenes SET contraoferta_centavos = ?, monto_centavos = ?, updated_at = datetime('now') WHERE id = ?"
         ).run(monto_centavos, monto_centavos, pedidoId);
+        void syncSnapshotToFirebaseRtdb(db);
         res.json({ ok: true, monto_centavos });
       } catch (err) {
         next(err);
@@ -4427,6 +4452,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           .get(Number(insertRes.lastInsertRowid)) as unknown as PedidoRow;
 
         void syncOrderPinToFirebaseRtdb(codigo, pin);
+        void syncSnapshotToFirebaseRtdb(db);
 
         // NUNCA devolver el PIN al referidor en la respuesta
         res.status(201).json({
@@ -4455,6 +4481,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         metodo as MetodoRecarga,
         String(codigo_operacion || '')
       );
+      void syncSnapshotToFirebaseRtdb(db);
       res.status(201).json({ recarga });
     } catch (err) {
       next(err);
@@ -4503,6 +4530,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
       const createdRow = db
         .prepare('SELECT * FROM servicios_catalogo WHERE id = ?')
         .get(Number(insertRes.lastInsertRowid)) as Record<string, unknown>;
+      void syncSnapshotToFirebaseRtdb(db);
       res.status(201).json({
         servicio: {
           ...createdRow,
@@ -4569,6 +4597,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         const updatedRow = db
           .prepare('SELECT * FROM servicios_catalogo WHERE id = ?')
           .get(servicioId) as Record<string, unknown>;
+        void syncSnapshotToFirebaseRtdb(db);
         res.json({
           servicio: {
             ...updatedRow,
@@ -4598,6 +4627,8 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           servicioId,
           negocioId
         );
+        void deleteRtdbNode(`servicios/${servicioId}`);
+        void syncSnapshotToFirebaseRtdb(db);
         res.json({ ok: true });
       } catch (err) {
         next(err);
@@ -4655,10 +4686,12 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           negocio.lat,
           negocio.lng
         );
+      const createdUnit = db
+        .prepare('SELECT * FROM unidades_conductores WHERE id = ?')
+        .get(Number(insertRes.lastInsertRowid));
+      void syncSnapshotToFirebaseRtdb(db);
       res.status(201).json({
-        unidad: db
-          .prepare('SELECT * FROM unidades_conductores WHERE id = ?')
-          .get(Number(insertRes.lastInsertRowid)),
+        unidad: createdUnit,
       });
     } catch (err) {
       next(err);
@@ -4735,6 +4768,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           `).run(validLat, validLng, unidadId);
         }
 
+        void syncSnapshotToFirebaseRtdb(db);
         res.json({
           unidad: db.prepare('SELECT * FROM unidades_conductores WHERE id = ?').get(unidadId),
         });
@@ -4761,6 +4795,8 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           unidadId,
           negocioId
         );
+        void deleteRtdbNode(`unidades/${unidadId}`);
+        void syncSnapshotToFirebaseRtdb(db);
         res.json({ ok: true });
       } catch (err) {
         next(err);
@@ -4792,6 +4828,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           updated_at = datetime('now')
       `).run(negocioId, monedaOrigen, tasaCompra, tasaVenta);
 
+      void syncSnapshotToFirebaseRtdb(db);
       res.status(201).json({
         tasa: db
           .prepare("SELECT * FROM agentes_cambio WHERE negocio_id = ? AND moneda_origen = ? AND moneda_destino = 'PEN'")
@@ -4835,6 +4872,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           tasaId,
           negocioId
         );
+        void syncSnapshotToFirebaseRtdb(db);
         res.json({
           tasa: db.prepare('SELECT * FROM agentes_cambio WHERE id = ?').get(tasaId),
         });
@@ -5106,7 +5144,9 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         hash,
         salt
       );
-      const negocio = db.prepare('SELECT * FROM negocios WHERE id = ?').get(id);
+      const negocio = db.prepare('SELECT * FROM negocios WHERE id = ?').get(id) as unknown as NegocioRow;
+      void syncNegocioPinToFirebaseRtdb(negocio.codigo, pinInicial);
+      void syncSnapshotToFirebaseRtdb(db);
       // El PIN inicial aleatorio se muestra UNA SOLA VEZ al administrador
       res.status(201).json({ negocio, pin_inicial: pinInicial });
     } catch (err) {
@@ -5145,6 +5185,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         nextMotivo,
         id
       );
+      void syncSnapshotToFirebaseRtdb(db);
       res.json({
         ok: true,
         activo: nextActivo === 1,
@@ -5172,6 +5213,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
     try {
       const id = Number(req.params.id);
       const result = aprobarRecarga(db, id);
+      void syncSnapshotToFirebaseRtdb(db);
       res.json(result);
     } catch (err) {
       next(err);
@@ -5182,6 +5224,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
     try {
       const id = Number(req.params.id);
       const result = rechazarRecarga(db, id, String(req.body?.motivo || ''));
+      void syncSnapshotToFirebaseRtdb(db);
       res.json({ recarga: result });
     } catch (err) {
       next(err);
@@ -5212,6 +5255,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         SET porcentaje_plataforma = ?, porcentaje_referido = ?, updated_at = datetime('now')
         WHERE rubro = ?
       `).run(porcentaje_plataforma, porcentaje_referido, rubro);
+      void syncSnapshotToFirebaseRtdb(db);
       res.json({ regla: db.prepare('SELECT * FROM reglas_comision WHERE rubro = ?').get(rubro) });
     } catch (err) {
       next(err);
@@ -5227,6 +5271,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         Number(delta_centavos),
         String(motivo || '')
       );
+      void syncSnapshotToFirebaseRtdb(db);
       res.json(result);
     } catch (err) {
       next(err);

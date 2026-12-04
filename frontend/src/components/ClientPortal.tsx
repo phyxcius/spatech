@@ -23,6 +23,7 @@ import {
   Wrench,
   X,
 } from 'lucide-react';
+import welcomeCuscoImg from '../assets/images/cusco_arco_welcome.jpg';
 import {
   detectConciergeIntent,
   parseMarketQuery,
@@ -1777,7 +1778,25 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           aria-label="Bienvenida La Chuspa"
           className="py-6 sm:py-12 flex items-center justify-center"
         >
-          <div className="w-full max-w-2xl rounded-3xl glass-spotlight p-6 sm:p-10 text-center space-y-5">
+          <div className="w-full max-w-2xl rounded-3xl glass-spotlight p-5 sm:p-8 text-center space-y-5">
+            <div className="relative h-40 sm:h-52 w-full rounded-2xl overflow-hidden border border-white/50 dark:border-white/15 shadow-md">
+              <img
+                src={welcomeCuscoImg}
+                alt="Cusco Imperial · La Chuspa"
+                className="w-full h-full object-cover object-center"
+              />
+              <div
+                className="absolute inset-0"
+                style={{
+                  background:
+                    'linear-gradient(180deg, rgba(4,20,30,0.08) 0%, rgba(4,20,30,0.45) 100%)',
+                }}
+              />
+              <span className="absolute bottom-3 left-3 px-3 py-1 rounded-full bg-[#04334B]/80 backdrop-blur-md border border-[#F5C400]/50 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#F5C400]">
+                Cusco · La Chuspa
+              </span>
+            </div>
+
             {isDocValid && docVerificado && (
               <div className="inline-flex items-center gap-2 glass-badge glass-badge-success px-3.5 py-1.5 text-xs">
                 <BadgeCheck className="w-4 h-4 shrink-0" />

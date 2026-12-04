@@ -20,7 +20,7 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import welcomeEarthImg from '../assets/images/chuspa_earth_welcome.jpg';
+import welcomeCuscoImg from '../assets/images/cusco_arco_welcome.jpg';
 import { apiFetch, ApiError } from '../lib/api.ts';
 import {
   formatWhatsAppNumber,
@@ -574,20 +574,20 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
           : 'bg-[#FAF8F5] text-[#1C252C]'
       }`}
     >
-      {/* Fondo Cósmico estilo WeChat + Tierra / Cordillera Andina */}
+      {/* Fondo Cusco Dorado estilo La Chuspa */}
       {screen === 'WELCOME' ? (
         <div className="relative flex-1 flex flex-col justify-between min-h-screen">
           <div className="absolute inset-0">
             <img
-              src={welcomeEarthImg}
-              alt="La Chuspa Cusco - Conexión global"
+              src={welcomeCuscoImg}
+              alt="La Chuspa Cusco - Arco dorado de la ciudad imperial"
               className="w-full h-full object-cover object-center"
             />
             <div
               className="absolute inset-0"
               style={{
                 background:
-                  'linear-gradient(180deg, rgba(4,20,30,0.45) 0%, rgba(4,20,30,0.22) 45%, rgba(4,20,30,0.88) 82%, rgba(4,20,30,0.98) 100%)',
+                  'linear-gradient(180deg, rgba(4,20,30,0.34) 0%, rgba(4,20,30,0.14) 45%, rgba(4,20,30,0.84) 82%, rgba(4,20,30,0.97) 100%)',
               }}
             />
           </div>
@@ -742,9 +742,9 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
               {/* Panel informativo lateral a altura completa en Desktop */}
               <aside className="hidden lg:flex lg:col-span-5 relative bg-[#04334B] text-white p-10 flex-col justify-between">
                 <img
-                  src={welcomeEarthImg}
+                  src={welcomeCuscoImg}
                   alt="Cusco La Chuspa"
-                  className="absolute inset-0 w-full h-full object-cover opacity-30"
+                  className="absolute inset-0 w-full h-full object-cover opacity-35"
                 />
                 <div className="relative z-10 space-y-3">
                   <span className="font-display text-3xl font-bold text-[#F5C400]">La Chuspa</span>
@@ -1579,7 +1579,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                 {/* Escena visual del puzle */}
                 <div className="relative h-40 rounded-2xl overflow-hidden border border-black/10 bg-[#04334B]">
                   <img
-                    src={welcomeEarthImg}
+                    src={welcomeCuscoImg}
                     alt="Puzle de seguridad"
                     className="w-full h-full object-cover opacity-75"
                   />

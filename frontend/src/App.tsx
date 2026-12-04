@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   BadgeCheck,
   Briefcase,
@@ -45,7 +45,9 @@ import {
   subscribeNotificationSoundToggle,
   unlockNotificationAudio,
 } from './lib/notificationSounds.ts';
+import { emitCenterNotification } from './lib/notifications.ts';
 import {
+  ESTADO_LABELS,
   formatSoles,
   type MainWeChatTab,
   type PedidoPublico,
@@ -332,6 +334,8 @@ function AppContent({
     return () => unsubOpen();
   }, []);
 
+  const lastKnownOrderEstadoRef = useRef<Record<string, string>>({});
+
   useEffect(() => {
     const code = (lastOrderCodigo || '').trim().toUpperCase();
     if (!code) return;
@@ -341,13 +345,53 @@ function AppContent({
     let cancelled = false;
     let alreadyPaid = false;
 
-    const checkOrderPaid = async () => {
+    const checkOrderStatus = async (isInitialSeed = false) => {
+      const t0 = performance.now();
       try {
         const res = await apiFetch<{ pedido?: PedidoPublico }>(
           `/api/public/pedidos/${encodeURIComponent(code)}`
         );
         if (cancelled || !res?.pedido) return;
         const p = res.pedido;
+        const prevEstado = lastKnownOrderEstadoRef.current[code];
+        lastKnownOrderEstadoRef.current[code] = p.estado;
+
+        if (!isInitialSeed && prevEstado && prevEstado !== p.estado) {
+          const isAccepted = p.estado === 'CONFIRMADO_PREPARACION';
+          const isDelivered = p.estado === 'ENTREGADO_PAGADO';
+          const isCanceled = p.estado === 'CANCELADO';
+          if (isAccepted || isDelivered || isCanceled) {
+            const ms = Math.max(12, Math.round(performance.now() - t0));
+            emitCenterNotification({
+              id: `order-status-${p.codigo}-${p.estado}`,
+              badge: isAccepted
+                ? 'Pedido Aceptado · Tiempo Real'
+                : isDelivered
+                ? 'Pedido Entregado · Completado'
+                : 'Actualización de Pedido',
+              sender: p.negocio_nombre || 'La Chuspa',
+              title: isAccepted
+                ? `¡Pedido aceptado por ${p.negocio_nombre}!`
+                : isDelivered
+                ? `¡Pedido completado · ${p.codigo}!`
+                : `Pedido actualizado · ${p.codigo}`,
+              subtitle: `${p.item_nombre} · ${formatSoles(p.monto_centavos)} (${ESTADO_LABELS[p.estado]})`,
+              detail:
+                p.eta_min && isAccepted
+                  ? `El negocio confirmó tu solicitud. Tiempo estimado: ${p.eta_min} minutos.`
+                  : `Tu solicitud ${p.codigo} cambió a ${ESTADO_LABELS[p.estado]}.`,
+              tone: isCanceled ? 'warning' : 'success',
+              placement: 'center',
+              sound: isAccepted ? 'accepted' : isDelivered ? 'payment' : 'whatsapp',
+              meta: `${p.codigo} · ${p.metodo_pago}`,
+              responseMs: ms,
+              speakText: isAccepted
+                ? `Tu pedido ${p.codigo} fue aceptado por ${p.negocio_nombre}.`
+                : `Tu pedido ${p.codigo} pasó a ${ESTADO_LABELS[p.estado]}.`,
+            });
+          }
+        }
+
         const isPaid =
           p.pago_estado === 'PAGADO' ||
           p.pago_estado === 'approved' ||
@@ -368,14 +412,19 @@ function AppContent({
       }
     };
 
+    void checkOrderStatus(true);
+    const pollId = window.setInterval(() => {
+      void checkOrderStatus(false);
+    }, 3500);
     const unsubPedido = subscribeFirebaseRtdbPath(`pedidos/${code}`, () => {
-      void checkOrderPaid();
+      void checkOrderStatus(false);
     });
     const unsubFcmEv = subscribeFirebaseRtdbPath(`fcm_events/${code}`, () => {
-      void checkOrderPaid();
+      void checkOrderStatus(false);
     });
     return () => {
       cancelled = true;
+      window.clearInterval(pollId);
       unsubPedido();
       unsubFcmEv();
     };

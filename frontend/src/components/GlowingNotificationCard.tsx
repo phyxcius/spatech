@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
   BellRing,
@@ -13,6 +13,8 @@ import {
 import { speakSpanish } from '../lib/api.ts';
 import {
   playInDriveNotificationSound,
+  playNotificationExitSound,
+  playOrderAcceptedSound,
   playPaymentSuccessSound,
   playWhatsAppNotificationSound,
 } from '../lib/notificationSounds.ts';
@@ -47,6 +49,8 @@ export const GlowingNotificationCardHost: React.FC = () => {
         playInDriveNotificationSound();
       } else if (item.sound === 'payment') {
         playPaymentSuccessSound();
+      } else if (item.sound === 'accepted') {
+        playOrderAcceptedSound();
       } else if (item.sound !== 'none') {
         playWhatsAppNotificationSound();
       }
@@ -60,21 +64,37 @@ export const GlowingNotificationCardHost: React.FC = () => {
   const currentTop = topQueue[0];
   const currentCenter = centerQueue[0];
 
+  const dismissTopNotification = useCallback(() => {
+    setTopQueue((prev) => {
+      if (prev.length === 0) return prev;
+      playNotificationExitSound();
+      return prev.slice(1);
+    });
+  }, []);
+
+  const dismissCenterNotification = useCallback(() => {
+    setCenterQueue((prev) => {
+      if (prev.length === 0) return prev;
+      playNotificationExitSound();
+      return prev.slice(1);
+    });
+  }, []);
+
   useEffect(() => {
     if (!currentTop) return;
     const timer = window.setTimeout(() => {
-      setTopQueue((prev) => prev.slice(1));
+      dismissTopNotification();
     }, 6000);
     return () => window.clearTimeout(timer);
-  }, [currentTop?.id]);
+  }, [currentTop?.id, dismissTopNotification]);
 
   useEffect(() => {
     if (!currentCenter) return;
     const timer = window.setTimeout(() => {
-      setCenterQueue((prev) => prev.slice(1));
-    }, 6500);
+      dismissCenterNotification();
+    }, 7500);
     return () => window.clearTimeout(timer);
-  }, [currentCenter?.id]);
+  }, [currentCenter?.id, dismissCenterNotification]);
 
   return (
     <>
@@ -141,7 +161,7 @@ export const GlowingNotificationCardHost: React.FC = () => {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setTopQueue((prev) => prev.slice(1))}
+                  onClick={dismissTopNotification}
                   aria-label="Cerrar aviso superior"
                   className="w-7 h-7 rounded-full hover:bg-slate-100 dark:hover:bg-white/10 flex items-center justify-center text-[#516478] dark:text-slate-300"
                 >
@@ -166,96 +186,112 @@ export const GlowingNotificationCardHost: React.FC = () => {
         </div>
       )}
 
-      {/* Tarjeta Central Resplandeciente (Emergencias o alertas críticas explícitas) */}
+      {/* Tarjeta Central Resplandeciente estilo Google AI Studio */}
       {currentCenter && (
         <div
           role="status"
           aria-live="assertive"
-          className="fixed inset-0 z-[1300] flex items-center justify-center p-4 pointer-events-none bg-[#04334B]/45 backdrop-blur-[3px]"
+          className="fixed inset-0 z-[1300] flex items-center justify-center p-4 pointer-events-auto bg-[#041826]/55 backdrop-blur-[5px]"
+          onClick={dismissCenterNotification}
         >
           <div
-            className={`pointer-events-auto relative w-full max-w-md rounded-3xl border-2 ${
-              currentCenter.tone === 'emergency'
-                ? 'border-rose-500/70'
-                : currentCenter.tone === 'warning'
-                ? 'border-[#F5C400]/75'
-                : 'border-[#1565F5]/60'
-            } bg-white dark:bg-[#052030] text-[#0B2538] dark:text-white shadow-2xl p-5 sm:p-6 space-y-3 animate-in fade-in zoom-in-95 duration-200`}
+            className="chuspa-aistudio-border-halo w-full max-w-md animate-in fade-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <div
-                  className={`w-10 h-10 rounded-2xl flex items-center justify-center shrink-0 ${
-                    currentCenter.tone === 'emergency'
-                      ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
-                      : currentCenter.tone === 'warning'
-                      ? 'bg-[#F5C400]/25 text-[#04334B] dark:text-[#F5C400]'
-                      : currentCenter.tone === 'success'
-                      ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
-                      : 'bg-[#1565F5]/15 text-[#1565F5] dark:text-[#60A5FA]'
-                  }`}
-                >
-                  {currentCenter.tone === 'emergency' ? (
-                    <ShieldAlert className="w-5 h-5" />
-                  ) : currentCenter.tone === 'warning' ? (
-                    <AlertTriangle className="w-5 h-5" />
-                  ) : currentCenter.tone === 'success' ? (
-                    <CheckCircle2 className="w-5 h-5" />
-                  ) : currentCenter.tone === 'ai' ? (
-                    <Sparkles className="w-5 h-5" />
-                  ) : (
-                    <BellRing className="w-5 h-5" />
+            <div className="chuspa-aistudio-border-shell">
+              <div className="chuspa-aistudio-border-ring" aria-hidden="true" />
+              <div className="chuspa-aistudio-border-inner bg-white/95 dark:bg-[#061322]/95 text-[#0B2538] dark:text-white p-5 sm:p-6 space-y-3.5">
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <div
+                      className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 shadow-xs ${
+                        currentCenter.tone === 'emergency'
+                          ? 'bg-rose-500/15 text-rose-600 dark:text-rose-400'
+                          : currentCenter.tone === 'warning'
+                          ? 'bg-[#F5C400]/25 text-[#04334B] dark:text-[#F5C400]'
+                          : currentCenter.tone === 'success'
+                          ? 'bg-emerald-500/18 text-emerald-700 dark:text-emerald-300'
+                          : 'bg-[#4285F4]/15 text-[#1565F5] dark:text-[#60A5FA]'
+                      }`}
+                    >
+                      {currentCenter.tone === 'emergency' ? (
+                        <ShieldAlert className="w-5 h-5" />
+                      ) : currentCenter.tone === 'warning' ? (
+                        <AlertTriangle className="w-5 h-5" />
+                      ) : currentCenter.tone === 'success' ? (
+                        <CheckCircle2 className="w-5 h-5" />
+                      ) : currentCenter.tone === 'ai' ? (
+                        <Sparkles className="w-5 h-5" />
+                      ) : (
+                        <BellRing className="w-5 h-5" />
+                      )}
+                    </div>
+                    <div>
+                      <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#1565F5] dark:text-[#7DD3FC]">
+                        <Sparkles className="w-3 h-3 text-[#4285F4] dark:text-[#FACC15]" />
+                        {currentCenter.badge || currentCenter.sender || 'Notificación Instantánea La Chuspa'}
+                      </span>
+                      <h3 className="text-base sm:text-lg font-bold text-[#0B2538] dark:text-white leading-tight mt-0.5">
+                        {currentCenter.title}
+                      </h3>
+                      {currentCenter.subtitle && (
+                        <p className="text-xs font-semibold text-[#1565F5] dark:text-[#60A5FA] mt-0.5">
+                          {currentCenter.subtitle}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={dismissCenterNotification}
+                    aria-label="Cerrar notificación"
+                    className="w-8 h-8 rounded-xl border border-[#D8E2EC] dark:border-white/15 bg-[#F7FAFC] dark:bg-[#0B2038] hover:bg-[#EBF3FF] dark:hover:bg-white/10 flex items-center justify-center text-[#0B2538] dark:text-slate-200 shrink-0"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {(currentCenter.detail || currentCenter.message) && (
+                  <p className="text-xs sm:text-sm text-[#475569] dark:text-slate-200 leading-relaxed">
+                    {currentCenter.detail || currentCenter.message}
+                  </p>
+                )}
+
+                <div className="flex flex-wrap items-center justify-between gap-2 pt-2.5 border-t border-[#D8E2EC] dark:border-white/10 text-[11px] text-[#516478] dark:text-slate-400">
+                  <span className="flex items-center gap-1.5 font-mono-tabular text-[#1565F5] dark:text-[#7DD3FC]">
+                    <Timer className="w-3.5 h-3.5" />
+                    {(currentCenter.responseTimeMs ?? currentCenter.responseMs) !== undefined
+                      ? `Tiempo real · ${Math.max(12, currentCenter.responseTimeMs ?? currentCenter.responseMs ?? 12)} ms`
+                      : 'Sincronizado al instante'}
+                  </span>
+                  {currentCenter.meta && (
+                    <span className="font-mono-tabular text-[#04334B] dark:text-[#F5C400] font-bold">
+                      {currentCenter.meta}
+                    </span>
                   )}
                 </div>
-                <div>
-                  <span className="inline-flex items-center gap-1 text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#1565F5] dark:text-[#F5C400]">
-                    <Sparkles className="w-3 h-3 text-[#F5C400]" />
-                    {currentCenter.badge || 'Notificación Instantánea La Chuspa'}
-                  </span>
-                  <h3 className="text-base sm:text-lg font-bold text-[#0B2538] dark:text-white leading-tight mt-0.5">
-                    {currentCenter.title}
-                  </h3>
-                  {currentCenter.subtitle && (
-                    <p className="text-xs font-semibold text-[#1565F5] dark:text-[#60A5FA] mt-0.5">
-                      {currentCenter.subtitle}
+
+                <div className="flex items-center justify-between gap-2 pt-1">
+                  {centerQueue.length > 1 ? (
+                    <p className="text-[10px] text-[#516478] dark:text-slate-400">
+                      +{centerQueue.length - 1} notificación(es) pendiente(s)
                     </p>
+                  ) : (
+                    <span className="text-[10px] text-[#516478] dark:text-slate-400">
+                      Alerta sonora entrada / salida activa
+                    </span>
                   )}
+                  <button
+                    type="button"
+                    onClick={dismissCenterNotification}
+                    className="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-[#04334B] hover:bg-[#064666] dark:bg-[#4285F4] dark:hover:bg-[#3B82F6] text-white transition-colors"
+                  >
+                    Entendido
+                  </button>
                 </div>
               </div>
-
-              <button
-                type="button"
-                onClick={() => setCenterQueue((prev) => prev.slice(1))}
-                aria-label="Cerrar notificación"
-                className="w-8 h-8 rounded-xl border border-[#D8E2EC] dark:border-white/15 bg-[#F7FAFC] dark:bg-[#04334B] hover:bg-[#EBF3FF] flex items-center justify-center text-[#0B2538] dark:text-slate-200 shrink-0"
-              >
-                <X className="w-4 h-4" />
-              </button>
             </div>
-
-            <p className="text-xs sm:text-sm text-[#516478] dark:text-slate-200 leading-relaxed">
-              {currentCenter.detail || currentCenter.message}
-            </p>
-
-            <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#D8E2EC] dark:border-white/10 text-[11px] text-[#516478] dark:text-slate-400">
-              <span className="flex items-center gap-1.5 font-mono-tabular text-[#1565F5] dark:text-[#60A5FA]">
-                <Timer className="w-3.5 h-3.5" />
-                {(currentCenter.responseTimeMs ?? currentCenter.responseMs) !== undefined
-                  ? `Tiempo real · ${Math.max(12, currentCenter.responseTimeMs ?? currentCenter.responseMs ?? 12)} ms`
-                  : 'Sincronizado al instante'}
-              </span>
-              {currentCenter.meta && (
-                <span className="font-mono-tabular text-[#04334B] dark:text-[#F5C400] font-bold">
-                  {currentCenter.meta}
-                </span>
-              )}
-            </div>
-
-            {centerQueue.length > 1 && (
-              <p className="text-[10px] text-center text-[#516478] dark:text-slate-400">
-                +{centerQueue.length - 1} notificación(es) pendiente(s) · Toca X para continuar
-              </p>
-            )}
           </div>
         </div>
       )}

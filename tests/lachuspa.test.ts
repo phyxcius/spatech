@@ -5,6 +5,7 @@ import test from 'node:test';
 import { createApp } from '../backend/app.ts';
 import { initDatabase, seedDatabase } from '../backend/db.ts';
 import { auditarLibroContable, expireStaleOrders } from '../backend/finance.ts';
+import { applyRtdbSnapshotToSqlite } from '../backend/rtdbSync.ts';
 import { hashPin, validateProductionEnv } from '../backend/security.ts';
 
 async function startTestServer() {
@@ -2949,6 +2950,122 @@ test('24. Travel Compositor Cusco: intents turísticos, adultos/niños, TAPP y d
       )
       .get(`${bookRes.data.pedido.codigo}%`) as { total: number };
     assert.equal(waProvLogs.total, 4);
+  } finally {
+    server.close();
+  }
+});
+
+test('25. Sincronización Firebase RTDB <-> SQLite: preserva IDs, verifica PIN SHA-256 de navegador y acepta pedido CH-5736 sin error Pedido no encontrado', async () => {
+  const { server, req, db } = await startTestServer();
+  try {
+    const browserPinSalt = 'rtdb-salt-pizzeria';
+    const browserPinHash = crypto
+      .createHash('sha256')
+      .update(`${browserPinSalt}:4821`)
+      .digest('hex');
+
+    const orderSalt = 'ord-CH-5736';
+    const orderPinHash = crypto
+      .createHash('sha256')
+      .update(`${orderSalt}:3064`)
+      .digest('hex');
+
+    // Simular snapshot proveniente de Firebase RTDB creado desde cliente móvil / GitHub Pages
+    applyRtdbSnapshotToSqlite(db, {
+      negocios: [
+        {
+          id: 9012,
+          codigo: 'NEG-PZ-9012',
+          rubro: 'RESTAURANTE',
+          nombre: 'PIZZERIA LA CHUSPA',
+          telefono: '+51984556677',
+          zona: 'Centro Histórico, Cusco',
+          lat: -13.5171,
+          lng: -71.9781,
+          saldo: 15000,
+          saldo_retenido: 0,
+          en_linea: 1,
+          activo: 1,
+          documento_tipo: 'RUC',
+          documento_numero: '20601234565',
+          pin_hash: browserPinHash,
+          pin_salt: browserPinSalt,
+        },
+      ],
+      servicios: [
+        {
+          id: 8012,
+          negocio_id: 9012,
+          nombre: 'Chicha Morada / Refresco Artesanal (1 Litro)',
+          descripcion: 'Maíz morado cusqueño artesanal',
+          precio_centavos: 1400,
+          duracion_min: 15,
+          stock: 25,
+          unidad_medida: 'Litro',
+          activo: 1,
+        },
+      ],
+      pedidos: [
+        {
+          id: 7012,
+          codigo: 'CH-5736',
+          negocio_id: 9012,
+          categoria: 'RESTAURANTE',
+          servicio_id: 8012,
+          item_nombre: 'Chicha Morada / Refresco Artesanal (1 Litro)',
+          monto_centavos: 1400,
+          metodo_pago: 'Yape',
+          estado: 'PENDIENTE_CONFIRMACION',
+          cliente_nombre: 'EDWIN OBLITAS UBALDE',
+          cliente_telefono: '+51984123456',
+          cliente_documento_tipo: 'DNI',
+          cliente_documento_numero: '42423549',
+          cliente_documento_verificado: 1,
+          pin_hash: orderPinHash,
+          pin_salt: orderSalt,
+        },
+      ],
+    });
+
+    // 1. El pedido sincronizado debe ser consultable en SQLite / tracking público
+    const trackRes = await req('GET', '/api/public/pedidos/CH-5736');
+    assert.equal(trackRes.status, 200);
+    assert.equal(trackRes.data.pedido.id, 7012);
+    assert.equal(trackRes.data.pedido.negocio_id, 9012);
+    assert.equal(trackRes.data.pedido.estado, 'PENDIENTE_CONFIRMACION');
+
+    // 2. El negocio creado en RTDB con hash SHA-256 debe iniciar sesión en backend Node
+    const loginBiz = await req('POST', '/api/negocio/login', {
+      codigo: 'NEG-PZ-9012',
+      pin: '4821',
+    });
+    assert.equal(loginBiz.status, 200);
+    assert.equal(loginBiz.data.negocio.id, 9012);
+    const bizToken = loginBiz.data.token;
+
+    // 3. Aceptar pedido CH-5736 (id 7012) funciona sin "Pedido no encontrado."
+    const acceptRes = await req(
+      'POST',
+      '/api/negocio/9012/pedidos/7012/aceptar',
+      {},
+      bizToken
+    );
+    assert.equal(acceptRes.status, 200);
+    assert.equal(acceptRes.data.pedido.id, 7012);
+    assert.equal(acceptRes.data.pedido.codigo, 'CH-5736');
+    assert.equal(acceptRes.data.pedido.estado, 'CONFIRMADO_PREPARACION');
+
+    // 4. Entregar pedido usando el PIN SHA-256 originado en RTDB
+    const deliverRes = await req(
+      'POST',
+      '/api/negocio/9012/pedidos/7012/entregar',
+      { pin: '3064' },
+      bizToken
+    );
+    assert.equal(deliverRes.status, 200);
+    assert.equal(deliverRes.data.pedido.estado, 'ENTREGADO_PAGADO');
+
+    assert.equal(auditarLibroContable(db).cuadra, true);
   } finally {
     server.close();
   }

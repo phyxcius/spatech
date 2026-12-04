@@ -506,6 +506,7 @@ async function rtdbFetch<T>(nodePath: string, method: 'GET' | 'PUT' | 'PATCH' | 
   const url = `${FIREBASE_RTDB_URL}/lachuspa/${clean}.json`;
   const res = await fetch(url, {
     method,
+    ...(method === 'GET' ? { cache: 'no-store' as RequestCache } : {}),
     headers: { 'Content-Type': 'application/json' },
     ...(data !== undefined ? { body: JSON.stringify(data) } : {}),
   });
@@ -521,6 +522,7 @@ async function rtdbRootFetch<T>(rootPath: string, method: 'GET' | 'PUT' | 'PATCH
   const url = `${FIREBASE_RTDB_URL}/${clean}.json`;
   const res = await fetch(url, {
     method,
+    ...(method === 'GET' ? { cache: 'no-store' as RequestCache } : {}),
     headers: { 'Content-Type': 'application/json' },
     ...(data !== undefined ? { body: JSON.stringify(data) } : {}),
   });
@@ -2575,8 +2577,19 @@ export async function handleFirebaseRtdbRequest<T>(
               })();
     const cleanDocNum = docTipo === 'EXTRANJERO' ? rawNum.toUpperCase() : rawDigits;
     const servicios = toArray(snap.servicios);
-    const srv = servicios.find((s) => s.id === Number(payload.servicio_id)) || servicios[0];
-    const biz = toArray(snap.negocios).find((n) => n.id === srv.negocio_id);
+    const negociosListPed = toArray(snap.negocios);
+    const reqSrvId = Number(payload.servicio_id);
+    const reqBizId = Number(payload.negocio_id);
+    const srv =
+      servicios.find((s) => Number(s.id) === reqSrvId) ||
+      servicios.find((s) => Number(s.negocio_id) === reqBizId) ||
+      servicios[0];
+    const biz =
+      negociosListPed.find((n) => Number(n.id) === Number(srv?.negocio_id ?? reqBizId)) ||
+      negociosListPed.find((n) => Number(n.id) === reqBizId);
+    if (!srv) {
+      throw new Error('Servicio o producto no encontrado en catálogo.');
+    }
     const codigo = `CH-${Math.floor(1000 + Math.random() * 9000)}`;
     const pin = String(Math.floor(1000 + Math.random() * 9000));
     const tel = String(payload.cliente_telefono || '+51984000000');
@@ -3060,7 +3073,10 @@ export async function handleFirebaseRtdbRequest<T>(
     const pedido = pedidos[codigo];
     if (!pedido) throw new Error('Pedido no encontrado en Firebase RTDB.');
     if (action === '/cancelar' && method === 'POST') {
-      await rtdbFetch(`pedidos/${codigo}/estado`, 'PUT', 'CANCELADO');
+      await rtdbFetch(`pedidos/${codigo}`, 'PATCH', {
+        estado: 'CANCELADO',
+        updated_at: new Date().toISOString(),
+      });
       return { ok: true, pedido: { ...pedido, estado: 'CANCELADO' } } as T;
     }
     if (action === '/resena' && method === 'POST') {
@@ -3322,16 +3338,32 @@ export async function handleFirebaseRtdbRequest<T>(
   }
 
   const bizMatch = cleanPath.match(
-    /^\/api\/negocio\/(\d+)\/(resumen|estado|configuracion|pin|pedidos|guias-disponibles|reservas-referidas|servicios|servicios\/\d+|unidades|unidades\/\d+|divisas|divisas\/\d+|recargas|chats|chats\/\d+\/(leer|mensaje)|pedidos\/(\d+)\/(aceptar|rechazar|validar-pin|etapa|finalizar-viaje|entregar|cancelar|contraoferta|emitir-sunat))$/
+    /^\/api\/negocio\/(\d+)\/(resumen|estado|configuracion|pin|pedidos|guias-disponibles|reservas-referidas|servicios|servicios\/\d+|unidades|unidades\/\d+|divisas|divisas\/\d+|recargas|chats|chats\/\d+\/(?:leer|mensaje)|pedidos\/\d+\/(?:aceptar|rechazar|validar-pin|etapa|finalizar-viaje|entregar|cancelar|contraoferta|emitir-sunat))$/
   );
   if (bizMatch) {
     const bizId = Number(bizMatch[1]);
     const sub = bizMatch[2];
     const negocios = toArray(snap.negocios);
-    const biz = negocios.find((n) => n.id === bizId);
+    const biz = negocios.find((n) => Number(n.id) === bizId);
     if (!biz || token !== `rtdb-biz:${biz.codigo}`) {
       throw new Error('Sesión de negocio inválida o expirada.');
     }
+    const orderBelongsToBiz = (p: RtdbPedido): boolean => {
+      if (Number(p.negocio_id) === Number(biz.id) || Number(p.referido_negocio_id) === Number(biz.id)) {
+        return true;
+      }
+      const hasValidOwner = negocios.some((n) => Number(n.id) === Number(p.negocio_id));
+      if (!hasValidOwner) {
+        const sameRuc =
+          Boolean(p.emisor_ruc && biz.documento_numero) &&
+          String(p.emisor_ruc).trim() === String(biz.documento_numero).trim();
+        const sameName =
+          Boolean(p.negocio_nombre && biz.nombre) &&
+          String(p.negocio_nombre || '').trim().toLowerCase() === String(biz.nombre || '').trim().toLowerCase();
+        return sameRuc || sameName;
+      }
+      return false;
+    };
 
     if (sub === 'resumen') {
       const regla = (snap.reglas && snap.reglas[biz.rubro]) || {
@@ -3578,11 +3610,12 @@ export async function handleFirebaseRtdbRequest<T>(
 
     if (sub === 'pedidos') {
       const pedidos = Object.values(snap.pedidos || {})
-        .filter((p) => p.negocio_id === biz.id || p.referido_negocio_id === biz.id)
+        .filter((p) => orderBelongsToBiz(p))
         .map(({ pin_hash: _ph, pin_salt: _ps, ...p }) => ({
           ...p,
           cliente_telefono: p.cliente_telefono_masked,
-        }));
+        }))
+        .sort((a, b) => Number(b.id) - Number(a.id));
       return { pedidos } as T;
     }
 
@@ -3766,10 +3799,20 @@ export async function handleFirebaseRtdbRequest<T>(
     }
 
     if (sub.startsWith('pedidos/')) {
-      const pedidoId = Number(bizMatch[3]);
-      const action = bizMatch[4];
-      const match = Object.values(snap.pedidos || {}).find((p) => Number(p.id) === pedidoId);
+      const pedActionMatch = sub.match(
+        /^pedidos\/(\d+)\/(aceptar|rechazar|validar-pin|etapa|finalizar-viaje|entregar|cancelar|contraoferta|emitir-sunat)$/
+      );
+      if (!pedActionMatch) throw new Error('Acción de pedido no válida.');
+      const pedidoId = Number(pedActionMatch[1]);
+      const action = pedActionMatch[2];
+      const match = Object.values(snap.pedidos || {}).find(
+        (p) => (Number(p.id) === pedidoId || String(p.id) === String(pedidoId)) && orderBelongsToBiz(p)
+      );
       if (!match) throw new Error('Pedido no encontrado.');
+      const healedOwnerPatch =
+        Number(match.negocio_id) !== Number(biz.id) && Number(match.referido_negocio_id) !== Number(biz.id)
+          ? { negocio_id: biz.id }
+          : {};
 
       if (action === 'aceptar' && method === 'POST') {
         const monto = Number(match.monto_centavos) || 0;
@@ -3790,14 +3833,17 @@ export async function handleFirebaseRtdbRequest<T>(
           match.categoria === 'TRANSPORTE' ? 'HACIA_PASAJERO' : match.viaje_etapa || null;
         await rtdbFetch(`negocios/${biz.codigo}/saldo_retenido`, 'PUT', saldoRetenido + retencion);
         await rtdbFetch(`pedidos/${match.codigo}`, 'PATCH', {
+          ...healedOwnerPatch,
           estado: 'CONFIRMADO_PREPARACION',
           viaje_etapa: nextViajeEtapa,
           comision_retenida_centavos: retencion,
+          updated_at: new Date().toISOString(),
         });
         return {
           ok: true,
           pedido: {
             ...match,
+            ...healedOwnerPatch,
             estado: 'CONFIRMADO_PREPARACION',
             viaje_etapa: nextViajeEtapa,
             comision_retenida_centavos: retencion,
@@ -3807,13 +3853,16 @@ export async function handleFirebaseRtdbRequest<T>(
 
       if (action === 'rechazar' && method === 'POST') {
         await rtdbFetch(`pedidos/${match.codigo}`, 'PATCH', {
+          ...healedOwnerPatch,
           estado: 'CANCELADO',
           comision_retenida_centavos: 0,
+          updated_at: new Date().toISOString(),
         });
         return {
           ok: true,
           pedido: {
             ...match,
+            ...healedOwnerPatch,
             estado: 'CANCELADO',
             comision_retenida_centavos: 0,
           },
@@ -3855,6 +3904,7 @@ export async function handleFirebaseRtdbRequest<T>(
             match.viaje_etapa === 'LLEGADO_DESTINO'
               ? ('LLEGADO_DESTINO' as const)
               : ('EN_RUTA_DESTINO' as const),
+          updated_at: nowIso,
         };
         await rtdbFetch(`pedidos/${match.codigo}`, 'PATCH', patch);
         return {
@@ -3871,7 +3921,10 @@ export async function handleFirebaseRtdbRequest<T>(
           throw new Error('Valida primero el PIN de 4 dígitos del pasajero.');
         }
         const etapa = String(payload.etapa || 'EN_RUTA_DESTINO') as 'EN_RUTA_DESTINO' | 'LLEGADO_DESTINO';
-        await rtdbFetch(`pedidos/${match.codigo}`, 'PATCH', { viaje_etapa: etapa });
+        await rtdbFetch(`pedidos/${match.codigo}`, 'PATCH', {
+          viaje_etapa: etapa,
+          updated_at: new Date().toISOString(),
+        });
         return {
           ok: true,
           pedido: { ...match, viaje_etapa: etapa },
@@ -3923,12 +3976,14 @@ export async function handleFirebaseRtdbRequest<T>(
             created_at: new Date().toISOString(),
           });
         }
+        const nowIso = new Date().toISOString();
         const patch = {
           estado: 'ENTREGADO_PAGADO' as const,
           pin_validado: 1,
-          pin_validado_at: match.pin_validado_at || new Date().toISOString(),
+          pin_validado_at: match.pin_validado_at || nowIso,
           viaje_etapa: 'FINALIZADO' as const,
           comision_retenida_centavos: 0,
+          updated_at: nowIso,
         };
         await rtdbFetch(`pedidos/${match.codigo}`, 'PATCH', patch);
         if (match.unidad_id) {
@@ -3989,6 +4044,7 @@ export async function handleFirebaseRtdbRequest<T>(
           comprobante_numero: compNum,
           comprobante_emitido_at: emitidoAt,
           comprobante_sunat_estado: sunatEstado,
+          updated_at: new Date().toISOString(),
         });
         return {
           ok: true,
@@ -4053,6 +4109,7 @@ export async function handleFirebaseRtdbRequest<T>(
         await rtdbFetch(`pedidos/${match.codigo}`, 'PATCH', {
           contraoferta_centavos: monto,
           monto_centavos: monto,
+          updated_at: new Date().toISOString(),
         });
         return { ok: true, monto_centavos: monto } as T;
       }
