@@ -218,7 +218,6 @@ function AppContent({
   );
   const [assistantSignal, setAssistantSignal] = useState(0);
   const [sosSignal, setSosSignal] = useState(0);
-  const [voiceTriggerSignal, setVoiceTriggerSignal] = useState(0);
   const [externalPromptSignal, setExternalPromptSignal] = useState<{
     seq: number;
     query: string;
@@ -1219,7 +1218,6 @@ function AppContent({
               onOrderCreated={handleOrderCreated}
               openAssistantSignal={assistantSignal}
               openSosSignal={sosSignal}
-              openVoiceSignal={voiceTriggerSignal}
               externalPromptSignal={externalPromptSignal}
               openBusinessCatalogSignal={businessCatalogSignal}
               onOpenBusinessChat={handleOpenBusinessChat}
@@ -1299,33 +1297,6 @@ function AppContent({
               ))}
             </div>
           </div>
-        </div>
-      )}
-
-      {/* Botón Home centrado en la parte inferior para pedir / solicitar servicio o producto por voz o texto */}
-      {userSession && (
-        <div className="fixed bottom-3 left-1/2 -translate-x-1/2 z-[900] pointer-events-none flex flex-col items-center">
-          <button
-            type="button"
-            onClick={() => {
-              setView('CONCIERGE');
-              setWechatTab('CENTER_HUB');
-              setCenterMenuOpen(false);
-              setVoiceTriggerSignal((s) => s + 1);
-            }}
-            aria-label="Home button · Pedir o solicitar servicio o producto"
-            title="Presiona Home button para pedir o hablar"
-            className="pointer-events-auto group relative flex flex-col items-center justify-center gap-1 focus:outline-none"
-          >
-            <span className="w-16 h-16 rounded-full glass-spotlight border-2 border-[#D9AA00]/80 dark:border-[#F5C400]/75 shadow-[0_12px_32px_-6px_rgba(4,51,75,0.42)] flex items-center justify-center transition-transform duration-150 group-hover:scale-105 group-active:scale-95">
-              <span className="w-11 h-11 rounded-2xl bg-gradient-to-br from-[#F5C400] via-[#FFD83B] to-[#D9A700] text-[#04334B] flex items-center justify-center shadow-inner">
-                <Home className="w-5 h-5 stroke-[2.4]" />
-              </span>
-            </span>
-            <span className="px-2.5 py-0.5 rounded-full glass-card text-[10px] font-extrabold tracking-wide text-[#04334B] dark:text-[#F5C400] shadow-xs whitespace-nowrap">
-              Home button
-            </span>
-          </button>
         </div>
       )}
     </div>

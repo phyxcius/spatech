@@ -665,8 +665,63 @@
   }
   .chuspa-flip-float,
   .chuspa-aistudio-border-ring,
-  .chuspa-aistudio-border-halo::before {
+  .chuspa-aistudio-border-halo::before,
+  .chuspa-gemini-live-orb::before {
     animation: none;
   }
+}
+
+/* Botón / Orbe luminoso estilo Gemini Live */
+@keyframes chuspa-gemini-orb-breathe {
+  0%,
+  100% {
+    transform: translateY(0px) scale(1);
+    opacity: 0.88;
+  }
+  50% {
+    transform: translateY(-2px) scale(1.06);
+    opacity: 1;
+  }
+}
+
+.chuspa-gemini-live-orb {
+  position: relative;
+  background: radial-gradient(
+    ellipse 88% 72% at 50% 84%,
+    #93c5fd 0%,
+    #3b82f6 34%,
+    #1e3a8a 62%,
+    #070b14 96%
+  );
+  box-shadow:
+    0 0 24px -4px rgba(59, 130, 246, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.chuspa-gemini-live-orb::before {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  background: radial-gradient(
+    ellipse 75% 58% at 50% 90%,
+    rgba(147, 197, 253, 0.55) 0%,
+    rgba(37, 99, 235, 0.25) 48%,
+    transparent 80%
+  );
+  pointer-events: none;
+  animation: chuspa-gemini-orb-breathe 2.2s ease-in-out infinite;
+}
+
+.chuspa-gemini-live-orb.is-active {
+  background: radial-gradient(
+    ellipse 95% 80% at 50% 82%,
+    #dbeafe 0%,
+    #60a5fa 30%,
+    #2563eb 60%,
+    #090d16 98%
+  );
+  box-shadow:
+    0 0 32px -2px rgba(96, 165, 250, 0.9),
+    inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 

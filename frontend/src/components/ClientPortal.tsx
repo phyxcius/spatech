@@ -4,7 +4,6 @@ import {
   ArrowLeftRight,
   BadgeCheck,
   CarFront,
-  Home,
   Hotel,
   Image as ImageIcon,
   MapPin,
@@ -12,13 +11,14 @@ import {
   Mic,
   MicOff,
   Pill,
-  Search,
+  Plus,
   Send,
   ShieldAlert,
   Sparkles,
   Sprout,
   Ticket,
   Utensils,
+  Video,
   Volume2,
   Wrench,
   X,
@@ -172,8 +172,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   });
   const [conciergeMode, setConciergeMode] = useState<ConciergeMode>('SPHERE_IDLE');
   const [sphereExpanded, setSphereExpanded] = useState(false);
-  const [homePromptOpen, setHomePromptOpen] = useState(false);
-  const [homePromptText, setHomePromptText] = useState('');
+  const [geminiLiveMode, setGeminiLiveMode] = useState(false);
+  const [geminiInputText, setGeminiInputText] = useState('');
+  const speechRecRef = useRef<any>(null);
 
   useEffect(() => {
     try {
@@ -648,8 +649,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     if (openAssistantSignal > 0) {
       setSubTab('CONCIERGE');
       setSphereExpanded(true);
-      setHomePromptText('');
-      setHomePromptOpen(true);
+      setGeminiLiveMode(false);
       setTimeout(() => inputRef.current?.focus(), 100);
     }
   }, [openAssistantSignal]);
@@ -665,10 +665,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     if (openVoiceSignal > 0) {
       setSubTab('CONCIERGE');
       setSphereExpanded(true);
-      setHomePromptText('');
-      setHomePromptOpen(true);
+      setGeminiLiveMode(true);
       handleVoiceCapture();
-      setTimeout(() => inputRef.current?.focus(), 140);
     }
   }, [openVoiceSignal]);
 
@@ -966,13 +964,33 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     }
   }
 
+  function stopVoiceListeningOnly() {
+    try {
+      speechRecRef.current?.abort?.();
+    } catch {
+      // ignore abort errors
+    }
+    speechRecRef.current = null;
+    setVoiceActive(false);
+  }
+
+  function stopGeminiLive() {
+    stopVoiceListeningOnly();
+    try {
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    } catch {
+      // ignore speech cancel errors
+    }
+    setGeminiLiveMode(false);
+  }
+
   function handleSpherePress() {
     setSubTab('CONCIERGE');
     setSphereExpanded(true);
-    setHomePromptText('');
-    setHomePromptOpen(true);
+    setGeminiLiveMode(true);
     handleVoiceCapture();
-    setTimeout(() => inputRef.current?.focus(), 120);
   }
 
   function handleVoiceCapture(onFieldCaptured?: (text: string) => void) {
@@ -983,7 +1001,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
     if (!SpeechRec) {
       setReplyText(
-        'Dictado nativo no disponible en este navegador; escribe lo que buscas y presiona Solicitar.'
+        'Dictado nativo no disponible en este navegador; escribe en la barra Gemini y presiona enviar.'
       );
       if (speakReplies) {
         speakSpanish('Escribe lo que deseas buscar o pedir en Cusco.');
@@ -991,30 +1009,40 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       return;
     }
     try {
+      stopVoiceListeningOnly();
       const rec = new SpeechRec();
+      speechRecRef.current = rec;
       rec.lang = 'es-PE';
       rec.interimResults = false;
       rec.maxAlternatives = 1;
       setVoiceActive(true);
-      setReplyText('Escuchando... di qué necesitas, por ejemplo: quiero un taxi, pizza o pollo a la brasa.');
+      setReplyText('Escuchando con Gemini Live... di qué necesitas, por ejemplo: quiero un taxi, pizza o pollo a la brasa.');
       rec.onresult = (event: any) => {
         const transcript = (event.results?.[0]?.[0]?.transcript || '').trim();
+        speechRecRef.current = null;
         setVoiceActive(false);
         if (!transcript) return;
         if (onFieldCaptured) {
           onFieldCaptured(transcript);
           return;
         }
-        setHomePromptOpen(false);
         setLastTranscript(transcript);
+        setGeminiInputText(transcript);
         setQuery(transcript);
         setSelectedRubro(null);
         void handleSearch(transcript);
       };
-      rec.onerror = () => setVoiceActive(false);
-      rec.onend = () => setVoiceActive(false);
+      rec.onerror = () => {
+        speechRecRef.current = null;
+        setVoiceActive(false);
+      };
+      rec.onend = () => {
+        speechRecRef.current = null;
+        setVoiceActive(false);
+      };
       rec.start();
     } catch {
+      speechRecRef.current = null;
       setVoiceActive(false);
     }
   }
@@ -1434,14 +1462,14 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     setSubTab('CONCIERGE');
     setConciergeMode('SPHERE_IDLE');
     setSphereExpanded(false);
-    setHomePromptOpen(false);
+    setGeminiInputText('');
     setShowCatalogPriceTable(false);
     setSelectedBusinessDrawer(null);
     setLastTranscript(null);
     setQuery('');
     setSelectedRubro(null);
     setReplyText(
-      'Busca cualquier cosa. Desde un taxi o pedir una pizza o pollo a la brasa. Presiona el botón y habla.'
+      'Busca cualquier cosa. Desde un taxi o pedir una pizza o pollo a la brasa. Habla o escribe con Gemini.'
     );
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
@@ -1658,7 +1686,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   ) : null;
 
   return (
-    <div className="space-y-6 pb-24 md:pb-12 min-w-0 w-full overflow-x-hidden">
+    <div className="space-y-6 pb-28 min-w-0 w-full overflow-x-hidden">
       {/* ==================================================================== */}
       {/* BANNER ACTIVO SOS EN TIEMPO REAL PARA EL CLIENTE QUE PIDIÓ AUXILIO   */}
       {/* ==================================================================== */}
@@ -1809,31 +1837,16 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
             <div className="space-y-3">
               <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8A6820] dark:text-[#F5C400]">
-                Asistente Cusco · Voz y Solicitud Directa
+                Asistente Gemini · Voz y Solicitud Directa
               </p>
               <h1 className="font-display text-2xl sm:text-4xl font-bold text-[#04334B] dark:text-white leading-tight">
                 Busca cualquier cosa.
               </h1>
               <p className="text-base sm:text-lg font-medium text-slate-700 dark:text-slate-200 max-w-xl mx-auto leading-relaxed">
                 Desde un taxi o pedir una pizza o pollo a la brasa.{' '}
-                <span className="font-extrabold text-[#04334B] dark:text-[#F5C400]">
-                  Presiona el botón y habla.
+                <span className="font-extrabold text-[#1565F5] dark:text-[#93C5FD]">
+                  Usa el botón Gemini abajo para hablar al instante.
                 </span>
-              </p>
-            </div>
-
-            <div className="pt-2 flex flex-col items-center gap-2.5">
-              <button
-                type="button"
-                onClick={handleSpherePress}
-                className="min-h-[50px] px-6 rounded-2xl bg-gradient-to-r from-[#F5C400] via-[#FFD83B] to-[#E2B400] border border-[#D9AA00] text-[#04334B] text-sm font-extrabold inline-flex items-center gap-2.5 shadow-md chuspa-tactile-btn"
-              >
-                <Home className="w-4 h-4" />
-                <span>Presiona el botón Home y habla</span>
-                <Mic className="w-4 h-4" />
-              </button>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                También puedes tocar el <strong className="text-[#04334B] dark:text-[#F5C400]">Home button</strong> ubicado abajo al centro en cualquier momento.
               </p>
             </div>
           </div>
@@ -3327,88 +3340,177 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         />
       )}
 
-      {homePromptOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Solicitar servicio o producto"
-          className="fixed inset-x-3 bottom-24 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-lg z-[950]"
-        >
-          <div className="glass-spotlight rounded-3xl p-4 sm:p-5 space-y-3.5 shadow-2xl">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <button
-                  type="button"
-                  onClick={() => handleVoiceCapture()}
-                  aria-label="Activar micrófono"
-                  className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition-all ${
-                    voiceActive
-                      ? 'bg-[#E11D48] text-white animate-pulse shadow-md'
-                      : 'bg-[#04334B] dark:bg-[#F5C400] text-[#F5C400] dark:text-[#04334B]'
-                  }`}
-                >
-                  {voiceActive ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-                </button>
-                <div className="min-w-0">
-                  <p className="text-xs font-extrabold text-[#04334B] dark:text-white truncate">
-                    {voiceActive ? 'Escuchando tu pedido...' : '¿Qué servicio o producto buscas?'}
-                  </p>
-                  <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
-                    Habla o escribe: taxi, pizza, pollo a la brasa, botica, tour...
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setHomePromptOpen(false)}
-                aria-label="Cerrar solicitud"
-                className="w-9 h-9 rounded-xl glass-card-interactive flex items-center justify-center text-slate-700 dark:text-slate-200 shrink-0"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                const trimmed = homePromptText.trim();
-                if (!trimmed) {
-                  handleVoiceCapture();
-                  return;
-                }
-                setHomePromptOpen(false);
-                setLastTranscript(trimmed);
-                setQuery(trimmed);
-                setSelectedRubro(null);
-                setShowRoller(false);
-                setShowCoverFlow(false);
-                void handleSearch(trimmed);
+      {/* Barra flotante inferior estilo Gemini (Composer + Gemini Live Voice Bar) */}
+      <div className="fixed bottom-3 inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-lg z-[950]">
+        {!geminiLiveMode ? (
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const trimmed = geminiInputText.trim();
+              if (!trimmed) {
+                setGeminiLiveMode(true);
+                handleVoiceCapture();
+                return;
+              }
+              setLastTranscript(trimmed);
+              setQuery(trimmed);
+              setSelectedRubro(null);
+              setShowRoller(false);
+              setShowCoverFlow(false);
+              void handleSearch(trimmed);
+            }}
+            aria-label="Barra de agente Gemini"
+            className="w-full rounded-full bg-[#1C1D20]/95 border border-white/15 shadow-[0_18px_46px_-12px_rgba(2,6,23,0.75)] backdrop-blur-xl px-2 py-1.5 flex items-center gap-1.5"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                handleResetHome();
+                setTimeout(() => inputRef.current?.focus(), 60);
               }}
-              className="flex items-center gap-2"
+              aria-label="Nueva consulta Gemini"
+              title="Nueva consulta"
+              className="w-10 h-10 rounded-full hover:bg-white/10 text-slate-200 flex items-center justify-center shrink-0 transition-colors"
             >
-              <div className="relative flex-1 flex items-center">
-                <Search className="w-4 h-4 text-[#04334B] dark:text-[#F5C400] absolute left-3 pointer-events-none" />
-                <input
-                  ref={inputRef}
-                  type="text"
-                  value={homePromptText}
-                  onChange={(e) => setHomePromptText(e.target.value)}
-                  placeholder="Ej: Quiero un taxi, una pizza, pollo a la brasa..."
-                  className="glass-input w-full min-h-[46px] pl-9 pr-3 rounded-xl text-sm"
-                />
-              </div>
+              <Plus className="w-5 h-5" />
+            </button>
+
+            <input
+              ref={inputRef}
+              type="text"
+              value={geminiInputText}
+              onChange={(e) => setGeminiInputText(e.target.value)}
+              placeholder="Pregúntale a La Chuspa..."
+              className="flex-1 min-w-0 bg-transparent text-sm text-white placeholder:text-slate-400 px-1.5 py-2 focus:outline-none"
+            />
+
+            {geminiInputText.trim() ? (
               <button
                 type="submit"
                 disabled={loading}
-                className="min-h-[46px] px-4 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 chuspa-tactile-btn"
+                aria-label="Enviar consulta"
+                className="w-10 h-10 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white flex items-center justify-center shrink-0 transition-colors disabled:opacity-60"
               >
-                <Send className="w-3.5 h-3.5" />
-                <span>{loading ? 'Buscando...' : 'Solicitar'}</span>
+                <Send className="w-4 h-4" />
               </button>
-            </form>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setGeminiLiveMode(true);
+                  handleVoiceCapture();
+                }}
+                aria-label="Dictar por voz"
+                title="Dictar por voz"
+                className="w-10 h-10 rounded-full hover:bg-white/10 text-slate-200 flex items-center justify-center shrink-0 transition-colors"
+              >
+                <Mic className="w-4.5 h-4.5" />
+              </button>
+            )}
+
+            <button
+              type="button"
+              onClick={() => {
+                setGeminiLiveMode(true);
+                handleVoiceCapture();
+              }}
+              aria-label="Hablar con Gemini Live"
+              title="Hablar en vivo con Gemini"
+              className="w-10 h-10 rounded-full bg-[#243B82] hover:bg-[#2F4AA8] text-[#DBEAFE] ring-1 ring-[#60A5FA]/35 flex items-center justify-center shrink-0 transition-transform active:scale-95"
+            >
+              <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden="true">
+                <rect x="4.5" y="10" width="2.2" height="4" rx="1.1" fill="currentColor" />
+                <rect x="8.8" y="6" width="2.2" height="12" rx="1.1" fill="currentColor" />
+                <rect x="13.1" y="8" width="2.2" height="8" rx="1.1" fill="currentColor" />
+                <rect x="17.4" y="10" width="2.2" height="4" rx="1.1" fill="currentColor" />
+              </svg>
+            </button>
+          </form>
+        ) : (
+          <div
+            role="region"
+            aria-label="Gemini Live · Conversación por voz"
+            className="w-full rounded-full bg-[#0A0C10]/94 border border-white/12 shadow-[0_20px_54px_-10px_rgba(2,6,23,0.88)] backdrop-blur-xl px-2.5 py-2 flex items-center justify-between gap-2"
+          >
+            <button
+              type="button"
+              onClick={() => {
+                handleResetHome();
+                setGeminiLiveMode(true);
+                handleVoiceCapture();
+              }}
+              aria-label="Reiniciar solicitud de voz"
+              title="Nueva solicitud por voz"
+              className="w-11 h-11 rounded-full bg-[#202124] hover:bg-[#2B2D31] border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition-colors"
+            >
+              <Plus className="w-5 h-5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                setSubTab('CONCIERGE');
+                if (conciergeMode === 'SPHERE_IDLE') {
+                  void handleSearch(geminiInputText.trim() || lastTranscript || 'restaurantes en cusco');
+                }
+              }}
+              aria-label="Mostrar vista de tarjetas y mapa"
+              title="Ver tarjetas y mapa"
+              className="w-11 h-11 rounded-full bg-[#202124] hover:bg-[#2B2D31] border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition-colors"
+            >
+              <Video className="w-4.5 h-4.5" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (voiceActive) {
+                  stopVoiceListeningOnly();
+                } else {
+                  handleVoiceCapture();
+                }
+              }}
+              aria-label={voiceActive ? 'Escuchando · Pulsa para pausar' : 'Pulsa para hablar con Gemini'}
+              className={`chuspa-gemini-live-orb ${
+                voiceActive || avatarSpeaking ? 'is-active' : ''
+              } h-11 flex-1 min-w-[100px] rounded-full border border-[#60A5FA]/35 overflow-hidden flex items-center justify-center px-3 transition-transform active:scale-[0.98]`}
+            >
+              <span className="relative z-10 text-[11px] font-bold tracking-wide text-white/95 drop-shadow-sm truncate">
+                {voiceActive ? 'Escuchando...' : loading ? 'Buscando...' : 'Habla con Gemini'}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                if (voiceActive) {
+                  stopVoiceListeningOnly();
+                } else {
+                  handleVoiceCapture();
+                }
+              }}
+              aria-label={voiceActive ? 'Silenciar micrófono' : 'Activar micrófono'}
+              className={`w-11 h-11 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                voiceActive
+                  ? 'bg-[#2563EB] border-[#93C5FD]/50 text-white shadow-[0_0_16px_rgba(37,99,235,0.65)]'
+                  : 'bg-[#202124] hover:bg-[#2B2D31] border-white/10 text-slate-200'
+              }`}
+            >
+              {voiceActive ? <Mic className="w-4.5 h-4.5" /> : <MicOff className="w-4.5 h-4.5" />}
+            </button>
+
+            <button
+              type="button"
+              onClick={stopGeminiLive}
+              aria-label="Cerrar Gemini Live"
+              title="Finalizar voz"
+              className="w-11 h-11 rounded-full bg-[#202124] hover:bg-rose-500/25 border border-white/10 text-white flex items-center justify-center shrink-0 transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 };
