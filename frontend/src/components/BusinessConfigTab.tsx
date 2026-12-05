@@ -599,22 +599,22 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
         >
           <div className="flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5">
-              <Settings className="w-5 h-5 text-[#B45309]" />
+              <Settings className="w-5 h-5 text-[#8C7330] dark:text-[#C8AE5E]" />
               <div>
-                <h2 className="font-display text-2xl font-bold text-[#1C252C]">
+                <h2 className="font-display text-2xl font-bold text-[#041E42] dark:text-[#F5F2E9]">
                   Configuración del Panel ({RUBRO_LABELS[n.rubro]})
                 </h2>
-                <p className="text-xs text-[#5A6570]">
+                <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
                   Personaliza tu perfil público, horarios de apertura, ubicación GPS, voz y tarifas
                 </p>
               </div>
             </div>
-            <label className="min-h-[40px] px-3 rounded-xl border border-[#BBF7D0] bg-[#ECFDF5] text-xs font-bold text-[#15803D] flex items-center gap-2 cursor-pointer shrink-0">
+            <label className="min-h-[40px] px-3 rounded-xl border border-[#16A34A]/35 bg-[#16A34A]/10 text-xs font-bold text-[#16A34A] dark:text-[#4ADE80] flex items-center gap-2 cursor-pointer shrink-0">
               <input
                 type="checkbox"
                 checked={enLinea}
                 onChange={(e) => setEnLinea(e.target.checked)}
-                className="accent-[#15803D]"
+                className="accent-[#16A34A]"
               />
               <span>{enLinea ? 'En Línea ●' : 'Pausado'}</span>
             </label>
@@ -622,7 +622,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label className="block text-xs font-semibold text-[#5A6570] mb-1">
+              <label className="block text-xs font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                 Nombre comercial público
               </label>
               <input
@@ -630,11 +630,11 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                 required
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-sm text-[#1C252C]"
+                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9]"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-[#5A6570] mb-1">
+              <label className="block text-xs font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                 WhatsApp / Teléfono de contacto
               </label>
               <input
@@ -642,13 +642,13 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                 required
                 value={telefono}
                 onChange={(e) => setTelefono(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-sm text-[#1C252C]"
+                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9]"
               />
             </div>
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#5A6570] mb-1">
+            <label className="block text-xs font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
               Dirección o zona en Cusco
             </label>
             <input
@@ -656,18 +656,18 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
               required
               value={zona}
               onChange={(e) => setZona(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-sm text-[#1C252C]"
+              className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9]"
             />
           </div>
 
           {/* Identidad Tributaria SUNAT / RENIEC + Categoría y Modalidades de Venta */}
           <div className="chuspa-cream-card p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#8A5A00]">
+              <span className="text-xs font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                 Identidad RUC / DNI (SUNAT & RENIEC) y Categoría
               </span>
               {docVerified?.validado && (
-                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#15803D]">
+                <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#16A34A] dark:text-[#4ADE80]">
                   <BadgeCheck className="w-3.5 h-3.5" /> {docVerified.tipo} Verificado
                 </span>
               )}
@@ -675,7 +675,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-[#5A6570] mb-1">
+                <label className="block text-[11px] font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                   Tipo de Persona
                 </label>
                 <select
@@ -684,14 +684,14 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                     setTipoPersona(e.target.value as 'NATURAL' | 'JURIDICA');
                     setDocVerified(null);
                   }}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs font-semibold text-[#1C252C]"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-xs font-semibold text-[#041E42] dark:text-[#F5F2E9]"
                 >
                   <option value="JURIDICA">Persona Jurídica (RUC 11 dígitos)</option>
                   <option value="NATURAL">Persona Natural (DNI 8 dígitos)</option>
                 </select>
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#5A6570] mb-1">
+                <label className="block text-[11px] font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                   {tipoPersona === 'NATURAL' ? 'Número de DNI' : 'Número de RUC'}
                 </label>
                 <div className="flex gap-2">
@@ -705,13 +705,13 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                       setDocVerified(null);
                     }}
                     placeholder={tipoPersona === 'NATURAL' ? '44556677' : '20601234561'}
-                    className="flex-1 min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs font-mono-tabular text-[#1C252C]"
+                    className="flex-1 min-h-[44px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                   />
                   <button
                     type="button"
                     onClick={handleLookupBusinessDoc}
                     disabled={docLookupLoading}
-                    className="min-h-[44px] px-3 rounded-xl bg-[#04334B] text-white text-xs font-bold whitespace-nowrap chuspa-tactile-btn"
+                    className="min-h-[44px] px-3 rounded-xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-white dark:text-[#0E150F] text-xs font-bold whitespace-nowrap chuspa-tactile-btn"
                   >
                     {docLookupLoading ? 'Validando...' : 'Validar'}
                   </button>
@@ -721,7 +721,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-[#5A6570] mb-1">
+                <label className="block text-[11px] font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                   Razón Social / Titular SUNAT-RENIEC
                 </label>
                 <input
@@ -729,7 +729,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                   value={razonSocial}
                   onChange={(e) => setRazonSocial(e.target.value)}
                   placeholder="Razón social o nombres completos"
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs text-[#1C252C]"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-xs text-[#041E42] dark:text-[#F5F2E9]"
                 />
               </div>
               <div>
@@ -773,7 +773,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
             </div>
 
             <div className="space-y-1.5">
-              <label className="block text-[11px] font-semibold text-[#5A6570]">
+              <label className="block text-[11px] font-semibold text-[#4F5B69] dark:text-[#B8B2A4]">
                 Modalidades de Venta (Unidades, Kilos, Metros, Pulgadas, Pies, Litros, Amperios, m³, etc.)
               </label>
               <div className="flex flex-wrap gap-1.5">
@@ -786,8 +786,8 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                       onClick={() => toggleModalidad(mod)}
                       className={`min-h-[36px] px-3 rounded-xl text-xs font-semibold border transition-colors ${
                         active
-                          ? 'bg-[#15803D] text-white border-[#15803D]'
-                          : 'border-[#D5CBB8] bg-white text-[#5A6570]'
+                          ? 'bg-[#16A34A] text-white border-[#16A34A]'
+                          : 'border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-[#4F5B69] dark:text-[#B8B2A4]'
                       }`}
                     >
                       {mod}
@@ -799,14 +799,14 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
           </div>
 
           <div>
-            <label className="block text-xs font-semibold text-[#5A6570] mb-1">
+            <label className="block text-xs font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
               Descripción visible para el agente de voz y clientes
             </label>
             <textarea
               rows={2}
               value={descripcion}
               onChange={(e) => setDescripcion(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-sm text-[#1C252C]"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9]"
             />
           </div>
 
@@ -814,7 +814,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
           <div className="space-y-3">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
               <div>
-                <label className="block text-xs font-semibold text-[#5A6570] mb-1">
+                <label className="block text-xs font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                   Latitud GPS
                 </label>
                 <input
@@ -822,11 +822,11 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                   step="0.00001"
                   value={lat}
                   onChange={(e) => setLat(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-mono-tabular text-[#1C252C]"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                 />
               </div>
               <div>
-                <label className="block text-xs font-semibold text-[#5A6570] mb-1">
+                <label className="block text-xs font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                   Longitud GPS
                 </label>
                 <input
@@ -834,19 +834,19 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                   step="0.00001"
                   value={lng}
                   onChange={(e) => setLng(e.target.value)}
-                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-mono-tabular text-[#1C252C]"
+                  className="w-full min-h-[44px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                 />
               </div>
               <button
                 type="button"
                 onClick={detectGpsForBiz}
-                className="min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FDFBF7] text-xs font-bold text-[#8A5A00] flex items-center justify-center gap-1.5"
+                className="min-h-[44px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-bold text-[#8C7330] dark:text-[#C8AE5E] flex items-center justify-center gap-1.5"
               >
                 <MapPin className="w-3.5 h-3.5" />
                 <span>Usar GPS actual</span>
               </button>
             </div>
-            <div className="rounded-2xl overflow-hidden border border-[#E6DFD3]">
+            <div className="rounded-2xl overflow-hidden border border-[#E2D9C6] dark:border-[#243227]">
               <CuscoGeoMap
                 mode="MARKET"
                 userLat={mapLat}
@@ -878,15 +878,15 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
           {/* Horario y cobertura */}
           <div className="chuspa-cream-card p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#1C252C] flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-[#B45309]" /> Horario de Atención y Cobertura
+              <span className="text-xs font-bold text-[#041E42] dark:text-[#F5F2E9] flex items-center gap-1.5">
+                <Clock className="w-3.5 h-3.5 text-[#8C7330] dark:text-[#C8AE5E]" /> Horario de Atención y Cobertura
               </span>
-              <label className="text-xs font-semibold text-[#1C252C] flex items-center gap-2 cursor-pointer">
+              <label className="text-xs font-semibold text-[#041E42] dark:text-[#F5F2E9] flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={abierto24h}
                   onChange={(e) => setAbierto24h(e.target.checked)}
-                  className="accent-[#04334B]"
+                  className="accent-[#041E42] dark:accent-[#A6904B]"
                 />
                 <span>Abierto 24 Horas</span>
               </label>
@@ -894,7 +894,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
 
             <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-[#5A6570] mb-1">
+                <label className="block text-[11px] font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                   Apertura
                 </label>
                 <input
@@ -902,11 +902,11 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                   disabled={abierto24h}
                   value={horarioApertura}
                   onChange={(e) => setHorarioApertura(e.target.value)}
-                  className="w-full min-h-[42px] px-2.5 rounded-xl border border-[#D5CBB8] bg-white text-xs font-mono-tabular text-[#1C252C] disabled:opacity-50"
+                  className="w-full min-h-[42px] px-2.5 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9] disabled:opacity-50"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#5A6570] mb-1">
+                <label className="block text-[11px] font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                   Cierre
                 </label>
                 <input
@@ -914,11 +914,11 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                   disabled={abierto24h}
                   value={horarioCierre}
                   onChange={(e) => setHorarioCierre(e.target.value)}
-                  className="w-full min-h-[42px] px-2.5 rounded-xl border border-[#D5CBB8] bg-white text-xs font-mono-tabular text-[#1C252C] disabled:opacity-50"
+                  className="w-full min-h-[42px] px-2.5 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9] disabled:opacity-50"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#5A6570] mb-1">
+                <label className="block text-[11px] font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                   Tarifa mín. (S/)
                 </label>
                 <input
@@ -927,11 +927,11 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                   min="1"
                   value={tarifaMinSoles}
                   onChange={(e) => setTarifaMinSoles(e.target.value)}
-                  className="w-full min-h-[42px] px-2.5 rounded-xl border border-[#D5CBB8] bg-white text-xs font-mono-tabular text-[#1C252C]"
+                  className="w-full min-h-[42px] px-2.5 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#5A6570] mb-1">
+                <label className="block text-[11px] font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                   Radio (km)
                 </label>
                 <input
@@ -941,7 +941,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                   max="80"
                   value={radioKm}
                   onChange={(e) => setRadioKm(e.target.value)}
-                  className="w-full min-h-[42px] px-2.5 rounded-xl border border-[#D5CBB8] bg-white text-xs font-mono-tabular text-[#1C252C]"
+                  className="w-full min-h-[42px] px-2.5 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                 />
               </div>
             </div>
@@ -949,7 +949,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
 
           {/* Métodos de pago aceptados y automatización */}
           <div className="space-y-3">
-            <label className="block text-xs font-semibold text-[#5A6570]">
+            <label className="block text-xs font-semibold text-[#4F5B69] dark:text-[#B8B2A4]">
               Métodos de pago aceptados por tu negocio
             </label>
             <div className="flex flex-wrap gap-2">
@@ -962,8 +962,8 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                     onClick={() => togglePago(p)}
                     className={`min-h-[40px] px-3.5 rounded-xl text-xs font-bold border transition-colors ${
                       active
-                        ? 'bg-[#04334B] text-white border-[#04334B]'
-                        : 'border-[#D5CBB8] bg-[#FAF8F5] text-[#5A6570]'
+                        ? 'bg-[#041E42] dark:bg-[#A6904B] text-white dark:text-[#0E150F] border-[#041E42] dark:border-[#C8AE5E]'
+                        : 'border-[#E2D9C6] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-[#4F5B69] dark:text-[#B8B2A4]'
                     }`}
                   >
                     {p}
@@ -973,43 +973,43 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
             </div>
 
             <div className="flex flex-wrap gap-4 pt-1">
-              <label className="text-xs text-[#1C252C] flex items-center gap-2 cursor-pointer">
+              <label className="text-xs text-[#041E42] dark:text-[#F5F2E9] flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={alertaVoz}
                   onChange={(e) => setAlertaVoz(e.target.checked)}
-                  className="accent-[#04334B]"
+                  className="accent-[#041E42] dark:accent-[#A6904B]"
                 />
-                <Volume2 className="w-3.5 h-3.5 text-[#B45309]" />
+                <Volume2 className="w-3.5 h-3.5 text-[#8C7330] dark:text-[#C8AE5E]" />
                 <span>Leer nuevos pedidos por voz automáticamente</span>
               </label>
 
-              <label className="text-xs text-[#1C252C] flex items-center gap-2 cursor-pointer">
+              <label className="text-xs text-[#041E42] dark:text-[#F5F2E9] flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={autoAceptar}
                   onChange={(e) => setAutoAceptar(e.target.checked)}
-                  className="accent-[#15803D]"
+                  className="accent-[#16A34A]"
                 />
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#15803D]" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#16A34A] dark:text-[#4ADE80]" />
                 <span>Auto-confirmar si tengo saldo libre</span>
               </label>
             </div>
           </div>
 
           {/* Pasarela Yape (Mercado Pago Opción A) y Datos de Transferencia Bancaria */}
-          <div className="rounded-2xl border border-[#E6DFD3] bg-[#FDFBF7] p-4 space-y-3">
+          <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#243227] bg-[#FAF7F0] dark:bg-[#18241A] p-4 space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold flex items-center gap-1.5 text-[#742284]">
+              <span className="text-xs font-bold flex items-center gap-1.5 text-[#742284] dark:text-[#D8B4FE]">
                 <CreditCard className="w-4 h-4" />
                 Pasarela Yape (Mercado Pago) y Cuentas de Transferencia
               </span>
               {n.mp_yape_configurado && !clearMpAccessToken ? (
-                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#ECFDF5] border border-[#BBF7D0] text-[#15803D]">
+                <span className="inline-flex items-center gap-1 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-[#16A34A]/15 border border-[#16A34A]/35 text-[#16A34A] dark:text-[#4ADE80]">
                   <ShieldCheck className="w-3 h-3" /> Cobro Yape MP Activo ({n.mp_access_token_masked || 'APP_USR...'})
                 </span>
               ) : (
-                <span className="text-[10px] font-semibold text-[#5A6570]">
+                <span className="text-[10px] font-semibold text-[#4F5B69] dark:text-[#B8B2A4]">
                   Opcional · Validación local por código 6 dígitos activa
                 </span>
               )}
@@ -1017,7 +1017,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-[#5A6570] mb-1">
+                <label className="block text-[11px] font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                   Mercado Pago Public Key (Frontend)
                 </label>
                 <input
@@ -1025,12 +1025,12 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                   value={mpPublicKey}
                   onChange={(e) => setMpPublicKey(e.target.value)}
                   placeholder="APP_USR-xxxxxxxx-xxxx-xxxx"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs font-mono-tabular text-[#1C252C]"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                 />
               </div>
               <div>
                 <div className="flex items-center justify-between mb-1">
-                  <label className="block text-[11px] font-semibold text-[#5A6570]">
+                  <label className="block text-[11px] font-semibold text-[#4F5B69] dark:text-[#B8B2A4]">
                     Mercado Pago Access Token (Solo Servidor)
                   </label>
                   {n.mp_yape_configurado && !clearMpAccessToken && (
@@ -1040,7 +1040,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                         setClearMpAccessToken(true);
                         setMpAccessTokenInput('');
                       }}
-                      className="text-[10px] font-bold text-[#B91C1C] hover:underline"
+                      className="text-[10px] font-bold text-[#E11D48] dark:text-[#FB7185] hover:underline"
                     >
                       Limpiar token
                     </button>
@@ -1060,13 +1060,13 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                         ? 'Se eliminará al guardar'
                         : n.mp_access_token_masked || 'APP_USR-xxxxxxxx-xxxx (se oculta al guardar)'
                     }
-                    className="w-full min-h-[42px] pl-3 pr-9 rounded-xl border border-[#D5CBB8] bg-white text-xs font-mono-tabular text-[#1C252C]"
+                    className="w-full min-h-[42px] pl-3 pr-9 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                   />
                   <button
                     type="button"
                     onClick={() => setShowAccessToken((v) => !v)}
                     aria-label="Mostrar u ocultar token"
-                    className="absolute right-2.5 text-[#5A6570] hover:text-[#1C252C]"
+                    className="absolute right-2.5 text-[#4F5B69] dark:text-[#B8B2A4] hover:text-[#041E42] dark:hover:text-[#F5F2E9]"
                   >
                     {showAccessToken ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                   </button>
@@ -1076,7 +1076,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
-                <label className="block text-[11px] font-semibold text-[#5A6570] mb-1">
+                <label className="block text-[11px] font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                   Celular Yape receptor (9 dígitos)
                 </label>
                 <input
@@ -1085,11 +1085,11 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                   value={yapeNumero}
                   onChange={(e) => setYapeNumero(e.target.value)}
                   placeholder="984123456"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs font-mono-tabular text-[#1C252C]"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                 />
               </div>
               <div>
-                <label className="block text-[11px] font-semibold text-[#5A6570] mb-1">
+                <label className="block text-[11px] font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                   Celular Plin receptor (9 dígitos)
                 </label>
                 <input
@@ -1098,14 +1098,14 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                   value={plinNumero}
                   onChange={(e) => setPlinNumero(e.target.value)}
                   placeholder="984123456"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs font-mono-tabular text-[#1C252C]"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                 />
               </div>
             </div>
 
-            <div className="pt-3 border-t border-[#E6DFD3] space-y-3">
+            <div className="pt-3 border-t border-[#E2D9C6] dark:border-[#243227] space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-[11px] font-bold flex items-center gap-1.5 text-[#C2410C]">
+                <p className="text-[11px] font-bold flex items-center gap-1.5 text-[#8C7330] dark:text-[#C8AE5E]">
                   <Zap className="w-3.5 h-3.5" />
                   Cobros TAPP (BCP / BCRP) & PAC GMoney / Niubiz
                 </p>
@@ -1133,7 +1133,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                         text: `Preset TAPP aplicado para ${preset.negocio.rubro_detectado} (${preset.tapp_integration.tiempo_expiracion_solicitud}).`,
                       });
                     }}
-                    className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#FFF7ED] border border-[#FED7AA] text-[#C2410C] hover:bg-[#FFEDD5] inline-flex items-center gap-1"
+                    className="text-[11px] font-bold px-2.5 py-1 rounded-lg bg-[#FFF6D6] dark:bg-[#A6904B]/18 border border-[#D9B000]/50 dark:border-[#C8AE5E]/40 text-[#8C7330] dark:text-[#C8AE5E] hover:brightness-95 inline-flex items-center gap-1"
                   >
                     <Sparkles className="w-3 h-3" />
                     <span>Aplicar Preset TAPP por Rubro</span>
@@ -1142,7 +1142,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowTappPresetJson((v) => !v)}
-                      className="text-[11px] font-semibold text-[#5A6570] hover:underline inline-flex items-center gap-1"
+                      className="text-[11px] font-semibold text-[#4F5B69] dark:text-[#B8B2A4] hover:underline inline-flex items-center gap-1"
                     >
                       <Code2 className="w-3 h-3" />
                       <span>{showTappPresetJson ? 'Ocultar JSON' : 'Ver JSON'}</span>
@@ -1153,7 +1153,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#5A6570] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                     ID / Alias TAPP del Comercio
                   </label>
                   <input
@@ -1161,17 +1161,17 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                     value={tappId}
                     onChange={(e) => setTappId(e.target.value)}
                     placeholder="mi.negocio@bcp o 2060..."
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs font-mono-tabular text-[#1C252C]"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#5A6570] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                     Tipo de ID TAPP
                   </label>
                   <select
                     value={tappTipoId}
                     onChange={(e) => setTappTipoId(e.target.value as TappTipoId)}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs text-[#1C252C]"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-xs text-[#041E42] dark:text-[#F5F2E9]"
                   >
                     <option value="alias">Alias (@bcp)</option>
                     <option value="ruc">RUC (11 dígitos)</option>
@@ -1180,13 +1180,13 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                   </select>
                 </div>
                 <div>
-                  <label className="block text-[11px] font-semibold text-[#5A6570] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                     Proveedor PAC (Acceso BCRP)
                   </label>
                   <select
                     value={tappProveedorAcceso}
                     onChange={(e) => setTappProveedorAcceso(e.target.value as TappProveedorAcceso)}
-                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs text-[#1C252C]"
+                    className="w-full min-h-[42px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-xs text-[#041E42] dark:text-[#F5F2E9]"
                   >
                     <option value="gmoney">GMoney PAC / BaaS</option>
                     <option value="niubiz_tapp">Niubiz TAPP</option>
@@ -1199,7 +1199,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label className="block text-[11px] font-semibold text-[#5A6570]">
+                    <label className="block text-[11px] font-semibold text-[#4F5B69] dark:text-[#B8B2A4]">
                       API Key Recaudación PAC (Solo Servidor)
                     </label>
                     {n.tapp_configurado && !clearTappApiKey && (
@@ -1209,7 +1209,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                           setClearTappApiKey(true);
                           setTappApiKeyInput('');
                         }}
-                        className="text-[10px] font-bold text-[#B91C1C] hover:underline"
+                        className="text-[10px] font-bold text-[#E11D48] dark:text-[#FB7185] hover:underline"
                       >
                         Limpiar llave
                       </button>
@@ -1229,41 +1229,41 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                           ? 'Se eliminará al guardar'
                           : n.tapp_api_key_masked || 'SEC_KEY_PAC_... (oculta en servidor)'
                       }
-                      className="w-full min-h-[42px] pl-3 pr-9 rounded-xl border border-[#D5CBB8] bg-white text-xs font-mono-tabular text-[#1C252C]"
+                      className="w-full min-h-[42px] pl-3 pr-9 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                     />
                     <button
                       type="button"
                       onClick={() => setShowTappApiKey((v) => !v)}
                       aria-label="Mostrar u ocultar API Key PAC"
-                      className="absolute right-2.5 text-[#5A6570] hover:text-[#1C252C]"
+                      className="absolute right-2.5 text-[#4F5B69] dark:text-[#B8B2A4] hover:text-[#041E42] dark:hover:text-[#F5F2E9]"
                     >
                       {showTappApiKey ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
                   </div>
                 </div>
 
-                <label className="flex items-start gap-2.5 cursor-pointer rounded-xl border border-[#E6DFD3] bg-white p-2.5 text-[11px]">
+                <label className="flex items-start gap-2.5 cursor-pointer rounded-xl border border-[#E2D9C6] dark:border-[#243227] bg-white dark:bg-[#141E16] p-2.5 text-[11px]">
                   <input
                     type="checkbox"
                     checked={tappVerificadoBcrp}
                     onChange={(e) => setTappVerificadoBcrp(e.target.checked)}
-                    className="mt-0.5 accent-[#FF6B00] w-4 h-4 rounded shrink-0"
+                    className="mt-0.5 accent-[#16A34A] w-4 h-4 rounded shrink-0"
                   />
-                  <span className="text-[#1C252C] leading-snug">
+                  <span className="text-[#041E42] dark:text-[#F5F2E9] leading-snug">
                     <strong>Comercio Verificado BCRP</strong> — Habilita cobros Request to Pay TAPP hasta S/ 5,000.00 sin comisiones.
                   </span>
                 </label>
               </div>
 
               {showTappPresetJson && tappPresetPreview && (
-                <pre className="rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-[#1C252C] p-3 text-[11px] font-mono-tabular overflow-x-auto">
+                <pre className="rounded-xl border border-[#E2D9C6] dark:border-[#243227] bg-white dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] p-3 text-[11px] font-mono-tabular overflow-x-auto">
                   {JSON.stringify(tappPresetPreview, null, 2)}
                 </pre>
               )}
             </div>
 
-            <div className="pt-2 border-t border-[#E6DFD3] space-y-2.5">
-              <p className="text-[11px] font-bold flex items-center gap-1.5 text-[#04334B]">
+            <div className="pt-2 border-t border-[#E2D9C6] dark:border-[#243227] space-y-2.5">
+              <p className="text-[11px] font-bold flex items-center gap-1.5 text-[#041E42] dark:text-[#C8AE5E]">
                 <Building2 className="w-3.5 h-3.5" />
                 Cuenta Bancaria para Pagos con Tarjeta / Transferencia
               </p>
@@ -1273,28 +1273,28 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                   value={bancoNombre}
                   onChange={(e) => setBancoNombre(e.target.value)}
                   placeholder="Banco (Ej: BCP / Interbank / BBVA)"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs text-[#1C252C]"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-xs text-[#041E42] dark:text-[#F5F2E9]"
                 />
                 <input
                   type="text"
                   value={bancoTitular}
                   onChange={(e) => setBancoTitular(e.target.value)}
                   placeholder="Titular / Razón Social de la cuenta"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs text-[#1C252C]"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-xs text-[#041E42] dark:text-[#F5F2E9]"
                 />
                 <input
                   type="text"
                   value={bancoCuenta}
                   onChange={(e) => setBancoCuenta(e.target.value)}
                   placeholder="N° de Cuenta / Tarjeta (Ej: 194-...)"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs font-mono-tabular text-[#1C252C]"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                 />
                 <input
                   type="text"
                   value={bancoCci}
                   onChange={(e) => setBancoCci(e.target.value)}
                   placeholder="CCI Interbancario (20 dígitos)"
-                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs font-mono-tabular text-[#1C252C]"
+                  className="w-full min-h-[42px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                 />
               </div>
             </div>
@@ -1303,7 +1303,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
           <button
             type="submit"
             disabled={savingConfig}
-            className="w-full min-h-[48px] rounded-2xl bg-[#04334B] hover:bg-[#064566] text-white text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60 chuspa-tactile-btn"
+            className="w-full min-h-[48px] rounded-2xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-white dark:text-[#0E150F] text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-60 chuspa-tactile-btn"
           >
             <Save className="w-4 h-4" />
             <span>{savingConfig ? 'Guardando configuración...' : 'Guardar Configuración del Panel'}</span>
@@ -1318,8 +1318,8 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
             className="chuspa-paper-card p-6 space-y-3"
           >
             <div className="flex items-center gap-2">
-              <KeyRound className="w-4 h-4 text-[#B45309]" />
-              <h3 className="font-display text-xl font-bold text-[#1C252C]">Seguridad y Cambio de PIN</h3>
+              <KeyRound className="w-4 h-4 text-[#8C7330] dark:text-[#C8AE5E]" />
+              <h3 className="font-display text-xl font-bold text-[#041E42] dark:text-[#F5F2E9]">Seguridad y Cambio de PIN</h3>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <input
@@ -1330,7 +1330,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                 value={pinActual}
                 onChange={(e) => setPinActual(e.target.value.replace(/\D/g, '').slice(0, 4))}
                 placeholder="PIN actual"
-                className="min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] font-mono-tabular text-sm text-[#1C252C]"
+                className="min-h-[44px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] font-mono-tabular text-sm text-[#041E42] dark:text-[#F5F2E9]"
               />
               <input
                 type="password"
@@ -1340,12 +1340,12 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                 value={pinNuevo}
                 onChange={(e) => setPinNuevo(e.target.value.replace(/\D/g, '').slice(0, 4))}
                 placeholder="Nuevo PIN"
-                className="min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] font-mono-tabular text-sm text-[#1C252C]"
+                className="min-h-[44px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] font-mono-tabular text-sm text-[#041E42] dark:text-[#F5F2E9]"
               />
             </div>
             <button
               type="submit"
-              className="w-full min-h-[44px] rounded-xl border border-[#D5CBB8] bg-[#FDFBF7] text-xs font-bold text-[#8A5A00] hover:bg-[#FAF8F5]"
+              className="w-full min-h-[44px] rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-bold text-[#8C7330] dark:text-[#C8AE5E] hover:bg-[#F5F2EA] dark:hover:bg-[#1F2D21]"
             >
               Actualizar PIN de Acceso
             </button>
@@ -1356,16 +1356,16 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
             <div className="chuspa-paper-card p-6 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2">
-                  <FileCheck2 className="w-4 h-4 text-[#15803D]" />
-                  <h3 className="font-display text-xl font-bold text-[#1C252C]">
+                  <FileCheck2 className="w-4 h-4 text-[#16A34A] dark:text-[#4ADE80]" />
+                  <h3 className="font-display text-xl font-bold text-[#041E42] dark:text-[#F5F2E9]">
                     Facturación Electrónica SUNAT (ApisPeru)
                   </h3>
                 </div>
                 <span
                   className={`text-[11px] font-bold ${
                     resumen.facturacion_apisperu_activa
-                      ? 'text-[#15803D]'
-                      : 'text-[#8A5A00]'
+                      ? 'text-[#16A34A] dark:text-[#4ADE80]'
+                      : 'text-[#8C7330] dark:text-[#C8AE5E]'
                   }`}
                 >
                   {resumen.facturacion_apisperu_activa
@@ -1373,7 +1373,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                     : 'Comprobante local listo'}
                 </span>
               </div>
-              <p className="text-xs text-[#5A6570] leading-relaxed">
+              <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4] leading-relaxed">
                 {resumen.facturacion_apisperu_activa
                   ? 'El servidor Node.js tiene activo el token de ApisPeru SUNAT. Al validar el PIN de entrega se emitirá automáticamente Boleta (DNI) o Factura (RUC) con IGV 18%.'
                   : 'Se generan Boletas (DNI) y Facturas (RUC) locales con IGV 18% al finalizar cada pedido, listas para envío a SUNAT desde el Historial cuando el token de servidor esté activo.'}
@@ -1382,12 +1382,12 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
           ) : (
             <div className="chuspa-paper-card p-6 space-y-2">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-4 h-4 text-[#04334B]" />
-                <h3 className="font-display text-xl font-bold text-[#1C252C]">
+                <ShieldCheck className="w-4 h-4 text-[#041E42] dark:text-[#C8AE5E]" />
+                <h3 className="font-display text-xl font-bold text-[#041E42] dark:text-[#F5F2E9]">
                   Identificación de Pasajeros (Sin Facturación)
                 </h3>
               </div>
-              <p className="text-xs text-[#5A6570] leading-relaxed">
+              <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4] leading-relaxed">
                 Para taxis y movilidad el sistema exige validar DNI (RENIEC), RUC (SUNAT) o Pasaporte/CE antes de solicitar el viaje para seguridad del conductor. No se emiten Boletas ni Facturas electrónicas en traslados de taxi.
               </p>
             </div>
@@ -1397,8 +1397,8 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
           {n.rubro === 'TRANSPORTE' && (
             <div className="chuspa-paper-card p-6 space-y-4">
               <div className="flex items-center gap-2">
-                <CarFront className="w-4 h-4 text-[#15803D]" />
-                <h3 className="font-display text-xl font-bold text-[#1C252C]">Mi Flota de Taxis y Tarifas</h3>
+                <CarFront className="w-4 h-4 text-[#16A34A] dark:text-[#4ADE80]" />
+                <h3 className="font-display text-xl font-bold text-[#041E42] dark:text-[#F5F2E9]">Mi Flota de Taxis y Tarifas</h3>
               </div>
 
               <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
@@ -1409,10 +1409,10 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div>
-                        <p className="font-bold text-[#1C252C]">
+                        <p className="font-bold text-[#041E42] dark:text-[#F5F2E9]">
                           {u.conductor_nombre} · <span className="font-mono-tabular">{u.placa}</span>
                         </p>
-                        <p className="text-[11px] text-[#5A6570]">
+                        <p className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">
                           {u.modelo} · Base {formatSoles(u.tarifa_base_centavos ?? 600)} +{' '}
                           {formatSoles(u.tarifa_km_centavos ?? 220)}/km
                         </p>
@@ -1421,7 +1421,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                         type="button"
                         onClick={() => handleDeleteUnit(u.id)}
                         title="Eliminar unidad"
-                        className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-[#B91C1C] hover:bg-[#FFF5F7]"
+                        className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-[#E11D48] dark:text-[#FB7185] hover:bg-[#E11D48]/10"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -1434,8 +1434,8 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                           onClick={() => handleUnitPatch(u.id, { estado: st })}
                           className={`min-h-[32px] px-2.5 py-1 rounded-lg text-[10px] font-bold border ${
                             u.estado === st
-                              ? 'bg-[#15803D] text-white border-[#15803D]'
-                              : 'border-[#D5CBB8] bg-white text-[#5A6570]'
+                              ? 'bg-[#16A34A] text-white border-[#16A34A]'
+                              : 'border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-[#4F5B69] dark:text-[#B8B2A4]'
                           }`}
                         >
                           {st.replace('_', ' ')}
@@ -1446,8 +1446,8 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                 ))}
               </div>
 
-              <form onSubmit={handleAddUnit} className="space-y-2.5 pt-3 border-t border-[#E6DFD3]">
-                <p className="text-xs font-bold text-[#1C252C]">Registrar nueva unidad / conductor</p>
+              <form onSubmit={handleAddUnit} className="space-y-2.5 pt-3 border-t border-[#E2D9C6] dark:border-[#243227]">
+                <p className="text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]">Registrar nueva unidad / conductor</p>
                 <div className="grid grid-cols-2 gap-2">
                   <input
                     required
@@ -1455,7 +1455,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                     value={uConductor}
                     onChange={(e) => setUConductor(e.target.value)}
                     placeholder="Conductor"
-                    className="min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-xs text-[#1C252C]"
+                    className="min-h-[42px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs text-[#041E42] dark:text-[#F5F2E9]"
                   />
                   <input
                     required
@@ -1463,7 +1463,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                     value={uPlaca}
                     onChange={(e) => setUPlaca(e.target.value.toUpperCase())}
                     placeholder="Placa (X3A-901)"
-                    className="min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-mono-tabular uppercase text-[#1C252C]"
+                    className="min-h-[42px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-mono-tabular uppercase text-[#041E42] dark:text-[#F5F2E9]"
                   />
                   <input
                     required
@@ -1471,14 +1471,14 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                     value={uModelo}
                     onChange={(e) => setUModelo(e.target.value)}
                     placeholder="Modelo (Toyota Yaris)"
-                    className="min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-xs text-[#1C252C]"
+                    className="min-h-[42px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs text-[#041E42] dark:text-[#F5F2E9]"
                   />
                   <input
                     type="text"
                     value={uColor}
                     onChange={(e) => setUColor(e.target.value)}
                     placeholder="Color"
-                    className="min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-xs text-[#1C252C]"
+                    className="min-h-[42px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs text-[#041E42] dark:text-[#F5F2E9]"
                   />
                   <input
                     type="number"
@@ -1486,7 +1486,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                     value={uBaseSoles}
                     onChange={(e) => setUBaseSoles(e.target.value)}
                     placeholder="Base S/"
-                    className="min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-mono-tabular text-[#1C252C]"
+                    className="min-h-[42px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                   />
                   <input
                     type="number"
@@ -1494,12 +1494,12 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                     value={uKmSoles}
                     onChange={(e) => setUKmSoles(e.target.value)}
                     placeholder="Por km S/"
-                    className="min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-mono-tabular text-[#1C252C]"
+                    className="min-h-[42px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                   />
                 </div>
                 <button
                   type="submit"
-                  className="w-full min-h-[44px] rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-xs font-bold flex items-center justify-center gap-1.5 chuspa-tactile-btn"
+                  className="w-full min-h-[44px] rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold flex items-center justify-center gap-1.5 chuspa-tactile-btn"
                 >
                   <Plus className="w-4 h-4" />
                   <span>Agregar Unidad</span>
@@ -1514,7 +1514,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
               onSubmit={handleAddFxPair}
               className="chuspa-paper-card p-6 space-y-3"
             >
-              <h3 className="font-display text-xl font-bold text-[#1C252C]">Configurar Moneda (PEN)</h3>
+              <h3 className="font-display text-xl font-bold text-[#041E42] dark:text-[#F5F2E9]">Configurar Moneda (PEN)</h3>
               <div className="grid grid-cols-3 gap-2">
                 <input
                   required
@@ -1522,7 +1522,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                   value={fxMoneda}
                   onChange={(e) => setFxMoneda(e.target.value.toUpperCase())}
                   placeholder="USD"
-                  className="min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-mono-tabular uppercase text-[#1C252C]"
+                  className="min-h-[42px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-mono-tabular uppercase text-[#041E42] dark:text-[#F5F2E9]"
                 />
                 <input
                   required
@@ -1531,7 +1531,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                   value={fxCompra}
                   onChange={(e) => setFxCompra(e.target.value)}
                   placeholder="Compra"
-                  className="min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-mono-tabular text-[#1C252C]"
+                  className="min-h-[42px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                 />
                 <input
                   required
@@ -1540,12 +1540,12 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                   value={fxVenta}
                   onChange={(e) => setFxVenta(e.target.value)}
                   placeholder="Venta"
-                  className="min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-mono-tabular text-[#1C252C]"
+                  className="min-h-[42px] px-3 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                 />
               </div>
               <button
                 type="submit"
-                className="w-full min-h-[44px] rounded-xl bg-[#04334B] text-white text-xs font-bold chuspa-tactile-btn"
+                className="w-full min-h-[44px] rounded-xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-white dark:text-[#0E150F] text-xs font-bold chuspa-tactile-btn"
               >
                 Guardar / Actualizar Tasa
               </button>
@@ -1555,7 +1555,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
           {/* Módulo Otros Rubros: Edición Rápida de Productos / Servicios */}
           {n.rubro !== 'TRANSPORTE' && n.rubro !== 'CASA_CAMBIO' && (
             <div className="chuspa-paper-card p-6 space-y-3">
-              <h3 className="font-display text-xl font-bold text-[#1C252C]">
+              <h3 className="font-display text-xl font-bold text-[#041E42] dark:text-[#F5F2E9]">
                 Productos / Servicios Configurados ({(resumen.servicios || []).length})
               </h3>
               <div className="space-y-2.5 max-h-72 overflow-y-auto pr-1">
@@ -1565,8 +1565,8 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                     className="chuspa-cream-card p-3 flex items-center justify-between gap-2 text-xs"
                   >
                     <div className="min-w-0">
-                      <p className="font-bold text-[#1C252C] truncate">{s.nombre}</p>
-                      <p className="font-mono-tabular text-[11px] text-[#5A6570]">
+                      <p className="font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">{s.nombre}</p>
+                      <p className="font-mono-tabular text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">
                         {formatSoles(s.precio_centavos)} / {s.unidad_medida || 'Unidad'} · Stock {s.stock}
                       </p>
                     </div>
@@ -1574,14 +1574,14 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                       <button
                         type="button"
                         onClick={() => handleServicePriceDelta(s.id, s.precio_centavos, -200)}
-                        className="min-h-[32px] px-2 py-1 rounded-lg border border-[#D5CBB8] bg-white font-mono-tabular text-[#1C252C]"
+                        className="min-h-[32px] px-2 py-1 rounded-lg border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                       >
                         -2
                       </button>
                       <button
                         type="button"
                         onClick={() => handleServicePriceDelta(s.id, s.precio_centavos, 200)}
-                        className="min-h-[32px] px-2 py-1 rounded-lg border border-[#D5CBB8] bg-white font-mono-tabular text-[#1C252C]"
+                        className="min-h-[32px] px-2 py-1 rounded-lg border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                       >
                         +2
                       </button>
@@ -1590,8 +1590,8 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                         onClick={() => handleServiceToggle(s.id, s.disponible)}
                         className={`min-h-[32px] px-2 py-1 rounded-lg font-bold ${
                           s.disponible === 1
-                            ? 'bg-[#ECFDF5] border border-[#BBF7D0] text-[#15803D]'
-                            : 'bg-[#FAF8F5] border border-[#E6DFD3] text-[#5A6570]'
+                            ? 'bg-[#16A34A]/15 border border-[#16A34A]/35 text-[#16A34A] dark:text-[#4ADE80]'
+                            : 'bg-[#FAF7F0] dark:bg-[#18241A] border border-[#E2D9C6] dark:border-[#243227] text-[#4F5B69] dark:text-[#B8B2A4]'
                         }`}
                       >
                         {s.disponible === 1 ? 'Activo' : 'Oculto'}
@@ -1599,7 +1599,7 @@ export const BusinessConfigTab: React.FC<BusinessConfigTabProps> = ({
                       <button
                         type="button"
                         onClick={() => handleDeleteService(s.id)}
-                        className="min-h-[32px] min-w-[32px] flex items-center justify-center text-[#B91C1C] hover:bg-[#FFF5F7] rounded-lg"
+                        className="min-h-[32px] min-w-[32px] flex items-center justify-center text-[#E11D48] dark:text-[#FB7185] hover:bg-[#E11D48]/10 rounded-lg"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>

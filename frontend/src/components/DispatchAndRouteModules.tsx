@@ -140,7 +140,7 @@ export const TERMINALS: Array<{
     whatsapp: '+51984106106',
     lat: -13.5236,
     lng: -71.9585,
-    accent: 'border-rose-400 bg-rose-50 text-[#9F1239]',
+    accent: 'border-rose-400 dark:border-rose-600/70 bg-rose-50 dark:bg-rose-950/35 text-[#9F1239] dark:text-rose-200',
   },
   {
     id: 'SERENAZGO',
@@ -151,7 +151,7 @@ export const TERMINALS: Array<{
     whatsapp: '+51984100100',
     lat: -13.5179,
     lng: -71.9812,
-    accent: 'border-sky-400 bg-sky-50 text-[#075985]',
+    accent: 'border-blue-400 dark:border-blue-600/70 bg-blue-50 dark:bg-blue-950/35 text-[#1D56F0] dark:text-blue-200',
   },
   {
     id: 'PNP_105',
@@ -162,7 +162,7 @@ export const TERMINALS: Array<{
     whatsapp: '+51984105105',
     lat: -13.5162,
     lng: -71.9776,
-    accent: 'border-emerald-400 bg-emerald-50 text-[#065F46]',
+    accent: 'border-emerald-400 dark:border-emerald-600/70 bg-emerald-50 dark:bg-emerald-950/35 text-[#065F46] dark:text-emerald-200',
   },
   {
     id: 'BOMBEROS',
@@ -173,7 +173,7 @@ export const TERMINALS: Array<{
     whatsapp: '+51984116116',
     lat: -13.5218,
     lng: -71.9834,
-    accent: 'border-amber-400 bg-amber-50 text-[#92400E]',
+    accent: 'border-amber-400 dark:border-amber-600/70 bg-amber-50 dark:bg-amber-950/35 text-[#92400E] dark:text-amber-200',
   },
 ];
 
@@ -652,20 +652,20 @@ export const EmergencyDispatchCenter: React.FC = () => {
   // ============================================================================
   if (!authSession) {
     return (
-      <section className="-mx-4 sm:-mx-6 -mt-4 min-h-[calc(100dvh-4.5rem)] bg-[#FDFBF7] text-[#1C252C] px-4 sm:px-8 py-6 flex flex-col justify-center">
-        <div className="w-full max-w-3xl mx-auto rounded-3xl border border-[#E6DFD3] bg-white p-5 sm:p-8 shadow-sm space-y-6">
+      <section className="-mx-4 sm:-mx-6 -mt-4 min-h-[calc(100dvh-4.5rem)] bg-[#F5F2EA] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] px-4 sm:px-8 py-6 flex flex-col justify-center">
+        <div className="w-full max-w-3xl mx-auto rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] p-5 sm:p-8 shadow-sm space-y-6">
           <div className="flex items-start gap-3.5">
             <div className="w-12 h-12 rounded-2xl bg-[#E11D48] text-white flex items-center justify-center shrink-0 shadow-sm">
               <Lock className="w-6 h-6" />
             </div>
             <div>
-              <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-[#8A6820]">
+              <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                 {t.sosPinEyebrow}
               </p>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#04334B] mt-0.5 leading-tight">
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#041E42] dark:text-[#F5F2E9] mt-0.5 leading-tight">
                 {t.sosPinTitle}
               </h2>
-              <p className="text-xs sm:text-sm text-[#5A6570] mt-1.5 leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#4F5B69] dark:text-[#D5CBB8] mt-1.5 leading-relaxed">
                 {t.sosPinSubtitle}
               </p>
             </div>
@@ -686,8 +686,8 @@ export const EmergencyDispatchCenter: React.FC = () => {
                   onClick={() => setLoginEntity(item.id)}
                   className={`min-h-[48px] px-3.5 rounded-2xl border text-xs font-bold text-left transition-all chuspa-tactile-btn ${
                     loginEntity === item.id
-                      ? 'border-[#04334B] bg-[#04334B] text-white shadow-sm ring-2 ring-[#F5C400]/50'
-                      : 'border-[#E6DFD3] bg-[#FAF8F5] text-[#1C252C] hover:border-[#04334B]'
+                      ? 'border-[#041E42] dark:border-[#C8AE5E] bg-[#041E42] dark:bg-[#A6904B] text-white dark:text-[#0E150F] shadow-sm ring-2 ring-[#F6C700]/50 dark:ring-[#C8AE5E]/40'
+                      : 'border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] hover:border-[#041E42] dark:hover:border-[#C8AE5E]'
                   }`}
                 >
                   {item.label}
@@ -696,14 +696,14 @@ export const EmergencyDispatchCenter: React.FC = () => {
             </div>
 
             {loginError && (
-              <div className="rounded-xl border border-rose-300 bg-rose-50 px-4 py-2.5 text-xs text-rose-800 font-semibold">
+              <div className="rounded-xl border border-rose-300 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-950/30 px-4 py-2.5 text-xs text-rose-800 dark:text-rose-300 font-semibold">
                 {loginError}
               </div>
             )}
 
             <div className="flex flex-col sm:flex-row gap-3">
               <div className="relative flex-1">
-                <KeyRound className="w-4 h-4 text-[#04334B] absolute left-3.5 top-3.5" />
+                <KeyRound className="w-4 h-4 text-[#041E42] dark:text-[#C8AE5E] absolute left-3.5 top-3.5" />
                 <input
                   type="password"
                   inputMode="numeric"
@@ -712,7 +712,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
                   value={loginPin}
                   onChange={(e) => setLoginPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                   placeholder={t.sosPinPlaceholder}
-                  className="w-full min-h-[48px] pl-10 pr-4 rounded-2xl border border-[#D5CBB8] bg-[#FAF8F5] text-sm font-mono-tabular tracking-[0.25em] text-[#1C252C] placeholder:text-[#8A949E] placeholder:tracking-normal focus:outline-none focus:border-[#04334B]"
+                  className="w-full min-h-[48px] pl-10 pr-4 rounded-2xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-[#FAF7F0] dark:bg-[#18241A] text-sm font-mono-tabular tracking-[0.25em] text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#7A8490] placeholder:tracking-normal focus:outline-none focus:border-[#041E42] dark:focus:border-[#C8AE5E]"
                 />
               </div>
               <button
@@ -746,20 +746,20 @@ export const EmergencyDispatchCenter: React.FC = () => {
   // PANEL PRINCIPAL DE EMERGENCIAS (CÁLIDO, BORDE COMPLETO, MENÚ SOLICITUDES / RUTA)
   // ============================================================================
   return (
-    <section className="-mx-4 sm:-mx-6 -mt-4 min-h-[calc(100dvh-4.5rem)] bg-[#FAF8F5] text-[#1C252C] px-4 sm:px-6 py-5 pb-32 space-y-5">
+    <section className="-mx-4 sm:-mx-6 -mt-4 min-h-[calc(100dvh-4.5rem)] bg-[#F5F2EA] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] px-4 sm:px-6 py-5 pb-32 space-y-5">
       {/* Barra Superior de Central */}
-      <div className="rounded-3xl border border-[#E6DFD3] bg-white p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-rose-50 border border-rose-300 flex items-center justify-center text-xl shrink-0">
+          <div className="w-11 h-11 rounded-2xl bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-500/40 flex items-center justify-center text-xl shrink-0">
             🚒
           </div>
           <div className="min-w-0">
-            <h2 className="font-display text-base sm:text-lg font-bold text-[#04334B] truncate">
+            <h2 className="font-display text-base sm:text-lg font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">
               {t.sosControlTitle} ·{' '}
               {selectedEntity === 'TODOS' ? t.sosUnifiedCentral : selectedEntity}
             </h2>
             <div className="flex flex-wrap items-center gap-2 mt-1">
-              <span className="text-[11px] font-bold text-[#8A6820]">Operador / Unidad:</span>
+              <span className="text-[11px] font-bold text-[#8C7330] dark:text-[#C8AE5E]">Operador / Unidad:</span>
               <select
                 value={terminal}
                 onChange={(e) => {
@@ -767,7 +767,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
                   const found = TERMINALS.find((item) => item.label === e.target.value);
                   if (found) setSelectedEntity(found.id);
                 }}
-                className="bg-[#FDFBF7] border border-[#D5CBB8] rounded-xl px-2.5 py-1 text-xs text-[#04334B] font-semibold focus:outline-none focus:border-[#04334B]"
+                className="bg-[#FAF7F0] dark:bg-[#18241A] border border-[#D5CBB8] dark:border-[#C8AE5E]/30 rounded-xl px-2.5 py-1 text-xs text-[#041E42] dark:text-[#F5F2E9] font-semibold focus:outline-none focus:border-[#041E42] dark:focus:border-[#C8AE5E]"
               >
                 {TERMINALS.map((item) => (
                   <option key={item.id} value={item.label}>
@@ -780,8 +780,8 @@ export const EmergencyDispatchCenter: React.FC = () => {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-300 bg-emerald-50 text-xs">
-            <span className="text-[#065F46] font-bold">WA {activeWhatsappEntity}:</span>
+          <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-emerald-300 dark:border-emerald-500/35 bg-emerald-50 dark:bg-emerald-950/35 text-xs">
+            <span className="text-[#16A34A] dark:text-[#4ADE80] font-bold">WA {activeWhatsappEntity}:</span>
             <input
               type="tel"
               value={entityWhatsAppMap[activeWhatsappEntity]}
@@ -792,13 +792,13 @@ export const EmergencyDispatchCenter: React.FC = () => {
                 }))
               }
               aria-label={`WhatsApp oficial ${activeWhatsappEntity}`}
-              className="w-28 bg-transparent text-[#04334B] font-mono-tabular text-xs font-bold focus:outline-none border-b border-emerald-300"
+              className="w-28 bg-transparent text-[#041E42] dark:text-[#F5F2E9] font-mono-tabular text-xs font-bold focus:outline-none border-b border-emerald-300 dark:border-emerald-500/40"
             />
           </div>
           <button
             type="button"
             onClick={() => void loadEmergencies(false)}
-            className="min-h-[38px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FDFBF7] text-xs font-semibold text-[#04334B] flex items-center gap-1.5 hover:border-[#04334B]"
+            className="min-h-[38px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-semibold text-[#041E42] dark:text-[#F5F2E9] flex items-center gap-1.5 hover:border-[#041E42] dark:hover:border-[#C8AE5E]"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${loading ? 'animate-spin' : ''}`} />
             <span>Sincronizar</span>
@@ -806,7 +806,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
           <button
             type="button"
             onClick={() => setAuthSession(null)}
-            className="min-h-[38px] px-3 rounded-xl border border-rose-300 bg-rose-50 text-xs font-bold text-[#E11D48] flex items-center gap-1.5 hover:bg-rose-100"
+            className="min-h-[38px] px-3 rounded-xl border border-rose-300 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-950/35 text-xs font-bold text-[#E11D48] dark:text-rose-300 flex items-center gap-1.5 hover:bg-rose-100"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Bloquear PIN</span>
@@ -818,7 +818,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
       <div
         role="tablist"
         aria-label="Menú Central de Emergencias"
-        className="rounded-2xl border border-[#E6DFD3] bg-white p-1.5 shadow-xs grid grid-cols-2 gap-2"
+        className="rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] p-1.5 shadow-xs grid grid-cols-2 gap-2"
       >
         <button
           type="button"
@@ -827,8 +827,8 @@ export const EmergencyDispatchCenter: React.FC = () => {
           onClick={() => setSosMenuTab('SOLICITUDES')}
           className={`min-h-[46px] px-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition-all chuspa-tactile-btn ${
             sosMenuTab === 'SOLICITUDES'
-              ? 'bg-[#04334B] text-[#F5C400] shadow-xs'
-              : 'bg-[#FAF8F5] text-[#5A6570] hover:text-[#04334B]'
+              ? 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] shadow-xs'
+              : 'bg-[#FAF7F0] dark:bg-[#18241A] text-[#4F5B69] dark:text-[#D5CBB8] hover:text-[#041E42] dark:hover:text-[#F5F2E9]'
           }`}
         >
           <ListChecks className="w-4 h-4 shrink-0" />
@@ -848,7 +848,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
           className={`min-h-[46px] px-3 rounded-xl text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 transition-all chuspa-tactile-btn ${
             sosMenuTab === 'RUTA'
               ? 'bg-[#E11D48] text-white shadow-xs'
-              : 'bg-[#FAF8F5] text-[#5A6570] hover:text-[#E11D48]'
+              : 'bg-[#FAF7F0] dark:bg-[#18241A] text-[#4F5B69] dark:text-[#D5CBB8] hover:text-[#E11D48]'
           }`}
         >
           <Route className="w-4 h-4 shrink-0" />
@@ -856,7 +856,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
           {focusedAlert && (
             <span
               className={`hidden sm:inline font-mono-tabular text-[10px] px-1.5 py-0.5 rounded ${
-                sosMenuTab === 'RUTA' ? 'bg-white/20 text-white' : 'bg-[#E6DFD3] text-[#04334B]'
+                sosMenuTab === 'RUTA' ? 'bg-white/20 text-white' : 'bg-[#E2D9C6] dark:bg-[#1B271D] text-[#041E42] dark:text-[#F5F2E9]'
               }`}
             >
               #{focusedAlert.codigo}
@@ -866,8 +866,8 @@ export const EmergencyDispatchCenter: React.FC = () => {
       </div>
 
       {dispatchMsg && (
-        <div className="rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs text-[#065F46] font-semibold flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 shrink-0 text-[#07C160]" />
+        <div className="rounded-2xl border border-emerald-300 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/35 px-4 py-3 text-xs text-[#065F46] dark:text-emerald-200 font-semibold flex items-center gap-2">
+          <CheckCircle2 className="w-4 h-4 shrink-0 text-[#16A34A] dark:text-[#4ADE80]" />
           <span>{dispatchMsg}</span>
         </div>
       )}
@@ -884,17 +884,17 @@ export const EmergencyDispatchCenter: React.FC = () => {
               onClick={() => setSelectedEntity('TODOS')}
               className={`rounded-2xl border p-3.5 text-left transition-all chuspa-tactile-btn ${
                 selectedEntity === 'TODOS'
-                  ? 'border-[#04334B] bg-[#FFFDF4] ring-2 ring-[#F5C400]/60 shadow-xs'
-                  : 'border-[#E6DFD3] bg-white hover:border-[#04334B]'
+                  ? 'border-[#041E42] dark:border-[#C8AE5E] bg-[#FAF7F0] dark:bg-[#18241A] ring-2 ring-[#F6C700]/60 dark:ring-[#A6904B]/45 shadow-xs'
+                  : 'border-[#E2D9C6] dark:border-[#243227] bg-white dark:bg-[#141E16] hover:border-[#041E42] dark:hover:border-[#A6904B]'
               }`}
             >
-              <p className="text-[10px] uppercase tracking-wider font-bold text-[#8A6820]">
+              <p className="text-[10px] uppercase tracking-wider font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                 {t.sosUnifiedCentral}
               </p>
-              <p className="font-mono-tabular text-xl font-black text-[#04334B] mt-0.5">
+              <p className="font-mono-tabular text-xl font-black text-[#041E42] dark:text-[#F5F2E9] mt-0.5">
                 {pendientesCount} activas
               </p>
-              <p className="text-[11px] text-[#5A6570]">{enAtencionCount} en atención</p>
+              <p className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">{enAtencionCount} en atención</p>
             </button>
 
             {TERMINALS.map((term) => {
@@ -915,18 +915,18 @@ export const EmergencyDispatchCenter: React.FC = () => {
                   }}
                   className={`rounded-2xl border p-3.5 text-left transition-all chuspa-tactile-btn ${
                     isSelected
-                      ? `${term.accent} ring-2 ring-[#04334B]/20 shadow-xs`
-                      : 'border-[#E6DFD3] bg-white hover:border-[#04334B]'
+                      ? `${term.accent} ring-2 ring-[#041E42]/20 dark:ring-[#A6904B]/35 shadow-xs`
+                      : 'border-[#E2D9C6] dark:border-[#243227] bg-white dark:bg-[#141E16] hover:border-[#041E42] dark:hover:border-[#A6904B]'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-1">
                     <span className="text-[11px] font-bold truncate">{term.badge}</span>
                     <span className="text-[10px] font-mono-tabular opacity-75">{term.number}</span>
                   </div>
-                  <p className="font-mono-tabular text-lg font-black text-[#04334B] mt-0.5">
+                  <p className="font-mono-tabular text-lg font-black text-[#041E42] dark:text-[#F5F2E9] mt-0.5">
                     {activeCount} directas
                   </p>
-                  <p className="text-[11px] text-[#5A6570]">{doneCount} atendidas · + red</p>
+                  <p className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">{doneCount} atendidas · + red</p>
                 </button>
               );
             })}
@@ -934,7 +934,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
 
           {/* Mapa de Ruta de Auxilio en Tiempo Real (siempre visible en el panel de emergencias) */}
           {focusedAlert && (
-            <div className="rounded-3xl border border-[#E6DFD3] bg-white p-4 sm:p-5 shadow-xs space-y-3.5">
+            <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#243227] bg-white dark:bg-[#141E16] p-4 sm:p-5 shadow-xs space-y-3.5">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
                 <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
@@ -942,7 +942,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
                       <Navigation className="w-3.5 h-3.5" />
                       Mapa de Ruta de Auxilio en Tiempo Real · #{focusedAlert.codigo}
                     </span>
-                    <span className="px-2 py-0.5 rounded-lg bg-[#FDFBF7] border border-[#D5CBB8] font-mono-tabular text-[11px] font-bold text-[#04334B]">
+                    <span className="px-2 py-0.5 rounded-lg bg-[#FAF7F0] dark:bg-[#18241A] border border-[#D5CBB8] dark:border-[#2E3D31] font-mono-tabular text-[11px] font-bold text-[#041E42] dark:text-[#F5F2E9]">
                       {routeMetrics
                         ? `${routeMetrics.km} km · ETA ${routeMetrics.etaMin} min`
                         : `${focusedAlert.distancia_km ?? focusedAlert.distancia ?? '0.9 km'} · ETA ${
@@ -950,7 +950,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
                           }`}
                     </span>
                   </div>
-                  <p className="text-xs sm:text-sm font-bold text-[#04334B] mt-1 truncate">
+                  <p className="text-xs sm:text-sm font-bold text-[#041E42] dark:text-[#F5F2E9] mt-1 truncate">
                     {focusedAlert.herido_nombre || focusedAlert.cliente_nombre} — {focusedAlert.ubicacion_texto}
                   </p>
                 </div>
@@ -970,7 +970,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
                       type="button"
                       disabled={gpsUpdatingCode === focusedAlert.codigo}
                       onClick={() => handleAdvanceUnitStep(focusedAlert)}
-                      className="min-h-[38px] px-3.5 rounded-xl bg-[#F5C400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold"
+                      className="min-h-[38px] px-3.5 rounded-xl bg-[#F6C700] dark:bg-[#A6904B] border border-[#D9B000] dark:border-[#8C7330] text-[#041E42] dark:text-[#0E150F] text-xs font-extrabold"
                     >
                       Avanzar Unidad →
                     </button>
@@ -978,7 +978,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSosMenuTab('RUTA')}
-                    className="min-h-[38px] px-3.5 rounded-xl bg-[#04334B] text-[#F5C400] text-xs font-bold flex items-center gap-1.5"
+                    className="min-h-[38px] px-3.5 rounded-xl bg-[#041E42] dark:bg-[#18241A] dark:border dark:border-[#A6904B]/45 text-[#F6C700] dark:text-[#C8AE5E] text-xs font-bold flex items-center gap-1.5"
                   >
                     <Route className="w-3.5 h-3.5" />
                     <span>Ampliar Ruta</span>
@@ -1009,7 +1009,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
 
           {/* Cola Sincronizada de Emergencias */}
           <div className="space-y-3">
-            <h3 className="text-xs font-bold text-[#5A6570] uppercase tracking-wider">
+            <h3 className="text-xs font-bold text-[#4F5B69] dark:text-[#C8AE5E] uppercase tracking-wider">
               Panel {selectedEntity === 'TODOS' ? 'Unificado' : selectedEntity} · Cola Sincronizada de Emergencias ({filteredAlerts.length})
             </h3>
 
@@ -1040,9 +1040,9 @@ export const EmergencyDispatchCenter: React.FC = () => {
                     onClick={() => setFocusedCodigo(item.codigo)}
                     className={`rounded-3xl p-4 sm:p-5 space-y-3 transition-all cursor-pointer shadow-xs ${
                       isActive
-                        ? 'bg-rose-50/90 border-2 border-[#E11D48]/65'
-                        : 'bg-white border border-emerald-300'
-                    } ${isFocused ? 'ring-2 ring-[#F5C400]' : ''}`}
+                        ? 'bg-rose-50/90 dark:bg-rose-950/35 border-2 border-[#E11D48]/65'
+                        : 'bg-white dark:bg-[#141E16] border border-emerald-300 dark:border-emerald-700/60'
+                    } ${isFocused ? 'ring-2 ring-[#F6C700] dark:ring-[#C8AE5E]' : ''}`}
                   >
                     <div className="flex items-start justify-between gap-2">
                       <div className="min-w-0">
@@ -1051,31 +1051,31 @@ export const EmergencyDispatchCenter: React.FC = () => {
                             className={`text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full ${
                               isActive
                                 ? 'bg-[#E11D48] text-white animate-pulse'
-                                : 'bg-emerald-100 text-[#065F46] border border-emerald-300'
+                                : 'bg-emerald-100 dark:bg-emerald-950/60 text-[#065F46] dark:text-emerald-300 border border-emerald-300 dark:border-emerald-700/60'
                             }`}
                           >
                             {isActive ? 'CÓDIGO ROJO · SIN ASIGNAR' : 'EN ATENCIÓN / EN RUTA'}
                           </span>
-                          <span className="font-mono-tabular text-xs font-bold text-[#5A6570]">
+                          <span className="font-mono-tabular text-xs font-bold text-[#4F5B69] dark:text-[#B8B2A4]">
                             #{item.codigo} · {item.resolvedEntity}
                           </span>
                           {selectedEntity !== 'TODOS' && item.resolvedEntity !== selectedEntity && (
-                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-[#075985] font-semibold">
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-50 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-800/60 text-[#1D56F0] dark:text-[#93C5FD] font-semibold">
                               Sincronizada en red
                             </span>
                           )}
                         </div>
-                        <h4 className="text-sm sm:text-base font-bold text-[#04334B] mt-2">
+                        <h4 className="text-sm sm:text-base font-bold text-[#041E42] dark:text-[#F5F2E9] mt-2">
                           {item.mensaje}
                         </h4>
-                        <p className="text-xs text-[#1C252C] mt-1">
+                        <p className="text-xs text-[#041E42] dark:text-[#E2D9C6] mt-1">
                           Herido / Afectado:{' '}
                           <span className="font-bold text-[#E11D48]">{herido}</span>
                         </p>
-                        <p className="text-xs text-[#5A6570] mt-0.5">
-                          Solicita: <span className="font-semibold text-[#1C252C]">{solicitante}</span>
+                        <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4] mt-0.5">
+                          Solicita: <span className="font-semibold text-[#041E42] dark:text-[#F5F2E9]">{solicitante}</span>
                           {item.solicitante_documento_numero && (
-                            <span className="font-mono-tabular text-[#065F46] font-semibold">
+                            <span className="font-mono-tabular text-[#16A34A] dark:text-[#4ADE80] font-semibold">
                               {' '}
                               · {item.solicitante_documento_tipo || 'DNI'}:{' '}
                               {item.solicitante_documento_numero}
@@ -1086,12 +1086,12 @@ export const EmergencyDispatchCenter: React.FC = () => {
                       </div>
                     </div>
 
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#1C252C] bg-[#FDFBF7] border border-[#E6DFD3] rounded-2xl px-3.5 py-2.5 font-mono-tabular">
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#041E42] dark:text-[#F5F2E9] bg-[#FAF7F0] dark:bg-[#18241A] border border-[#E2D9C6] dark:border-[#243227] rounded-2xl px-3.5 py-2.5 font-mono-tabular">
                       <span className="flex items-center gap-1.5 min-w-0 truncate">
                         <MapPin className="w-3.5 h-3.5 text-[#E11D48] shrink-0" />
                         <span className="truncate">{item.ubicacion_texto}</span>
                       </span>
-                      <span className="text-[#04334B] font-bold shrink-0">
+                      <span className="text-[#041E42] dark:text-[#C8AE5E] font-bold shrink-0">
                         {typeof item.distancia_km === 'number'
                           ? `${item.distancia_km} km`
                           : item.distancia}{' '}
@@ -1120,7 +1120,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
                             setFocusedCodigo(item.codigo);
                             setSosMenuTab('RUTA');
                           }}
-                          className="flex-1 min-h-[44px] rounded-xl bg-emerald-50 border border-emerald-300 px-3 flex items-center justify-between text-xs text-[#065F46] font-bold hover:bg-emerald-100"
+                          className="flex-1 min-h-[44px] rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700/60 px-3 flex items-center justify-between text-xs text-[#065F46] dark:text-emerald-200 font-bold hover:bg-emerald-100 dark:hover:bg-emerald-950/60"
                         >
                           <span className="truncate">✓ {item.atendida_por || terminal}</span>
                           <span className="font-mono-tabular text-[11px] shrink-0 ml-2 underline">
@@ -1135,7 +1135,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
                           setFocusedCodigo(item.codigo);
                           setSosMenuTab('RUTA');
                         }}
-                        className="min-h-[44px] px-3 rounded-xl border border-[#04334B] bg-[#04334B] text-[#F5C400] text-xs font-bold flex items-center justify-center gap-1.5 hover:opacity-95"
+                        className="min-h-[44px] px-3 rounded-xl border border-[#041E42] dark:border-[#A6904B]/45 bg-[#041E42] dark:bg-[#18241A] text-[#F6C700] dark:text-[#C8AE5E] text-xs font-bold flex items-center justify-center gap-1.5 hover:opacity-95"
                       >
                         <Route className="w-3.5 h-3.5" />
                         <span>{t.sosViewRescuedRoute}</span>
@@ -1146,7 +1146,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
                         target="_blank"
                         rel="noopener noreferrer"
                         title="Compartir ficha y GPS por WhatsApp"
-                        className="min-h-[44px] px-3 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold flex items-center justify-center gap-1.5"
+                        className="min-h-[44px] px-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold flex items-center justify-center gap-1.5"
                       >
                         <Share2 className="w-3.5 h-3.5" />
                         <span>WhatsApp</span>
@@ -1166,15 +1166,15 @@ export const EmergencyDispatchCenter: React.FC = () => {
       {sosMenuTab === 'RUTA' && (
         <div className="space-y-4">
           {/* Selector rápido del auxiliado en la ventana de ruta */}
-          <div className="rounded-2xl border border-[#E6DFD3] bg-white p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-xs">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#04334B]">
+          <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#243227] bg-white dark:bg-[#141E16] p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-xs">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]">
               <Navigation className="w-4 h-4 text-[#E11D48] shrink-0" />
               <span>Caso activo en ruta:</span>
             </div>
             <select
               value={focusedAlert?.codigo || ''}
               onChange={(e) => setFocusedCodigo(e.target.value)}
-              className="flex-1 sm:max-w-md min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FDFBF7] text-xs font-bold text-[#04334B]"
+              className="flex-1 sm:max-w-md min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]"
             >
               {filteredAlerts.map((a) => (
                 <option key={a.codigo} value={a.codigo}>
@@ -1185,7 +1185,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
           </div>
 
           {focusedAlert ? (
-            <div className="rounded-3xl border border-[#E6DFD3] bg-white p-4 sm:p-5 shadow-xs space-y-4">
+            <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#243227] bg-white dark:bg-[#141E16] p-4 sm:p-5 shadow-xs space-y-4">
               <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
@@ -1194,16 +1194,16 @@ export const EmergencyDispatchCenter: React.FC = () => {
                       Ruta Google Maps en Vivo · #{focusedAlert.codigo}
                     </span>
                     {liveTrackingActive && (
-                      <span className="px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-[#065F46] text-[10px] font-bold">
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700/60 text-[#065F46] dark:text-emerald-300 text-[10px] font-bold">
                         ● GPS Rescatista Transmitiendo
                       </span>
                     )}
                   </div>
-                  <h3 className="text-base sm:text-lg font-bold text-[#04334B]">
+                  <h3 className="text-base sm:text-lg font-bold text-[#041E42] dark:text-[#F5F2E9]">
                     {focusedAlert.herido_nombre || focusedAlert.cliente_nombre} — {focusedAlert.mensaje}
                   </h3>
-                  <p className="text-xs text-[#5A6570]">
-                    Solicitante: <strong className="text-[#1C252C]">{focusedAlert.solicitante_nombre || focusedAlert.cliente_nombre}</strong>
+                  <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
+                    Solicitante: <strong className="text-[#041E42] dark:text-[#F5F2E9]">{focusedAlert.solicitante_nombre || focusedAlert.cliente_nombre}</strong>
                     {focusedAlert.solicitante_documento_numero
                       ? ` (${focusedAlert.solicitante_documento_tipo || 'DNI'} ${focusedAlert.solicitante_documento_numero})`
                       : ''}
@@ -1214,7 +1214,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 text-xs font-mono-tabular shrink-0">
-                  <span className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-300 text-[#065F46] font-extrabold">
+                  <span className="px-3 py-1.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700/60 text-[#065F46] dark:text-emerald-300 font-extrabold">
                     {routeMetrics
                       ? `${routeMetrics.km} km · ETA ${routeMetrics.etaMin} min`
                       : `${focusedAlert.distancia_km ?? focusedAlert.distancia ?? '0.9 km'} · ETA ${
@@ -1241,7 +1241,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
                       type="button"
                       disabled={gpsUpdatingCode === focusedAlert.codigo}
                       onClick={() => handleShareBrowserUnitGps(focusedAlert)}
-                      className="min-h-[44px] px-4 rounded-xl bg-[#04334B] text-[#F5C400] text-xs font-bold flex items-center gap-1.5 hover:opacity-95"
+                      className="min-h-[44px] px-4 rounded-xl bg-[#041E42] dark:bg-[#18241A] dark:border dark:border-[#A6904B]/45 text-[#F6C700] dark:text-[#C8AE5E] text-xs font-bold flex items-center gap-1.5 hover:opacity-95"
                     >
                       <Navigation className="w-3.5 h-3.5" />
                       <span>
@@ -1254,7 +1254,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
                       type="button"
                       disabled={gpsUpdatingCode === focusedAlert.codigo}
                       onClick={() => handleAdvanceUnitStep(focusedAlert)}
-                      className="min-h-[44px] px-4 rounded-xl bg-[#F5C400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold"
+                      className="min-h-[44px] px-4 rounded-xl bg-[#F6C700] dark:bg-[#A6904B] border border-[#D9B000] dark:border-[#8C7330] text-[#041E42] dark:text-[#0E150F] text-xs font-extrabold"
                     >
                       Avanzar Ruta →
                     </button>
@@ -1265,7 +1265,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
                   href={googleMapsDirectionsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[44px] px-4 rounded-xl bg-[#EEF4FF] border border-[#93C5FD] text-[#1565F5] text-xs font-extrabold flex items-center gap-1.5 hover:bg-blue-100"
+                  className="min-h-[44px] px-4 rounded-xl bg-[#FAF7F0] dark:bg-[#1D56F0]/15 border border-[#1D56F0]/35 dark:border-[#60A5FA]/35 text-[#1D56F0] dark:text-[#93C5FD] text-xs font-extrabold flex items-center gap-1.5 hover:bg-[#1D56F0]/10 dark:hover:bg-[#1D56F0]/25 transition-colors"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>{t.sosOpenGoogleMapsRoute}</span>
@@ -1292,7 +1292,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
               />
             </div>
           ) : (
-            <div className="rounded-3xl border border-[#E6DFD3] bg-white p-8 text-center text-sm text-[#5A6570]">
+            <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#243227] bg-white dark:bg-[#141E16] p-8 text-center text-sm text-[#4F5B69] dark:text-[#B8B2A4]">
               No hay solicitudes de emergencia seleccionadas en este momento.
             </div>
           )}
@@ -1301,14 +1301,14 @@ export const EmergencyDispatchCenter: React.FC = () => {
 
       {/* Menú Flotante Center Button exclusivo del módulo de Emergencias (siempre a la mano) */}
       <div className="fixed bottom-24 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-auto sm:min-w-[380px] z-[860]">
-        <div className="rounded-2xl bg-white/95 backdrop-blur-md border border-[#D5CBB8] p-1.5 shadow-lg grid grid-cols-2 gap-1.5">
+        <div className="rounded-2xl bg-white/95 dark:bg-[#141E16]/95 backdrop-blur-md border border-[#D5CBB8] dark:border-[#2E3D31] p-1.5 shadow-lg grid grid-cols-2 gap-1.5">
           <button
             type="button"
             onClick={() => setSosMenuTab('SOLICITUDES')}
             className={`min-h-[44px] px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all ${
               sosMenuTab === 'SOLICITUDES'
-                ? 'bg-[#04334B] text-[#F5C400]'
-                : 'text-[#5A6570] hover:bg-[#FAF8F5]'
+                ? 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F]'
+                : 'text-[#4F5B69] dark:text-[#B8B2A4] hover:bg-[#FAF7F0] dark:hover:bg-[#18241A]'
             }`}
           >
             <ListChecks className="w-4 h-4" />
@@ -1320,7 +1320,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
             className={`min-h-[44px] px-3 rounded-xl text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all ${
               sosMenuTab === 'RUTA'
                 ? 'bg-[#E11D48] text-white'
-                : 'text-[#5A6570] hover:bg-[#FAF8F5]'
+                : 'text-[#4F5B69] dark:text-[#B8B2A4] hover:bg-[#FAF7F0] dark:hover:bg-[#18241A]'
             }`}
           >
             <Route className="w-4 h-4" />
@@ -1676,9 +1676,9 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Chuspa SOS Activo"
-      className="fixed inset-0 z-[1200] bg-[#1C252C]/45 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[1200] bg-[#041E42]/50 dark:bg-[#0E150F]/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
     >
-      <div className="w-full sm:max-w-xl rounded-t-[28px] sm:rounded-[30px] bg-[#FDFBF7] border-2 border-[#E11D48]/50 p-5 sm:p-6 space-y-4 text-[#1C252C] shadow-2xl max-h-[94dvh] overflow-y-auto">
+      <div className="w-full sm:max-w-xl rounded-t-[28px] sm:rounded-[30px] bg-[#FAF7F0] dark:bg-[#141E16] border-2 border-[#E11D48]/55 p-5 sm:p-6 space-y-4 text-[#041E42] dark:text-[#F5F2E9] shadow-2xl max-h-[94dvh] overflow-y-auto">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-center gap-2.5">
             <div className="w-10 h-10 rounded-2xl bg-[#E11D48] flex items-center justify-center animate-pulse shrink-0 shadow-sm">
@@ -1688,7 +1688,7 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
               <p className="text-[10px] uppercase tracking-[0.18em] font-black text-[#E11D48]">
                 Chuspa SOS Activo · Red Sincronizada
               </p>
-              <h3 className="font-display text-xl font-bold text-[#04334B]">
+              <h3 className="font-display text-xl font-bold text-[#041E42] dark:text-[#F5F2E9]">
                 {activeTicket
                   ? activeTicket.estado === 'ATENDIDA'
                     ? 'Auxilio Aceptado · Unidad en Ruta'
@@ -1701,7 +1701,7 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Cerrar SOS"
-            className="w-10 h-10 rounded-xl border border-[#E6DFD3] bg-white flex items-center justify-center text-[#5A6570] hover:text-[#04334B] shrink-0"
+            className="w-10 h-10 rounded-xl border border-[#E2D9C6] dark:border-[#243227] bg-white dark:bg-[#18241A] flex items-center justify-center text-[#4F5B69] dark:text-[#B8B2A4] hover:text-[#041E42] dark:hover:text-[#F5F2E9] shrink-0"
           >
             <X className="w-4 h-4" />
           </button>
@@ -1712,15 +1712,15 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
             <div
               className={`rounded-2xl border p-3.5 flex items-center justify-between gap-2 ${
                 activeTicket.estado === 'ATENDIDA'
-                  ? 'bg-emerald-50 border-emerald-300'
-                  : 'bg-rose-50 border-rose-300'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-300 dark:border-emerald-700/60'
+                  : 'bg-rose-50 dark:bg-rose-950/35 border-rose-300 dark:border-rose-700/60'
               }`}
             >
               <div>
                 <span className="text-[10px] uppercase tracking-wider text-[#E11D48] font-bold block">
                   Ticket #{activeTicket.codigo} · {activeTicket.entidad}
                 </span>
-                <span className="text-xs text-[#1C252C] font-semibold">
+                <span className="text-xs text-[#041E42] dark:text-[#F5F2E9] font-semibold">
                   {activeTicket.estado === 'ATENDIDA'
                     ? `Atendido por: ${activeTicket.atendida_por || acceptedStation.label}`
                     : 'Sincronizada con Policía PNP, Bomberos, SAMU y Serenazgo'}
@@ -1729,7 +1729,7 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
               <span
                 className={`px-3 py-1 rounded-full text-[10px] font-black uppercase shrink-0 ${
                   activeTicket.estado === 'ATENDIDA'
-                    ? 'bg-[#07C160] text-white'
+                    ? 'bg-[#16A34A] text-white'
                     : 'bg-[#E11D48] text-white animate-pulse'
                 }`}
               >
@@ -1738,31 +1738,31 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
             </div>
 
             {/* Datos solicitante + herido */}
-            <div className="rounded-2xl bg-white border border-[#E6DFD3] p-3.5 space-y-1.5 text-xs">
+            <div className="rounded-2xl bg-white dark:bg-[#18241A] border border-[#E2D9C6] dark:border-[#243227] p-3.5 space-y-1.5 text-xs">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[#5A6570]">Solicitante:</span>
-                <span className="font-semibold text-[#04334B] text-right">
+                <span className="text-[#4F5B69] dark:text-[#B8B2A4]">Solicitante:</span>
+                <span className="font-semibold text-[#041E42] dark:text-[#F5F2E9] text-right">
                   {activeTicket.solicitante}
                   {docVerificado?.numero ? ` (${docVerificado.tipo} ${docVerificado.numero})` : ''}
                 </span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[#5A6570]">Herido / Afectado:</span>
+                <span className="text-[#4F5B69] dark:text-[#B8B2A4]">Herido / Afectado:</span>
                 <span className="font-bold text-[#E11D48] text-right">{activeTicket.herido}</span>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <span className="text-[#5A6570]">WhatsApp:</span>
-                <span className="font-mono-tabular font-semibold text-[#065F46]">
+                <span className="text-[#4F5B69] dark:text-[#B8B2A4]">WhatsApp:</span>
+                <span className="font-mono-tabular font-semibold text-[#16A34A] dark:text-[#4ADE80]">
                   {activeTicket.telefono || telefono}
                 </span>
               </div>
-              <p className="text-[#5A6570] pt-1.5 border-t border-[#EFECE6]">{activeTicket.detalle}</p>
+              <p className="text-[#4F5B69] dark:text-[#B8B2A4] pt-1.5 border-t border-[#E2D9C6]/70 dark:border-[#243227]">{activeTicket.detalle}</p>
             </div>
 
             {/* Mapa Google Maps en tiempo real: muestra Punto A -> Punto B cuando la emergencia va en camino */}
-            <div className="rounded-2xl bg-white border border-emerald-300 p-3.5 space-y-2.5 shadow-xs">
+            <div className="rounded-2xl bg-white dark:bg-[#18241A] border border-emerald-300 dark:border-emerald-700/60 p-3.5 space-y-2.5 shadow-xs">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                <div className="flex items-center gap-2 font-bold text-[#065F46]">
+                <div className="flex items-center gap-2 font-bold text-[#065F46] dark:text-emerald-300">
                   <Ambulance className="w-4 h-4 shrink-0 text-[#E11D48]" />
                   <span>
                     {activeTicket.estado === 'ATENDIDA'
@@ -1771,7 +1771,7 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
                   </span>
                 </div>
                 {activeTicket.estado === 'ATENDIDA' && (
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-300 text-[#065F46] font-mono-tabular text-[11px] font-black">
+                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700/60 text-[#065F46] dark:text-emerald-300 font-mono-tabular text-[11px] font-black">
                     {liveRouteMetrics
                       ? `${liveRouteMetrics.km} km · ETA ${liveRouteMetrics.etaMin} min`
                       : `${activeTicket.distancia_km ?? 1.1} km · ETA ${activeTicket.eta_min ?? 4} min`}
@@ -1808,7 +1808,7 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
                 href={whatsAppShareUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[46px] px-3 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm text-center"
+                className="min-h-[46px] px-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-sm text-center"
               >
                 <Share2 className="w-4 h-4 shrink-0" />
                 <span>WhatsApp {activeEntityStation.shortName} ({resolvedTargetWa})</span>
@@ -1816,9 +1816,9 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
               <button
                 type="button"
                 onClick={handleCopySosSummary}
-                className="min-h-[44px] rounded-xl border border-[#D5CBB8] bg-white text-[#04334B] text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[#FAF8F5]"
+                className="min-h-[44px] rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] text-xs font-semibold flex items-center justify-center gap-1.5 hover:bg-[#FAF7F0] dark:hover:bg-[#1F2D21]"
               >
-                <Copy className="w-4 h-4 text-[#8A6820]" />
+                <Copy className="w-4 h-4 text-[#8C7330] dark:text-[#C8AE5E]" />
                 <span>{copiedMsg ? '¡Copiado!' : 'Copiar resumen y GPS'}</span>
               </button>
             </div>
@@ -1837,7 +1837,7 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
                       : `Central de emergencias conectada. Ticket ${activeTicket.codigo} sincronizado con Policía, Bomberos, SAMU y Serenazgo.`
                   )
                 }
-                className="min-h-[42px] rounded-xl bg-[#04334B] text-[#F5C400] text-xs font-bold flex items-center justify-center gap-1.5"
+                className="min-h-[42px] rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] text-xs font-bold flex items-center justify-center gap-1.5"
               >
                 <PhoneCall className="w-4 h-4" />
                 <span>Estado por Voz</span>
@@ -1845,9 +1845,9 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
               <button
                 type="button"
                 onClick={onRefreshGps}
-                className="min-h-[42px] rounded-xl border border-[#D5CBB8] bg-white text-[#04334B] text-xs font-semibold flex items-center justify-center gap-1.5"
+                className="min-h-[42px] rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] text-xs font-semibold flex items-center justify-center gap-1.5"
               >
-                <Navigation className="w-4 h-4 text-[#15803D]" />
+                <Navigation className="w-4 h-4 text-[#16A34A] dark:text-[#4ADE80]" />
                 <span>Actualizar GPS</span>
               </button>
             </div>
@@ -1859,7 +1859,7 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
                   onClose();
                   onOpenDispatchCenter();
                 }}
-                className="min-h-[42px] rounded-xl border border-[#D5CBB8] bg-[#FFFDF4] text-[#04334B] text-xs font-bold"
+                className="min-h-[42px] rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-[#041E42] dark:text-[#C8AE5E] text-xs font-bold"
               >
                 Abrir Central de Emergencias →
               </button>
@@ -1869,7 +1869,7 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
                   setActiveTicket(null);
                   acceptedNotifiedRef.current = null;
                 }}
-                className="min-h-[42px] rounded-xl border border-rose-300 bg-rose-50 text-[#E11D48] text-xs font-bold"
+                className="min-h-[42px] rounded-xl border border-rose-300 dark:border-rose-700/60 bg-rose-50 dark:bg-rose-950/35 text-[#E11D48] text-xs font-bold"
               >
                 {t.sosMarkAttended} / Nueva Alerta
               </button>
@@ -1887,7 +1887,7 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
                   className={`py-2.5 px-2 rounded-xl text-[11px] font-bold border transition-colors text-center ${
                     entidadObjetivo === item.id
                       ? 'bg-[#E11D48] text-white border-[#E11D48] shadow-sm'
-                      : 'border-[#E6DFD3] bg-white text-[#1C252C] hover:border-[#04334B]'
+                      : 'border-[#E2D9C6] dark:border-[#243227] bg-white dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] hover:border-[#041E42] dark:hover:border-[#A6904B]'
                   }`}
                 >
                   <div>{item.shortName}</div>
@@ -1898,36 +1898,36 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
 
             {/* Datos de identidad */}
             {docVerificado?.verificado && telefono.trim().length >= 6 && !showEditIdentity ? (
-              <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-3 flex items-start justify-between gap-2 text-xs">
+              <div className="rounded-2xl border border-emerald-300 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/35 p-3 flex items-start justify-between gap-2 text-xs">
                 <div className="space-y-0.5">
-                  <p className="font-bold text-[#065F46] flex items-center gap-1.5">
-                    <BadgeCheck className="w-4 h-4 shrink-0 text-[#07C160]" />
+                  <p className="font-bold text-[#065F46] dark:text-emerald-300 flex items-center gap-1.5">
+                    <BadgeCheck className="w-4 h-4 shrink-0 text-[#16A34A] dark:text-[#4ADE80]" />
                     <span>Solicitante verificado al ingreso</span>
                   </p>
-                  <p className="font-semibold text-[#04334B]">{solicitanteNombre}</p>
-                  <p className="font-mono-tabular text-[11px] text-[#5A6570]">
+                  <p className="font-semibold text-[#041E42] dark:text-[#F5F2E9]">{solicitanteNombre}</p>
+                  <p className="font-mono-tabular text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">
                     {docVerificado.tipo}: {docVerificado.numero} · WhatsApp: {telefono}
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setShowEditIdentity(true)}
-                  className="text-[11px] font-bold text-[#1565F5] underline shrink-0"
+                  className="text-[11px] font-bold text-[#1D56F0] dark:text-[#60A5FA] underline shrink-0"
                 >
                   Cambiar
                 </button>
               </div>
             ) : (
               <>
-                <div className="rounded-2xl border border-[#E6DFD3] bg-white p-3 space-y-2.5">
+                <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#243227] bg-white dark:bg-[#18241A] p-3 space-y-2.5">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold text-[#04334B] flex items-center gap-1.5">
-                      <UserCheck className="w-3.5 h-3.5 text-[#8A6820]" />
+                    <span className="text-[11px] font-bold text-[#041E42] dark:text-[#F5F2E9] flex items-center gap-1.5">
+                      <UserCheck className="w-3.5 h-3.5 text-[#8C7330] dark:text-[#C8AE5E]" />
                       <span>Identidad del solicitante (DNI / RUC / Extranjero)</span>
                     </span>
                     <div className="flex items-center gap-2">
                       {docVerificado?.verificado && (
-                        <span className="text-[10px] font-mono-tabular text-[#065F46] font-bold flex items-center gap-1">
+                        <span className="text-[10px] font-mono-tabular text-[#16A34A] dark:text-[#4ADE80] font-bold flex items-center gap-1">
                           <BadgeCheck className="w-3.5 h-3.5" /> Verificado
                         </span>
                       )}
@@ -1935,7 +1935,7 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
                         <button
                           type="button"
                           onClick={() => setShowEditIdentity(false)}
-                          className="text-[10px] font-bold text-[#1565F5] underline"
+                          className="text-[10px] font-bold text-[#1D56F0] dark:text-[#60A5FA] underline"
                         >
                           Ocultar
                         </button>
@@ -1955,8 +1955,8 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
                         }}
                         className={`py-1.5 rounded-lg text-[11px] font-bold border transition-colors ${
                           docTipo === item
-                            ? 'bg-[#04334B] text-[#F5C400] border-[#04334B]'
-                            : 'border-[#E6DFD3] bg-[#FAF8F5] text-[#5A6570]'
+                            ? 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] border-[#041E42] dark:border-[#A6904B]'
+                            : 'border-[#E2D9C6] dark:border-[#243227] bg-[#FAF7F0] dark:bg-[#141E16] text-[#4F5B69] dark:text-[#B8B2A4]'
                         }`}
                       >
                         {item === 'DNI' ? 'DNI (8)' : item === 'RUC' ? 'RUC (11)' : 'Extranjero'}
@@ -1979,24 +1979,24 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
                           ? 'Ej: 20601234565'
                           : 'Pasaporte / CE'
                       }
-                      className="flex-1 min-h-[40px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-mono-tabular text-[#1C252C]"
+                      className="flex-1 min-h-[40px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#141E16] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                     />
                     <button
                       type="button"
                       disabled={docLoading}
                       onClick={() => void handleValidateDoc()}
-                      className="min-h-[40px] px-3 rounded-xl bg-[#F5C400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold whitespace-nowrap"
+                      className="min-h-[40px] px-3 rounded-xl bg-[#F6C700] dark:bg-[#A6904B] border border-[#D9B000] dark:border-[#8C7330] text-[#041E42] dark:text-[#0E150F] text-xs font-extrabold whitespace-nowrap"
                     >
                       {docLoading ? 'Validando...' : 'Validar'}
                     </button>
                   </div>
-                  {docError && <p className="text-[11px] text-rose-600 font-medium">{docError}</p>}
+                  {docError && <p className="text-[11px] text-rose-600 dark:text-rose-400 font-medium">{docError}</p>}
                 </div>
 
                 {/* Datos de quien pide + WhatsApp */}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#5A6570] mb-1">
+                    <label className="block text-[11px] font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                       Quien solicita la emergencia
                     </label>
                     <input
@@ -2005,11 +2005,11 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
                       value={solicitanteNombre}
                       onChange={(e) => setSolicitanteNombre(e.target.value)}
                       placeholder="Nombre completo o Razón Social"
-                      className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-sm text-[#1C252C]"
+                      className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9]"
                     />
                   </div>
                   <div>
-                    <label className="block text-[11px] font-semibold text-[#5A6570] mb-1">
+                    <label className="block text-[11px] font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                       WhatsApp del solicitante
                     </label>
                     <input
@@ -2018,7 +2018,7 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
                       value={telefono}
                       onChange={(e) => setTelefono(e.target.value)}
                       placeholder="+51984123456"
-                      className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-sm text-[#1C252C]"
+                      className="w-full min-h-[42px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9]"
                     />
                   </div>
                 </div>
@@ -2026,9 +2026,9 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
             )}
 
             {/* Para quién es la emergencia / Nombre del herido */}
-            <div className="rounded-2xl border border-[#E6DFD3] bg-white p-3 space-y-2">
+            <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#243227] bg-white dark:bg-[#18241A] p-3 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-semibold text-[#04334B]">
+                <span className="text-[11px] font-semibold text-[#041E42] dark:text-[#F5F2E9]">
                   ¿Para quién pides el auxilio?
                 </span>
                 <div className="flex gap-1.5">
@@ -2038,7 +2038,7 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
                     className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border ${
                       !paraOtraPersona
                         ? 'bg-[#E11D48] text-white border-[#E11D48]'
-                        : 'border-[#E6DFD3] bg-[#FAF8F5] text-[#5A6570]'
+                        : 'border-[#E2D9C6] dark:border-[#243227] bg-[#FAF7F0] dark:bg-[#141E16] text-[#4F5B69] dark:text-[#B8B2A4]'
                     }`}
                   >
                     Para mí
@@ -2052,7 +2052,7 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
                     className={`px-2.5 py-1 rounded-lg text-[10px] font-bold border ${
                       paraOtraPersona
                         ? 'bg-[#E11D48] text-white border-[#E11D48]'
-                        : 'border-[#E6DFD3] bg-[#FAF8F5] text-[#5A6570]'
+                        : 'border-[#E2D9C6] dark:border-[#243227] bg-[#FAF7F0] dark:bg-[#141E16] text-[#4F5B69] dark:text-[#B8B2A4]'
                     }`}
                   >
                     Otra persona / Herido
@@ -2066,7 +2066,7 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
                 onChange={(e) => setHeridoNombre(e.target.value)}
                 disabled={!paraOtraPersona}
                 placeholder="Nombre completo del herido o afectado"
-                className="w-full min-h-[40px] px-3.5 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-sm text-[#1C252C] disabled:opacity-75"
+                className="w-full min-h-[40px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#141E16] text-sm text-[#041E42] dark:text-[#F5F2E9] disabled:opacity-75"
               />
             </div>
 
@@ -2080,8 +2080,8 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
                     onClick={() => setMensaje(preset)}
                     className={`px-2.5 py-1 rounded-lg text-[10px] border transition-colors ${
                       mensaje === preset
-                        ? 'border-[#E11D48] bg-rose-50 text-[#E11D48] font-bold'
-                        : 'border-[#E6DFD3] bg-white text-[#5A6570] hover:text-[#04334B]'
+                        ? 'border-[#E11D48] bg-rose-50 dark:bg-rose-950/40 text-[#E11D48] font-bold'
+                        : 'border-[#E2D9C6] dark:border-[#243227] bg-white dark:bg-[#18241A] text-[#4F5B69] dark:text-[#B8B2A4] hover:text-[#041E42] dark:hover:text-[#F5F2E9]'
                     }`}
                   >
                     {preset}
@@ -2094,7 +2094,7 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
                 value={mensaje}
                 onChange={(e) => setMensaje(e.target.value)}
                 placeholder="Describe brevemente cuál es la emergencia..."
-                className="w-full p-3 rounded-xl border border-[#D5CBB8] bg-white text-sm text-[#1C252C]"
+                className="w-full p-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9]"
               />
             </div>
 
@@ -2110,7 +2110,7 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
                 href={whatsAppShareUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="min-h-[48px] px-4 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 whitespace-nowrap"
+                className="min-h-[48px] px-4 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-extrabold flex items-center justify-center gap-1.5 whitespace-nowrap"
               >
                 <Share2 className="w-4 h-4" />
                 <span>WhatsApp {activeEntityStation.shortName}</span>
@@ -2118,7 +2118,7 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
             </div>
 
             <div className="flex items-center justify-between gap-2 pt-1 text-[11px]">
-              <span className="text-[#5A6570] font-mono-tabular">
+              <span className="text-[#4F5B69] dark:text-[#B8B2A4] font-mono-tabular">
                 GPS: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
               </span>
               <button
@@ -2127,7 +2127,7 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
                   onClose();
                   onOpenDispatchCenter();
                 }}
-                className="text-[#04334B] font-bold hover:underline"
+                className="text-[#041E42] dark:text-[#C8AE5E] font-bold hover:underline"
               >
                 Abrir Central de Emergencias →
               </button>
@@ -2155,17 +2155,17 @@ export const ColectivoSeatControl: React.FC = () => {
   }
 
   return (
-    <section className="rounded-[28px] border border-[#E6DFD3] bg-white text-[#1C252C] p-5 sm:p-6 shadow-xs space-y-5">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#EFECE6] pb-4">
+    <section className="rounded-[28px] border border-[#E2D9C6] dark:border-[#243227] bg-white dark:bg-[#141E16] text-[#041E42] dark:text-[#F5F2E9] p-5 sm:p-6 shadow-xs space-y-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E2D9C6] dark:border-[#243227] pb-4">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-[#FFFDF4] border border-[#D9AA00] flex items-center justify-center text-xl">
+          <div className="w-11 h-11 rounded-2xl bg-[#FAF7F0] dark:bg-[#18241A] border border-[#D9B000] dark:border-[#A6904B]/55 flex items-center justify-center text-xl">
             🚐
           </div>
           <div>
-            <p className="text-[10px] uppercase tracking-[0.2em] text-[#8A6820] font-bold">
+            <p className="text-[10px] uppercase tracking-[0.2em] text-[#8C7330] dark:text-[#C8AE5E] font-bold">
               Chuspa Ruta Colectivo · Control Táctil
             </p>
-            <h3 className="text-base font-bold text-[#04334B]">
+            <h3 className="text-base font-bold text-[#041E42] dark:text-[#F5F2E9]">
               Placa: X2D-450 • San Jerónimo ⇄ Centro
             </h3>
           </div>
@@ -2174,8 +2174,8 @@ export const ColectivoSeatControl: React.FC = () => {
         <div
           className={`px-3.5 py-1.5 rounded-full text-xs font-mono-tabular font-bold border ${
             freeCount === 0
-              ? 'bg-rose-50 text-[#E11D48] border-rose-300'
-              : 'bg-emerald-50 text-[#065F46] border-emerald-300'
+              ? 'bg-rose-50 dark:bg-rose-950/35 text-[#E11D48] border-rose-300 dark:border-rose-700/60'
+              : 'bg-emerald-50 dark:bg-emerald-950/35 text-[#065F46] dark:text-emerald-300 border-emerald-300 dark:border-emerald-700/60'
           }`}
         >
           {freeCount} asientos libres de 8
@@ -2183,18 +2183,18 @@ export const ColectivoSeatControl: React.FC = () => {
       </div>
 
       {/* Cabina Táctil */}
-      <div className="max-w-md mx-auto rounded-3xl border border-[#E6DFD3] bg-[#FAF8F5] p-5 space-y-4">
-        <p className="text-[10px] text-center uppercase tracking-widest text-[#5A6570] font-semibold">
+      <div className="max-w-md mx-auto rounded-3xl border border-[#E2D9C6] dark:border-[#243227] bg-[#FAF7F0] dark:bg-[#18241A] p-5 space-y-4">
+        <p className="text-[10px] text-center uppercase tracking-widest text-[#4F5B69] dark:text-[#B8B2A4] font-semibold">
           Toca cualquier asiento para alternar LIBRE / OCUP
         </p>
 
         {/* Fila Conductor + A1 */}
-        <div className="grid grid-cols-3 gap-3 pb-3 border-b border-[#E6DFD3]">
-          <div className="rounded-2xl bg-white border border-[#D5CBB8] p-3 text-center">
-            <span className="text-xs font-bold block text-[#04334B]">🧑‍✈️ Conductor</span>
-            <span className="text-[10px] text-[#5A6570]">Fijo</span>
+        <div className="grid grid-cols-3 gap-3 pb-3 border-b border-[#E2D9C6] dark:border-[#243227]">
+          <div className="rounded-2xl bg-white dark:bg-[#141E16] border border-[#D5CBB8] dark:border-[#2E3D31] p-3 text-center">
+            <span className="text-xs font-bold block text-[#041E42] dark:text-[#F5F2E9]">🧑‍✈️ Conductor</span>
+            <span className="text-[10px] text-[#4F5B69] dark:text-[#B8B2A4]">Fijo</span>
           </div>
-          <div className="flex items-center justify-center text-[10px] text-[#8A949E] uppercase tracking-widest">
+          <div className="flex items-center justify-center text-[10px] text-[#7D8793] dark:text-[#9CA3AF] uppercase tracking-widest">
             Tablero
           </div>
           {(['A1'] as const).map((id) => {
@@ -2206,8 +2206,8 @@ export const ColectivoSeatControl: React.FC = () => {
                 onClick={() => toggleSeat(id)}
                 className={`min-h-[60px] rounded-2xl border-2 font-mono-tabular transition-all flex flex-col items-center justify-center ${
                   isOcup
-                    ? 'bg-amber-50 border-amber-400 text-[#92400E]'
-                    : 'bg-emerald-50 border-emerald-400 text-[#065F46] shadow-xs'
+                    ? 'bg-amber-50 dark:bg-amber-950/35 border-amber-400 dark:border-amber-600/70 text-[#92400E] dark:text-amber-300'
+                    : 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-400 dark:border-emerald-600/70 text-[#065F46] dark:text-emerald-300 shadow-xs'
                 }`}
               >
                 <span className="text-sm font-black">{id} · Copiloto</span>
@@ -2228,8 +2228,8 @@ export const ColectivoSeatControl: React.FC = () => {
                 onClick={() => toggleSeat(id)}
                 className={`min-h-[64px] rounded-2xl border-2 font-mono-tabular transition-all flex flex-col items-center justify-center ${
                   isOcup
-                    ? 'bg-amber-50 border-amber-400 text-[#92400E]'
-                    : 'bg-emerald-50 border-emerald-400 text-[#065F46] shadow-xs'
+                    ? 'bg-amber-50 dark:bg-amber-950/35 border-amber-400 dark:border-amber-600/70 text-[#92400E] dark:text-amber-300'
+                    : 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-400 dark:border-emerald-600/70 text-[#065F46] dark:text-emerald-300 shadow-xs'
                 }`}
               >
                 <span className="text-sm font-black">{id}</span>
@@ -2250,8 +2250,8 @@ export const ColectivoSeatControl: React.FC = () => {
                 onClick={() => toggleSeat(id)}
                 className={`min-h-[60px] rounded-2xl border-2 font-mono-tabular transition-all flex flex-col items-center justify-center ${
                   isOcup
-                    ? 'bg-amber-50 border-amber-400 text-[#92400E]'
-                    : 'bg-emerald-50 border-emerald-400 text-[#065F46] shadow-xs'
+                    ? 'bg-amber-50 dark:bg-amber-950/35 border-amber-400 dark:border-amber-600/70 text-[#92400E] dark:text-amber-300'
+                    : 'bg-emerald-50 dark:bg-emerald-950/35 border-emerald-400 dark:border-emerald-600/70 text-[#065F46] dark:text-emerald-300 shadow-xs'
                 }`}
               >
                 <span className="text-xs font-black">{id}</span>
@@ -2264,8 +2264,8 @@ export const ColectivoSeatControl: React.FC = () => {
 
       {/* Nota de Reutilización + Botones Rápidos */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <p className="text-[11px] text-[#5A6570] flex items-center gap-1.5">
-          <Users className="w-3.5 h-3.5 text-[#8A6820] shrink-0" />
+        <p className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4] flex items-center gap-1.5">
+          <Users className="w-3.5 h-3.5 text-[#8C7330] dark:text-[#C8AE5E] shrink-0" />
           <span>Mismo módulo táctil adaptable a Sillones de Barbería y Mesas de Restaurante.</span>
         </p>
 
@@ -2273,14 +2273,14 @@ export const ColectivoSeatControl: React.FC = () => {
           <button
             type="button"
             onClick={() => setOccupied([...COLECTIVO_SEAT_IDS])}
-            className="min-h-[40px] px-4 rounded-xl bg-amber-50 border border-amber-400 text-[#92400E] text-xs font-bold hover:bg-amber-100"
+            className="min-h-[40px] px-4 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-400 dark:border-amber-600/70 text-[#92400E] dark:text-amber-300 text-xs font-bold hover:bg-amber-100 dark:hover:bg-amber-950/60"
           >
             Marcar Carro Lleno
           </button>
           <button
             type="button"
             onClick={() => setOccupied([])}
-            className="min-h-[40px] px-4 rounded-xl bg-[#07C160] text-white text-xs font-bold hover:bg-[#06AD56]"
+            className="min-h-[40px] px-4 rounded-xl bg-[#16A34A] text-white text-xs font-bold hover:bg-[#15803D]"
           >
             Vaciar Todos (Fin Ruta)
           </button>
@@ -2326,13 +2326,13 @@ export const PinKeypadCard: React.FC<PinKeypadCardProps> = ({
   }
 
   return (
-    <div className="rounded-2xl border border-[#E6DFD3] bg-[#FDFBF7] p-4 space-y-3.5 text-[#1C252C]">
+    <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#243227] bg-[#FAF7F0] dark:bg-[#141E16] p-4 space-y-3.5 text-[#041E42] dark:text-[#F5F2E9]">
       <div className="flex items-center justify-between">
-        <span className="text-[11px] uppercase tracking-wider font-bold text-[#8A6820]">
+        <span className="text-[11px] uppercase tracking-wider font-bold text-[#8C7330] dark:text-[#C8AE5E]">
           Teclado de Entrega PIN
         </span>
         {attemptsInfo && (
-          <span className="text-[10px] font-mono-tabular text-[#5A6570]">{attemptsInfo}</span>
+          <span className="text-[10px] font-mono-tabular text-[#4F5B69] dark:text-[#B8B2A4]">{attemptsInfo}</span>
         )}
       </div>
 
@@ -2343,8 +2343,8 @@ export const PinKeypadCard: React.FC<PinKeypadCardProps> = ({
             key={idx}
             className={`h-12 rounded-xl border-2 flex items-center justify-center font-mono-tabular text-xl font-black ${
               d
-                ? 'border-[#D9AA00] bg-[#FFFDF4] text-[#04334B]'
-                : 'border-[#E6DFD3] bg-white text-[#8A949E]'
+                ? 'border-[#D9B000] dark:border-[#A6904B] bg-[#FFFDF4] dark:bg-[#18241A] text-[#041E42] dark:text-[#C8AE5E]'
+                : 'border-[#E2D9C6] dark:border-[#243227] bg-white dark:bg-[#18241A] text-[#7D8793] dark:text-[#6B7280]'
             }`}
           >
             {d || '•'}
@@ -2360,7 +2360,7 @@ export const PinKeypadCard: React.FC<PinKeypadCardProps> = ({
             type="button"
             disabled={disabled}
             onClick={() => pressKey(num)}
-            className="h-11 rounded-xl bg-white border border-[#D5CBB8] hover:border-[#04334B] text-base font-mono-tabular font-bold text-[#04334B] active:scale-95 transition-all"
+            className="h-11 rounded-xl bg-white dark:bg-[#18241A] border border-[#D5CBB8] dark:border-[#2E3D31] hover:border-[#041E42] dark:hover:border-[#A6904B] text-base font-mono-tabular font-bold text-[#041E42] dark:text-[#F5F2E9] active:scale-95 transition-all"
           >
             {num}
           </button>
@@ -2369,7 +2369,7 @@ export const PinKeypadCard: React.FC<PinKeypadCardProps> = ({
           type="button"
           disabled={disabled}
           onClick={backspace}
-          className="h-11 rounded-xl bg-rose-50 border border-rose-300 text-[#E11D48] text-xs font-bold flex items-center justify-center gap-1"
+          className="h-11 rounded-xl bg-rose-50 dark:bg-rose-950/35 border border-rose-300 dark:border-rose-700/60 text-[#E11D48] text-xs font-bold flex items-center justify-center gap-1"
         >
           <Delete className="w-4 h-4" />
           <span>BORRAR</span>
@@ -2378,7 +2378,7 @@ export const PinKeypadCard: React.FC<PinKeypadCardProps> = ({
           type="button"
           disabled={disabled}
           onClick={() => pressKey('0')}
-          className="h-11 rounded-xl bg-white border border-[#D5CBB8] hover:border-[#04334B] text-base font-mono-tabular font-bold text-[#04334B] active:scale-95 transition-all"
+          className="h-11 rounded-xl bg-white dark:bg-[#18241A] border border-[#D5CBB8] dark:border-[#2E3D31] hover:border-[#041E42] dark:hover:border-[#A6904B] text-base font-mono-tabular font-bold text-[#041E42] dark:text-[#F5F2E9] active:scale-95 transition-all"
         >
           0
         </button>
@@ -2386,7 +2386,7 @@ export const PinKeypadCard: React.FC<PinKeypadCardProps> = ({
           type="button"
           disabled={disabled || value.length !== 4}
           onClick={onSubmit}
-          className="h-11 rounded-xl bg-[#07C160] text-white text-xs font-black flex items-center justify-center gap-1 disabled:opacity-40"
+          className="h-11 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-black flex items-center justify-center gap-1 disabled:opacity-40"
         >
           <Check className="w-4 h-4" />
           <span>OK</span>
@@ -2397,7 +2397,7 @@ export const PinKeypadCard: React.FC<PinKeypadCardProps> = ({
         type="button"
         disabled={disabled || value.length !== 4}
         onClick={onSubmit}
-        className="w-full min-h-[42px] rounded-xl bg-[#F5C400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold uppercase tracking-wider disabled:opacity-40"
+        className="w-full min-h-[42px] rounded-xl bg-[#F6C700] dark:bg-[#A6904B] border border-[#D9B000] dark:border-[#8C7330] text-[#041E42] dark:text-[#0E150F] text-xs font-extrabold uppercase tracking-wider disabled:opacity-40"
       >
         {submitLabel}
       </button>

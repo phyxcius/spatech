@@ -106,45 +106,45 @@ export const BusinessRollerBox: React.FC<BusinessRollerBoxProps> = ({
   const currentItem = filteredItems[activeIndex] || filteredItems[0] || null;
 
   return (
-    <div className="w-full rounded-2xl border border-[#D5CBB8] bg-[#FDFBF7] shadow-[0_3px_14px_rgba(28,37,44,0.05)] overflow-hidden text-left">
-      <div className="px-3.5 py-2.5 border-b border-[#E6DFD3] bg-[#FAF8F5] space-y-2">
+    <div className="w-full rounded-2xl border border-[#E2D9C6] dark:border-[#243227] bg-[#FAF7F0] dark:bg-[#141E16] shadow-[0_3px_14px_rgba(4,30,66,0.06)] overflow-hidden text-left">
+      <div className="px-3.5 py-2.5 border-b border-[#E2D9C6] dark:border-[#243227] bg-[#F5F2EA] dark:bg-[#18241A] space-y-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <Store className="w-4 h-4 text-[#8A6820] shrink-0" />
+            <Store className="w-4 h-4 text-[#8C7330] dark:text-[#C8AE5E] shrink-0" />
             <div className="min-w-0">
-              <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#04334B] block truncate">
+              <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#041E42] dark:text-[#F5F2E9] block truncate">
                 {title}
               </span>
               {subtitle && (
-                <span className="text-[11px] text-[#5A6570] block truncate">{subtitle}</span>
+                <span className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4] block truncate">{subtitle}</span>
               )}
             </div>
           </div>
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="min-h-[34px] px-2.5 rounded-lg bg-white border border-[#D5CBB8] text-[11px] font-bold text-[#04334B] whitespace-nowrap shrink-0"
+            className="min-h-[34px] px-2.5 rounded-lg bg-white dark:bg-[#141E16] border border-[#E2D9C6] dark:border-[#2E3D31] text-[11px] font-bold text-[#041E42] dark:text-[#C8AE5E] whitespace-nowrap shrink-0"
           >
             {expanded ? 'Ocultar rollo' : 'Abrir rollo'}
           </button>
         </div>
 
         {expanded && (
-          <div className="flex items-center gap-2 px-3 rounded-xl bg-white border border-[#D5CBB8] focus-within:border-[#04334B]">
-            <Search className="w-3.5 h-3.5 text-[#5A6570] shrink-0" />
+          <div className="flex items-center gap-2 px-3 rounded-xl bg-white dark:bg-[#0E150F] border border-[#E2D9C6] dark:border-[#2E3D31] focus-within:border-[#041E42] dark:focus-within:border-[#C8AE5E]">
+            <Search className="w-3.5 h-3.5 text-[#4F5B69] dark:text-[#B8B2A4] shrink-0" />
             <input
               type="text"
               value={filterText}
               onChange={(e) => setFilterText(e.target.value)}
               placeholder="Buscar negocio, rubro o código (ej: Palacio, NEG-TX-01...)"
               aria-label="Filtrar negocios en el rollo"
-              className="w-full min-w-0 min-h-[38px] bg-transparent text-xs sm:text-sm text-[#1C252C] placeholder:text-[#8A949E] focus:outline-none"
+              className="w-full min-w-0 min-h-[38px] bg-transparent text-xs sm:text-sm text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#8A949E] dark:placeholder:text-[#7E887C] focus:outline-none"
             />
             {filterText && (
               <button
                 type="button"
                 onClick={() => setFilterText('')}
-                className="text-[11px] font-bold text-[#5A6570] hover:text-[#1C252C] shrink-0"
+                className="text-[11px] font-bold text-[#4F5B69] dark:text-[#B8B2A4] hover:text-[#041E42] dark:hover:text-[#F5F2E9] shrink-0"
               >
                 Limpiar
               </button>
@@ -154,23 +154,23 @@ export const BusinessRollerBox: React.FC<BusinessRollerBoxProps> = ({
       </div>
 
       {expanded && (
-        <div className="flex items-stretch gap-2.5 px-3 py-2.5 bg-[#FDFBF7]">
-          <div className="relative flex-1 min-w-0 h-[144px] overflow-hidden rounded-2xl bg-white border border-[#E6DFD3]">
+        <div className="flex items-stretch gap-2.5 px-3 py-2.5 bg-[#FAF7F0] dark:bg-[#141E16]">
+          <div className="relative flex-1 min-w-0 h-[144px] overflow-hidden rounded-2xl bg-white dark:bg-[#0E150F] border border-[#E2D9C6] dark:border-[#243227]">
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute left-2 right-2 top-[48px] h-[48px] rounded-xl bg-[#FBF5E4]/85 border-y border-[#D9AA00]/45 z-0"
+              className="pointer-events-none absolute left-2 right-2 top-[48px] h-[48px] rounded-xl bg-[#FFF6D6]/85 dark:bg-[#A6904B]/18 border-y border-[#D9B000]/45 dark:border-[#C8AE5E]/45 z-0"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute top-0 left-0 right-0 h-11 bg-gradient-to-b from-white via-white/85 to-transparent z-10"
+              className="pointer-events-none absolute top-0 left-0 right-0 h-11 bg-gradient-to-b from-white via-white/85 dark:from-[#0E150F] dark:via-[#0E150F]/85 to-transparent z-10"
             />
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-0 left-0 right-0 h-11 bg-gradient-to-t from-white via-white/85 to-transparent z-10"
+              className="pointer-events-none absolute bottom-0 left-0 right-0 h-11 bg-gradient-to-t from-white via-white/85 dark:from-[#0E150F] dark:via-[#0E150F]/85 to-transparent z-10"
             />
 
             {filteredItems.length === 0 ? (
-              <div className="h-full flex items-center justify-center text-xs text-[#5A6570] px-4 text-center">
+              <div className="h-full flex items-center justify-center text-xs text-[#4F5B69] dark:text-[#B8B2A4] px-4 text-center">
                 No se encontraron negocios con ese filtro.
               </div>
             ) : (
@@ -216,8 +216,8 @@ export const BusinessRollerBox: React.FC<BusinessRollerBoxProps> = ({
                         <span
                           className={`block truncate ${
                             isCenter
-                              ? 'text-sm font-extrabold text-[#04334B]'
-                              : 'text-xs font-semibold text-[#64748B]'
+                              ? 'text-sm font-extrabold text-[#041E42] dark:text-[#F5F2E9]'
+                              : 'text-xs font-semibold text-[#4F5B69] dark:text-[#8E968C]'
                           }`}
                         >
                           {item.nombre}
@@ -225,7 +225,7 @@ export const BusinessRollerBox: React.FC<BusinessRollerBoxProps> = ({
                       </div>
                       <span
                         className={`text-[10px] font-mono-tabular font-bold whitespace-nowrap shrink-0 ${
-                          isCenter ? 'text-[#8A6820]' : 'text-[#94A3B8]'
+                          isCenter ? 'text-[#8C7330] dark:text-[#C8AE5E]' : 'text-[#7E8894] dark:text-[#6B736A]'
                         }`}
                       >
                         {item.codigo} · {RUBRO_LABELS[item.rubro] || item.rubro}
@@ -244,7 +244,7 @@ export const BusinessRollerBox: React.FC<BusinessRollerBoxProps> = ({
               onClick={() => scrollToIndex(activeIndex - 1, true)}
               disabled={activeIndex <= 0}
               aria-label="Negocio anterior"
-              className="w-11 h-11 rounded-xl border border-[#D5CBB8] bg-white text-[#04334B] flex items-center justify-center hover:bg-[#FAF8F5] disabled:opacity-35 chuspa-tactile-btn"
+              className="w-11 h-11 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center hover:bg-[#F5F2EA] dark:hover:bg-[#1F2D21] disabled:opacity-35 chuspa-tactile-btn"
             >
               <ChevronUp className="w-4 h-4" />
             </button>
@@ -258,7 +258,7 @@ export const BusinessRollerBox: React.FC<BusinessRollerBoxProps> = ({
               }}
               aria-label={confirmLabel}
               title={confirmLabel}
-              className="w-11 h-11 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] flex items-center justify-center shadow-xs chuspa-tactile-btn"
+              className="w-11 h-11 rounded-xl bg-[#F6C700] hover:bg-[#E4B800] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] border border-[#D9B000] dark:border-[#C8AE5E] text-[#041E42] dark:text-[#0E150F] flex items-center justify-center shadow-xs chuspa-tactile-btn"
             >
               <CornerDownLeft className="w-4 h-4" />
             </button>
@@ -267,7 +267,7 @@ export const BusinessRollerBox: React.FC<BusinessRollerBoxProps> = ({
               onClick={() => scrollToIndex(activeIndex + 1, true)}
               disabled={activeIndex >= filteredItems.length - 1}
               aria-label="Siguiente negocio"
-              className="w-11 h-11 rounded-xl border border-[#D5CBB8] bg-white text-[#04334B] flex items-center justify-center hover:bg-[#FAF8F5] disabled:opacity-35 chuspa-tactile-btn"
+              className="w-11 h-11 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center hover:bg-[#F5F2EA] dark:hover:bg-[#1F2D21] disabled:opacity-35 chuspa-tactile-btn"
             >
               <ChevronDown className="w-4 h-4" />
             </button>

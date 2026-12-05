@@ -585,7 +585,7 @@ const EmergencyLeafletFallback: React.FC<EmergencyGoogleMapProps> = ({
       <button
         type="button"
         onClick={() => setSatelliteMode((v) => !v)}
-        className="absolute bottom-2.5 right-2.5 z-10 px-2.5 py-1.5 rounded-xl bg-white/95 border border-[#D5CBB8] text-[10px] font-bold text-[#04334B] shadow-xs inline-flex items-center gap-1"
+        className="absolute bottom-2.5 right-2.5 z-10 px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-[#141E16]/95 border border-[#E2D9C6] dark:border-[#C8AE5E]/30 text-[10px] font-bold text-[#041E42] dark:text-[#F5F2E9] shadow-xs inline-flex items-center gap-1"
       >
         <Layers className="w-3 h-3" />
         <span>{satelliteMode ? 'Mapa Claro' : 'Satélite'}</span>
@@ -631,7 +631,7 @@ export const EmergencyGoogleMap: React.FC<EmergencyGoogleMapProps> = (props) => 
   return (
     <div className="space-y-2">
       <div
-        className={`relative isolate z-0 w-full ${heightClass} rounded-2xl overflow-hidden border border-[#E6DFD3] bg-[#FDFBF7] shadow-xs`}
+        className={`relative isolate z-0 w-full ${heightClass} rounded-2xl overflow-hidden border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#141E16] shadow-xs`}
         style={{ minHeight: '240px' }}
       >
         {canUseGoogleSdk ? (
@@ -647,8 +647,8 @@ export const EmergencyGoogleMap: React.FC<EmergencyGoogleMapProps> = (props) => 
         )}
 
         <div className="pointer-events-none absolute top-2.5 left-2.5 z-10 flex flex-wrap items-center gap-1.5">
-          <span className="px-2.5 py-1 rounded-full bg-white/95 backdrop-blur text-[10px] font-bold text-[#04334B] border border-[#D5CBB8] shadow-xs flex items-center gap-1">
-            <Navigation className="w-3 h-3 text-[#15803D]" />
+          <span className="px-2.5 py-1 rounded-full bg-white/95 dark:bg-[#141E16]/95 backdrop-blur text-[10px] font-bold text-[#041E42] dark:text-[#F5F2E9] border border-[#E2D9C6] dark:border-[#C8AE5E]/30 shadow-xs flex items-center gap-1">
+            <Navigation className="w-3 h-3 text-[#16A34A] dark:text-[#4ADE80]" />
             <span>
               {canUseGoogleSdk
                 ? `Google Maps · ${entityStyle.glyph} A → 🚨 B`
@@ -659,7 +659,7 @@ export const EmergencyGoogleMap: React.FC<EmergencyGoogleMapProps> = (props) => 
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
-        <div className="flex items-center gap-1.5 text-[#5A6570] font-mono-tabular">
+        <div className="flex items-center gap-1.5 text-[#4F5B69] dark:text-[#B8B2A4] font-mono-tabular">
           <MapPin className="w-3.5 h-3.5 text-[#E11D48] shrink-0" />
           <span>
             Auxiliado ({emergencyLabel}): {emergencyLat.toFixed(5)}, {emergencyLng.toFixed(5)}
@@ -670,7 +670,7 @@ export const EmergencyGoogleMap: React.FC<EmergencyGoogleMapProps> = (props) => 
           href={googleMapsExternalUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#EEF4FF] border border-[#1565F5]/35 text-[#1565F5] hover:bg-[#DCE9FF] font-bold transition-colors"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF7F0] dark:bg-[#18241A] border border-[#1D56F0]/35 dark:border-[#C8AE5E]/35 text-[#1D56F0] dark:text-[#C8AE5E] hover:bg-[#EFE9DA] dark:hover:bg-[#1F2D21] font-bold transition-colors"
         >
           <ExternalLink className="w-3.5 h-3.5" />
           <span>{hasUnit ? 'Ver ruta A→B en Google Maps' : 'Abrir ubicación en Google Maps'}</span>

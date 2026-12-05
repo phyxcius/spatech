@@ -480,24 +480,24 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
   return (
     <section className="space-y-4">
       {/* Canasta de productos solicitados + Filtros de Comparador */}
-      <div className="rounded-3xl border border-[#D8E2EC] dark:border-white/15 bg-white dark:bg-[#052030] p-4 sm:p-5 shadow-md space-y-4">
+      <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] p-4 sm:p-5 shadow-md space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-[#1565F5] dark:text-[#F5C400]">
+            <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-[#8C7330] dark:text-[#C8AE5E]">
               Markets Abiertos en Cusco · Pedido por Geolocalización
             </p>
-            <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#0B2538] dark:text-white">
+            <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#041E42] dark:text-[#F5F2E9]">
               Elige tu minimarket abierto en el mapa
             </h2>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            <label className="min-h-[38px] px-3 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300 text-xs font-semibold flex items-center gap-2 cursor-pointer">
+            <label className="min-h-[38px] px-3 rounded-xl border border-[#16A34A]/40 bg-[#16A34A]/10 text-[#16A34A] dark:text-[#4ADE80] text-xs font-semibold flex items-center gap-2 cursor-pointer">
               <input
                 type="checkbox"
                 checked={onlyOpen}
                 onChange={(e) => setOnlyOpen(e.target.checked)}
-                className="accent-emerald-600"
+                className="accent-[#16A34A]"
               />
               <span>Solo abiertos ahora ({comparisons.filter((c) => c.market.abiertoAhora).length})</span>
             </label>
@@ -505,7 +505,7 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
             <select
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as 'PRICE' | 'DISTANCE')}
-              className="min-h-[38px] px-3 rounded-xl border border-black/15 dark:border-white/15 bg-[#F8F7F4] dark:bg-[#0B0E14] text-xs font-semibold"
+              className="min-h-[38px] px-3 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] text-xs font-semibold"
             >
               <option value="PRICE">Ordenar: Menor Precio Total</option>
               <option value="DISTANCE">Ordenar: Más Cercano</option>
@@ -518,17 +518,17 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
           {requestedItems.map((it) => (
             <div
               key={it.sku}
-              className="min-h-[40px] pl-3 pr-1.5 py-1 rounded-2xl border border-[#D4AF37]/40 bg-[#D4AF37]/10 flex items-center gap-2 text-xs font-semibold"
+              className="min-h-[40px] pl-3 pr-1.5 py-1 rounded-2xl border border-[#C8AE5E]/45 bg-[#FFF6D6]/70 dark:bg-[#A6904B]/15 flex items-center gap-2 text-xs font-semibold"
             >
-              <span className="text-[#14171F] dark:text-[#F4F1EA]">{it.label}</span>
-              <div className="flex items-center gap-1 bg-white dark:bg-[#0B0E14] rounded-xl px-1 py-0.5 border border-black/10 dark:border-white/10">
+              <span className="text-[#041E42] dark:text-[#F5F2E9]">{it.label}</span>
+              <div className="flex items-center gap-1 bg-white dark:bg-[#0E150F] rounded-xl px-1 py-0.5 border border-[#E2D9C6] dark:border-[#C8AE5E]/25">
                 <button
                   type="button"
                   onClick={() => updateQty(it.sku, -1)}
                   className="w-6 h-6 flex items-center justify-center rounded-lg hover:bg-black/5 dark:hover:bg-white/10"
                 >
                   {it.cantidad <= 1 ? (
-                    <Trash2 className="w-3 h-3 text-[#C81E5B]" />
+                    <Trash2 className="w-3 h-3 text-[#E11D48] dark:text-[#FB7185]" />
                   ) : (
                     <Minus className="w-3 h-3" />
                   )}
@@ -549,7 +549,7 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
             <select
               value={addSku}
               onChange={(e) => setAddSku(e.target.value)}
-              className="min-h-[40px] px-3 rounded-xl border border-black/15 dark:border-white/15 bg-[#F8F7F4] dark:bg-[#0B0E14] text-xs"
+              className="min-h-[40px] px-3 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] text-xs"
             >
               {QUICK_MARKET_CATALOG_ITEMS.map((item) => (
                 <option key={item.sku} value={item.sku}>
@@ -560,7 +560,7 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
             <button
               type="button"
               onClick={addProductToCompare}
-              className="min-h-[40px] px-3.5 rounded-xl bg-[#14213D] dark:bg-[#D4AF37] text-white dark:text-[#0B0E14] text-xs font-bold"
+              className="min-h-[40px] px-3.5 rounded-xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#F6C700] dark:text-[#0E150F] text-xs font-bold"
             >
               Añadir
             </button>
@@ -570,27 +570,27 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
 
       {/* Confirmación reciente de Compra / Reserva PIN */}
       {orderReceipt && (
-        <div className="rounded-3xl border-2 border-emerald-500/60 bg-emerald-500/10 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
+        <div className="rounded-3xl border-2 border-[#16A34A]/55 bg-[#16A34A]/10 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xl">
           <div className="space-y-1">
-            <p className="text-xs font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+            <p className="text-xs font-bold uppercase tracking-wider text-[#16A34A] dark:text-[#4ADE80] flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4" />
               {orderReceipt.mode === 'COMPRA'
                 ? 'Compra Confirmada · Preparando Pedido'
                 : 'Reserva Generada · Stock Apartado 60 min'}
             </p>
-            <h3 className="font-display text-2xl font-semibold text-[#14171F] dark:text-white">
+            <h3 className="font-display text-2xl font-semibold text-[#041E42] dark:text-[#F5F2E9]">
               {orderReceipt.marketName} ({orderReceipt.codigo})
             </h3>
-            <p className="text-xs text-[#555B66] dark:text-[#A3A9B5]">
+            <p className="text-xs text-[#4F5B69] dark:text-[#C8CFC4]">
               {orderReceipt.direccion} · {orderReceipt.itemsCount} productos · Total:{' '}
               <strong className="font-mono-tabular">{fmtSoles(orderReceipt.totalCentavos)}</strong>
             </p>
           </div>
-          <div className="bg-[#0B0E14] text-white border border-emerald-500/40 rounded-2xl px-5 py-3 text-center shrink-0">
-            <p className="text-[10px] uppercase tracking-wider text-emerald-400 font-bold">
+          <div className="bg-[#0E150F] text-[#F5F2E9] border border-[#16A34A]/40 rounded-2xl px-5 py-3 text-center shrink-0">
+            <p className="text-[10px] uppercase tracking-wider text-[#4ADE80] font-bold">
               PIN de Entrega / Retiro
             </p>
-            <p className="font-mono-tabular text-2xl font-black tracking-[0.25em] text-[#D4AF37]">
+            <p className="font-mono-tabular text-2xl font-black tracking-[0.25em] text-[#F6C700]">
               {orderReceipt.pin}
             </p>
           </div>
@@ -627,42 +627,42 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
         <div className="lg:col-span-7 space-y-4">
           {activeResult && (
-            <div className="rounded-3xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#0D1322] p-5 shadow-xl space-y-4 chuspa-google-border">
+            <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] p-5 shadow-xl space-y-4 chuspa-google-border">
               <div className="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
                 <div className="space-y-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span
                       className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full ${
                         activeResult.market.abiertoAhora
-                          ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border border-emerald-500/30'
-                          : 'bg-slate-500/15 text-slate-500'
+                          ? 'bg-[#16A34A]/15 text-[#16A34A] dark:text-[#4ADE80] border border-[#16A34A]/30'
+                          : 'bg-[#EFE9DA] dark:bg-[#243227] text-[#4F5B69] dark:text-[#B8B2A4]'
                       }`}
                     >
                       {activeResult.market.abiertoAhora ? '● Abierto ahora' : 'Cerrado'} ·{' '}
                       {activeResult.market.horario}
                     </span>
-                    <span className="text-[11px] font-mono-tabular text-[#6A717E] dark:text-[#98A0AD]">
+                    <span className="text-[11px] font-mono-tabular text-[#4F5B69] dark:text-[#B8B2A4]">
                       {activeResult.distanciaKm.toFixed(1)} km · ~{activeResult.etaMin} min
                     </span>
                   </div>
-                  <h3 className="font-display text-2xl font-semibold text-[#14171F] dark:text-white flex items-center gap-2">
-                    <Store className="w-5 h-5 text-[#D4AF37]" />
+                  <h3 className="font-display text-2xl font-semibold text-[#041E42] dark:text-[#F5F2E9] flex items-center gap-2">
+                    <Store className="w-5 h-5 text-[#A6904B] dark:text-[#C8AE5E]" />
                     {activeResult.market.nombre}
                   </h3>
-                  <p className="text-xs text-[#555B66] dark:text-[#A3A9B5]">
+                  <p className="text-xs text-[#4F5B69] dark:text-[#C8CFC4]">
                     {activeResult.market.direccion} · ★ {activeResult.market.calificacion.toFixed(2)}
                   </p>
                 </div>
 
                 <div className="text-left sm:text-right shrink-0">
-                  <p className="text-[11px] uppercase tracking-wider text-[#6A717E] dark:text-[#98A0AD]">
+                  <p className="text-[11px] uppercase tracking-wider text-[#4F5B69] dark:text-[#B8B2A4]">
                     Total de tu lista
                   </p>
-                  <p className="font-mono-tabular text-2xl font-black text-emerald-600 dark:text-emerald-400">
+                  <p className="font-mono-tabular text-2xl font-black text-[#16A34A] dark:text-[#4ADE80]">
                     {fmtSoles(activeResult.totalCentavos)}
                   </p>
                   {activeResult.ahorroVsCaroCentavos > 0 && (
-                    <p className="text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                    <p className="text-[11px] font-semibold text-[#16A34A] dark:text-[#4ADE80]">
                       Ahorras {fmtSoles(activeResult.ahorroVsCaroCentavos)} frente al más caro
                     </p>
                   )}
@@ -670,25 +670,25 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
               </div>
 
               {/* Desglose producto por producto solicitado */}
-              <div className="divide-y divide-black/8 dark:divide-white/8 rounded-2xl border border-black/10 dark:border-white/10 bg-[#F8F7F4] dark:bg-[#080C16]">
+              <div className="divide-y divide-[#EFE9DA] dark:divide-[#243227] rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-[#FAF7F0] dark:bg-[#0E150F]">
                 {activeResult.items.map((item) => (
                   <div
                     key={item.sku}
                     className="px-4 py-2.5 flex items-center justify-between gap-3 text-xs sm:text-sm"
                   >
                     <div className="min-w-0">
-                      <p className="font-semibold text-[#14171F] dark:text-white truncate">
+                      <p className="font-semibold text-[#041E42] dark:text-[#F5F2E9] truncate">
                         {item.cantidad}×{' '}
                         {item.matched ? item.matched.nombre : `${item.requestedLabel} (Sin stock)`}
                       </p>
                       {item.matched && (
-                        <p className="text-[11px] text-[#6A717E] dark:text-[#98A0AD]">
+                        <p className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">
                           {item.matched.marca} · {item.matched.presentacion} ·{' '}
                           {fmtSoles(item.matched.precioCentavos)} c/u
                         </p>
                       )}
                     </div>
-                    <span className="font-mono-tabular font-bold shrink-0 text-[#14171F] dark:text-white">
+                    <span className="font-mono-tabular font-bold shrink-0 text-[#041E42] dark:text-[#F5F2E9]">
                       {item.matched ? fmtSoles(item.subtotalCentavos) : '—'}
                     </span>
                   </div>
@@ -701,7 +701,7 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
                   type="button"
                   disabled={!activeResult.market.abiertoAhora || activeResult.totalCentavos === 0}
                   onClick={() => setCheckoutTarget({ result: activeResult, mode: 'COMPRA' })}
-                  className="flex-1 min-h-[46px] px-5 rounded-2xl bg-[#F5C400] hover:bg-[#E2B400] text-[#04334B] text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-50 shadow-sm transition-colors"
+                  className="flex-1 min-h-[46px] px-5 rounded-2xl bg-[#F6C700] hover:bg-[#E4B800] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#041E42] dark:text-[#0E150F] text-xs sm:text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-50 shadow-sm transition-colors chuspa-tactile-btn"
                 >
                   <ShoppingBasket className="w-4 h-4" />
                   <span>Comprar Ahora ({fmtSoles(activeResult.totalCentavos)})</span>
@@ -710,9 +710,9 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
                   type="button"
                   disabled={!activeResult.market.abiertoAhora || activeResult.totalCentavos === 0}
                   onClick={() => setCheckoutTarget({ result: activeResult, mode: 'RESERVA' })}
-                  className="flex-1 min-h-[46px] px-5 rounded-2xl border border-[#CBD5E1] dark:border-white/20 bg-white dark:bg-[#031622] text-[#0B2538] dark:text-white hover:border-[#1565F5] text-xs sm:text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50"
+                  className="flex-1 min-h-[46px] px-5 rounded-2xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] hover:border-[#A6904B] text-xs sm:text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50"
                 >
-                  <Clock className="w-4 h-4 text-[#1565F5]" />
+                  <Clock className="w-4 h-4 text-[#1D56F0] dark:text-[#C8AE5E]" />
                   <span>Reservar Canasta (Recojo)</span>
                 </button>
               </div>
@@ -723,50 +723,50 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
         {/* Columna derecha: Ranking de Markets Abiertos + toggle discreto para Tabla */}
         <div className="lg:col-span-5 space-y-3">
           <div className="flex items-center justify-between px-1">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#1565F5] dark:text-[#F5C400]">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#8C7330] dark:text-[#C8AE5E]">
               Markets Disponibles ({comparisons.length})
             </h3>
             <button
               type="button"
               onClick={() => setShowMarketPriceTable((v) => !v)}
-              className="text-[11px] font-semibold text-[#1565F5] dark:text-[#60A5FA] hover:underline"
+              className="text-[11px] font-semibold text-[#1D56F0] dark:text-[#C8AE5E] hover:underline"
             >
               {showMarketPriceTable ? 'Ocultar lista comparativa' : 'Ver lista comparativa →'}
             </button>
           </div>
 
           {showMarketPriceTable && (
-            <div className="rounded-2xl border border-[#D8E2EC] dark:border-white/15 bg-white dark:bg-[#052030] p-3 overflow-x-auto">
+            <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] p-3 overflow-x-auto">
               <table className="w-full text-left text-[11px] border-collapse">
                 <thead>
-                  <tr className="border-b border-[#D8E2EC] dark:border-white/10 text-[#516478] dark:text-slate-400">
+                  <tr className="border-b border-[#EFE9DA] dark:border-[#243227] text-[#4F5B69] dark:text-[#B8B2A4]">
                     <th className="py-1.5 pr-2 font-semibold">Minimarket</th>
                     <th className="py-1.5 pr-2 font-semibold">Stock</th>
                     <th className="py-1.5 pr-2 font-semibold text-right">Canasta</th>
                     <th className="py-1.5 pl-2 font-semibold text-right">Acción</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#D8E2EC]/70 dark:divide-white/10">
+                <tbody className="divide-y divide-[#EFE9DA] dark:divide-[#243227]">
                   {comparisons.map((res, idx) => (
                     <tr
                       key={`mkt-row-${res.market.id}`}
                       onClick={() => setSelectedMarketId(res.market.id)}
                       className={`cursor-pointer ${
                         activeResult?.market.id === res.market.id
-                          ? 'bg-[#EBF3FF] dark:bg-[#1565F5]/15'
-                          : 'hover:bg-[#F7FAFC] dark:hover:bg-white/[0.03]'
+                          ? 'bg-[#FFF6D6]/70 dark:bg-[#C8AE5E]/15'
+                          : 'hover:bg-[#FAF7F0] dark:hover:bg-white/[0.03]'
                       }`}
                     >
-                      <td className="py-2 pr-2 font-semibold text-[#0B2538] dark:text-white">
+                      <td className="py-2 pr-2 font-semibold text-[#041E42] dark:text-[#F5F2E9]">
                         <div className="truncate max-w-[130px]">{res.market.nombre}</div>
-                        <div className="text-[10px] font-mono-tabular text-[#516478] dark:text-slate-400">
+                        <div className="text-[10px] font-mono-tabular text-[#4F5B69] dark:text-[#B8B2A4]">
                           {res.distanciaKm.toFixed(1)} km {idx === 0 && res.market.abiertoAhora ? '· Mejor precio' : ''}
                         </div>
                       </td>
-                      <td className="py-2 pr-2 font-mono-tabular text-[#516478] dark:text-slate-300 whitespace-nowrap">
+                      <td className="py-2 pr-2 font-mono-tabular text-[#4F5B69] dark:text-[#C8CFC4] whitespace-nowrap">
                         {res.matchedCount}/{requestedItems.length}
                       </td>
-                      <td className="py-2 pr-2 text-right font-mono-tabular font-black text-[#0B2538] dark:text-white whitespace-nowrap">
+                      <td className="py-2 pr-2 text-right font-mono-tabular font-black text-[#041E42] dark:text-[#F5F2E9] whitespace-nowrap">
                         {fmtSoles(res.totalCentavos)}
                       </td>
                       <td className="py-2 pl-2 text-right whitespace-nowrap">
@@ -777,7 +777,7 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
                             e.stopPropagation();
                             setCheckoutTarget({ result: res, mode: 'COMPRA' });
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-[#F5C400] hover:bg-[#E2B400] text-[#04334B] font-extrabold disabled:opacity-40"
+                          className="px-2.5 py-1 rounded-lg bg-[#F6C700] hover:bg-[#E4B800] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#041E42] dark:text-[#0E150F] font-extrabold disabled:opacity-40"
                         >
                           Escoger
                         </button>
@@ -795,32 +795,32 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
               <article
                 key={res.market.id}
                 onClick={() => setSelectedMarketId(res.market.id)}
-                className={`rounded-3xl border p-4 cursor-pointer transition-all bg-white dark:bg-[#121620] space-y-3 ${
+                className={`rounded-3xl border p-4 cursor-pointer transition-all bg-white dark:bg-[#141E16] space-y-3 ${
                   selected
-                    ? 'border-emerald-500 ring-2 ring-emerald-500/25 shadow-xl'
-                    : 'border-black/10 dark:border-white/10 hover:border-[#D4AF37]/50'
+                    ? 'border-[#16A34A] dark:border-[#C8AE5E] ring-2 ring-[#16A34A]/25 dark:ring-[#C8AE5E]/30 shadow-xl'
+                    : 'border-[#E2D9C6] dark:border-[#C8AE5E]/20 hover:border-[#A6904B]/60'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="flex flex-wrap items-center gap-1.5">
                       {idx === 0 && res.market.abiertoAhora && (
-                        <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-600 text-white">
+                        <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-[#16A34A] text-white">
                           Mejor Precio
                         </span>
                       )}
-                      <span className="text-[10px] font-semibold text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+                      <span className="text-[10px] font-semibold text-[#16A34A] dark:text-[#4ADE80] flex items-center gap-1">
                         <BadgeCheck className="w-3 h-3" />{' '}
                         {res.market.abiertoAhora ? 'Abierto' : 'Cerrado'}
                       </span>
-                      <span className="text-[11px] font-mono-tabular text-[#6A717E] dark:text-[#98A0AD]">
+                      <span className="text-[11px] font-mono-tabular text-[#4F5B69] dark:text-[#B8B2A4]">
                         · {res.distanciaKm.toFixed(1)} km
                       </span>
                     </div>
-                    <h4 className="font-display text-lg font-semibold text-[#14171F] dark:text-white mt-0.5">
+                    <h4 className="font-display text-lg font-semibold text-[#041E42] dark:text-[#F5F2E9] mt-0.5">
                       {res.market.nombre}
                     </h4>
-                    <p className="text-[11px] text-[#6A717E] dark:text-[#98A0AD]">
+                    <p className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">
                       {res.market.zona} · ★ {res.market.calificacion.toFixed(2)}
                     </p>
                   </div>
@@ -829,15 +829,15 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
                     <p
                       className={`font-mono-tabular text-xl font-black ${
                         res.priceTier === 'cheapest'
-                          ? 'text-emerald-600 dark:text-emerald-400'
+                          ? 'text-[#16A34A] dark:text-[#4ADE80]'
                           : res.priceTier === 'high'
-                          ? 'text-rose-500'
-                          : 'text-[#9A7B2C] dark:text-amber-300'
+                          ? 'text-[#E11D48] dark:text-[#FB7185]'
+                          : 'text-[#8C7330] dark:text-[#F6C700]'
                       }`}
                     >
                       {fmtSoles(res.totalCentavos)}
                     </p>
-                    <p className="text-[10px] text-[#6A717E] dark:text-[#98A0AD]">
+                    <p className="text-[10px] text-[#4F5B69] dark:text-[#B8B2A4]">
                       {res.matchedCount}/{requestedItems.length} productos
                     </p>
                   </div>
@@ -848,7 +848,7 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
                   {res.items.map((it) => (
                     <span
                       key={it.sku}
-                      className="text-[11px] px-2.5 py-1 rounded-xl bg-[#F8F7F4] dark:bg-[#0B0E14] border border-black/10 dark:border-white/10 font-mono-tabular"
+                      className="text-[11px] px-2.5 py-1 rounded-xl bg-[#FAF7F0] dark:bg-[#0E150F] border border-[#E2D9C6] dark:border-[#C8AE5E]/20 text-[#041E42] dark:text-[#F5F2E9] font-mono-tabular"
                     >
                       {it.requestedLabel.split(' ')[0]}:{' '}
                       <strong>{it.matched ? fmtSoles(it.matched.precioCentavos) : 'N/D'}</strong>
@@ -864,7 +864,7 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
                       e.stopPropagation();
                       setCheckoutTarget({ result: res, mode: 'COMPRA' });
                     }}
-                    className="flex-1 min-h-[40px] rounded-xl bg-[#14213D] dark:bg-[#D4AF37] text-white dark:text-[#0B0E14] text-xs font-bold disabled:opacity-50"
+                    className="flex-1 min-h-[40px] rounded-xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#F6C700] dark:text-[#0E150F] text-xs font-bold disabled:opacity-50"
                   >
                     Comprar
                   </button>
@@ -875,7 +875,7 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
                       e.stopPropagation();
                       setCheckoutTarget({ result: res, mode: 'RESERVA' });
                     }}
-                    className="flex-1 min-h-[40px] rounded-xl border border-black/15 dark:border-white/15 text-xs font-semibold disabled:opacity-50"
+                    className="flex-1 min-h-[40px] rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] text-xs font-semibold disabled:opacity-50"
                   >
                     Reservar
                   </button>
@@ -895,37 +895,37 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
         >
           <form
             onSubmit={handleConfirmPurchase}
-            className="w-full max-w-md rounded-3xl border border-black/15 dark:border-white/15 bg-white dark:bg-[#121620] p-6 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto chuspa-google-border"
+            className="w-full max-w-md rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/30 bg-white dark:bg-[#141E16] p-6 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto chuspa-google-border"
           >
             <div>
-              <p className="text-[11px] uppercase tracking-wider font-bold text-emerald-600 dark:text-emerald-400">
+              <p className="text-[11px] uppercase tracking-wider font-bold text-[#16A34A] dark:text-[#4ADE80]">
                 {checkoutTarget.mode === 'COMPRA'
                   ? 'Compra Directa con Delivery / Recojo'
                   : 'Reserva de Canasta en Market Abierto'}
               </p>
-              <h3 className="font-display text-2xl font-semibold text-[#14171F] dark:text-white">
+              <h3 className="font-display text-2xl font-semibold text-[#041E42] dark:text-[#F5F2E9]">
                 {checkoutTarget.result.market.nombre}
               </h3>
-              <p className="text-xs text-[#6A717E] dark:text-[#98A0AD]">
+              <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
                 {checkoutTarget.result.market.direccion} · Total:{' '}
-                <strong className="font-mono-tabular text-[#14171F] dark:text-white">
+                <strong className="font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]">
                   {fmtSoles(checkoutTarget.result.totalCentavos)}
                 </strong>
               </p>
             </div>
 
             {checkoutError && (
-              <div className="rounded-xl border border-[#C81E5B]/40 bg-[#C81E5B]/10 px-3.5 py-2 text-xs text-[#C81E5B]">
+              <div className="rounded-xl border border-[#E11D48]/40 bg-[#E11D48]/10 px-3.5 py-2 text-xs text-[#E11D48] dark:text-[#FB7185]">
                 {checkoutError}
               </div>
             )}
 
             {/* Identidad del Titular: omitida automáticamente si ya validó al ingresar */}
             {isDocValid && docVerificado && clienteTelefono.trim().length >= 6 && !showEditCustomerData ? (
-              <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-3.5 space-y-1.5">
+              <div className="rounded-2xl border border-[#16A34A]/40 bg-[#16A34A]/10 p-3.5 space-y-1.5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="text-xs space-y-0.5">
-                    <p className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                    <p className="font-bold text-[#16A34A] dark:text-[#4ADE80] flex items-center gap-1.5">
                       <BadgeCheck className="w-4 h-4 shrink-0" />
                       <span>
                         {docTipo === 'RUC'
@@ -935,17 +935,17 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
                           : 'Boleta Electrónica (DNI)'}
                       </span>
                     </p>
-                    <p className="font-semibold text-[#14171F] dark:text-white">
+                    <p className="font-semibold text-[#041E42] dark:text-[#F5F2E9]">
                       {clienteNombre || docVerificado.nombre_completo}
                     </p>
-                    <p className="font-mono-tabular text-[11px] text-[#555B66] dark:text-[#A3A9B5]">
+                    <p className="font-mono-tabular text-[11px] text-[#4F5B69] dark:text-[#C8CFC4]">
                       {docVerificado.tipo}: {docVerificado.numero} · WhatsApp: {clienteTelefono}
                     </p>
                   </div>
                   <button
                     type="button"
                     onClick={() => setShowEditCustomerData(true)}
-                    className="text-[11px] font-bold text-[#2563EB] dark:text-[#06B6D4] underline shrink-0"
+                    className="text-[11px] font-bold text-[#1D56F0] dark:text-[#C8AE5E] underline shrink-0"
                   >
                     Cambiar datos
                   </button>
@@ -956,21 +956,21 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
                 <div
                   className={`rounded-2xl border p-3.5 space-y-2 ${
                     isDocValid
-                      ? 'border-emerald-500/40 bg-emerald-500/8'
-                      : 'border-amber-500/45 bg-amber-500/10'
+                      ? 'border-[#16A34A]/40 bg-[#16A34A]/8'
+                      : 'border-[#C8AE5E]/50 bg-[#FFF6D6]/70 dark:bg-[#A6904B]/12'
                   }`}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-[11px] uppercase tracking-wider font-bold text-emerald-700 dark:text-emerald-300">
+                    <span className="text-[11px] uppercase tracking-wider font-bold text-[#16A34A] dark:text-[#4ADE80]">
                       DNI (8), RUC (11) o Extranjero *
                     </span>
                     <div className="flex items-center gap-2">
                       {isDocValid && docVerificado ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                        <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#16A34A] dark:text-[#4ADE80]">
                           <BadgeCheck className="w-3.5 h-3.5" /> {docVerificado.tipo} Verificado
                         </span>
                       ) : (
-                        <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                        <span className="text-[10px] font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                           Obligatorio
                         </span>
                       )}
@@ -978,7 +978,7 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
                         <button
                           type="button"
                           onClick={() => setShowEditCustomerData(false)}
-                          className="text-[10px] font-bold text-[#2563EB] underline"
+                          className="text-[10px] font-bold text-[#1D56F0] dark:text-[#C8AE5E] underline"
                         >
                           Ocultar
                         </button>
@@ -993,7 +993,7 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
                         setDocVerificado(null);
                         setDocLookupError(null);
                       }}
-                      className="min-h-[42px] px-2.5 rounded-xl border border-black/15 dark:border-white/15 bg-white dark:bg-[#121620] text-xs font-bold"
+                      className="min-h-[42px] px-2.5 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] text-xs font-bold"
                     >
                       <option value="DNI">DNI (RENIEC)</option>
                       <option value="RUC">RUC (SUNAT)</option>
@@ -1029,22 +1029,22 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
                           ? 'RUC 11 dígitos'
                           : 'Pasaporte / CE'
                       }
-                      className="flex-1 min-h-[42px] px-3 rounded-xl border border-black/15 dark:border-white/15 bg-white dark:bg-[#121620] text-xs font-mono-tabular"
+                      className="flex-1 min-h-[42px] px-3 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] text-xs font-mono-tabular"
                     />
                     <button
                       type="button"
                       onClick={handleVerifyCustomerDoc}
                       disabled={docLookupLoading}
-                      className="min-h-[42px] px-3.5 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#06B6D4] text-white text-xs font-bold whitespace-nowrap"
+                      className="min-h-[42px] px-3.5 rounded-xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#F6C700] dark:text-[#0E150F] text-xs font-bold whitespace-nowrap"
                     >
                       {docLookupLoading ? 'Validando...' : 'Validar'}
                     </button>
                   </div>
-                  {docLookupError && <p className="text-[11px] text-[#C81E5B]">{docLookupError}</p>}
+                  {docLookupError && <p className="text-[11px] text-[#E11D48] dark:text-[#FB7185]">{docLookupError}</p>}
                 </div>
 
                 <div className="space-y-2.5">
-                  <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-300">
+                  <p className="text-[11px] font-semibold text-[#16A34A] dark:text-[#4ADE80]">
                     Comprobante a emitir al finalizar:{' '}
                     <strong>
                       {docTipo === 'RUC'
@@ -1060,7 +1060,7 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
                     value={clienteNombre}
                     onChange={(e) => setClienteNombre(e.target.value)}
                     placeholder="Titular / Razón social (autocompletado al validar)"
-                    className="w-full min-h-[44px] px-4 rounded-xl border border-black/15 dark:border-white/15 bg-[#F8F7F4] dark:bg-[#0B0E14] text-sm"
+                    className="w-full min-h-[44px] px-4 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#7B8694] text-sm"
                   />
                   {docTipo === 'RUC' && (
                     <input
@@ -1068,7 +1068,7 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
                       value={clienteDireccionFiscal}
                       onChange={(e) => setClienteDireccionFiscal(e.target.value)}
                       placeholder="Dirección fiscal para Factura (autocompletada)"
-                      className="w-full min-h-[42px] px-4 rounded-xl border border-black/15 dark:border-white/15 bg-[#F8F7F4] dark:bg-[#0B0E14] text-xs"
+                      className="w-full min-h-[42px] px-4 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#7B8694] text-xs"
                     />
                   )}
                   <input
@@ -1077,7 +1077,7 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
                     value={clienteTelefono}
                     onChange={(e) => setClienteTelefono(e.target.value)}
                     placeholder="WhatsApp (+51 9...)"
-                    className="w-full min-h-[44px] px-4 rounded-xl border border-black/15 dark:border-white/15 bg-[#F8F7F4] dark:bg-[#0B0E14] text-sm"
+                    className="w-full min-h-[44px] px-4 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#7B8694] text-sm"
                   />
                 </div>
               </>
@@ -1095,8 +1095,8 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
                     }}
                     className={`min-h-[40px] rounded-xl text-xs font-bold border ${
                       metodoPago === m
-                        ? 'bg-[#14213D] dark:bg-[#D4AF37] text-white dark:text-[#0B0E14] border-transparent'
-                        : 'border-black/15 dark:border-white/15'
+                        ? 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] border-transparent'
+                        : 'border-[#D8D0BE] dark:border-[#C8AE5E]/25 text-[#041E42] dark:text-[#F5F2E9]'
                     }`}
                   >
                     {m}
@@ -1125,14 +1125,14 @@ export const MarketComparatorFlow: React.FC<MarketComparatorFlowProps> = ({
                   setCheckoutTarget(null);
                   setCheckoutError(null);
                 }}
-                className="flex-1 min-h-[46px] rounded-2xl border border-black/15 dark:border-white/15 text-xs font-semibold"
+                className="flex-1 min-h-[46px] rounded-2xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 text-[#041E42] dark:text-[#F5F2E9] text-xs font-semibold"
               >
                 Cancelar
               </button>
               <button
                 type="submit"
                 disabled={submittingCheckout || docLookupLoading || !isDocValid}
-                className="flex-[2] min-h-[46px] rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                className="flex-[2] min-h-[46px] rounded-2xl bg-[#F6C700] hover:bg-[#E4B800] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#041E42] dark:text-[#0E150F] text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed chuspa-tactile-btn"
               >
                 <Sparkles className="w-4 h-4" />
                 <span>

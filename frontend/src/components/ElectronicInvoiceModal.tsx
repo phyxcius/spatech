@@ -300,7 +300,7 @@ export const ElectronicInvoiceModal: React.FC<ElectronicInvoiceModalProps> = ({
           <button
             type="button"
             onClick={() => window.print()}
-            className="flex-1 min-h-[46px] rounded-2xl bg-[#14213D] hover:bg-[#1c2d52] text-white text-xs sm:text-sm font-bold flex items-center justify-center gap-2"
+            className="flex-1 min-h-[46px] rounded-2xl bg-[#041E42] hover:bg-[#0A2B5C] text-[#F6C700] text-xs sm:text-sm font-bold flex items-center justify-center gap-2"
           >
             <Printer className="w-4 h-4" />
             <span>Imprimir {isFactura ? 'Factura' : 'Boleta'}</span>
@@ -308,7 +308,7 @@ export const ElectronicInvoiceModal: React.FC<ElectronicInvoiceModalProps> = ({
           <button
             type="button"
             onClick={handleDownloadHtml}
-            className="min-h-[46px] px-4 rounded-2xl border border-slate-300 text-slate-800 hover:bg-slate-100 text-xs font-semibold flex items-center justify-center gap-1.5"
+            className="min-h-[46px] px-4 rounded-2xl border border-[#D8D0BE] text-[#041E42] hover:bg-[#FAF7F0] text-xs font-semibold flex items-center justify-center gap-1.5"
           >
             <Download className="w-4 h-4" />
             <span>Guardar</span>

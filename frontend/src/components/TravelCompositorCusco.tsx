@@ -552,7 +552,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
     const coordsList: L.LatLngTuple[] = plannerStops.map((s) => [s.stop.lat, s.stop.lng]);
     if (coordsList.length >= 2) {
       L.polyline(coordsList, {
-        color: '#04334B',
+        color: '#041E42',
         weight: 3.5,
         opacity: 0.85,
         dashArray: '8 6',
@@ -565,9 +565,9 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
         iconSize: [140, 54],
         iconAnchor: [70, 27],
         html: `
-          <div style="display:flex;align-items:center;gap:6px;background:#FFFFFF;border:2px solid #04334B;border-radius:999px;padding:3px 9px 3px 3px;box-shadow:0 4px 12px rgba(4,51,75,0.22);cursor:pointer;white-space:nowrap;">
-            <span style="width:24px;height:24px;border-radius:999px;background:#04334B;color:#F5C400;font-weight:800;font-size:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${index + 1}</span>
-            <span style="font-size:11px;font-weight:700;color:#04334B;max-width:96px;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.stop.nombre.split('·')[0].trim())}</span>
+          <div style="display:flex;align-items:center;gap:6px;background:#FAF7F0;border:2px solid #041E42;border-radius:999px;padding:3px 9px 3px 3px;box-shadow:0 4px 12px rgba(4,30,66,0.22);cursor:pointer;white-space:nowrap;">
+            <span style="width:24px;height:24px;border-radius:999px;background:#041E42;color:#F6C700;font-weight:800;font-size:11px;display:flex;align-items:center;justify-content:center;flex-shrink:0;">${index + 1}</span>
+            <span style="font-size:11px;font-weight:700;color:#041E42;max-width:96px;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(item.stop.nombre.split('·')[0].trim())}</span>
           </div>
         `,
       });
@@ -816,9 +816,9 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
   return (
     <section className="space-y-6 pb-24">
       {/* ==================================================================== */}
-      {/* 1. HERO & MOTOR DE RESERVA MULTIDESTINO CUSCO (ESTILO TRAVELC CÁLIDO) */}
+      {/* 1. HERO & MOTOR DE RESERVA MULTIDESTINO CUSCO (LUXURY ANDINO)         */}
       {/* ==================================================================== */}
-      <div className="rounded-3xl border border-[#E6DFD3] bg-white overflow-hidden shadow-sm">
+      <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] overflow-hidden shadow-sm">
         <div className="relative h-52 sm:h-64 w-full overflow-hidden">
           <img
             src="./assets/travel/machu_picchu_hero.jpg"
@@ -829,19 +829,19 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
             className="absolute inset-0"
             style={{
               background:
-                'linear-gradient(180deg, rgba(4,51,75,0.22) 0%, rgba(4,51,75,0.58) 70%, rgba(250,248,245,0.98) 100%)',
+                'linear-gradient(180deg, rgba(4,30,66,0.28) 0%, rgba(4,30,66,0.65) 68%, rgba(245,242,234,0.98) 100%)',
             }}
           />
           <div className="absolute top-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2">
-            <div className="bg-white/95 backdrop-blur-sm border border-[#D5CBB8] rounded-2xl px-3.5 py-2 flex items-center gap-2.5 shadow-sm">
-              <span className="w-8 h-8 rounded-xl bg-[#04334B] text-[#F5C400] flex items-center justify-center font-black text-xs">
+            <div className="bg-white/95 dark:bg-[#0E150F]/90 backdrop-blur-sm border border-[#D5CBB8] dark:border-[#C8AE5E]/30 rounded-2xl px-3.5 py-2 flex items-center gap-2.5 shadow-sm">
+              <span className="w-8 h-8 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white flex items-center justify-center font-black text-xs">
                 Ch
               </span>
               <div>
-                <p className="text-xs font-extrabold text-[#04334B] leading-tight">
+                <p className="text-xs font-extrabold text-[#041E42] dark:text-[#F5F2E9] leading-tight">
                   La Chuspa · Compositor de Viaje
                 </p>
-                <p className="text-[10px] text-[#5A6570] leading-tight">
+                <p className="text-[10px] text-[#4F5B69] dark:text-[#C8AE5E] leading-tight">
                   Paquetes Turísticos Cusco · Un solo pago seguro
                 </p>
               </div>
@@ -851,7 +851,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
               <button
                 type="button"
                 onClick={onSwitchToDirectoryMap}
-                className="min-h-[38px] px-3.5 rounded-xl bg-white/95 border border-[#D5CBB8] text-[#04334B] text-xs font-bold shadow-sm hover:border-[#04334B] transition-colors"
+                className="min-h-[38px] px-3.5 rounded-xl bg-white/95 dark:bg-[#141E16]/95 border border-[#D5CBB8] dark:border-[#C8AE5E]/30 text-[#041E42] dark:text-[#F5F2E9] text-xs font-bold shadow-sm hover:border-[#041E42] dark:hover:border-[#C8AE5E] transition-colors"
               >
                 Ver agencias en mapa →
               </button>
@@ -859,19 +859,19 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
           </div>
 
           <div className="absolute bottom-4 left-4 right-4 sm:left-6 sm:right-6">
-            <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-[#04334B]">
+            <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-[#8C7330]">
               Travel Compositor Cusco & Machu Picchu
             </p>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#04334B]">
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#041E42]">
               Arma tu paquete turístico por Cusco con perfil de altura
             </h2>
           </div>
         </div>
 
         {/* Pestañas del motor + Formulario de parámetros */}
-        <div className="p-4 sm:p-6 bg-[#FAF8F5] border-t border-[#E6DFD3] space-y-4">
+        <div className="p-4 sm:p-6 bg-[#FAF7F0] dark:bg-[#0E150F] border-t border-[#E2D9C6] dark:border-[#C8AE5E]/20 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="inline-flex rounded-2xl border border-[#D5CBB8] bg-white p-1 gap-1">
+            <div className="inline-flex rounded-2xl border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] p-1 gap-1">
               {(
                 [
                   { id: 'AI_TRIPS', label: 'AI Trips · Ideas' },
@@ -885,8 +885,8 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                   onClick={() => setEngineMode(tab.id)}
                   className={`min-h-[38px] px-3.5 rounded-xl text-xs font-bold transition-all ${
                     engineMode === tab.id
-                      ? 'bg-[#04334B] text-[#F5C400] shadow-xs'
-                      : 'text-[#5A6570] hover:text-[#04334B]'
+                      ? 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white shadow-xs'
+                      : 'text-[#4F5B69] dark:text-[#D5CBB8] hover:text-[#041E42] dark:hover:text-[#C8AE5E]'
                   }`}
                 >
                   {tab.label}
@@ -897,7 +897,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
             <button
               type="button"
               onClick={() => applyIdeaToPlanner(ideas[1] || ideas[0])}
-              className="min-h-[38px] px-4 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold inline-flex items-center gap-1.5 chuspa-tactile-btn"
+              className="min-h-[38px] px-4 rounded-xl bg-[#F6C700] hover:bg-[#E4B800] border border-[#D9B000] text-[#041E42] text-xs font-extrabold inline-flex items-center gap-1.5 chuspa-tactile-btn"
             >
               <Sparkles className="w-3.5 h-3.5" />
               <span>Multi Pack Cusco (5 días)</span>
@@ -906,14 +906,14 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
 
           {/* Buscador principal con Fecha calendario, Adultos, Niños y Descuento */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-7 gap-2.5">
-            <label className="block rounded-2xl border border-[#D5CBB8] bg-white px-3 py-2">
-              <span className="block text-[10px] uppercase tracking-wider font-bold text-[#8A6820]">
+            <label className="block rounded-2xl border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] px-3 py-2">
+              <span className="block text-[10px] uppercase tracking-wider font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                 Origen del viajero
               </span>
               <select
                 value={origin}
                 onChange={(e) => setOrigin(e.target.value)}
-                className="w-full text-xs font-semibold text-[#04334B] bg-transparent focus:outline-none mt-0.5"
+                className="w-full text-xs font-semibold text-[#041E42] dark:text-[#F5F2E9] bg-transparent focus:outline-none mt-0.5"
               >
                 {TRAVEL_ORIGINS_SUGGESTIONS.map((orig) => (
                   <option key={orig} value={orig}>
@@ -923,14 +923,14 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
               </select>
             </label>
 
-            <label className="block rounded-2xl border border-[#D5CBB8] bg-white px-3 py-2">
-              <span className="block text-[10px] uppercase tracking-wider font-bold text-[#8A6820]">
+            <label className="block rounded-2xl border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] px-3 py-2">
+              <span className="block text-[10px] uppercase tracking-wider font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                 Nacionalidad
               </span>
               <select
                 value={nationality}
                 onChange={(e) => setNationality(e.target.value)}
-                className="w-full text-xs font-semibold text-[#04334B] bg-transparent focus:outline-none mt-0.5"
+                className="w-full text-xs font-semibold text-[#041E42] dark:text-[#F5F2E9] bg-transparent focus:outline-none mt-0.5"
               >
                 {TRAVEL_NATIONALITIES.map((nat) => (
                   <option key={nat} value={nat}>
@@ -940,8 +940,8 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
               </select>
             </label>
 
-            <label className="block rounded-2xl border border-[#D5CBB8] bg-white px-3 py-2">
-              <span className="block text-[10px] uppercase tracking-wider font-bold text-[#8A6820]">
+            <label className="block rounded-2xl border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] px-3 py-2">
+              <span className="block text-[10px] uppercase tracking-wider font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                 Estilo / Clase
               </span>
               <select
@@ -951,7 +951,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                     e.target.value as 'Turista / Clásico' | 'Boutique 4★' | 'Lujo Panorámico'
                   )
                 }
-                className="w-full text-xs font-semibold text-[#04334B] bg-transparent focus:outline-none mt-0.5"
+                className="w-full text-xs font-semibold text-[#041E42] dark:text-[#F5F2E9] bg-transparent focus:outline-none mt-0.5"
               >
                 <option value="Turista / Clásico">Turista / Clásico</option>
                 <option value="Boutique 4★">Boutique 4★</option>
@@ -959,24 +959,24 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
               </select>
             </label>
 
-            <label className="block rounded-2xl border border-[#D5CBB8] bg-white px-3 py-2">
-              <span className="block text-[10px] uppercase tracking-wider font-bold text-[#8A6820] flex items-center gap-1">
+            <label className="block rounded-2xl border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] px-3 py-2">
+              <span className="block text-[10px] uppercase tracking-wider font-bold text-[#8C7330] dark:text-[#C8AE5E] flex items-center gap-1">
                 <Calendar className="w-3 h-3" /> Fecha de viaje
               </span>
               <input
                 type="date"
                 value={startDate}
                 onChange={(e) => setStartDate(e.target.value)}
-                className="w-full text-xs font-mono-tabular font-semibold text-[#04334B] bg-transparent focus:outline-none mt-0.5"
+                className="w-full text-xs font-mono-tabular font-semibold text-[#041E42] dark:text-[#F5F2E9] bg-transparent focus:outline-none mt-0.5"
               />
             </label>
 
-            <div className="rounded-2xl border border-[#D5CBB8] bg-white px-3 py-2 flex items-center justify-between">
+            <div className="rounded-2xl border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] px-3 py-2 flex items-center justify-between">
               <div>
-                <span className="block text-[10px] uppercase tracking-wider font-bold text-[#8A6820] flex items-center gap-1">
+                <span className="block text-[10px] uppercase tracking-wider font-bold text-[#8C7330] dark:text-[#C8AE5E] flex items-center gap-1">
                   <Users className="w-3 h-3" /> Adultos
                 </span>
-                <span className="font-mono-tabular text-sm font-bold text-[#04334B]">
+                <span className="font-mono-tabular text-sm font-bold text-[#041E42] dark:text-[#F5F2E9]">
                   {adults}
                 </span>
               </div>
@@ -985,7 +985,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                   type="button"
                   aria-label="Restar adulto"
                   onClick={() => setAdults((a) => Math.max(1, a - 1))}
-                  className="w-7 h-7 rounded-lg border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-bold text-[#04334B]"
+                  className="w-7 h-7 rounded-lg border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]"
                 >
                   -
                 </button>
@@ -993,19 +993,19 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                   type="button"
                   aria-label="Sumar adulto"
                   onClick={() => setAdults((a) => Math.min(12, a + 1))}
-                  className="w-7 h-7 rounded-lg border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-bold text-[#04334B]"
+                  className="w-7 h-7 rounded-lg border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]"
                 >
                   +
                 </button>
               </div>
             </div>
 
-            <div className="rounded-2xl border border-[#D5CBB8] bg-white px-3 py-2 flex items-center justify-between">
+            <div className="rounded-2xl border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] px-3 py-2 flex items-center justify-between">
               <div>
-                <span className="block text-[10px] uppercase tracking-wider font-bold text-[#8A6820]">
+                <span className="block text-[10px] uppercase tracking-wider font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                   Niños (50% dto.)
                 </span>
-                <span className="font-mono-tabular text-sm font-bold text-[#04334B]">
+                <span className="font-mono-tabular text-sm font-bold text-[#041E42] dark:text-[#F5F2E9]">
                   {children}
                 </span>
               </div>
@@ -1014,7 +1014,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                   type="button"
                   aria-label="Restar niño"
                   onClick={() => setChildren((c) => Math.max(0, c - 1))}
-                  className="w-7 h-7 rounded-lg border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-bold text-[#04334B]"
+                  className="w-7 h-7 rounded-lg border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]"
                 >
                   -
                 </button>
@@ -1022,7 +1022,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                   type="button"
                   aria-label="Sumar niño"
                   onClick={() => setChildren((c) => Math.min(10, c + 1))}
-                  className="w-7 h-7 rounded-lg border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-bold text-[#04334B]"
+                  className="w-7 h-7 rounded-lg border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]"
                 >
                   +
                 </button>
@@ -1034,8 +1034,8 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
               onClick={() => setResidentDiscount((v) => !v)}
               className={`rounded-2xl border px-3 py-2 text-left transition-all ${
                 residentDiscount
-                  ? 'border-[#15803D] bg-emerald-50 text-[#065F46]'
-                  : 'border-[#D5CBB8] bg-white text-[#5A6570]'
+                  ? 'border-[#16A34A] bg-emerald-50 dark:bg-emerald-950/50 text-[#15803D] dark:text-[#4ADE80]'
+                  : 'border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] text-[#4F5B69] dark:text-[#D5CBB8]'
               }`}
             >
               <span className="block text-[10px] uppercase tracking-wider font-bold">
@@ -1052,13 +1052,13 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
       {/* ==================================================================== */}
       {/* 2. NUESTRAS IDEAS DE VIAJE EN CUSCO (CARDS CURADAS CON FOTOS LOCALES)*/}
       {/* ==================================================================== */}
-      <div className="rounded-3xl border border-[#E6DFD3] bg-[#FDFBF7] p-4 sm:p-6 space-y-4">
+      <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-[#FAF7F0] dark:bg-[#141E16] p-4 sm:p-6 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-[#8A6820]">
+            <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-[#8C7330] dark:text-[#C8AE5E]">
               Paquetes prearmados listos para personalizar
             </p>
-            <h3 className="font-display text-xl font-bold text-[#04334B]">
+            <h3 className="font-display text-xl font-bold text-[#041E42] dark:text-[#C8AE5E]">
               Nuestras ideas de viaje en Cusco
             </h3>
           </div>
@@ -1070,8 +1070,8 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                 onClick={() => setIdeaFilter(cat)}
                 className={`min-h-[34px] px-3 rounded-xl text-xs font-bold border transition-all ${
                   ideaFilter === cat
-                    ? 'bg-[#04334B] text-[#F5C400] border-[#04334B]'
-                    : 'bg-white text-[#5A6570] border-[#D5CBB8] hover:border-[#04334B]'
+                    ? 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white border-[#041E42] dark:border-[#C8AE5E]'
+                    : 'bg-white dark:bg-[#18241A] text-[#4F5B69] dark:text-[#D5CBB8] border-[#D5CBB8] dark:border-[#C8AE5E]/20 hover:border-[#041E42] dark:hover:border-[#C8AE5E]'
                 }`}
               >
                 {cat === 'TODAS' ? 'Todas' : cat}
@@ -1087,46 +1087,46 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
               <article
                 key={idea.id}
                 onClick={() => applyIdeaToPlanner(idea)}
-                className={`rounded-2xl border bg-white overflow-hidden cursor-pointer transition-all flex flex-col justify-between chuspa-paper-card ${
+                className={`rounded-2xl border bg-white dark:bg-[#18241A] overflow-hidden cursor-pointer transition-all flex flex-col justify-between chuspa-paper-card ${
                   isSelected
-                    ? 'border-[#04334B] ring-2 ring-[#F5C400]'
-                    : 'border-[#E6DFD3] hover:border-[#04334B]'
+                    ? 'border-[#041E42] dark:border-[#C8AE5E] ring-2 ring-[#F6C700] dark:ring-[#A6904B]'
+                    : 'border-[#E2D9C6] dark:border-[#C8AE5E]/20 hover:border-[#041E42] dark:hover:border-[#C8AE5E]'
                 }`}
               >
                 <div>
-                  <div className="relative h-36 bg-[#FAF8F5]">
+                  <div className="relative h-36 bg-[#FAF7F0] dark:bg-[#0E150F]">
                     <img
                       src={idea.imagen}
                       alt={idea.titulo}
                       className="w-full h-full object-cover"
                     />
-                    <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-lg bg-white/95 border border-[#D5CBB8] text-[10px] font-extrabold text-[#04334B]">
+                    <span className="absolute top-2.5 left-2.5 px-2.5 py-0.5 rounded-lg bg-white/95 dark:bg-[#0E150F]/90 border border-[#D5CBB8] dark:border-[#C8AE5E]/30 text-[10px] font-extrabold text-[#041E42] dark:text-[#F5F2E9]">
                       {idea.dias} DÍAS · {idea.categoria}
                     </span>
-                    <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-[#04334B]/90 text-[#F5C400] font-mono-tabular text-[10px] font-bold">
+                    <span className="absolute top-2.5 right-2.5 px-2 py-0.5 rounded-lg bg-[#041E42]/90 dark:bg-[#A6904B]/90 text-[#F6C700] dark:text-white font-mono-tabular text-[10px] font-bold">
                       ★ {idea.rating.toFixed(2)}
                     </span>
                   </div>
                   <div className="p-3.5 space-y-1.5">
-                    <h4 className="text-sm font-bold text-[#04334B] leading-snug">
+                    <h4 className="text-sm font-bold text-[#041E42] dark:text-[#F5F2E9] leading-snug">
                       {idea.titulo}
                     </h4>
-                    <p className="text-[11px] text-[#5A6570] line-clamp-2">{idea.resumen}</p>
-                    <p className="text-[10px] font-semibold text-[#8A6820]">
+                    <p className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8] line-clamp-2">{idea.resumen}</p>
+                    <p className="text-[10px] font-semibold text-[#8C7330] dark:text-[#C8AE5E]">
                       {idea.destinos.join(' · ')}
                     </p>
                   </div>
                 </div>
-                <div className="px-3.5 py-2.5 border-t border-[#E6DFD3] bg-[#FDFBF7] flex items-center justify-between">
+                <div className="px-3.5 py-2.5 border-t border-[#E2D9C6] dark:border-[#C8AE5E]/15 bg-[#FAF7F0] dark:bg-[#141E16] flex items-center justify-between">
                   <div>
-                    <span className="block text-[9px] uppercase tracking-wider text-[#5A6570]">
+                    <span className="block text-[9px] uppercase tracking-wider text-[#4F5B69] dark:text-[#A6904B]">
                       Desde p/p
                     </span>
-                    <span className="font-mono-tabular text-sm font-black text-[#04334B]">
+                    <span className="font-mono-tabular text-sm font-black text-[#041E42] dark:text-[#F6C700]">
                       {formatSoles(idea.precio_desde_centavos)}
                     </span>
                   </div>
-                  <span className="px-2.5 py-1 rounded-lg bg-[#F5C400] text-[#04334B] text-[11px] font-extrabold">
+                  <span className="px-2.5 py-1 rounded-lg bg-[#F6C700] text-[#041E42] text-[11px] font-extrabold">
                     {isSelected ? 'En edición ✓' : 'Personalizar'}
                   </span>
                 </div>
@@ -1141,13 +1141,13 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
       {/* ==================================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
         {/* Columna Izquierda: Destinos, Transporte y Noches */}
-        <div className="lg:col-span-5 rounded-3xl border border-[#E6DFD3] bg-white p-4 sm:p-5 space-y-3 shadow-xs">
-          <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E6DFD3]">
+        <div className="lg:col-span-5 rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-white dark:bg-[#141E16] p-4 sm:p-5 space-y-3 shadow-xs">
+          <div className="flex items-center justify-between gap-2 pb-2 border-b border-[#E2D9C6] dark:border-[#C8AE5E]/15">
             <div>
-              <h3 className="text-sm font-extrabold text-[#04334B]">
+              <h3 className="text-sm font-extrabold text-[#041E42] dark:text-[#C8AE5E]">
                 Ruta Multi-Destino en Cusco
               </h3>
-              <p className="text-[11px] text-[#5A6570]">
+              <p className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8]">
                 Toca cualquier destino en la lista o en el mapa para editar noches y tours
               </p>
             </div>
@@ -1160,8 +1160,8 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
               }}
               className={`px-2.5 py-1 rounded-xl border text-[11px] font-bold transition-colors ${
                 includeHotelGlobal
-                  ? 'bg-emerald-50 border-emerald-300 text-[#065F46]'
-                  : 'bg-[#FAF8F5] border-[#D5CBB8] text-[#5A6570]'
+                  ? 'bg-emerald-50 dark:bg-emerald-950/50 border-[#16A34A]/40 text-[#15803D] dark:text-[#4ADE80]'
+                  : 'bg-[#FAF7F0] dark:bg-[#18241A] border-[#D5CBB8] dark:border-[#C8AE5E]/25 text-[#4F5B69] dark:text-[#D5CBB8]'
               }`}
             >
               {includeHotelGlobal ? '✓ Hoteles ON' : '+ Incluir Hoteles'}
@@ -1169,14 +1169,14 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
           </div>
 
           {/* Origen & Transporte aeropuerto */}
-          <div className="rounded-2xl border border-[#E6DFD3] bg-[#FDFBF7] px-3.5 py-2.5 flex items-center justify-between gap-2">
+          <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-[#FAF7F0] dark:bg-[#18241A] px-3.5 py-2.5 flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <p className="text-[10px] uppercase tracking-wider font-bold text-[#8A6820]">
+              <p className="text-[10px] uppercase tracking-wider font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                 Origen & Traslado Aeropuerto CUZ
               </p>
-              <p className="text-xs font-bold text-[#04334B] truncate">{origin}</p>
+              <p className="text-xs font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">{origin}</p>
             </div>
-            <label className="flex items-center gap-1.5 text-[11px] font-bold text-[#04334B] cursor-pointer shrink-0">
+            <label className="flex items-center gap-1.5 text-[11px] font-bold text-[#041E42] dark:text-[#F5F2E9] cursor-pointer shrink-0">
               <input
                 type="checkbox"
                 checked={includeTransport}
@@ -1195,22 +1195,22 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                 onClick={() => setDrawerStopId(item.stop.id)}
                 className={`rounded-2xl border p-3 transition-all cursor-pointer ${
                   drawerStopId === item.stop.id
-                    ? 'border-[#04334B] bg-[#FFFDF4] ring-2 ring-[#F5C400]/60'
-                    : 'border-[#E6DFD3] bg-white hover:border-[#04334B]'
+                    ? 'border-[#041E42] dark:border-[#C8AE5E] bg-[#FDFBF7] dark:bg-[#18241A] ring-2 ring-[#F6C700]/60 dark:ring-[#A6904B]/60'
+                    : 'border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-white dark:bg-[#141E16] hover:border-[#041E42] dark:hover:border-[#C8AE5E]'
                 }`}
               >
                 <div className="flex items-start gap-2.5">
-                  <span className="w-7 h-7 rounded-full bg-[#04334B] text-[#F5C400] font-mono-tabular text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">
+                  <span className="w-7 h-7 rounded-full bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white font-mono-tabular text-xs font-extrabold flex items-center justify-center shrink-0 mt-0.5">
                     {idx + 1}
                   </span>
                   <img
                     src={item.stop.imagen}
                     alt={item.stop.nombre}
-                    className="w-12 h-12 rounded-xl object-cover border border-[#E6DFD3] shrink-0"
+                    className="w-12 h-12 rounded-xl object-cover border border-[#E2D9C6] dark:border-[#C8AE5E]/25 shrink-0"
                   />
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-1">
-                      <p className="text-xs font-extrabold text-[#04334B] truncate">
+                      <p className="text-xs font-extrabold text-[#041E42] dark:text-[#F5F2E9] truncate">
                         {item.stop.nombre}
                       </p>
                       <button
@@ -1220,16 +1220,16 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                           removeStop(item.stop.id);
                         }}
                         aria-label="Quitar parada"
-                        className="text-[#5A6570] hover:text-rose-600 p-0.5"
+                        className="text-[#4F5B69] dark:text-[#D5CBB8] hover:text-rose-600 p-0.5"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                     </div>
-                    <p className="text-[11px] text-[#5A6570] truncate">
+                    <p className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8] truncate">
                       {item.stop.zona} ·{' '}
                       <span
                         className={`font-mono-tabular font-bold ${
-                          item.stop.altitud_m >= 3800 ? 'text-[#E11D48]' : 'text-[#04334B]'
+                          item.stop.altitud_m >= 3800 ? 'text-[#E11D48] dark:text-[#FB7185]' : 'text-[#041E42] dark:text-[#C8AE5E]'
                         }`}
                       >
                         {item.stop.altitud_m.toLocaleString('es-PE')} m
@@ -1237,38 +1237,38 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                     </p>
 
                     <div
-                      className="flex flex-wrap items-center justify-between gap-2 mt-2 pt-2 border-t border-[#E6DFD3]/70"
+                      className="flex flex-wrap items-center justify-between gap-2 mt-2 pt-2 border-t border-[#E2D9C6]/70 dark:border-[#C8AE5E]/15"
                       onClick={(e) => e.stopPropagation()}
                     >
                       <div className="flex items-center gap-1.5">
-                        <span className="text-[10px] font-bold text-[#5A6570]">Noches:</span>
+                        <span className="text-[10px] font-bold text-[#4F5B69] dark:text-[#D5CBB8]">Noches:</span>
                         <button
                           type="button"
                           onClick={() => updateStopNights(item.stop.id, item.nights - 1)}
-                          className="w-6 h-6 rounded-lg border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-bold"
+                          className="w-6 h-6 rounded-lg border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]"
                         >
                           -
                         </button>
-                        <span className="font-mono-tabular text-xs font-bold text-[#04334B] w-5 text-center">
+                        <span className="font-mono-tabular text-xs font-bold text-[#041E42] dark:text-[#F5F2E9] w-5 text-center">
                           {item.nights}
                         </span>
                         <button
                           type="button"
                           onClick={() => updateStopNights(item.stop.id, item.nights + 1)}
-                          className="w-6 h-6 rounded-lg border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-bold"
+                          className="w-6 h-6 rounded-lg border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]"
                         >
                           +
                         </button>
                       </div>
 
-                      <label className="flex items-center gap-1 text-[11px] font-semibold text-[#1C252C] cursor-pointer">
+                      <label className="flex items-center gap-1 text-[11px] font-semibold text-[#041E42] dark:text-[#F5F2E9] cursor-pointer">
                         <input
                           type="checkbox"
                           checked={item.includeHotel}
                           onChange={() => toggleStopHotel(item.stop.id)}
                           className="accent-[#15803D]"
                         />
-                        <Hotel className="w-3 h-3 text-[#8A6820]" />
+                        <Hotel className="w-3 h-3 text-[#8C7330] dark:text-[#C8AE5E]" />
                         <span>Hotel ({formatSoles(item.stop.noche_hotel_centavos)}/N)</span>
                       </label>
                     </div>
@@ -1280,8 +1280,8 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
 
           {/* Agregar siguiente destino */}
           {availableAddDestinations.length > 0 && (
-            <div className="rounded-2xl border border-dashed border-[#D5CBB8] bg-[#FAF8F5] p-3 space-y-2">
-              <p className="text-[11px] font-bold text-[#04334B]">
+            <div className="rounded-2xl border border-dashed border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-[#FAF7F0] dark:bg-[#18241A] p-3 space-y-2">
+              <p className="text-[11px] font-bold text-[#041E42] dark:text-[#C8AE5E]">
                 ¿Su próximo destino en Cusco?
               </p>
               <input
@@ -1289,7 +1289,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                 value={nextDestinationInput}
                 onChange={(e) => setNextDestinationInput(e.target.value)}
                 placeholder="Buscar destino (ej: Humantay, Vinicunca, Valle...)"
-                className="w-full min-h-[36px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs text-[#04334B]"
+                className="w-full min-h-[36px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] text-xs text-[#041E42] dark:text-[#F5F2E9]"
               />
               <div className="flex flex-wrap gap-1.5">
                 {availableAddDestinations.map((dest) => (
@@ -1297,9 +1297,9 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                     key={dest.id}
                     type="button"
                     onClick={() => addDestinationStop(dest)}
-                    className="px-2.5 py-1 rounded-xl bg-white border border-[#D5CBB8] hover:border-[#04334B] text-[11px] font-bold text-[#04334B] inline-flex items-center gap-1"
+                    className="px-2.5 py-1 rounded-xl bg-white dark:bg-[#141E16] border border-[#D5CBB8] dark:border-[#C8AE5E]/25 hover:border-[#041E42] dark:hover:border-[#C8AE5E] text-[11px] font-bold text-[#041E42] dark:text-[#F5F2E9] inline-flex items-center gap-1"
                   >
-                    <Plus className="w-3 h-3 text-[#15803D]" />
+                    <Plus className="w-3 h-3 text-[#15803D] dark:text-[#4ADE80]" />
                     <span>{dest.nombre.split('·')[0].trim()}</span>
                   </button>
                 ))}
@@ -1309,21 +1309,21 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
         </div>
 
         {/* Columna Derecha: Mapa interactivo de rutas en Cusco */}
-        <div className="lg:col-span-7 rounded-3xl border border-[#E6DFD3] bg-white p-3.5 sm:p-4 flex flex-col gap-3 shadow-xs">
+        <div className="lg:col-span-7 rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-white dark:bg-[#141E16] p-3.5 sm:p-4 flex flex-col gap-3 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
-              <Compass className="w-4 h-4 text-[#04334B]" />
-              <span className="text-xs font-extrabold text-[#04334B]">
+              <Compass className="w-4 h-4 text-[#041E42] dark:text-[#C8AE5E]" />
+              <span className="text-xs font-extrabold text-[#041E42] dark:text-[#F5F2E9]">
                 Mapa Interactivo del Circuito Cusco
               </span>
             </div>
-            <span className="text-[11px] font-mono-tabular text-[#5A6570]">
+            <span className="text-[11px] font-mono-tabular text-[#4F5B69] dark:text-[#D5CBB8]">
               {plannerStops.length} paradas · Toca un pin para abrir fichas y noches
             </span>
           </div>
           <div
             ref={mapContainerRef}
-            className="w-full flex-1 min-h-[310px] sm:min-h-[380px] rounded-2xl overflow-hidden border border-[#E6DFD3] bg-[#FDFBF7] z-0"
+            className="w-full flex-1 min-h-[310px] sm:min-h-[380px] rounded-2xl overflow-hidden border border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-[#FAF7F0] dark:bg-[#0E150F] z-0"
           />
         </div>
       </div>
@@ -1333,31 +1333,31 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
       {/* ==================================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Gráfico de Altitudes */}
-        <div className="lg:col-span-7 rounded-3xl border border-[#E6DFD3] bg-white p-4 sm:p-6 space-y-4 shadow-xs">
+        <div className="lg:col-span-7 rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-white dark:bg-[#141E16] p-4 sm:p-6 space-y-4 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-[#8A6820] flex items-center gap-1.5">
+              <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-[#8C7330] dark:text-[#C8AE5E] flex items-center gap-1.5">
                 <Mountain className="w-3.5 h-3.5" /> Salud de Altura en los Andes
               </p>
-              <h3 className="font-display text-lg sm:text-xl font-bold text-[#04334B]">
+              <h3 className="font-display text-lg sm:text-xl font-bold text-[#041E42] dark:text-[#F5F2E9]">
                 Tu perfil de altura
               </h3>
             </div>
-            <span className="px-2.5 py-1 rounded-xl bg-rose-50 border border-rose-200 text-[#E11D48] font-mono-tabular text-[11px] font-bold">
+            <span className="px-2.5 py-1 rounded-xl bg-rose-50 dark:bg-rose-950/50 border border-rose-200 dark:border-rose-500/30 text-[#E11D48] dark:text-[#FB7185] font-mono-tabular text-[11px] font-bold">
               Límite soroche: 3,800 m
             </span>
           </div>
 
           {/* Alerta inteligente de aclimatación */}
           {altitudeProfile.needsAcclimatization && (
-            <div className="rounded-2xl border-2 border-[#E11D48]/40 bg-rose-50/90 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="rounded-2xl border-2 border-[#E11D48]/40 bg-rose-50/90 dark:bg-rose-950/35 p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div className="flex items-start gap-2.5">
-                <AlertTriangle className="w-5 h-5 text-[#E11D48] shrink-0 mt-0.5" />
+                <AlertTriangle className="w-5 h-5 text-[#E11D48] dark:text-[#FB7185] shrink-0 mt-0.5" />
                 <div>
-                  <p className="text-xs font-extrabold text-[#9F1239]">
+                  <p className="text-xs font-extrabold text-[#9F1239] dark:text-[#FDA4AF]">
                     {altitudeProfile.highAltName} supera los 3,800 m sin aclimatación previa
                   </p>
-                  <p className="text-[11px] text-[#881337] mt-0.5">
+                  <p className="text-[11px] text-[#881337] dark:text-[#FECDD3] mt-0.5">
                     Recomendamos intercalar 1 noche previa en Valle Sagrado (2,870 m) para reducir riesgo de mal de altura.
                   </p>
                 </div>
@@ -1365,7 +1365,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
               <button
                 type="button"
                 onClick={() => setExtraAcclimNights((n) => Math.min(3, n + 1))}
-                className="min-h-[40px] px-4 rounded-xl bg-[#04334B] hover:bg-[#064361] text-[#F5C400] text-xs font-extrabold whitespace-nowrap shrink-0 chuspa-tactile-btn"
+                className="min-h-[40px] px-4 rounded-xl bg-[#041E42] dark:bg-[#A6904B] hover:bg-[#0A2B5C] dark:hover:bg-[#917C3D] text-[#F6C700] dark:text-white text-xs font-extrabold whitespace-nowrap shrink-0 chuspa-tactile-btn"
               >
                 + Agregar una noche
               </button>
@@ -1373,7 +1373,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
           )}
 
           {extraAcclimNights > 0 && (
-            <div className="rounded-2xl border border-emerald-300 bg-emerald-50 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs text-[#065F46]">
+            <div className="rounded-2xl border border-[#16A34A]/35 bg-emerald-50 dark:bg-emerald-950/40 px-3.5 py-2.5 flex items-center justify-between gap-2 text-xs text-[#15803D] dark:text-[#4ADE80]">
               <span className="font-bold">
                 ✓ +{extraAcclimNights} noche(s) de aclimatación agregada(s) en Valle Sagrado (2,870 m)
               </span>
@@ -1388,13 +1388,13 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
           )}
 
           {/* Barras de elevación con línea punteada 3,800m */}
-          <div className="relative pt-6 pb-2 px-2 rounded-2xl border border-[#E6DFD3] bg-[#FDFBF7]">
-            {/* Línea 3,800m (3800 / 5400 = 70.3% desde abajo => top ~29.6%) */}
+          <div className="relative pt-6 pb-2 px-2 rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-[#FAF7F0] dark:bg-[#0E150F]">
+            {/* Línea 3,800m */}
             <div
               className="absolute left-2 right-2 border-t-2 border-dashed border-[#E11D48]/65 pointer-events-none flex justify-end"
               style={{ bottom: `${Math.round((3800 / 5400) * 140) + 34}px` }}
             >
-              <span className="text-[10px] font-mono-tabular font-bold text-[#E11D48] bg-[#FDFBF7] px-1.5 -mt-2.5">
+              <span className="text-[10px] font-mono-tabular font-bold text-[#E11D48] dark:text-[#FB7185] bg-[#FAF7F0] dark:bg-[#0E150F] px-1.5 -mt-2.5">
                 3,800 m · zona de soroche
               </span>
             </div>
@@ -1409,7 +1409,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                   >
                     <span
                       className={`font-mono-tabular text-[10px] font-extrabold ${
-                        d.highRisk ? 'text-[#E11D48]' : 'text-[#04334B]'
+                        d.highRisk ? 'text-[#E11D48] dark:text-[#FB7185]' : 'text-[#041E42] dark:text-[#C8AE5E]'
                       }`}
                     >
                       {d.altitude.toLocaleString('es-PE')}m
@@ -1421,11 +1421,11 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                         d.highRisk
                           ? 'bg-rose-400/85 border-[#E11D48]'
                           : d.kind === 'ACLIMATACION'
-                          ? 'bg-emerald-400/80 border-[#15803D]'
-                          : 'bg-[#04334B] border-[#04334B]'
+                          ? 'bg-emerald-500/80 border-[#15803D]'
+                          : 'bg-[#041E42] dark:bg-[#A6904B] border-[#041E42] dark:border-[#C8AE5E]'
                       }`}
                     />
-                    <span className="text-[10px] font-bold text-[#5A6570]">Día {d.day}</span>
+                    <span className="text-[10px] font-bold text-[#4F5B69] dark:text-[#D5CBB8]">Día {d.day}</span>
                   </div>
                 );
               })}
@@ -1439,20 +1439,20 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
             onClick={() => setSorocheKit((v) => !v)}
             className={`rounded-3xl border p-4 sm:p-5 cursor-pointer transition-all flex items-center justify-between gap-3 ${
               sorocheKit
-                ? 'border-[#15803D] bg-emerald-50/70 shadow-xs'
-                : 'border-[#E6DFD3] bg-white hover:border-[#04334B]'
+                ? 'border-[#16A34A] bg-emerald-50/70 dark:bg-emerald-950/35 shadow-xs'
+                : 'border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-white dark:bg-[#141E16] hover:border-[#041E42] dark:hover:border-[#C8AE5E]'
             }`}
           >
             <div className="flex items-start gap-3">
-              <span className="w-11 h-11 rounded-2xl bg-white border border-emerald-200 flex items-center justify-center shrink-0">
-                <Pill className="w-5 h-5 text-[#15803D]" />
+              <span className="w-11 h-11 rounded-2xl bg-white dark:bg-[#18241A] border border-emerald-200 dark:border-emerald-500/30 flex items-center justify-center shrink-0">
+                <Pill className="w-5 h-5 text-[#15803D] dark:text-[#4ADE80]" />
               </span>
               <div>
-                <p className="text-sm font-extrabold text-[#04334B]">Kit para el soroche</p>
-                <p className="text-xs text-[#5A6570] mt-0.5">
+                <p className="text-sm font-extrabold text-[#041E42] dark:text-[#F5F2E9]">Kit para el soroche</p>
+                <p className="text-xs text-[#4F5B69] dark:text-[#D5CBB8] mt-0.5">
                   Botica Imperial San Blas, recomendado por tu ruta (Oxígeno portátil 15L + Acetazolamida + Muña)
                 </p>
-                <p className="font-mono-tabular text-xs font-extrabold text-[#15803D] mt-1">
+                <p className="font-mono-tabular text-xs font-extrabold text-[#15803D] dark:text-[#4ADE80] mt-1">
                   {formatSoles(SOROCHE_KIT_PRICE_CENTAVOS)} · Entrega en tu hotel
                 </p>
               </div>
@@ -1460,8 +1460,8 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
             <span
               className={`w-10 h-10 rounded-2xl flex items-center justify-center font-bold shrink-0 ${
                 sorocheKit
-                  ? 'bg-[#15803D] text-white'
-                  : 'bg-[#FAF8F5] border border-[#D5CBB8] text-[#04334B]'
+                  ? 'bg-[#16A34A] text-white'
+                  : 'bg-[#FAF7F0] dark:bg-[#18241A] border border-[#D5CBB8] dark:border-[#C8AE5E]/25 text-[#041E42] dark:text-[#F5F2E9]'
               }`}
             >
               {sorocheKit ? <Check className="w-5 h-5" /> : <Plus className="w-5 h-5" />}
@@ -1469,17 +1469,17 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
           </div>
 
           {/* Escoger o descartar cada servicio y proveedor local */}
-          <div className="rounded-3xl border border-[#E6DFD3] bg-white p-4 sm:p-5 space-y-3 shadow-xs flex-1">
+          <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-white dark:bg-[#141E16] p-4 sm:p-5 space-y-3 shadow-xs flex-1">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <h3 className="text-sm font-extrabold text-[#04334B]">
+                <h3 className="text-sm font-extrabold text-[#041E42] dark:text-[#C8AE5E]">
                   Escoge o descarta servicios de tu paquete
                 </h3>
-                <p className="text-[11px] text-[#5A6570]">
+                <p className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8]">
                   Cada proveedor recibirá su reserva pendiente en tiempo real
                 </p>
               </div>
-              <span className="text-[11px] font-mono-tabular font-bold text-[#8A6820]">
+              <span className="text-[11px] font-mono-tabular font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                 {selectedActivities.length} servicios activos
               </span>
             </div>
@@ -1494,50 +1494,50 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                     onClick={() => toggleActivity(act.id)}
                     className={`rounded-2xl border p-3 cursor-pointer transition-all flex items-center justify-between gap-2.5 ${
                       active
-                        ? 'border-[#15803D] bg-emerald-50/45'
-                        : 'border-[#E6DFD3] bg-[#FDFBF7] hover:border-[#04334B] opacity-85'
+                        ? 'border-[#16A34A] bg-emerald-50/45 dark:bg-emerald-950/30'
+                        : 'border-[#E2D9C6] dark:border-[#C8AE5E]/15 bg-[#FAF7F0] dark:bg-[#18241A] hover:border-[#041E42] dark:hover:border-[#C8AE5E] opacity-85'
                     }`}
                   >
                     <div className="min-w-0 flex-1 space-y-1">
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="px-1.5 py-0.5 rounded bg-[#04334B]/10 text-[#04334B] text-[9px] font-extrabold uppercase">
+                        <span className="px-1.5 py-0.5 rounded bg-[#041E42]/10 dark:bg-[#C8AE5E]/15 text-[#041E42] dark:text-[#C8AE5E] text-[9px] font-extrabold uppercase">
                           {act.rubro || 'TURISMO'}
                         </span>
-                        <p className="text-xs sm:text-sm font-bold text-[#04334B] leading-snug">
+                        <p className="text-xs sm:text-sm font-bold text-[#041E42] dark:text-[#F5F2E9] leading-snug">
                           {act.titulo}
                         </p>
                       </div>
-                      <p className="text-[11px] text-[#5A6570] truncate">
-                        Proveedor: <strong className="text-[#1C252C]">{act.operador}</strong>
+                      <p className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8] truncate">
+                        Proveedor: <strong className="text-[#041E42] dark:text-[#F5F2E9]">{act.operador}</strong>
                       </p>
                       <div className="flex flex-wrap items-center gap-1.5">
-                        <span className="px-2 py-0.5 rounded-lg bg-white border border-[#D5CBB8] text-[10px] font-semibold text-[#1C252C]">
+                        <span className="px-2 py-0.5 rounded-lg bg-white dark:bg-[#141E16] border border-[#D5CBB8] dark:border-[#C8AE5E]/20 text-[10px] font-semibold text-[#041E42] dark:text-[#F5F2E9]">
                           {act.duracion}
                         </span>
                         <span
                           className={`px-2 py-0.5 rounded-lg font-mono-tabular text-[10px] font-bold ${
                             highAlt
-                              ? 'bg-rose-100 text-[#E11D48] border border-rose-200'
-                              : 'bg-white text-[#04334B] border border-[#D5CBB8]'
+                              ? 'bg-rose-100 dark:bg-rose-950/60 text-[#E11D48] dark:text-[#FB7185] border border-rose-200 dark:border-rose-500/30'
+                              : 'bg-white dark:bg-[#141E16] text-[#041E42] dark:text-[#C8AE5E] border border-[#D5CBB8] dark:border-[#C8AE5E]/20'
                           }`}
                         >
                           {act.altitud_m.toLocaleString('es-PE')} m
                         </span>
-                        <span className="text-[10px] font-mono-tabular text-[#5A6570]">
+                        <span className="text-[10px] font-mono-tabular text-[#4F5B69] dark:text-[#D5CBB8]">
                           Ad {formatSoles(act.precio_pp_centavos)}{children > 0 ? ` · Ni ${formatSoles(Math.round(act.precio_pp_centavos * 0.5))}` : ''}
                         </span>
                       </div>
                     </div>
 
                     <div className="flex flex-col items-end gap-1.5 shrink-0">
-                      <span className="font-mono-tabular text-xs sm:text-sm font-black text-[#04334B]">
+                      <span className="font-mono-tabular text-xs sm:text-sm font-black text-[#041E42] dark:text-[#F6C700]">
                         {formatSoles(lineSubtotal)}
                       </span>
                       <span
                         className={`px-2.5 py-1 rounded-xl text-[11px] font-extrabold inline-flex items-center gap-1 ${
                           active
-                            ? 'bg-[#15803D] text-white'
-                            : 'bg-white border border-[#D5CBB8] text-[#04334B]'
+                            ? 'bg-[#16A34A] text-white'
+                            : 'bg-white dark:bg-[#141E16] border border-[#D5CBB8] dark:border-[#C8AE5E]/25 text-[#041E42] dark:text-[#F5F2E9]'
                         }`}
                       >
                         {active ? (
@@ -1566,31 +1566,31 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
       {/* ==================================================================== */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
         {/* Tu itinerario */}
-        <div className="lg:col-span-7 rounded-3xl border border-[#E6DFD3] bg-white p-4 sm:p-6 space-y-4 shadow-xs">
+        <div className="lg:col-span-7 rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-white dark:bg-[#141E16] p-4 sm:p-6 space-y-4 shadow-xs">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="font-display text-xl font-bold text-[#04334B]">Tu itinerario</h3>
-            <span className="text-xs font-mono-tabular text-[#5A6570]">
+            <h3 className="font-display text-xl font-bold text-[#041E42] dark:text-[#C8AE5E]">Tu itinerario</h3>
+            <span className="text-xs font-mono-tabular text-[#4F5B69] dark:text-[#D5CBB8]">
               Fecha: {startDate} · {adults} ad{children > 0 ? `, ${children} ni` : ''}
             </span>
           </div>
 
-          <div className="relative pl-6 space-y-4 before:content-[''] before:absolute before:left-[9px] before:top-2 before:bottom-2 before:w-0.5 before:bg-[#D5CBB8]">
+          <div className="relative pl-6 space-y-4 before:content-[''] before:absolute before:left-[9px] before:top-2 before:bottom-2 before:w-0.5 before:bg-[#D5CBB8] dark:before:bg-[#C8AE5E]/30">
             {altitudeProfile.days.map((d) => (
               <div key={`it-day-${d.day}`} className="relative">
                 <span
-                  className={`absolute -left-6 top-1 w-4 h-4 rounded-full border-2 border-white shadow-xs ${
-                    d.highRisk ? 'bg-[#E11D48]' : 'bg-[#15803D]'
+                  className={`absolute -left-6 top-1 w-4 h-4 rounded-full border-2 border-white dark:border-[#141E16] shadow-xs ${
+                    d.highRisk ? 'bg-[#E11D48]' : 'bg-[#16A34A]'
                   }`}
                 />
-                <p className="text-xs font-extrabold text-[#04334B]">Día {d.day}</p>
+                <p className="text-xs font-extrabold text-[#041E42] dark:text-[#C8AE5E]">Día {d.day}</p>
                 {d.day === 1 && includeTransport && (
-                  <p className="text-xs text-[#5A6570] mt-0.5">
+                  <p className="text-xs text-[#4F5B69] dark:text-[#D5CBB8] mt-0.5">
                     Llegada: taxi privado del aeropuerto/estación ({origin})
                   </p>
                 )}
-                <p className="text-sm font-bold text-[#1C252C] mt-0.5">{d.label}</p>
+                <p className="text-sm font-bold text-[#041E42] dark:text-[#F5F2E9] mt-0.5">{d.label}</p>
                 {d.advice && (
-                  <p className="text-[11px] text-[#8A6820] bg-[#FAF8F5] border border-[#E6DFD3] rounded-xl px-2.5 py-1.5 mt-1">
+                  <p className="text-[11px] text-[#8C7330] dark:text-[#C8AE5E] bg-[#FAF7F0] dark:bg-[#18241A] border border-[#E2D9C6] dark:border-[#C8AE5E]/20 rounded-xl px-2.5 py-1.5 mt-1">
                     {d.advice}
                   </p>
                 )}
@@ -1600,15 +1600,15 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
         </div>
 
         {/* Balance del paquete / Resumen */}
-        <div className="lg:col-span-5 rounded-3xl border border-[#E6DFD3] bg-[#FDFBF7] p-4 sm:p-6 space-y-4 chuspa-ticket">
-          <div className="flex items-center justify-between pb-3 border-b border-dashed border-[#D5CBB8]">
+        <div className="lg:col-span-5 rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#141E16] p-4 sm:p-6 space-y-4 chuspa-ticket">
+          <div className="flex items-center justify-between pb-3 border-b border-dashed border-[#D5CBB8] dark:border-[#C8AE5E]/25">
             <div>
-              <p className="text-[10px] uppercase tracking-[0.16em] font-bold text-[#8A6820]">
+              <p className="text-[10px] uppercase tracking-[0.16em] font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                 Balance en vivo · {startDate}
               </p>
-              <h3 className="font-display text-xl font-bold text-[#04334B]">Balance de servicios</h3>
+              <h3 className="font-display text-xl font-bold text-[#041E42] dark:text-[#F5F2E9]">Balance de servicios</h3>
             </div>
-            <Ticket className="w-5 h-5 text-[#8A6820]" />
+            <Ticket className="w-5 h-5 text-[#8C7330] dark:text-[#C8AE5E]" />
           </div>
 
           <div className="space-y-2.5 text-xs">
@@ -1617,23 +1617,23 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
               return (
                 <div
                   key={`sum-${act.id}`}
-                  className="flex items-start justify-between gap-2 pb-2 border-b border-[#E6DFD3]/70"
+                  className="flex items-start justify-between gap-2 pb-2 border-b border-[#E2D9C6]/70 dark:border-[#C8AE5E]/15"
                 >
                   <div>
-                    <p className="font-bold text-[#04334B]">{act.operador}</p>
-                    <p className="text-[#5A6570]">
+                    <p className="font-bold text-[#041E42] dark:text-[#F5F2E9]">{act.operador}</p>
+                    <p className="text-[#4F5B69] dark:text-[#D5CBB8]">
                       {act.titulo} · {adults} ad{children > 0 ? ` + ${children} ni` : ''}
                     </p>
                   </div>
                   <div className="flex items-center gap-2 shrink-0">
-                    <span className="font-mono-tabular font-extrabold text-[#04334B]">
+                    <span className="font-mono-tabular font-extrabold text-[#041E42] dark:text-[#F6C700]">
                       {formatSoles(actLineTotal)}
                     </span>
                     <button
                       type="button"
                       onClick={() => toggleActivity(act.id)}
                       title="Descartar este servicio"
-                      className="text-[10px] font-bold text-[#C81E5B] hover:underline"
+                      className="text-[10px] font-bold text-[#C81E5B] dark:text-[#FDA4AF] hover:underline"
                     >
                       Quitar
                     </button>
@@ -1643,19 +1643,19 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
             })}
 
             {includeTransport && (
-              <div className="flex items-start justify-between gap-2 pb-2 border-b border-[#E6DFD3]/70">
+              <div className="flex items-start justify-between gap-2 pb-2 border-b border-[#E2D9C6]/70 dark:border-[#C8AE5E]/15">
                 <div>
-                  <p className="font-bold text-[#04334B]">Inka Executive Mobility</p>
-                  <p className="text-[#5A6570]">Traslado privado ida y vuelta</p>
+                  <p className="font-bold text-[#041E42] dark:text-[#F5F2E9]">Inka Executive Mobility</p>
+                  <p className="text-[#4F5B69] dark:text-[#D5CBB8]">Traslado privado ida y vuelta</p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="font-mono-tabular font-extrabold text-[#04334B]">
+                  <span className="font-mono-tabular font-extrabold text-[#041E42] dark:text-[#F6C700]">
                     {formatSoles(priceBreakdown.transportCentavos)}
                   </span>
                   <button
                     type="button"
                     onClick={() => setIncludeTransport(false)}
-                    className="text-[10px] font-bold text-[#C81E5B] hover:underline"
+                    className="text-[10px] font-bold text-[#C81E5B] dark:text-[#FDA4AF] hover:underline"
                   >
                     Quitar
                   </button>
@@ -1664,19 +1664,19 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
             )}
 
             {sorocheKit && (
-              <div className="flex items-start justify-between gap-2 pb-2 border-b border-[#E6DFD3]/70">
+              <div className="flex items-start justify-between gap-2 pb-2 border-b border-[#E2D9C6]/70 dark:border-[#C8AE5E]/15">
                 <div>
-                  <p className="font-bold text-[#04334B]">Botica Imperial San Blas</p>
-                  <p className="text-[#5A6570]">Kit preventivo para el soroche</p>
+                  <p className="font-bold text-[#041E42] dark:text-[#F5F2E9]">Botica Imperial San Blas</p>
+                  <p className="text-[#4F5B69] dark:text-[#D5CBB8]">Kit preventivo para el soroche</p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">
-                  <span className="font-mono-tabular font-extrabold text-[#04334B]">
+                  <span className="font-mono-tabular font-extrabold text-[#041E42] dark:text-[#F6C700]">
                     {formatSoles(priceBreakdown.sorocheCentavos)}
                   </span>
                   <button
                     type="button"
                     onClick={() => setSorocheKit(false)}
-                    className="text-[10px] font-bold text-[#C81E5B] hover:underline"
+                    className="text-[10px] font-bold text-[#C81E5B] dark:text-[#FDA4AF] hover:underline"
                   >
                     Quitar
                   </button>
@@ -1685,21 +1685,21 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
             )}
 
             {priceBreakdown.hotelTotalCentavos > 0 && (
-              <div className="flex items-start justify-between gap-2 pb-2 border-b border-[#E6DFD3]/70">
+              <div className="flex items-start justify-between gap-2 pb-2 border-b border-[#E2D9C6]/70 dark:border-[#C8AE5E]/15">
                 <div>
-                  <p className="font-bold text-[#04334B]">Palacio Nazarenas Suites</p>
-                  <p className="text-[#5A6570]">
+                  <p className="font-bold text-[#041E42] dark:text-[#F5F2E9]">Palacio Nazarenas Suites</p>
+                  <p className="text-[#4F5B69] dark:text-[#D5CBB8]">
                     Noches de hotel seleccionadas + aclimatación
                   </p>
                 </div>
-                <span className="font-mono-tabular font-extrabold text-[#04334B] shrink-0">
+                <span className="font-mono-tabular font-extrabold text-[#041E42] dark:text-[#F6C700] shrink-0">
                   {formatSoles(priceBreakdown.hotelTotalCentavos)}
                 </span>
               </div>
             )}
 
             {priceBreakdown.discountCentavos > 0 && (
-              <div className="flex items-center justify-between gap-2 text-[#15803D] font-bold">
+              <div className="flex items-center justify-between gap-2 text-[#15803D] dark:text-[#4ADE80] font-bold">
                 <span>Descuento Residente (12%)</span>
                 <span className="font-mono-tabular">
                   -{formatSoles(priceBreakdown.discountCentavos)}
@@ -1708,12 +1708,12 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
             )}
           </div>
 
-          <div className="pt-2 border-t border-dashed border-[#D5CBB8] flex items-center justify-between gap-2">
+          <div className="pt-2 border-t border-dashed border-[#D5CBB8] dark:border-[#C8AE5E]/25 flex items-center justify-between gap-2">
             <div>
-              <p className="text-[11px] text-[#5A6570]">
+              <p className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8]">
                 {priceBreakdown.localBusinessesCount} proveedores recibirán reserva pendiente · {priceBreakdown.totalDays} días
               </p>
-              <p className="font-mono-tabular text-2xl font-black text-[#04334B]">
+              <p className="font-mono-tabular text-2xl font-black text-[#041E42] dark:text-[#F6C700]">
                 {formatSoles(priceBreakdown.totalCentavos)}
               </p>
             </div>
@@ -1724,7 +1724,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                 setCheckoutError(null);
                 setCheckoutOpen(true);
               }}
-              className="min-h-[48px] px-5 rounded-2xl bg-[#F5C400] hover:bg-[#E2B400] disabled:opacity-50 border border-[#D9AA00] text-[#04334B] text-sm font-extrabold inline-flex items-center gap-1.5 chuspa-tactile-btn"
+              className="min-h-[48px] px-5 rounded-2xl bg-[#F6C700] hover:bg-[#E4B800] disabled:opacity-50 border border-[#D9B000] text-[#041E42] text-sm font-extrabold inline-flex items-center gap-1.5 chuspa-tactile-btn"
             >
               <span>Pagar y reservar</span>
               <ArrowRight className="w-4 h-4" />
@@ -1738,27 +1738,27 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
       {/* ==================================================================== */}
       {drawerStop && (
         <div
-          className="fixed inset-0 z-[1050] bg-[#04334B]/45 backdrop-blur-xs flex justify-end"
+          className="fixed inset-0 z-[1050] bg-[#041E42]/50 dark:bg-[#0E150F]/70 backdrop-blur-xs flex justify-end"
           onClick={() => setDrawerStopId(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md h-full bg-[#FAF8F5] border-l border-[#D5CBB8] overflow-y-auto p-5 space-y-4 shadow-2xl"
+            className="w-full max-w-md h-full bg-[#FAF7F0] dark:bg-[#0E150F] border-l border-[#D5CBB8] dark:border-[#C8AE5E]/25 overflow-y-auto p-5 space-y-4 shadow-2xl"
           >
             <div className="flex items-center justify-between gap-2">
-              <h4 className="font-display text-lg font-bold text-[#04334B]">
+              <h4 className="font-display text-lg font-bold text-[#041E42] dark:text-[#C8AE5E]">
                 Añadir noches en destino
               </h4>
               <button
                 type="button"
                 onClick={() => setDrawerStopId(null)}
-                className="w-9 h-9 rounded-xl border border-[#D5CBB8] bg-white flex items-center justify-center text-[#04334B]"
+                className="w-9 h-9 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] flex items-center justify-center text-[#041E42] dark:text-[#F5F2E9]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="rounded-2xl overflow-hidden border border-[#E6DFD3] h-44 bg-white">
+            <div className="rounded-2xl overflow-hidden border border-[#E2D9C6] dark:border-[#C8AE5E]/20 h-44 bg-white dark:bg-[#141E16]">
               <img
                 src={drawerStop.stop.imagen}
                 alt={drawerStop.stop.nombre}
@@ -1766,13 +1766,13 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
               />
             </div>
 
-            <div className="rounded-2xl border border-[#E6DFD3] bg-white p-4 space-y-3">
+            <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-white dark:bg-[#141E16] p-4 space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[#5A6570]">Noches en {drawerStop.stop.nombre.split('·')[0]}</span>
+                <span className="text-xs font-bold text-[#4F5B69] dark:text-[#D5CBB8]">Noches en {drawerStop.stop.nombre.split('·')[0]}</span>
                 <select
                   value={drawerStop.nights}
                   onChange={(e) => updateStopNights(drawerStop.stop.id, Number(e.target.value))}
-                  className="min-h-[38px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-bold text-[#04334B]"
+                  className="min-h-[38px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]"
                 >
                   {[0, 1, 2, 3, 4, 5, 6, 7].map((n) => (
                     <option key={n} value={n}>
@@ -1781,7 +1781,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                   ))}
                 </select>
               </div>
-              <label className="flex items-center justify-between text-xs font-semibold text-[#1C252C]">
+              <label className="flex items-center justify-between text-xs font-semibold text-[#041E42] dark:text-[#F5F2E9]">
                 <span>Incluir hotel verificado en este destino</span>
                 <input
                   type="checkbox"
@@ -1792,48 +1792,48 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
               </label>
             </div>
 
-            <div className="rounded-2xl border border-[#E6DFD3] bg-white p-4 space-y-2.5">
-              <p className="text-xs font-extrabold text-[#04334B]">Routing & Circuitos sugeridos</p>
+            <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-white dark:bg-[#141E16] p-4 space-y-2.5">
+              <p className="text-xs font-extrabold text-[#041E42] dark:text-[#C8AE5E]">Routing & Circuitos sugeridos</p>
               {drawerStop.stop.rutas_sugeridas.map((r) => (
                 <div
                   key={r.id}
-                  className="rounded-xl border border-[#E6DFD3] bg-[#FDFBF7] p-3 flex items-center justify-between gap-2"
+                  className="rounded-xl border border-[#E2D9C6] dark:border-[#C8AE5E]/15 bg-[#FAF7F0] dark:bg-[#18241A] p-3 flex items-center justify-between gap-2"
                 >
                   <div>
-                    <p className="text-xs font-bold text-[#04334B]">{r.titulo}</p>
-                    <p className="text-[11px] text-[#5A6570]">{r.detalle}</p>
+                    <p className="text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]">{r.titulo}</p>
+                    <p className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8]">{r.detalle}</p>
                   </div>
-                  <span className="font-mono-tabular text-xs font-extrabold text-[#04334B]">
+                  <span className="font-mono-tabular text-xs font-extrabold text-[#041E42] dark:text-[#F6C700]">
                     {formatSoles(r.precio_centavos)}
                   </span>
                 </div>
               ))}
             </div>
 
-            <div className="rounded-2xl border border-[#E6DFD3] bg-white p-4 space-y-2">
-              <p className="text-xs font-extrabold text-[#04334B]">Descripción y Ficha Técnica</p>
-              <p className="text-xs text-[#5A6570] leading-relaxed">{drawerStop.stop.descripcion}</p>
+            <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-white dark:bg-[#141E16] p-4 space-y-2">
+              <p className="text-xs font-extrabold text-[#041E42] dark:text-[#C8AE5E]">Descripción y Ficha Técnica</p>
+              <p className="text-xs text-[#4F5B69] dark:text-[#D5CBB8] leading-relaxed">{drawerStop.stop.descripcion}</p>
               <table className="w-full text-xs border-collapse mt-2">
-                <tbody className="divide-y divide-[#E6DFD3]">
+                <tbody className="divide-y divide-[#E2D9C6] dark:divide-[#C8AE5E]/15">
                   <tr>
-                    <td className="py-2 font-semibold text-[#5A6570]">Nombre</td>
-                    <td className="py-2 text-right font-bold text-[#04334B]">{drawerStop.stop.nombre}</td>
+                    <td className="py-2 font-semibold text-[#4F5B69] dark:text-[#D5CBB8]">Nombre</td>
+                    <td className="py-2 text-right font-bold text-[#041E42] dark:text-[#F5F2E9]">{drawerStop.stop.nombre}</td>
                   </tr>
                   <tr>
-                    <td className="py-2 font-semibold text-[#5A6570]">Geolocalización</td>
-                    <td className="py-2 text-right font-mono-tabular text-[#04334B]">
+                    <td className="py-2 font-semibold text-[#4F5B69] dark:text-[#D5CBB8]">Geolocalización</td>
+                    <td className="py-2 text-right font-mono-tabular text-[#041E42] dark:text-[#C8AE5E]">
                       {drawerStop.stop.lat.toFixed(4)}, {drawerStop.stop.lng.toFixed(4)}
                     </td>
                   </tr>
                   <tr>
-                    <td className="py-2 font-semibold text-[#5A6570]">Altitud</td>
-                    <td className="py-2 text-right font-mono-tabular font-bold text-[#04334B]">
+                    <td className="py-2 font-semibold text-[#4F5B69] dark:text-[#D5CBB8]">Altitud</td>
+                    <td className="py-2 text-right font-mono-tabular font-bold text-[#041E42] dark:text-[#C8AE5E]">
                       {drawerStop.stop.altitud_m.toLocaleString('es-PE')} m s. n. m.
                     </td>
                   </tr>
                   <tr>
-                    <td className="py-2 font-semibold text-[#5A6570]">Estación / Aeropuerto</td>
-                    <td className="py-2 text-right text-[#1C252C]">{drawerStop.stop.aeropuerto_cercano}</td>
+                    <td className="py-2 font-semibold text-[#4F5B69] dark:text-[#D5CBB8]">Estación / Aeropuerto</td>
+                    <td className="py-2 text-right text-[#041E42] dark:text-[#F5F2E9]">{drawerStop.stop.aeropuerto_cercano}</td>
                   </tr>
                 </tbody>
               </table>
@@ -1847,50 +1847,50 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
       {/* ==================================================================== */}
       {checkoutOpen && (
         <div
-          className="fixed inset-0 z-[1100] bg-[#04334B]/50 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+          className="fixed inset-0 z-[1100] bg-[#041E42]/55 dark:bg-[#0E150F]/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
           onClick={() => setCheckoutOpen(false)}
         >
           <form
             onSubmit={handleConfirmTravelOrder}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl rounded-3xl border border-[#D5CBB8] bg-[#FAF8F5] p-5 sm:p-6 space-y-4 shadow-2xl my-auto max-h-[92vh] overflow-y-auto"
+            className="w-full max-w-xl rounded-3xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-[#FAF7F0] dark:bg-[#141E16] p-5 sm:p-6 space-y-4 shadow-2xl my-auto max-h-[92vh] overflow-y-auto"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-[#8A6820]">
+                <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                   La Chuspa · Travel Compositor
                 </p>
-                <h3 className="font-display text-2xl font-bold text-[#04334B]">Un solo pago</h3>
-                <p className="text-xs text-[#5A6570]">
+                <h3 className="font-display text-2xl font-bold text-[#041E42] dark:text-[#F5F2E9]">Un solo pago</h3>
+                <p className="text-xs text-[#4F5B69] dark:text-[#D5CBB8]">
                   Distribución automática a {priceBreakdown.localBusinessesCount} negocios locales en Cusco · Agencia líder: {primaryAgency.nombre}
                 </p>
               </div>
               <button
                 type="button"
                 onClick={() => setCheckoutOpen(false)}
-                className="w-9 h-9 rounded-xl border border-[#D5CBB8] bg-white flex items-center justify-center text-[#04334B]"
+                className="w-9 h-9 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#18241A] flex items-center justify-center text-[#041E42] dark:text-[#F5F2E9]"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="rounded-2xl border border-[#E6DFD3] bg-white p-3.5 flex items-center justify-between">
-              <span className="text-xs font-bold text-[#5A6570]">
+            <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-white dark:bg-[#18241A] p-3.5 flex items-center justify-between">
+              <span className="text-xs font-bold text-[#4F5B69] dark:text-[#D5CBB8]">
                 Total paquete ({priceBreakdown.totalDays} días · {adults} ad{children > 0 ? `, ${children} ni` : ''} · {startDate})
               </span>
-              <span className="font-mono-tabular text-xl font-black text-[#04334B]">
+              <span className="font-mono-tabular text-xl font-black text-[#041E42] dark:text-[#F6C700]">
                 {formatSoles(priceBreakdown.totalCentavos)}
               </span>
             </div>
 
             {/* Verificación DNI / RUC / Extranjero */}
-            <div className="rounded-2xl border border-[#E6DFD3] bg-white p-4 space-y-2.5">
+            <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-white dark:bg-[#18241A] p-4 space-y-2.5">
               <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-extrabold text-[#04334B] flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-[#15803D]" />
+                <span className="text-xs font-extrabold text-[#041E42] dark:text-[#F5F2E9] flex items-center gap-1.5">
+                  <ShieldCheck className="w-4 h-4 text-[#15803D] dark:text-[#4ADE80]" />
                   <span>Documento del titular (Boleta / Factura)</span>
                 </span>
-                <div className="inline-flex rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] p-0.5 text-[11px] font-bold">
+                <div className="inline-flex rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] p-0.5 text-[11px] font-bold">
                   {(['DNI', 'RUC', 'EXTRANJERO'] as const).map((dt) => (
                     <button
                       key={dt}
@@ -1900,7 +1900,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                         setDocVerificado(null);
                       }}
                       className={`px-2.5 py-1 rounded-lg ${
-                        docTipo === dt ? 'bg-[#04334B] text-[#F5C400]' : 'text-[#5A6570]'
+                        docTipo === dt ? 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white' : 'text-[#4F5B69] dark:text-[#D5CBB8]'
                       }`}
                     >
                       {dt}
@@ -1924,24 +1924,24 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                       ? 'RUC 11 dígitos'
                       : 'Pasaporte o CE'
                   }
-                  className="flex-1 min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FDFBF7] text-xs font-mono-tabular text-[#04334B]"
+                  className="flex-1 min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                 />
                 <button
                   type="button"
                   disabled={docLoading}
                   onClick={() => void handleVerifyDoc()}
-                  className="min-h-[42px] px-4 rounded-xl bg-[#04334B] text-[#F5C400] text-xs font-bold"
+                  className="min-h-[42px] px-4 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white text-xs font-bold"
                 >
                   {docLoading ? '...' : 'Validar'}
                 </button>
               </div>
 
               {docVerificado && (
-                <p className="text-[11px] text-[#15803D] font-bold">
+                <p className="text-[11px] text-[#15803D] dark:text-[#4ADE80] font-bold">
                   ✓ Verificado ({docVerificado.fuente || docVerificado.source}): {docVerificado.nombre_completo}
                 </p>
               )}
-              {docError && <p className="text-[11px] text-[#E11D48] font-semibold">{docError}</p>}
+              {docError && <p className="text-[11px] text-[#E11D48] dark:text-[#FB7185] font-semibold">{docError}</p>}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
                 <input
@@ -1949,14 +1949,14 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                   value={clienteNombre}
                   onChange={(e) => setClienteNombre(e.target.value)}
                   placeholder="Nombre completo del viajero"
-                  className="min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FDFBF7] text-xs text-[#04334B]"
+                  className="min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-xs text-[#041E42] dark:text-[#F5F2E9]"
                 />
                 <input
                   type="tel"
                   value={clienteTelefono}
                   onChange={(e) => setClienteTelefono(e.target.value)}
                   placeholder="WhatsApp (ej: +51984000111)"
-                  className="min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FDFBF7] text-xs font-mono-tabular text-[#04334B]"
+                  className="min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                 />
               </div>
             </div>
@@ -1971,8 +1971,8 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                     onClick={() => setMetodoPago(m)}
                     className={`min-h-[40px] rounded-xl border text-xs font-extrabold transition-all ${
                       metodoPago === m
-                        ? 'bg-[#04334B] text-[#F5C400] border-[#04334B]'
-                        : 'bg-white text-[#5A6570] border-[#D5CBB8]'
+                        ? 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white border-[#041E42] dark:border-[#C8AE5E]'
+                        : 'bg-white dark:bg-[#18241A] text-[#4F5B69] dark:text-[#D5CBB8] border-[#D5CBB8] dark:border-[#C8AE5E]/20'
                     }`}
                   >
                     {m}
@@ -1997,7 +1997,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
             </div>
 
             {checkoutError && (
-              <div className="rounded-xl border border-rose-300 bg-rose-50 px-3 py-2 text-xs text-[#E11D48] font-semibold">
+              <div className="rounded-xl border border-rose-300 dark:border-rose-500/40 bg-rose-50 dark:bg-rose-950/40 px-3 py-2 text-xs text-[#E11D48] dark:text-[#FDA4AF] font-semibold">
                 {checkoutError}
               </div>
             )}
@@ -2005,7 +2005,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
             <button
               type="submit"
               disabled={submitting}
-              className="w-full min-h-[48px] rounded-2xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-sm font-extrabold chuspa-tactile-btn"
+              className="w-full min-h-[48px] rounded-2xl bg-[#F6C700] hover:bg-[#E4B800] border border-[#D9B000] text-[#041E42] text-sm font-extrabold chuspa-tactile-btn"
             >
               {submitting
                 ? 'Enviando reservas a proveedores...'
@@ -2020,58 +2020,58 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
       {/* ==================================================================== */}
       {confirmedBooking && (
         <div
-          className="fixed inset-0 z-[1120] bg-[#04334B]/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-[1120] bg-[#041E42]/55 dark:bg-[#0E150F]/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
           onClick={() => setConfirmedBooking(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-3xl border border-[#D5CBB8] bg-[#FAF8F5] p-6 space-y-4 shadow-2xl text-center my-auto max-h-[92vh] overflow-y-auto"
+            className="w-full max-w-lg rounded-3xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-[#FAF7F0] dark:bg-[#141E16] p-6 space-y-4 shadow-2xl text-center my-auto max-h-[92vh] overflow-y-auto"
           >
-            <div className="w-14 h-14 rounded-2xl bg-emerald-100 border border-emerald-300 text-[#15803D] flex items-center justify-center mx-auto">
+            <div className="w-14 h-14 rounded-2xl bg-emerald-100 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-500/40 text-[#15803D] dark:text-[#4ADE80] flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <div className="space-y-1">
-              <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-[#15803D]">
+              <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-[#15803D] dark:text-[#4ADE80]">
                 Reservas enviadas a {confirmedBooking.providerNotices.length} proveedor(es)
               </p>
-              <h3 className="font-display text-2xl font-bold text-[#04334B]">
+              <h3 className="font-display text-2xl font-bold text-[#041E42] dark:text-[#C8AE5E]">
                 Tu viaje está en marcha
               </h3>
-              <p className="text-xs text-[#5A6570]">
-                Código maestro: <strong className="font-mono-tabular text-[#04334B]">{confirmedBooking.pedido.codigo}</strong> · PIN de seguridad:{' '}
-                <strong className="font-mono-tabular text-[#04334B]">{confirmedBooking.pin}</strong>
+              <p className="text-xs text-[#4F5B69] dark:text-[#D5CBB8]">
+                Código maestro: <strong className="font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]">{confirmedBooking.pedido.codigo}</strong> · PIN de seguridad:{' '}
+                <strong className="font-mono-tabular text-[#041E42] dark:text-[#F6C700]">{confirmedBooking.pin}</strong>
               </p>
-              <p className="text-[11px] text-[#5A6570]">
-                Fecha: <strong className="text-[#04334B]">{confirmedBooking.startDate}</strong> ·{' '}
+              <p className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8]">
+                Fecha: <strong className="text-[#041E42] dark:text-[#F5F2E9]">{confirmedBooking.startDate}</strong> ·{' '}
                 {confirmedBooking.adults} adulto(s)
                 {confirmedBooking.children > 0 ? `, ${confirmedBooking.children} niño(s)` : ''}
               </p>
             </div>
 
-            <div className="rounded-2xl border border-[#E6DFD3] bg-white p-3.5 text-left text-xs space-y-2">
-              <p className="font-extrabold text-[#04334B]">
+            <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-white dark:bg-[#18241A] p-3.5 text-left text-xs space-y-2">
+              <p className="font-extrabold text-[#041E42] dark:text-[#C8AE5E]">
                 Notificaciones enviadas a Reservas Pendientes:
               </p>
               <div className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
                 {confirmedBooking.providerNotices.map((prov) => (
                   <div
                     key={prov.pedido_codigo}
-                    className="rounded-xl border border-[#E6DFD3] bg-[#FDFBF7] px-3 py-2 flex items-center justify-between gap-2"
+                    className="rounded-xl border border-[#E2D9C6] dark:border-[#C8AE5E]/15 bg-[#FAF7F0] dark:bg-[#141E16] px-3 py-2 flex items-center justify-between gap-2"
                   >
                     <div className="min-w-0">
-                      <p className="font-bold text-[#04334B] truncate">{prov.negocio_nombre}</p>
-                      <p className="text-[11px] text-[#5A6570] truncate">{prov.servicio}</p>
-                      <p className="text-[10px] font-mono-tabular text-[#15803D] font-bold">
+                      <p className="font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">{prov.negocio_nombre}</p>
+                      <p className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8] truncate">{prov.servicio}</p>
+                      <p className="text-[10px] font-mono-tabular text-[#15803D] dark:text-[#4ADE80] font-bold">
                         {prov.pedido_codigo} · En Reservas Pendientes
                       </p>
                     </div>
-                    <span className="font-mono-tabular font-extrabold text-[#04334B] shrink-0">
+                    <span className="font-mono-tabular font-extrabold text-[#041E42] dark:text-[#F6C700] shrink-0">
                       {formatSoles(prov.monto_centavos)}
                     </span>
                   </div>
                 ))}
               </div>
-              <p className="font-mono-tabular font-extrabold text-[#04334B] pt-1 border-t border-[#E6DFD3] flex justify-between">
+              <p className="font-mono-tabular font-extrabold text-[#041E42] dark:text-[#F6C700] pt-1 border-t border-[#E2D9C6] dark:border-[#C8AE5E]/20 flex justify-between">
                 <span>Total pagado ({confirmedBooking.pedido.metodo_pago})</span>
                 <span>{formatSoles(confirmedBooking.totalCentavos)}</span>
               </p>
@@ -2092,7 +2092,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
                     );
                     setConfirmedBooking(null);
                   }}
-                  className="flex-1 min-h-[44px] px-4 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
+                  className="flex-1 min-h-[44px] px-4 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5"
                 >
                   <MessageCircle className="w-4 h-4" />
                   <span>Abrir chat agencia</span>
@@ -2101,7 +2101,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
               <button
                 type="button"
                 onClick={() => setConfirmedBooking(null)}
-                className="flex-1 min-h-[44px] px-4 rounded-xl bg-[#04334B] text-[#F5C400] text-xs font-extrabold"
+                className="flex-1 min-h-[44px] px-4 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white text-xs font-extrabold"
               >
                 Listo
               </button>
@@ -2112,12 +2112,12 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
 
       {/* Barra fija inferior de resumen estilo Travel Compositor */}
       <div className="fixed bottom-24 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:max-w-xl z-[750]">
-        <div className="rounded-2xl border border-[#D5CBB8] bg-white/95 backdrop-blur-md px-4 py-2.5 shadow-lg flex items-center justify-between gap-3">
+        <div className="rounded-2xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-white/95 dark:bg-[#141E16]/95 backdrop-blur-md px-4 py-2.5 shadow-lg flex items-center justify-between gap-3">
           <div>
-            <p className="text-[11px] font-semibold text-[#5A6570]">
+            <p className="text-[11px] font-semibold text-[#4F5B69] dark:text-[#D5CBB8]">
               {priceBreakdown.localBusinessesCount} proveedores · {adults} ad{children > 0 ? ` + ${children} ni` : ''} · {startDate}
             </p>
-            <p className="font-mono-tabular text-lg font-black text-[#04334B]">
+            <p className="font-mono-tabular text-lg font-black text-[#041E42] dark:text-[#F6C700]">
               {formatSoles(priceBreakdown.totalCentavos)}
             </p>
           </div>
@@ -2128,7 +2128,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
               setCheckoutError(null);
               setCheckoutOpen(true);
             }}
-            className="min-h-[44px] px-5 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] disabled:opacity-50 border border-[#D9AA00] text-[#04334B] text-xs font-extrabold inline-flex items-center gap-1.5 chuspa-tactile-btn"
+            className="min-h-[44px] px-5 rounded-xl bg-[#F6C700] hover:bg-[#E4B800] disabled:opacity-50 border border-[#D9B000] text-[#041E42] text-xs font-extrabold inline-flex items-center gap-1.5 chuspa-tactile-btn"
           >
             <Navigation className="w-3.5 h-3.5" />
             <span>Pagar ({formatSoles(priceBreakdown.totalCentavos)})</span>

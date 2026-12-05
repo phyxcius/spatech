@@ -136,20 +136,20 @@ const MandatoryDocGate: React.FC<{
     <div
       className={`rounded-2xl border p-3.5 space-y-2 ${
         verified
-          ? 'border-emerald-500/40 bg-emerald-500/10'
-          : 'border-amber-500/45 bg-amber-500/10'
+          ? 'border-[#16A34A]/40 bg-[#16A34A]/10'
+          : 'border-[#C8AE5E]/50 bg-[#FFF6D6]/70 dark:bg-[#A6904B]/12'
       }`}
     >
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] uppercase tracking-wider font-bold text-amber-300">
+        <span className="text-[11px] uppercase tracking-wider font-bold text-[#8C7330] dark:text-[#C8AE5E]">
           Documento del Titular * ({contextLabel})
         </span>
         {verified && customerDoc ? (
-          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-300">
+          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#16A34A] dark:text-[#4ADE80]">
             <BadgeCheck className="w-3.5 h-3.5" /> {customerDoc.tipo} {customerDoc.numero} Verificado
           </span>
         ) : (
-          <span className="text-[10px] font-bold text-amber-300">Obligatorio para reservar</span>
+          <span className="text-[10px] font-bold text-[#8C7330] dark:text-[#C8AE5E]">Obligatorio para reservar</span>
         )}
       </div>
 
@@ -160,7 +160,7 @@ const MandatoryDocGate: React.FC<{
             setTipo(e.target.value as 'DNI' | 'RUC' | 'EXTRANJERO');
             setError(null);
           }}
-          className="min-h-[40px] px-2.5 rounded-xl border border-white/15 bg-[#07090E] text-xs font-bold text-white"
+          className="min-h-[40px] px-2.5 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#0E150F] text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]"
         >
           <option value="DNI">DNI (8)</option>
           <option value="RUC">RUC (11)</option>
@@ -190,13 +190,13 @@ const MandatoryDocGate: React.FC<{
           placeholder={
             tipo === 'DNI' ? 'DNI 8 dígitos' : tipo === 'RUC' ? 'RUC 11 dígitos' : 'Pasaporte / CE'
           }
-          className="flex-1 min-h-[40px] px-3 rounded-xl border border-white/15 bg-[#07090E] text-xs font-mono-tabular text-white"
+          className="flex-1 min-h-[40px] px-3 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#0E150F] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
         />
         <button
           type="button"
           onClick={() => void handleVerify()}
           disabled={loading}
-          className="min-h-[40px] px-3 rounded-xl bg-[#D4AF37] text-[#0B0E14] text-xs font-bold whitespace-nowrap"
+          className="min-h-[40px] px-3 rounded-xl bg-[#F6C700] hover:bg-[#E4B800] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#041E42] dark:text-[#0E150F] text-xs font-bold whitespace-nowrap"
         >
           {loading ? 'Validando...' : 'Validar'}
         </button>
@@ -208,20 +208,20 @@ const MandatoryDocGate: React.FC<{
           value={nombreExtra}
           onChange={(e) => setNombreExtra(e.target.value)}
           placeholder="Nombre completo del titular"
-          className="w-full min-h-[38px] px-3 rounded-xl border border-white/15 bg-[#07090E] text-xs text-white"
+          className="w-full min-h-[38px] px-3 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#0E150F] text-xs text-[#041E42] dark:text-[#F5F2E9]"
         />
       )}
 
       {verified && customerDoc ? (
-        <p className="text-[11px] text-emerald-300 font-medium">
+        <p className="text-[11px] text-[#16A34A] dark:text-[#4ADE80] font-medium">
           ✓ Titular: {customerDoc.nombre}
         </p>
       ) : (
-        <p className="text-[11px] text-amber-200">
+        <p className="text-[11px] text-[#4F5B69] dark:text-[#C8CFC4]">
           Obligatorio: ingresa y valida tu DNI, RUC o Pasaporte/CE para habilitar la reserva.
         </p>
       )}
-      {error && <p className="text-[11px] text-rose-400">{error}</p>}
+      {error && <p className="text-[11px] text-[#E11D48] dark:text-[#FB7185]">{error}</p>}
     </div>
   );
 };
@@ -467,26 +467,26 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
   return (
     <section className="space-y-6">
       {/* Cabecera de Doble Identidad Verificada */}
-      <div className="rounded-3xl border border-amber-500/30 bg-[#0D1117] text-slate-100 p-5 sm:p-6 shadow-2xl">
+      <div className="rounded-3xl border border-[#C8AE5E]/35 bg-[#041E42] dark:bg-[#141E16] text-[#F5F2E9] p-5 sm:p-6 shadow-2xl">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-4">
-            <div className="w-14 h-14 rounded-2xl bg-amber-500/15 border border-amber-500/40 flex items-center justify-center text-2xl shrink-0">
+            <div className="w-14 h-14 rounded-2xl bg-[#F6C700]/15 border border-[#C8AE5E]/40 flex items-center justify-center text-2xl shrink-0">
               🏪
             </div>
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-amber-400">
+                <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#F6C700] dark:text-[#C8AE5E]">
                   Comercio Local Verificado · Cusco
                 </span>
-                <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+                <span className="inline-flex items-center gap-1 text-[10px] font-semibold px-2.5 py-0.5 rounded-full bg-[#16A34A]/20 text-[#4ADE80] border border-[#16A34A]/35">
                   <BadgeCheck className="w-3 h-3" /> DNI Titular Verificado
                 </span>
               </div>
               <h2 className="font-display text-2xl sm:text-3xl font-semibold text-white">
                 Bodega & Minimarket El Sol · Vivero Los Sauces
               </h2>
-              <p className="text-xs text-slate-300">
-                Responsable: <span className="font-semibold text-amber-300">Doña Carmen Quispe • Titular</span> · Av. Cultura 812 · Entrega en 20 min con garantía PIN
+              <p className="text-xs text-[#C8CFC4]">
+                Responsable: <span className="font-semibold text-[#F6C700] dark:text-[#C8AE5E]">Doña Carmen Quispe • Titular</span> · Av. Cultura 812 · Entrega en 20 min con garantía PIN
               </p>
             </div>
           </div>
@@ -503,9 +503,9 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
                 note: 'Local comercial verificado en Av. Cultura 812, Cusco. Cuenta con balanza calibrada y despacho sellado para pedidos La Chuspa.',
               })
             }
-            className="min-h-[44px] px-4 py-2.5 rounded-2xl border border-amber-500/40 bg-amber-500/10 hover:bg-amber-500/20 text-amber-200 text-xs font-semibold flex items-center gap-2 shrink-0 transition-colors"
+            className="min-h-[44px] px-4 py-2.5 rounded-2xl border border-[#C8AE5E]/40 bg-[#C8AE5E]/15 hover:bg-[#C8AE5E]/25 text-[#F6C700] dark:text-[#F5F2E9] text-xs font-semibold flex items-center gap-2 shrink-0 transition-colors"
           >
-            <ZoomIn className="w-4 h-4 text-amber-400" />
+            <ZoomIn className="w-4 h-4 text-[#F6C700] dark:text-[#C8AE5E]" />
             <span>Ver Fachada HD</span>
           </button>
         </div>
@@ -513,55 +513,55 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
 
       {/* Vista Detalle de Producto (cuando se inspecciona un producto como Tierra Negra) */}
       {detailProduct ? (
-        <div className="rounded-3xl border border-emerald-500/35 bg-[#0D1117] text-slate-100 p-6 sm:p-8 space-y-6">
+        <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/30 bg-white dark:bg-[#141E16] text-[#041E42] dark:text-[#F5F2E9] p-6 sm:p-8 space-y-6">
           <button
             type="button"
             onClick={() => setDetailProduct(null)}
-            className="min-h-[40px] px-3.5 rounded-xl border border-white/15 text-xs font-semibold text-slate-200 inline-flex items-center gap-2 hover:border-amber-400/50"
+            className="min-h-[40px] px-3.5 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 text-xs font-semibold text-[#041E42] dark:text-[#F5F2E9] inline-flex items-center gap-2 hover:border-[#A6904B]"
           >
             <ArrowLeft className="w-4 h-4" />
             <span>Volver al catálogo</span>
           </button>
 
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            <div className="lg:col-span-5 rounded-2xl border border-white/10 bg-[#07090E] p-6 text-center space-y-4">
-              <div className="w-28 h-28 mx-auto rounded-3xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-6xl">
+            <div className="lg:col-span-5 rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-[#FAF7F0] dark:bg-[#0E150F] p-6 text-center space-y-4">
+              <div className="w-28 h-28 mx-auto rounded-3xl bg-[#16A34A]/10 border border-[#16A34A]/30 flex items-center justify-center text-6xl">
                 {detailProduct.emoji}
               </div>
               <div>
-                <span className="text-[11px] uppercase tracking-wider text-emerald-400 font-semibold">
+                <span className="text-[11px] uppercase tracking-wider text-[#16A34A] dark:text-[#4ADE80] font-semibold">
                   {detailProduct.proveedor}
                 </span>
-                <h3 className="font-display text-2xl font-semibold text-white mt-1">
+                <h3 className="font-display text-2xl font-semibold text-[#041E42] dark:text-[#F5F2E9] mt-1">
                   {detailProduct.nombre}
                 </h3>
-                <p className="text-xs text-slate-400 mt-1">{detailProduct.unidad}</p>
+                <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4] mt-1">{detailProduct.unidad}</p>
               </div>
               <div className="flex items-center justify-center gap-3 text-xs font-mono-tabular">
-                <span className="px-2.5 py-1 rounded-lg bg-white/5 border border-white/10 text-amber-300">
+                <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#141E16] border border-[#E2D9C6] dark:border-[#C8AE5E]/25 text-[#8C7330] dark:text-[#C8AE5E]">
                   {detailProduct.lote}
                 </span>
-                <span className="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/25 text-emerald-300">
+                <span className="px-2.5 py-1 rounded-lg bg-[#16A34A]/10 border border-[#16A34A]/25 text-[#16A34A] dark:text-[#4ADE80]">
                   Stock: {detailProduct.stock}
                 </span>
               </div>
-              <p className="font-mono-tabular text-3xl font-bold text-amber-400">
+              <p className="font-mono-tabular text-3xl font-bold text-[#8C7330] dark:text-[#F6C700]">
                 {fmtSoles(detailProduct.precioCentavos)}
               </p>
             </div>
 
             <div className="lg:col-span-7 space-y-5">
-              <p className="text-sm text-slate-300 leading-relaxed">{detailProduct.descripcion}</p>
+              <p className="text-sm text-[#4F5B69] dark:text-[#C8CFC4] leading-relaxed">{detailProduct.descripcion}</p>
 
               {detailProduct.composicion && (
-                <div className="rounded-2xl border border-white/10 bg-[#07090E] p-5 space-y-3">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-amber-400 flex items-center gap-2">
+                <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-[#FAF7F0] dark:bg-[#0E150F] p-5 space-y-3">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#8C7330] dark:text-[#C8AE5E] flex items-center gap-2">
                     <Sprout className="w-4 h-4" /> ¿Qué contiene esta mezcla?
                   </h4>
-                  <ul className="space-y-2 text-xs text-slate-200">
+                  <ul className="space-y-2 text-xs text-[#041E42] dark:text-[#F5F2E9]">
                     {detailProduct.composicion.map((c) => (
                       <li key={c} className="flex items-start gap-2">
-                        <CheckCircle2 className="w-4 h-4 text-emerald-400 shrink-0 mt-0.5" />
+                        <CheckCircle2 className="w-4 h-4 text-[#16A34A] dark:text-[#4ADE80] shrink-0 mt-0.5" />
                         <span>{c}</span>
                       </li>
                     ))}
@@ -570,11 +570,11 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
               )}
 
               {detailProduct.beneficios && (
-                <div className="rounded-2xl border border-emerald-500/25 bg-emerald-500/5 p-5 space-y-2.5">
-                  <h4 className="text-xs font-bold uppercase tracking-wider text-emerald-400 flex items-center gap-2">
+                <div className="rounded-2xl border border-[#16A34A]/25 bg-[#16A34A]/5 p-5 space-y-2.5">
+                  <h4 className="text-xs font-bold uppercase tracking-wider text-[#16A34A] dark:text-[#4ADE80] flex items-center gap-2">
                     <Leaf className="w-4 h-4" /> Beneficios para tus plantas
                   </h4>
-                  <ul className="space-y-1.5 text-xs text-slate-300">
+                  <ul className="space-y-1.5 text-xs text-[#4F5B69] dark:text-[#C8CFC4]">
                     {detailProduct.beneficios.map((b) => (
                       <li key={b}>• {b}</li>
                     ))}
@@ -590,7 +590,7 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
                       `${detailProduct.nombre}. ${detailProduct.descripcion} Precio ${fmtSoles(detailProduct.precioCentavos)}. Stock disponible de ${detailProduct.stock} unidades.`
                     )
                   }
-                  className="min-h-[48px] px-5 rounded-2xl border border-amber-500/40 bg-amber-500/10 text-amber-300 text-xs font-semibold flex items-center gap-2"
+                  className="min-h-[48px] px-5 rounded-2xl border border-[#C8AE5E]/40 bg-[#FFF6D6] dark:bg-[#A6904B]/15 text-[#041E42] dark:text-[#C8AE5E] text-xs font-semibold flex items-center gap-2"
                 >
                   <Volume2 className="w-4 h-4" />
                   <span>Preguntar al Agente (Voz)</span>
@@ -601,7 +601,7 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
                     addToCart(detailProduct);
                     setDetailProduct(null);
                   }}
-                  className="flex-1 min-h-[48px] px-6 rounded-2xl bg-emerald-500 text-slate-950 text-xs font-bold flex items-center justify-center gap-2 hover:bg-emerald-400 transition-colors"
+                  className="flex-1 min-h-[48px] px-6 rounded-2xl bg-[#F6C700] hover:bg-[#E4B800] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#041E42] dark:text-[#0E150F] text-xs font-extrabold flex items-center justify-center gap-2 transition-colors chuspa-tactile-btn"
                 >
                   <ShoppingBasket className="w-4 h-4" />
                   <span>Apartar para Recojo / Delivery</span>
@@ -614,15 +614,15 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           {/* Catálogo + Buscador */}
           <div className="lg:col-span-7 space-y-4">
-            <div className="rounded-2xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#0D1117] p-4 space-y-3">
+            <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] p-4 space-y-3">
               <div className="relative">
-                <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                <Search className="w-4 h-4 text-[#7B8694] dark:text-[#B8B2A4] absolute left-3.5 top-3.5" />
                 <input
                   type="text"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Buscar leche, arroz, tierra negra para plantas..."
-                  className="w-full min-h-[44px] pl-10 pr-4 rounded-xl border border-black/15 dark:border-white/15 bg-[#F8F7F4] dark:bg-[#07090E] text-sm text-[#14171F] dark:text-slate-100"
+                  className="w-full min-h-[44px] pl-10 pr-4 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-sm text-[#041E42] dark:text-[#F5F2E9]"
                 />
               </div>
               <div className="flex flex-wrap gap-2">
@@ -633,8 +633,8 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
                     onClick={() => setCatFilter(cat)}
                     className={`min-h-[36px] px-3.5 rounded-xl text-xs font-semibold border transition-colors ${
                       catFilter === cat
-                        ? 'bg-[#D4AF37] text-[#0B0E14] border-[#D4AF37]'
-                        : 'border-black/10 dark:border-white/10 text-[#555B66] dark:text-slate-300'
+                        ? 'bg-[#F6C700] dark:bg-[#A6904B] text-[#041E42] dark:text-[#0E150F] border-[#D9B000] dark:border-[#C8AE5E]'
+                        : 'border-[#E2D9C6] dark:border-[#C8AE5E]/20 text-[#4F5B69] dark:text-[#C8CFC4]'
                     }`}
                   >
                     {cat}
@@ -647,7 +647,7 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
               {filtered.map((p) => (
                 <article
                   key={p.id}
-                  className="rounded-2xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#0D1117] p-5 flex flex-col justify-between gap-4"
+                  className="rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] p-5 flex flex-col justify-between gap-4"
                 >
                   <div className="space-y-3">
                     <div className="flex items-start justify-between gap-3">
@@ -663,48 +663,48 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
                             note: p.descripcion,
                           })
                         }
-                        className="relative w-16 h-16 rounded-2xl bg-[#F8F7F4] dark:bg-[#07090E] border border-amber-500/30 flex items-center justify-center text-3xl shrink-0 group hover:border-amber-400"
+                        className="relative w-16 h-16 rounded-2xl bg-[#FAF7F0] dark:bg-[#0E150F] border border-[#C8AE5E]/35 flex items-center justify-center text-3xl shrink-0 group hover:border-[#A6904B]"
                         title="Inspeccionar en Zoom HD"
                       >
                         <span>{p.emoji}</span>
-                        <span className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center shadow">
+                        <span className="absolute -bottom-1.5 -right-1.5 w-6 h-6 rounded-full bg-[#F6C700] dark:bg-[#A6904B] text-[#041E42] dark:text-[#0E150F] flex items-center justify-center shadow">
                           <ZoomIn className="w-3.5 h-3.5" />
                         </span>
                       </button>
 
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center justify-between gap-1">
-                          <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-600 dark:text-amber-400">
+                          <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8C7330] dark:text-[#C8AE5E]">
                             {p.categoria}
                           </span>
-                          <span className="text-[10px] font-mono-tabular text-emerald-600 dark:text-emerald-400">
+                          <span className="text-[10px] font-mono-tabular text-[#16A34A] dark:text-[#4ADE80]">
                             Stock: {p.stock}
                           </span>
                         </div>
-                        <h3 className="font-display text-lg font-semibold leading-snug text-[#14171F] dark:text-white mt-0.5">
+                        <h3 className="font-display text-lg font-semibold leading-snug text-[#041E42] dark:text-[#F5F2E9] mt-0.5">
                           {p.nombre}
                         </h3>
-                        <p className="text-[11px] text-[#6A717E] dark:text-slate-400 mt-0.5">
+                        <p className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4] mt-0.5">
                           {p.unidad}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between text-[11px] font-mono-tabular text-slate-500 dark:text-slate-400 bg-[#F8F7F4] dark:bg-[#07090E] px-3 py-1.5 rounded-xl">
+                    <div className="flex items-center justify-between text-[11px] font-mono-tabular text-[#4F5B69] dark:text-[#B8B2A4] bg-[#FAF7F0] dark:bg-[#0E150F] px-3 py-1.5 rounded-xl">
                       <span>{p.lote}</span>
                       <span>{p.vence}</span>
                     </div>
                   </div>
 
-                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-black/10 dark:border-white/10">
+                  <div className="flex items-center justify-between gap-2 pt-3 border-t border-[#EFE9DA] dark:border-[#243227]">
                     <div>
-                      <p className="font-mono-tabular text-lg font-bold text-[#14171F] dark:text-amber-400">
+                      <p className="font-mono-tabular text-lg font-bold text-[#041E42] dark:text-[#F6C700]">
                         {fmtSoles(p.precioCentavos)}
                       </p>
                       <button
                         type="button"
                         onClick={() => setDetailProduct(p)}
-                        className="text-[11px] text-[#9A7B2C] dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
+                        className="text-[11px] text-[#8C7330] dark:text-[#4ADE80] hover:underline inline-flex items-center gap-1"
                       >
                         <Eye className="w-3 h-3" /> Ver detalle
                       </button>
@@ -712,7 +712,7 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
                     <button
                       type="button"
                       onClick={() => addToCart(p)}
-                      className="min-h-[42px] px-4 rounded-xl bg-[#14213D] dark:bg-[#D4AF37] text-white dark:text-[#0B0E14] text-xs font-bold flex items-center gap-1.5 hover:opacity-90"
+                      className="min-h-[42px] px-4 rounded-xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#F6C700] dark:text-[#0E150F] text-xs font-bold flex items-center gap-1.5"
                     >
                       <Plus className="w-3.5 h-3.5" />
                       <span>Agregar</span>
@@ -724,15 +724,15 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
           </div>
 
           {/* Canasta Dinámica en Vivo */}
-          <div className="lg:col-span-5 rounded-3xl border border-amber-500/35 bg-[#0D1117] text-slate-100 p-5 sm:p-6 space-y-5 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-white/10 pb-3.5">
+          <div className="lg:col-span-5 rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/35 bg-white dark:bg-[#141E16] text-[#041E42] dark:text-[#F5F2E9] p-5 sm:p-6 space-y-5 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-[#EFE9DA] dark:border-[#243227] pb-3.5">
               <div className="flex items-center gap-2.5">
-                <ShoppingBasket className="w-5 h-5 text-amber-400" />
+                <ShoppingBasket className="w-5 h-5 text-[#8C7330] dark:text-[#C8AE5E]" />
                 <div>
-                  <h3 className="text-sm font-bold text-white uppercase tracking-wider">
+                  <h3 className="text-sm font-bold text-[#041E42] dark:text-[#F5F2E9] uppercase tracking-wider">
                     Canasta Dinámica
                   </h3>
-                  <p className="text-[11px] text-slate-400">
+                  <p className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">
                     {totalItems} {totalItems === 1 ? 'producto' : 'productos'} seleccionados
                   </p>
                 </div>
@@ -744,7 +744,7 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
                     setCart([]);
                     setCheckoutPin(null);
                   }}
-                  className="text-[11px] text-red-400 hover:text-red-300 font-semibold"
+                  className="text-[11px] text-[#E11D48] dark:text-[#FB7185] hover:underline font-semibold"
                 >
                   Vaciar todo
                 </button>
@@ -752,7 +752,7 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
             </div>
 
             {cart.length === 0 ? (
-              <div className="py-10 text-center text-xs text-slate-400">
+              <div className="py-10 text-center text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
                 Tu canasta está vacía. Agrega productos del catálogo para armar tu pedido.
               </div>
             ) : (
@@ -760,13 +760,13 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
                 {cart.map(({ product, qty }) => (
                   <div
                     key={product.id}
-                    className="rounded-2xl border border-white/10 bg-[#07090E] p-3.5 flex items-center justify-between gap-3"
+                    className="rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-[#FAF7F0] dark:bg-[#0E150F] p-3.5 flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0">
                       <span className="text-2xl shrink-0">{product.emoji}</span>
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-white truncate">{product.nombre}</p>
-                        <p className="text-[11px] font-mono-tabular text-amber-400">
+                        <p className="text-xs font-semibold text-[#041E42] dark:text-[#F5F2E9] truncate">{product.nombre}</p>
+                        <p className="text-[11px] font-mono-tabular text-[#8C7330] dark:text-[#C8AE5E]">
                           {fmtSoles(product.precioCentavos)} c/u
                         </p>
                       </div>
@@ -777,7 +777,7 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
                         type="button"
                         onClick={() => updateQty(product.id, -1)}
                         aria-label="Disminuir cantidad"
-                        className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center hover:border-amber-400"
+                        className="w-8 h-8 rounded-lg bg-white dark:bg-[#18241A] border border-[#D8D0BE] dark:border-[#C8AE5E]/25 flex items-center justify-center hover:border-[#A6904B]"
                       >
                         <Minus className="w-3.5 h-3.5" />
                       </button>
@@ -788,7 +788,7 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
                         type="button"
                         onClick={() => updateQty(product.id, 1)}
                         aria-label="Aumentar cantidad"
-                        className="w-8 h-8 rounded-lg bg-white/5 border border-white/10 flex items-center justify-center hover:border-amber-400"
+                        className="w-8 h-8 rounded-lg bg-white dark:bg-[#18241A] border border-[#D8D0BE] dark:border-[#C8AE5E]/25 flex items-center justify-center hover:border-[#A6904B]"
                       >
                         <Plus className="w-3.5 h-3.5" />
                       </button>
@@ -796,7 +796,7 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
                         type="button"
                         onClick={() => updateQty(product.id, -qty)}
                         aria-label="Quitar producto"
-                        className="w-8 h-8 rounded-lg text-red-400 hover:bg-red-500/10 flex items-center justify-center"
+                        className="w-8 h-8 rounded-lg text-[#E11D48] dark:text-[#FB7185] hover:bg-[#E11D48]/10 flex items-center justify-center"
                       >
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
@@ -806,39 +806,39 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
               </div>
             )}
 
-            <div className="rounded-2xl bg-[#07090E] border border-white/10 p-4 space-y-2">
-              <div className="flex items-center justify-between text-xs text-slate-400">
+            <div className="rounded-2xl bg-[#FAF7F0] dark:bg-[#0E150F] border border-[#E2D9C6] dark:border-[#C8AE5E]/20 p-4 space-y-2">
+              <div className="flex items-center justify-between text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
                 <span>Subtotal productos</span>
-                <span className="font-mono-tabular text-white">{fmtSoles(subtotalCentavos)}</span>
+                <span className="font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]">{fmtSoles(subtotalCentavos)}</span>
               </div>
-              <div className="flex items-center justify-between text-xs text-slate-400">
+              <div className="flex items-center justify-between text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
                 <span>Delivery asegurado Cusco</span>
-                <span className="font-mono-tabular text-emerald-400">Gratis (Socio VIP)</span>
+                <span className="font-mono-tabular text-[#16A34A] dark:text-[#4ADE80]">Gratis (Socio VIP)</span>
               </div>
-              <div className="flex items-center justify-between pt-2 border-t border-white/10">
-                <span className="text-xs font-bold uppercase tracking-wider text-slate-200">
+              <div className="flex items-center justify-between pt-2 border-t border-[#EFE9DA] dark:border-[#243227]">
+                <span className="text-xs font-bold uppercase tracking-wider text-[#041E42] dark:text-[#F5F2E9]">
                   Total con Garantía PIN
                 </span>
-                <span className="font-mono-tabular text-2xl font-bold text-amber-400">
+                <span className="font-mono-tabular text-2xl font-bold text-[#8C7330] dark:text-[#F6C700]">
                   {fmtSoles(subtotalCentavos)}
                 </span>
               </div>
             </div>
 
             {checkoutPin ? (
-              <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-4 space-y-2">
-                <p className="text-xs font-bold text-emerald-300 flex items-center gap-1.5">
+              <div className="rounded-2xl border border-[#16A34A]/40 bg-[#16A34A]/10 p-4 space-y-2">
+                <p className="text-xs font-bold text-[#16A34A] dark:text-[#4ADE80] flex items-center gap-1.5">
                   <CheckCircle2 className="w-4 h-4" /> Pedido {checkoutPin.codigo} Confirmado
                 </p>
-                <p className="text-xs text-slate-200">
+                <p className="text-xs text-[#041E42] dark:text-[#F5F2E9]">
                   {checkoutPin.itemsCount} artículos · Total{' '}
                   <span className="font-mono-tabular font-bold">
                     {fmtSoles(checkoutPin.totalCentavos)}
                   </span>
                 </p>
-                <div className="flex items-center justify-between bg-[#07090E] rounded-xl px-4 py-2.5 border border-emerald-500/30">
-                  <span className="text-[11px] text-slate-400">Tu PIN de entrega:</span>
-                  <span className="font-mono-tabular text-xl font-bold tracking-[0.25em] text-amber-400">
+                <div className="flex items-center justify-between bg-[#0E150F] rounded-xl px-4 py-2.5 border border-[#16A34A]/30">
+                  <span className="text-[11px] text-[#C8CFC4]">Tu PIN de entrega:</span>
+                  <span className="font-mono-tabular text-xl font-bold tracking-[0.25em] text-[#F6C700]">
                     {checkoutPin.pin}
                   </span>
                 </div>
@@ -850,7 +850,7 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
                   onVerified={handleDocVerified}
                   contextLabel="Bodega / Vivero"
                 />
-                {docError && <p className="text-[11px] text-rose-400">{docError}</p>}
+                {docError && <p className="text-[11px] text-[#E11D48] dark:text-[#FB7185]">{docError}</p>}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                   <input
                     type="text"
@@ -858,7 +858,7 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
                     value={clienteNombre}
                     onChange={(e) => setClienteNombre(e.target.value)}
                     placeholder="Tu nombre"
-                    className="min-h-[42px] px-3.5 rounded-xl border border-white/15 bg-[#07090E] text-xs text-white"
+                    className="min-h-[42px] px-3.5 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-xs text-[#041E42] dark:text-[#F5F2E9]"
                   />
                   <input
                     type="tel"
@@ -866,7 +866,7 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
                     value={clienteTel}
                     onChange={(e) => setClienteTel(e.target.value)}
                     placeholder="WhatsApp (+51...)"
-                    className="min-h-[42px] px-3.5 rounded-xl border border-white/15 bg-[#07090E] text-xs text-white"
+                    className="min-h-[42px] px-3.5 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-xs text-[#041E42] dark:text-[#F5F2E9]"
                   />
                 </div>
                 <div className="space-y-2.5">
@@ -881,8 +881,8 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
                         }}
                         className={`min-h-[38px] rounded-xl text-xs font-bold border ${
                           metodoPago === m
-                            ? 'bg-[#D4AF37] text-[#0B0E14] border-transparent'
-                            : 'border-white/15 text-slate-300'
+                            ? 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] border-transparent'
+                            : 'border-[#D8D0BE] dark:border-[#C8AE5E]/25 text-[#4F5B69] dark:text-[#C8CFC4]'
                         }`}
                       >
                         {m}
@@ -913,7 +913,7 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
                 <button
                   type="submit"
                   disabled={cart.length === 0 || !isDocValid}
-                  className="w-full min-h-[48px] rounded-2xl bg-[#D4AF37] text-[#0B0E14] text-xs font-bold uppercase tracking-wider hover:opacity-90 disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="w-full min-h-[48px] rounded-2xl bg-[#F6C700] hover:bg-[#E4B800] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#041E42] dark:text-[#0E150F] text-xs font-extrabold uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed chuspa-tactile-btn"
                 >
                   {isDocValid
                     ? 'Confirmar Pedido con PIN de Entrega'
@@ -933,51 +933,51 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
           aria-label="Inspección Zoom HD"
           className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
         >
-          <div className="w-full max-w-md rounded-3xl bg-[#0D1117] border-2 border-amber-500/40 p-6 space-y-4 text-slate-100 shadow-2xl">
+          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#141E16] border-2 border-[#C8AE5E]/40 p-6 space-y-4 text-[#041E42] dark:text-[#F5F2E9] shadow-2xl">
             <div className="flex items-start justify-between gap-3">
               <div>
-                <p className="text-[10px] uppercase tracking-[0.2em] text-amber-400 font-bold">
+                <p className="text-[10px] uppercase tracking-[0.2em] text-[#8C7330] dark:text-[#C8AE5E] font-bold">
                   Inspección Visual HD · Mostrador
                 </p>
-                <h3 className="font-display text-xl font-semibold text-white mt-0.5">
+                <h3 className="font-display text-xl font-semibold text-[#041E42] dark:text-[#F5F2E9] mt-0.5">
                   {zoomTarget.title}
                 </h3>
-                <p className="text-xs text-slate-400">{zoomTarget.subtitle}</p>
+                <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">{zoomTarget.subtitle}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setZoomTarget(null)}
                 aria-label="Cerrar Zoom HD"
-                className="w-10 h-10 rounded-xl border border-white/10 flex items-center justify-center text-slate-300 hover:text-white"
+                className="w-10 h-10 rounded-xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 flex items-center justify-center text-[#4F5B69] dark:text-[#C8CFC4] hover:text-[#041E42] dark:hover:text-white"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            <div className="rounded-2xl bg-[#07090E] border border-white/10 py-10 flex flex-col items-center justify-center gap-3">
+            <div className="rounded-2xl bg-[#FAF7F0] dark:bg-[#0E150F] border border-[#E2D9C6] dark:border-[#C8AE5E]/20 py-10 flex flex-col items-center justify-center gap-3">
               <span className="text-7xl">{zoomTarget.emoji}</span>
-              <span className="text-[11px] font-mono-tabular px-3 py-1 rounded-full bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">
+              <span className="text-[11px] font-mono-tabular px-3 py-1 rounded-full bg-[#16A34A]/15 text-[#16A34A] dark:text-[#4ADE80] border border-[#16A34A]/30">
                 ✓ Sello & Integridad Verificados
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-2 text-xs font-mono-tabular">
-              <div className="rounded-xl bg-[#07090E] border border-white/10 p-3">
-                <span className="text-[10px] text-slate-400 block">Registro</span>
-                <span className="text-amber-300 font-semibold">{zoomTarget.lote}</span>
+              <div className="rounded-xl bg-[#FAF7F0] dark:bg-[#0E150F] border border-[#E2D9C6] dark:border-[#C8AE5E]/20 p-3">
+                <span className="text-[10px] text-[#4F5B69] dark:text-[#B8B2A4] block">Registro</span>
+                <span className="text-[#8C7330] dark:text-[#C8AE5E] font-semibold">{zoomTarget.lote}</span>
               </div>
-              <div className="rounded-xl bg-[#07090E] border border-white/10 p-3">
-                <span className="text-[10px] text-slate-400 block">Vigencia</span>
-                <span className="text-emerald-300 font-semibold">{zoomTarget.vence}</span>
+              <div className="rounded-xl bg-[#FAF7F0] dark:bg-[#0E150F] border border-[#E2D9C6] dark:border-[#C8AE5E]/20 p-3">
+                <span className="text-[10px] text-[#4F5B69] dark:text-[#B8B2A4] block">Vigencia</span>
+                <span className="text-[#16A34A] dark:text-[#4ADE80] font-semibold">{zoomTarget.vence}</span>
               </div>
             </div>
 
-            <p className="text-xs text-slate-300 leading-relaxed">{zoomTarget.note}</p>
+            <p className="text-xs text-[#4F5B69] dark:text-[#C8CFC4] leading-relaxed">{zoomTarget.note}</p>
 
             <button
               type="button"
               onClick={() => setZoomTarget(null)}
-              className="w-full min-h-[44px] rounded-xl bg-[#D4AF37] text-[#0B0E14] text-xs font-bold"
+              className="w-full min-h-[44px] rounded-xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#F6C700] dark:text-[#0E150F] text-xs font-bold"
             >
               Cerrar Vista HD
             </button>
@@ -1218,10 +1218,10 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
 
   return (
     <section className="space-y-6">
-      <div className="rounded-3xl border border-black/10 dark:border-white/10 bg-[#0D1117] text-slate-100 p-6 space-y-5 shadow-2xl">
+      <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-[#041E42] dark:bg-[#141E16] text-[#FAF7F0] dark:text-[#F5F2E9] p-6 space-y-5 shadow-2xl">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="space-y-1">
-            <p className="text-[10px] uppercase tracking-[0.2em] text-amber-400 font-bold">
+            <p className="text-[10px] uppercase tracking-[0.2em] text-[#F6C700] dark:text-[#C8AE5E] font-bold">
               Chuspa Oficios Universal · Todos los Oficios del Mundo
             </p>
             <h2 className="font-display text-2xl sm:text-3xl font-semibold text-white">
@@ -1229,14 +1229,14 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
             </h2>
           </div>
 
-          <div className="inline-flex rounded-2xl bg-[#07090E] border border-white/10 p-1">
+          <div className="inline-flex rounded-2xl bg-[#031632] dark:bg-[#0E150F] border border-white/15 dark:border-[#2E3D31] p-1">
             <button
               type="button"
               onClick={() => setModo('INMEDIATO')}
               className={`min-h-[40px] px-4 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${
                 modo === 'INMEDIATO'
-                  ? 'bg-emerald-500 text-slate-950'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'bg-[#16A34A] text-white'
+                  : 'text-[#D5CBB8] hover:text-white'
               }`}
             >
               <Zap className="w-3.5 h-3.5" />
@@ -1247,8 +1247,8 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
               onClick={() => setModo('PROGRAMAR')}
               className={`min-h-[40px] px-4 rounded-xl text-xs font-bold flex items-center gap-1.5 transition-colors ${
                 modo === 'PROGRAMAR'
-                  ? 'bg-[#D4AF37] text-[#0B0E14]'
-                  : 'text-slate-300 hover:text-white'
+                  ? 'bg-[#F6C700] dark:bg-[#A6904B] text-[#041E42] dark:text-[#0E150F]'
+                  : 'text-[#D5CBB8] hover:text-white'
               }`}
             >
               <CalendarClock className="w-3.5 h-3.5" />
@@ -1268,12 +1268,12 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
             onSelectOficio={handleSelectUniversalOficio}
           />
 
-          <div className="rounded-2xl border border-amber-500/30 bg-[#07090E] p-3.5 space-y-1.5">
+          <div className="rounded-2xl border border-[#F6C700]/35 dark:border-[#C8AE5E]/30 bg-[#031632] dark:bg-[#0E150F] p-3.5 space-y-1.5">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">
+              <span className="text-[10px] uppercase tracking-wider font-bold text-[#D5CBB8] dark:text-[#B8B2A4]">
                 Trabajo o necesidad específica
               </span>
-              <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-semibold border border-amber-500/30">
+              <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#F6C700]/20 dark:bg-[#C8AE5E]/20 text-[#F6C700] dark:text-[#C8AE5E] font-semibold border border-[#F6C700]/35 dark:border-[#C8AE5E]/35">
                 {OFICIO_TARIFA_LABELS[selectedOficio.tipo_tarifa_sugerida]}
               </span>
             </div>
@@ -1281,7 +1281,7 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
               type="text"
               value={solicitud}
               onChange={(e) => setSolicitud(e.target.value)}
-              className="w-full bg-transparent text-sm font-semibold text-white focus:outline-none border-b border-white/10 focus:border-amber-400 pb-1"
+              className="w-full bg-transparent text-sm font-semibold text-white focus:outline-none border-b border-white/15 focus:border-[#F6C700] dark:focus:border-[#C8AE5E] pb-1"
             />
           </div>
         </div>
@@ -1294,8 +1294,8 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
               onClick={() => handleSelectUniversalOficio(item)}
               className={`min-h-[34px] px-3 rounded-xl text-xs font-semibold border transition-colors ${
                 selectedOficio.oficio_id === item.oficio_id
-                  ? 'bg-amber-400 text-slate-950 border-amber-400'
-                  : 'border-white/15 text-slate-300 hover:border-amber-400/50'
+                  ? 'bg-[#F6C700] dark:bg-[#A6904B] text-[#041E42] dark:text-[#0E150F] border-[#F6C700] dark:border-[#C8AE5E]'
+                  : 'border-white/15 dark:border-[#2E3D31] text-[#D5CBB8] hover:border-[#F6C700]/60 dark:hover:border-[#C8AE5E]/60'
               }`}
             >
               {item.nombre_oficial}
@@ -1305,7 +1305,7 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
 
         {modo === 'PROGRAMAR' && (
           <div className="flex flex-wrap items-center gap-3 text-xs">
-            <span className="text-slate-400">Horario preferido:</span>
+            <span className="text-[#D5CBB8] dark:text-[#B8B2A4]">Horario preferido:</span>
             {['Hoy · 16:00 hrs', 'Mañana · 09:00 AM', 'Mañana · 15:00 hrs'].map((slot) => (
               <button
                 key={slot}
@@ -1313,8 +1313,8 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
                 onClick={() => setFechaProg(slot)}
                 className={`px-3 py-1.5 rounded-lg border font-mono-tabular ${
                   fechaProg === slot
-                    ? 'border-[#D4AF37] bg-[#D4AF37]/15 text-amber-300'
-                    : 'border-white/10 text-slate-400'
+                    ? 'border-[#F6C700] dark:border-[#C8AE5E] bg-[#F6C700]/15 dark:bg-[#C8AE5E]/15 text-[#F6C700] dark:text-[#C8AE5E]'
+                    : 'border-white/15 dark:border-[#2E3D31] text-[#D5CBB8] dark:text-[#B8B2A4]'
                 }`}
               >
                 {slot}
@@ -1325,22 +1325,22 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
       </div>
 
       {visitBooking && (
-        <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-2xl border border-[#16A34A]/40 bg-[#16A34A]/10 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <p className="text-xs font-bold text-emerald-500 uppercase tracking-wider">
+            <p className="text-xs font-bold text-[#15803D] dark:text-[#4ADE80] uppercase tracking-wider">
               ✓ Visita / Servicio Confirmado ({visitBooking.codigo})
             </p>
-            <p className="text-sm font-semibold text-[#14171F] dark:text-white">
+            <p className="text-sm font-semibold text-[#041E42] dark:text-[#F5F2E9]">
               {visitBooking.tech.nombre} · {visitBooking.horario}
             </p>
-            <p className="text-xs text-[#6A717E] dark:text-slate-300">
+            <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
               Solicitud: {solicitud}
               {visitBooking.detalles ? ` · ${visitBooking.detalles}` : ''} · Pago protegido al aprobar
             </p>
           </div>
-          <div className="rounded-xl bg-[#07090E] border border-emerald-500/30 px-4 py-2.5 text-center">
-            <span className="text-[10px] text-slate-400 block">PIN de Llegada</span>
-            <span className="font-mono-tabular text-2xl font-bold tracking-[0.25em] text-amber-400">
+          <div className="rounded-xl bg-[#041E42] dark:bg-[#0E150F] border border-[#16A34A]/40 px-4 py-2.5 text-center">
+            <span className="text-[10px] text-[#D5CBB8] dark:text-[#B8B2A4] block">PIN de Llegada</span>
+            <span className="font-mono-tabular text-2xl font-bold tracking-[0.25em] text-[#F6C700] dark:text-[#C8AE5E]">
               {visitBooking.pin}
             </span>
           </div>
@@ -1351,16 +1351,16 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
         {visibleTechs.map((tech) => (
           <article
             key={tech.id}
-            className={`rounded-2xl border bg-white dark:bg-[#0D1117] p-6 flex flex-col justify-between gap-4 ${
+            className={`rounded-2xl border bg-[#FAF7F0] dark:bg-[#141E16] p-6 flex flex-col justify-between gap-4 ${
               tech.masCercano
-                ? 'border-emerald-500/50 shadow-lg'
-                : 'border-black/10 dark:border-white/10'
+                ? 'border-[#16A34A]/50 shadow-lg'
+                : 'border-[#E2D9C6] dark:border-[#243227]'
             }`}
           >
             <div className="space-y-3">
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                  <div className="w-12 h-12 rounded-2xl bg-[#FFF6D6] dark:bg-[#C8AE5E]/15 border border-[#D9B000]/40 dark:border-[#C8AE5E]/35 flex items-center justify-center text-[#8C7330] dark:text-[#C8AE5E]">
                     {tech.oficio === 'Gasfitería' ? (
                       <Wrench className="w-5 h-5" />
                     ) : tech.oficio === 'Electricidad' ? (
@@ -1371,42 +1371,42 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
-                      <h3 className="font-display text-xl font-semibold text-[#14171F] dark:text-white">
+                      <h3 className="font-display text-xl font-semibold text-[#041E42] dark:text-[#F5F2E9]">
                         {tech.nombre}
                       </h3>
-                      <BadgeCheck className="w-4 h-4 text-emerald-400 shrink-0" />
+                      <BadgeCheck className="w-4 h-4 text-[#16A34A] dark:text-[#4ADE80] shrink-0" />
                     </div>
-                    <p className="text-xs text-[#6A717E] dark:text-slate-400">
+                    <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
                       ★ {tech.rating.toFixed(1)} • {tech.trabajos} trabajos ·{' '}
                       {modo === 'INMEDIATO' ? `Llega en ~${tech.etaMin} min` : fechaProg}
                     </p>
                   </div>
                 </div>
                 {tech.masCercano && (
-                  <span className="text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-emerald-500/15 text-emerald-500 dark:text-emerald-300 border border-emerald-500/30 shrink-0">
+                  <span className="text-[10px] font-bold uppercase px-2.5 py-1 rounded-full bg-[#16A34A]/15 text-[#15803D] dark:text-[#4ADE80] border border-[#16A34A]/35 shrink-0">
                     Más Cercano
                   </span>
                 )}
               </div>
 
-              <p className="text-xs text-[#555B66] dark:text-slate-300 leading-relaxed">
+              <p className="text-xs text-[#4F5B69] dark:text-[#D5CBB8] leading-relaxed">
                 {tech.especialidad}
               </p>
             </div>
 
-            <div className="flex items-center justify-between gap-4 pt-3 border-t border-black/10 dark:border-white/10">
+            <div className="flex items-center justify-between gap-4 pt-3 border-t border-[#E2D9C6] dark:border-[#243227]">
               <div>
-                <span className="text-[10px] uppercase tracking-wider text-[#6A717E] dark:text-slate-400 block">
+                <span className="text-[10px] uppercase tracking-wider text-[#4F5B69] dark:text-[#B8B2A4] block">
                   Tarifa de diagnóstico / visita
                 </span>
-                <span className="font-mono-tabular text-xl font-bold text-[#14171F] dark:text-amber-400">
+                <span className="font-mono-tabular text-xl font-bold text-[#041E42] dark:text-[#C8AE5E]">
                   {fmtSoles(tech.tarifaCentavos)}
                 </span>
               </div>
               <button
                 type="button"
                 onClick={() => setSelectedTech(tech)}
-                className="min-h-[44px] px-5 rounded-xl bg-[#14213D] dark:bg-[#D4AF37] text-white dark:text-[#0B0E14] text-xs font-bold whitespace-nowrap hover:opacity-90"
+                className="min-h-[44px] px-5 rounded-xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-white dark:text-[#0E150F] text-xs font-bold whitespace-nowrap transition-colors"
               >
                 Solicitar Visita
               </button>
@@ -1422,16 +1422,16 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
           aria-label="Solicitar técnico"
           className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
         >
-          <div className="w-full max-w-md rounded-3xl bg-[#0D1117] border border-amber-500/35 p-6 space-y-4 text-slate-100">
+          <div className="w-full max-w-md rounded-3xl bg-[#FAF7F0] dark:bg-[#141E16] border border-[#E2D9C6] dark:border-[#C8AE5E]/35 p-6 space-y-4 text-[#041E42] dark:text-[#F5F2E9] shadow-2xl">
             <div className="flex items-start justify-between">
               <div>
-                <p className="text-[10px] uppercase tracking-wider text-amber-400 font-bold">
+                <p className="text-[10px] uppercase tracking-wider text-[#8C7330] dark:text-[#C8AE5E] font-bold">
                   Pago Protegido con PIN
                 </p>
-                <h3 className="font-display text-2xl font-semibold text-white">
+                <h3 className="font-display text-2xl font-semibold text-[#041E42] dark:text-[#F5F2E9]">
                   {selectedTech.nombre}
                 </h3>
-                <p className="text-xs text-slate-400">
+                <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
                   Visita técnica: {fmtSoles(selectedTech.tarifaCentavos)} · {solicitud}
                 </p>
               </div>
@@ -1439,7 +1439,7 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
                 type="button"
                 onClick={() => setSelectedTech(null)}
                 aria-label="Cerrar"
-                className="w-10 h-10 rounded-xl border border-white/10 flex items-center justify-center"
+                className="w-10 h-10 rounded-xl border border-[#D8D0BE] dark:border-[#2E3D31] text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center hover:bg-[#EFE9DA] dark:hover:bg-[#1F2D21]"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -1450,16 +1450,16 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
                 onVerified={handleDocVerified}
                 contextLabel="Visita Técnica"
               />
-              {docError && <p className="text-[11px] text-rose-400">{docError}</p>}
+              {docError && <p className="text-[11px] text-[#E11D48] dark:text-[#FB7185]">{docError}</p>}
               {selectedOficio.atributos_clave.length > 0 && (
-                <div className="rounded-2xl border border-white/10 bg-[#07090E] p-3 space-y-2">
-                  <p className="text-[10px] uppercase tracking-wider font-bold text-amber-400">
+                <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#243227] bg-white dark:bg-[#0E150F] p-3 space-y-2">
+                  <p className="text-[10px] uppercase tracking-wider font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                     Detalles de {selectedOficio.nombre_oficial}
                   </p>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     {selectedOficio.atributos_clave.map((attr) => (
                       <div key={attr.clave}>
-                        <label className="block text-[10px] text-slate-300 mb-0.5">
+                        <label className="block text-[10px] text-[#4F5B69] dark:text-[#D5CBB8] mb-0.5">
                           {attr.etiqueta}
                         </label>
                         {attr.tipo_dato === 'booleano' ? (
@@ -1473,8 +1473,8 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
                                 }
                                 className={`min-h-[34px] rounded-lg border text-xs font-semibold ${
                                   attrValues[attr.etiqueta] === opt
-                                    ? 'bg-amber-400 text-slate-950 border-amber-400'
-                                    : 'border-white/15 text-slate-300'
+                                    ? 'bg-[#F6C700] dark:bg-[#A6904B] text-[#041E42] dark:text-[#0E150F] border-[#D9B000] dark:border-[#C8AE5E]'
+                                    : 'border-[#D8D0BE] dark:border-[#2E3D31] text-[#4F5B69] dark:text-[#D5CBB8]'
                                 }`}
                               >
                                 {opt}
@@ -1490,7 +1490,7 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
                                 [attr.etiqueta]: e.target.value,
                               }))
                             }
-                            className="w-full min-h-[36px] px-2.5 rounded-lg border border-white/15 bg-[#0D1117] text-xs text-white"
+                            className="w-full min-h-[36px] px-2.5 rounded-lg border border-[#D8D0BE] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs text-[#041E42] dark:text-[#F5F2E9]"
                           >
                             <option value="">Seleccionar...</option>
                             {attr.opciones.map((op) => (
@@ -1510,7 +1510,7 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
                               }))
                             }
                             placeholder={attr.opciones?.join(' / ') || attr.etiqueta}
-                            className="w-full min-h-[36px] px-2.5 rounded-lg border border-white/15 bg-[#0D1117] text-xs text-white"
+                            className="w-full min-h-[36px] px-2.5 rounded-lg border border-[#D8D0BE] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs text-[#041E42] dark:text-[#F5F2E9]"
                           />
                         )}
                       </div>
@@ -1524,7 +1524,7 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
                 value={nombre}
                 onChange={(e) => setNombre(e.target.value)}
                 placeholder="Tu nombre"
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-white/15 bg-[#07090E] text-sm"
+                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D8D0BE] dark:border-[#2E3D31] bg-white dark:bg-[#0E150F] text-sm text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#7B8694]"
               />
               <input
                 type="tel"
@@ -1532,12 +1532,12 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
                 value={telefono}
                 onChange={(e) => setTelefono(e.target.value)}
                 placeholder="WhatsApp y dirección exacta en Cusco"
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-white/15 bg-[#07090E] text-sm"
+                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D8D0BE] dark:border-[#2E3D31] bg-white dark:bg-[#0E150F] text-sm text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#7B8694]"
               />
               <button
                 type="submit"
                 disabled={!isDocValid}
-                className="w-full min-h-[48px] rounded-xl bg-[#D4AF37] text-[#0B0E14] text-xs font-bold uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed"
+                className="w-full min-h-[48px] rounded-xl bg-[#F6C700] hover:bg-[#E4B800] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#041E42] dark:text-[#0E150F] text-xs font-bold uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
               >
                 {isDocValid
                   ? 'Confirmar Solicitud con PIN'
@@ -1690,28 +1690,28 @@ export const CampoDirectoModule: React.FC<MarketplaceModuleProps> = ({
   return (
     <section className="space-y-6">
       {/* Banner Camión Comunal */}
-      <div className="rounded-3xl border border-emerald-500/35 bg-[#0D1117] text-slate-100 p-5 sm:p-6 shadow-2xl space-y-4">
+      <div className="rounded-3xl border border-[#16A34A]/35 bg-[#041E42] dark:bg-[#141E16] text-[#FAF7F0] dark:text-[#F5F2E9] p-5 sm:p-6 shadow-2xl space-y-4">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="flex items-start gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center text-emerald-400 shrink-0">
+            <div className="w-12 h-12 rounded-2xl bg-[#16A34A]/15 border border-[#16A34A]/35 flex items-center justify-center text-[#4ADE80] shrink-0">
               <Truck className="w-6 h-6" />
             </div>
             <div>
-              <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-emerald-400">
+              <span className="text-[10px] uppercase tracking-[0.2em] font-bold text-[#4ADE80]">
                 Chuspa Campo Directo · Preventa B2B Sin Intermediarios
               </span>
               <h2 className="font-display text-2xl sm:text-3xl font-semibold text-white">
                 Lotes del Campo Directo a tu Negocio
               </h2>
-              <p className="text-xs text-slate-300 mt-0.5">
-                🚛 Camión Comunal: <span className="text-amber-300 font-semibold">Salida Sábado 5:00 AM</span> · Acopio Paucartambo / Valle Sagrado → Descarga en Cusco
+              <p className="text-xs text-[#D5CBB8] mt-0.5">
+                🚛 Camión Comunal: <span className="text-[#F6C700] dark:text-[#C8AE5E] font-semibold">Salida Sábado 5:00 AM</span> · Acopio Paucartambo / Valle Sagrado → Descarga en Cusco
               </p>
             </div>
           </div>
 
-          <div className="rounded-2xl border border-amber-500/30 bg-[#07090E] px-4 py-2.5 text-xs">
-            <span className="text-slate-400 block text-[10px]">Garantía Escrow La Chuspa</span>
-            <span className="text-amber-300 font-semibold flex items-center gap-1.5">
+          <div className="rounded-2xl border border-[#F6C700]/35 dark:border-[#C8AE5E]/30 bg-[#031632] dark:bg-[#0E150F] px-4 py-2.5 text-xs">
+            <span className="text-[#D5CBB8] dark:text-[#B8B2A4] block text-[10px]">Garantía Escrow La Chuspa</span>
+            <span className="text-[#F6C700] dark:text-[#C8AE5E] font-semibold flex items-center gap-1.5">
               <ShieldCheck className="w-4 h-4" /> Liberación solo contra pesado y PIN
             </span>
           </div>
@@ -1733,8 +1733,8 @@ export const CampoDirectoModule: React.FC<MarketplaceModuleProps> = ({
               onClick={() => setCategoria(cat)}
               className={`min-h-[38px] px-3.5 rounded-xl text-xs font-semibold border transition-colors ${
                 categoria === cat
-                  ? 'bg-emerald-500 text-slate-950 border-emerald-500'
-                  : 'border-white/15 text-slate-300 hover:border-emerald-400/50'
+                  ? 'bg-[#16A34A] text-white border-[#16A34A]'
+                  : 'border-white/15 dark:border-[#2E3D31] text-[#D5CBB8] hover:border-[#4ADE80]/50'
               }`}
             >
               {cat}
@@ -1747,25 +1747,25 @@ export const CampoDirectoModule: React.FC<MarketplaceModuleProps> = ({
           onVerified={handleDocVerified}
           contextLabel="Preventa B2B"
         />
-        {docError && <p className="text-xs text-rose-400">{docError}</p>}
+        {docError && <p className="text-xs text-[#FB7185]">{docError}</p>}
       </div>
 
       {escrowReceipt && (
-        <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="rounded-2xl border border-[#16A34A]/40 bg-[#16A34A]/10 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
-            <p className="text-xs font-bold text-emerald-500 uppercase tracking-wider">
+            <p className="text-xs font-bold text-[#15803D] dark:text-[#4ADE80] uppercase tracking-wider">
               ✓ Preventa B2B Bloqueada en Escrow ({escrowReceipt.codigo})
             </p>
-            <p className="text-sm font-semibold text-[#14171F] dark:text-white">
+            <p className="text-sm font-semibold text-[#041E42] dark:text-[#F5F2E9]">
               {escrowReceipt.qty} × {escrowReceipt.lot.nombre} ({escrowReceipt.lot.productor})
             </p>
-            <p className="text-xs text-[#6A717E] dark:text-slate-300">
+            <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
               Total apartado: <span className="font-mono-tabular font-bold">{fmtSoles(escrowReceipt.totalCentavos)}</span> · Entrega Camión Comunal Sábado
             </p>
           </div>
-          <div className="rounded-xl bg-[#07090E] border border-emerald-500/30 px-4 py-2.5 text-center">
-            <span className="text-[10px] text-slate-400 block">PIN de Pesaje</span>
-            <span className="font-mono-tabular text-2xl font-bold tracking-[0.25em] text-amber-400">
+          <div className="rounded-xl bg-[#041E42] dark:bg-[#0E150F] border border-[#16A34A]/40 px-4 py-2.5 text-center">
+            <span className="text-[10px] text-[#D5CBB8] dark:text-[#B8B2A4] block">PIN de Pesaje</span>
+            <span className="font-mono-tabular text-2xl font-bold tracking-[0.25em] text-[#F6C700] dark:text-[#C8AE5E]">
               {escrowReceipt.pin}
             </span>
           </div>
@@ -1781,51 +1781,51 @@ export const CampoDirectoModule: React.FC<MarketplaceModuleProps> = ({
             <article
               key={lot.id}
               onClick={() => setActiveLot(lot)}
-              className={`rounded-3xl border bg-[#0D1117] text-slate-100 p-5 sm:p-6 space-y-4 transition-colors cursor-pointer ${
-                isSelected ? 'border-emerald-500/60' : 'border-white/10'
+              className={`rounded-3xl border bg-[#FAF7F0] dark:bg-[#141E16] text-[#041E42] dark:text-[#F5F2E9] p-5 sm:p-6 space-y-4 transition-colors cursor-pointer ${
+                isSelected ? 'border-[#16A34A]/60 shadow-lg' : 'border-[#E2D9C6] dark:border-[#243227]'
               }`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center text-2xl">
+                  <div className="w-12 h-12 rounded-2xl bg-[#16A34A]/10 border border-[#16A34A]/30 flex items-center justify-center text-2xl">
                     {lot.emoji}
                   </div>
                   <div>
-                    <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">
+                    <span className="text-[10px] font-bold uppercase tracking-wider text-[#15803D] dark:text-[#4ADE80]">
                       {lot.productor}
                     </span>
-                    <h3 className="font-display text-xl font-semibold text-white leading-snug">
+                    <h3 className="font-display text-xl font-semibold text-[#041E42] dark:text-[#F5F2E9] leading-snug">
                       {lot.nombre}
                     </h3>
-                    <p className="text-[11px] text-slate-400">{lot.origen}</p>
+                    <p className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">{lot.origen}</p>
                   </div>
                 </div>
-                <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">
+                <span className="text-[10px] font-bold px-2.5 py-1 rounded-full bg-[#FFF6D6] dark:bg-[#C8AE5E]/15 text-[#8C7330] dark:text-[#C8AE5E] border border-[#D9B000]/40 dark:border-[#C8AE5E]/30 shrink-0">
                   -{lot.ahorroPct}% vs Mercado
                 </span>
               </div>
 
               {/* 3 columnas: Calibre, Disponible, Precio x Saco */}
               <div className="grid grid-cols-3 gap-2">
-                <div className="rounded-xl bg-[#07090E] border border-white/10 p-3">
-                  <span className="text-[10px] text-slate-400 block">Calibre / Peso</span>
-                  <span className="text-xs font-semibold text-white">{lot.calibre}</span>
+                <div className="rounded-xl bg-white dark:bg-[#0E150F] border border-[#E2D9C6] dark:border-[#243227] p-3">
+                  <span className="text-[10px] text-[#4F5B69] dark:text-[#B8B2A4] block">Calibre / Peso</span>
+                  <span className="text-xs font-semibold text-[#041E42] dark:text-[#F5F2E9]">{lot.calibre}</span>
                 </div>
-                <div className="rounded-xl bg-[#07090E] border border-white/10 p-3">
-                  <span className="text-[10px] text-slate-400 block">Disponible</span>
-                  <span className="font-mono-tabular text-xs font-bold text-emerald-400">
+                <div className="rounded-xl bg-white dark:bg-[#0E150F] border border-[#E2D9C6] dark:border-[#243227] p-3">
+                  <span className="text-[10px] text-[#4F5B69] dark:text-[#B8B2A4] block">Disponible</span>
+                  <span className="font-mono-tabular text-xs font-bold text-[#15803D] dark:text-[#4ADE80]">
                     {lot.disponible} lotes
                   </span>
                 </div>
-                <div className="rounded-xl bg-[#07090E] border border-white/10 p-3">
-                  <span className="text-[10px] text-slate-400 block">Precio x {lot.unidad.split(' ')[0]}</span>
-                  <span className="font-mono-tabular text-xs font-bold text-amber-400">
+                <div className="rounded-xl bg-white dark:bg-[#0E150F] border border-[#E2D9C6] dark:border-[#243227] p-3">
+                  <span className="text-[10px] text-[#4F5B69] dark:text-[#B8B2A4] block">Precio x {lot.unidad.split(' ')[0]}</span>
+                  <span className="font-mono-tabular text-xs font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                     {fmtSoles(lot.precioCentavos)}
                   </span>
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-white/10">
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-[#E2D9C6] dark:border-[#243227]">
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
@@ -1833,7 +1833,7 @@ export const CampoDirectoModule: React.FC<MarketplaceModuleProps> = ({
                       e.stopPropagation();
                       changeQty(lot.id, lot.disponible, -1);
                     }}
-                    className="w-9 h-9 rounded-xl bg-[#07090E] border border-white/15 flex items-center justify-center hover:border-amber-400"
+                    className="w-9 h-9 rounded-xl bg-white dark:bg-[#0E150F] border border-[#D8D0BE] dark:border-[#2E3D31] flex items-center justify-center hover:border-[#8C7330] dark:hover:border-[#C8AE5E]"
                   >
                     <Minus className="w-4 h-4" />
                   </button>
@@ -1846,7 +1846,7 @@ export const CampoDirectoModule: React.FC<MarketplaceModuleProps> = ({
                       e.stopPropagation();
                       changeQty(lot.id, lot.disponible, 1);
                     }}
-                    className="w-9 h-9 rounded-xl bg-[#07090E] border border-white/15 flex items-center justify-center hover:border-amber-400"
+                    className="w-9 h-9 rounded-xl bg-white dark:bg-[#0E150F] border border-[#D8D0BE] dark:border-[#2E3D31] flex items-center justify-center hover:border-[#8C7330] dark:hover:border-[#C8AE5E]"
                   >
                     <Plus className="w-4 h-4" />
                   </button>
@@ -1859,7 +1859,7 @@ export const CampoDirectoModule: React.FC<MarketplaceModuleProps> = ({
                     e.stopPropagation();
                     confirmPreventa(lot);
                   }}
-                  className="flex-1 min-h-[44px] px-4 rounded-xl bg-emerald-500 text-slate-950 text-xs font-bold hover:bg-emerald-400 transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+                  className="flex-1 min-h-[44px] px-4 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
                 >
                   {isDocValid
                     ? `Confirmar Preventa · ${fmtSoles(total)}`

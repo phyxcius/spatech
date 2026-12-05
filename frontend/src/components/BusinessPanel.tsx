@@ -225,50 +225,50 @@ const RUBRO_PANEL_THEME: Record<
   TRANSPORTE: {
     badge: 'Panel Taxista · Movilidad Cusco',
     cardBg: 'glass-card-elevated',
-    tileBg: 'border-slate-900/10 dark:border-white/10 bg-white/55 dark:bg-white/5',
-    accentText: 'text-[#5B21B6] dark:text-[#C4B5FD]',
-    activeTab: 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] border-[#04334B] dark:border-[#F5C400] chuspa-tactile-btn',
-    primaryBtn: 'bg-[#F5C400] text-[#04334B] hover:bg-[#eab800] border border-[#D9AA00] chuspa-tactile-btn',
+    tileBg: 'border-[#041E42]/10 dark:border-white/10 bg-white/60 dark:bg-[#18241A]',
+    accentText: 'text-[#8C7330] dark:text-[#C8AE5E]',
+    activeTab: 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] border-[#041E42] dark:border-[#A6904B] chuspa-tactile-btn',
+    primaryBtn: 'bg-[#F6C700] dark:bg-[#A6904B] text-[#041E42] dark:text-[#0E150F] hover:bg-[#E4B800] dark:hover:bg-[#917C3D] border border-[#D9B000] dark:border-[#8C7330] chuspa-tactile-btn',
   },
   FARMACIA: {
     badge: 'Panel Botica 24h · Salud & Atención',
     cardBg: 'glass-card-elevated',
-    tileBg: 'border-slate-900/10 dark:border-white/10 bg-white/55 dark:bg-white/5',
-    accentText: 'text-[#15803D] dark:text-[#6EE7B7]',
-    activeTab: 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] border-[#04334B] dark:border-[#F5C400] chuspa-tactile-btn',
-    primaryBtn: 'bg-[#15803D] text-white hover:bg-[#166534] chuspa-tactile-btn',
+    tileBg: 'border-[#041E42]/10 dark:border-white/10 bg-white/60 dark:bg-[#18241A]',
+    accentText: 'text-[#16A34A] dark:text-[#4ADE80]',
+    activeTab: 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] border-[#041E42] dark:border-[#A6904B] chuspa-tactile-btn',
+    primaryBtn: 'bg-[#16A34A] text-white hover:bg-[#15803D] chuspa-tactile-btn',
   },
   RESTAURANTE: {
     badge: 'Panel Comercio & Gastronomía',
     cardBg: 'glass-card-elevated',
-    tileBg: 'border-slate-900/10 dark:border-white/10 bg-white/55 dark:bg-white/5',
-    accentText: 'text-[#B45309] dark:text-[#FCD34D]',
-    activeTab: 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] border-[#04334B] dark:border-[#F5C400] chuspa-tactile-btn',
-    primaryBtn: 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] hover:bg-[#064566] dark:hover:bg-[#eab800] chuspa-tactile-btn',
+    tileBg: 'border-[#041E42]/10 dark:border-white/10 bg-white/60 dark:bg-[#18241A]',
+    accentText: 'text-[#8C7330] dark:text-[#C8AE5E]',
+    activeTab: 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] border-[#041E42] dark:border-[#A6904B] chuspa-tactile-btn',
+    primaryBtn: 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] hover:bg-[#0A2B5C] dark:hover:bg-[#917C3D] chuspa-tactile-btn',
   },
   TURISMO: {
     badge: 'Panel Turismo VIP · Guías Cusco',
     cardBg: 'glass-card-elevated',
-    tileBg: 'border-slate-900/10 dark:border-white/10 bg-white/55 dark:bg-white/5',
-    accentText: 'text-[#1E40AF] dark:text-[#93C5FD]',
-    activeTab: 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] border-[#04334B] dark:border-[#F5C400] chuspa-tactile-btn',
-    primaryBtn: 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] hover:bg-[#064566] dark:hover:bg-[#eab800] chuspa-tactile-btn',
+    tileBg: 'border-[#041E42]/10 dark:border-white/10 bg-white/60 dark:bg-[#18241A]',
+    accentText: 'text-[#1D56F0] dark:text-[#60A5FA]',
+    activeTab: 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] border-[#041E42] dark:border-[#A6904B] chuspa-tactile-btn',
+    primaryBtn: 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] hover:bg-[#0A2B5C] dark:hover:bg-[#917C3D] chuspa-tactile-btn',
   },
   HOTEL: {
     badge: 'Panel Hotelería & Hospedaje',
     cardBg: 'glass-card-elevated',
-    tileBg: 'border-slate-900/10 dark:border-white/10 bg-white/55 dark:bg-white/5',
-    accentText: 'text-[#6D28D9] dark:text-[#C4B5FD]',
-    activeTab: 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] border-[#04334B] dark:border-[#F5C400] chuspa-tactile-btn',
-    primaryBtn: 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] hover:bg-[#064566] dark:hover:bg-[#eab800] chuspa-tactile-btn',
+    tileBg: 'border-[#041E42]/10 dark:border-white/10 bg-white/60 dark:bg-[#18241A]',
+    accentText: 'text-[#8C7330] dark:text-[#C8AE5E]',
+    activeTab: 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] border-[#041E42] dark:border-[#A6904B] chuspa-tactile-btn',
+    primaryBtn: 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] hover:bg-[#0A2B5C] dark:hover:bg-[#917C3D] chuspa-tactile-btn',
   },
   CASA_CAMBIO: {
     badge: 'Panel Mesa de Cambio · Divisas',
     cardBg: 'glass-card-elevated',
-    tileBg: 'border-slate-900/10 dark:border-white/10 bg-white/55 dark:bg-white/5',
-    accentText: 'text-[#0F766E] dark:text-[#5EEAD4]',
-    activeTab: 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] border-[#04334B] dark:border-[#F5C400] chuspa-tactile-btn',
-    primaryBtn: 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] hover:bg-[#064566] dark:hover:bg-[#eab800] chuspa-tactile-btn',
+    tileBg: 'border-[#041E42]/10 dark:border-white/10 bg-white/60 dark:bg-[#18241A]',
+    accentText: 'text-[#16A34A] dark:text-[#4ADE80]',
+    activeTab: 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] border-[#041E42] dark:border-[#A6904B] chuspa-tactile-btn',
+    primaryBtn: 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] hover:bg-[#0A2B5C] dark:hover:bg-[#917C3D] chuspa-tactile-btn',
   },
 };
 
@@ -1829,20 +1829,20 @@ export const BusinessPanel: React.FC = () => {
       <div className="min-h-[calc(100dvh-6rem)] w-full pb-24 flex flex-col">
         <div className="glass-card-elevated max-w-4xl mx-auto w-full px-5 sm:px-8 py-6 sm:py-8 space-y-6 rounded-3xl">
           <div className="space-y-1.5">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8A6820] dark:text-[#F5C400]">
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8C7330] dark:text-[#C8AE5E]">
               Portal Multinegocio La Chuspa
             </p>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#04334B] dark:text-white">
+            <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#041E42] dark:text-[#F5F2E9]">
               {authMode === 'LOGIN' ? 'Acceso al Panel del Negocio' : 'Registra y Configura tu Negocio'}
             </h1>
-            <p className="text-sm text-slate-600 dark:text-slate-300">
+            <p className="text-sm text-[#4F5B69] dark:text-[#B8B2A4]">
               {authMode === 'LOGIN'
                 ? 'Sesión protegida con PIN de 4 dígitos. Selecciona tu comercio en el rollo y digita tu PIN.'
                 : 'Crea tu cuenta de prestador (Taxi, Restaurante, Botica, Turismo, Hotel, Oficio o Divisas) y configura tu panel.'}
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-white/55 dark:bg-white/6 border border-slate-900/10 dark:border-white/10">
+          <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-[#FAF7F0] dark:bg-[#18241A] border border-[#E2D9C6] dark:border-[#243227]">
             <button
               type="button"
               onClick={() => {
@@ -1851,8 +1851,8 @@ export const BusinessPanel: React.FC = () => {
               }}
               className={`min-h-[44px] rounded-xl text-xs font-bold transition-colors ${
                 authMode === 'LOGIN'
-                  ? 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] chuspa-tactile-btn'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] chuspa-tactile-btn'
+                  : 'text-[#4F5B69] dark:text-[#B8B2A4] hover:text-[#041E42] dark:hover:text-[#F5F2E9]'
               }`}
             >
               Ya tengo código
@@ -1865,8 +1865,8 @@ export const BusinessPanel: React.FC = () => {
               }}
               className={`min-h-[44px] rounded-xl text-xs font-bold transition-colors ${
                 authMode === 'REGISTER'
-                  ? 'bg-[#04334B] dark:bg-[#F5C400] text-white dark:text-[#04334B] chuspa-tactile-btn'
-                  : 'text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white'
+                  ? 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] chuspa-tactile-btn'
+                  : 'text-[#4F5B69] dark:text-[#B8B2A4] hover:text-[#041E42] dark:hover:text-[#F5F2E9]'
               }`}
             >
               Crear Nuevo Negocio
@@ -1902,11 +1902,11 @@ export const BusinessPanel: React.FC = () => {
               />
 
               <div>
-                <label className="block text-xs font-semibold text-[#5A6570] mb-1">
+                <label className="block text-xs font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                   PIN de 4 dígitos ({loginCodigo})
                 </label>
                 <div className="relative">
-                  <KeyRound className="w-4 h-4 text-[#8A6820] absolute left-3.5 top-3.5" />
+                  <KeyRound className="w-4 h-4 text-[#8C7330] dark:text-[#C8AE5E] absolute left-3.5 top-3.5" />
                   <input
                     type="password"
                     inputMode="numeric"
@@ -1915,14 +1915,14 @@ export const BusinessPanel: React.FC = () => {
                     value={loginPin}
                     onChange={(e) => setLoginPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                     placeholder="••••"
-                    className="w-full min-h-[48px] pl-10 pr-4 rounded-xl border border-[#D5CBB8] bg-white text-lg font-mono-tabular tracking-[0.35em] text-[#1C252C]"
+                    className="w-full min-h-[48px] pl-10 pr-4 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-lg font-mono-tabular tracking-[0.35em] text-[#041E42] dark:text-[#F5F2E9]"
                   />
                 </div>
               </div>
 
               <button
                 type="submit"
-                className="w-full min-h-[48px] rounded-xl bg-[#04334B] text-white text-sm font-bold chuspa-tactile-btn"
+                className="w-full min-h-[48px] rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] text-sm font-bold chuspa-tactile-btn"
               >
                 Ingresar al Panel
               </button>
@@ -1950,13 +1950,13 @@ export const BusinessPanel: React.FC = () => {
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-start">
                 <div>
-                  <label className="block text-xs font-semibold text-[#5A6570] mb-1">
+                  <label className="block text-xs font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                     Rubro operativo base
                   </label>
                   <select
                     value={regRubro}
                     onChange={(e) => setRegRubro(e.target.value as Rubro)}
-                    className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-sm text-[#1C252C]"
+                    className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9]"
                   >
                     {(['TRANSPORTE', 'RESTAURANTE', 'FARMACIA', 'TURISMO', 'HOTEL', 'CASA_CAMBIO'] as Rubro[]).map(
                       (r) => (
@@ -2015,13 +2015,13 @@ export const BusinessPanel: React.FC = () => {
                       setRegTipoPersona(e.target.value as 'NATURAL' | 'JURIDICA');
                       setRegDocVerificado(null);
                     }}
-                    className="min-h-[38px] px-2.5 rounded-lg border border-[#D5CBB8] bg-white text-xs font-semibold text-[#1C252C]"
+                    className="min-h-[38px] px-2.5 rounded-lg border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-xs font-semibold text-[#041E42] dark:text-[#F5F2E9]"
                   >
                     <option value="JURIDICA">Persona Jurídica (RUC)</option>
                     <option value="NATURAL">Persona Natural (DNI)</option>
                   </select>
                   {regDocVerificado?.validado && (
-                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#15803D]">
+                    <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#16A34A] dark:text-[#4ADE80]">
                       <BadgeCheck className="w-3.5 h-3.5" /> Verificado
                     </span>
                   )}
@@ -2037,26 +2037,26 @@ export const BusinessPanel: React.FC = () => {
                       setRegDocVerificado(null);
                     }}
                     placeholder={regTipoPersona === 'NATURAL' ? 'DNI (8 dígitos)' : 'RUC (11 dígitos)'}
-                    className="flex-1 min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs font-mono-tabular text-[#1C252C]"
+                    className="flex-1 min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                   />
                   <button
                     type="button"
                     onClick={handleLookupRegDoc}
                     disabled={regDocLoading}
-                    className="min-h-[42px] px-3.5 rounded-xl bg-[#04334B] text-white text-xs font-bold whitespace-nowrap chuspa-tactile-btn"
+                    className="min-h-[42px] px-3.5 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] text-xs font-bold whitespace-nowrap chuspa-tactile-btn"
                   >
                     {regDocLoading ? 'Validando...' : 'Validar RENIEC/SUNAT'}
                   </button>
                 </div>
                 {regRazonSocial && (
-                  <p className="text-[11px] text-[#15803D] font-semibold">
+                  <p className="text-[11px] text-[#16A34A] dark:text-[#4ADE80] font-semibold">
                     Titular: {regRazonSocial}
                   </p>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <span className="block text-[11px] font-semibold text-[#5A6570]">
+                <span className="block text-[11px] font-semibold text-[#4F5B69] dark:text-[#B8B2A4]">
                   Modalidades de venta (Kilos, Arrobas, Unidades, etc.)
                 </span>
                 <div className="flex flex-wrap gap-1.5">
@@ -2077,8 +2077,8 @@ export const BusinessPanel: React.FC = () => {
                         }
                         className={`min-h-[34px] px-2.5 py-1 rounded-lg text-[11px] font-semibold border ${
                           active
-                            ? 'bg-[#15803D] text-white border-[#15803D]'
-                            : 'border-[#D5CBB8] bg-white text-[#5A6570]'
+                            ? 'bg-[#16A34A] text-white border-[#16A34A]'
+                            : 'border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-[#4F5B69] dark:text-[#B8B2A4]'
                         }`}
                       >
                         {mod}
@@ -2094,7 +2094,7 @@ export const BusinessPanel: React.FC = () => {
                 value={regNombre}
                 onChange={(e) => setRegNombre(e.target.value)}
                 placeholder="Nombre comercial (ej. Minimarket Imperial Cusco)"
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-sm text-[#1C252C]"
+                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9]"
               />
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <input
@@ -2103,7 +2103,7 @@ export const BusinessPanel: React.FC = () => {
                   value={regTelefono}
                   onChange={(e) => setRegTelefono(e.target.value)}
                   placeholder="WhatsApp (+51...)"
-                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-sm text-[#1C252C]"
+                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9]"
                 />
                 <input
                   type="password"
@@ -2113,7 +2113,7 @@ export const BusinessPanel: React.FC = () => {
                   value={regPin}
                   onChange={(e) => setRegPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                   placeholder="PIN 4 dígitos"
-                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-sm font-mono-tabular text-[#1C252C]"
+                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-sm font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                 />
               </div>
               <input
@@ -2122,17 +2122,17 @@ export const BusinessPanel: React.FC = () => {
                 value={regZona}
                 onChange={(e) => setRegZona(e.target.value)}
                 placeholder="Dirección o zona en Cusco"
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-sm text-[#1C252C]"
+                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9]"
               />
-              <div className="rounded-2xl border border-[#1565F5]/25 bg-[#F4F8FF] p-3.5 space-y-3">
+              <div className="rounded-2xl border border-[#1D56F0]/25 dark:border-[#1D56F0]/40 bg-[#F4F8FF] dark:bg-blue-950/30 p-3.5 space-y-3">
                 <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                   <div>
-                    <p className="font-bold text-[#1E40AF]">
+                    <p className="font-bold text-[#1D56F0] dark:text-[#93C5FD]">
                       {regGpsStatus === 'live'
                         ? `GPS del negocio activo (${regLat.toFixed(4)}, ${regLng.toFixed(4)})`
                         : 'Ubicación Real en Google Maps del Negocio'}
                     </p>
-                    <p className="text-[11px] text-[#5A6570]">
+                    <p className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">
                       Toca el mapa para fijar tu local o presiona Activar GPS para ubicarte automáticamente.
                     </p>
                   </div>
@@ -2140,7 +2140,7 @@ export const BusinessPanel: React.FC = () => {
                     type="button"
                     onClick={handleRequestRegGps}
                     disabled={regGpsStatus === 'loading'}
-                    className="min-h-[38px] px-3.5 rounded-xl bg-[#1565F5] text-white text-xs font-bold flex items-center gap-1.5 shrink-0 chuspa-tactile-btn"
+                    className="min-h-[38px] px-3.5 rounded-xl bg-[#1D56F0] hover:bg-[#1647CC] text-white text-xs font-bold flex items-center gap-1.5 shrink-0 chuspa-tactile-btn"
                   >
                     <Crosshair className="w-3.5 h-3.5" />
                     <span>{regGpsStatus === 'loading' ? 'Ubicando...' : regGpsStatus === 'live' ? 'GPS Listo' : 'Activar GPS'}</span>
@@ -2176,7 +2176,7 @@ export const BusinessPanel: React.FC = () => {
               </div>
               <button
                 type="submit"
-                className="w-full min-h-[48px] rounded-xl bg-[#04334B] text-white text-sm font-bold chuspa-tactile-btn"
+                className="w-full min-h-[48px] rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] text-sm font-bold chuspa-tactile-btn"
               >
                 {regPanelIa
                   ? `Crear Panel IA (${regPanelIa.rubro_titulo}) y Entrar`
@@ -2301,16 +2301,16 @@ export const BusinessPanel: React.FC = () => {
       {/* Cabecera del Conductor (TRANSPORTE Liquid Glass) vs Otros Negocios */}
       {session.rubro === 'TRANSPORTE' ? (
         <section className="glass-card-elevated rounded-3xl overflow-hidden">
-          <div className="border-b border-slate-900/10 dark:border-white/10 text-slate-900 dark:text-white px-4 py-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="border-b border-[#041E42]/10 dark:border-white/10 text-[#041E42] dark:text-[#F5F2E9] px-4 py-4 sm:px-6 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-11 h-11 rounded-2xl bg-[#F5C400] border border-[#D9AA00] text-[#04334B] flex items-center justify-center text-xl shadow-xs shrink-0">
+              <div className="w-11 h-11 rounded-2xl bg-[#F6C700] dark:bg-[#A6904B] border border-[#D9B000] dark:border-[#8C7330] text-[#041E42] dark:text-[#0E150F] flex items-center justify-center text-xl shadow-xs shrink-0">
                 🚕
               </div>
               <div className="min-w-0">
-                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#5B21B6] dark:text-[#C4B5FD]">
+                <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#8C7330] dark:text-[#C8AE5E]">
                   Panel Taxista · {session.codigo}
                 </p>
-                <h1 className="font-display text-lg sm:text-xl font-bold truncate leading-tight text-slate-900 dark:text-white">
+                <h1 className="font-display text-lg sm:text-xl font-bold truncate leading-tight text-[#041E42] dark:text-[#F5F2E9]">
                   {activeTaxiUnit?.conductor_nombre || session.nombre}
                 </h1>
                 <button
@@ -2344,9 +2344,9 @@ export const BusinessPanel: React.FC = () => {
                   type="button"
                   onClick={() => setRecargaOpen(true)}
                   title="Saldo libre / Recargar"
-                  className="min-h-[42px] px-3.5 rounded-xl bg-white/75 dark:bg-white/10 border border-slate-900/10 dark:border-white/15 text-xs font-mono-tabular font-bold text-[#04334B] dark:text-[#F5C400] flex items-center gap-1.5 chuspa-tactile-btn"
+                  className="min-h-[42px] px-3.5 rounded-xl bg-white/80 dark:bg-[#18241A] border border-[#E2D9C6] dark:border-[#243227] text-xs font-mono-tabular font-bold text-[#041E42] dark:text-[#C8AE5E] flex items-center gap-1.5 chuspa-tactile-btn"
                 >
-                  <Wallet className="w-4 h-4 text-[#8A6820] dark:text-[#F5C400]" />
+                  <Wallet className="w-4 h-4 text-[#8C7330] dark:text-[#C8AE5E]" />
                   <span>{formatSoles(resumen.negocio.saldo_libre)}</span>
                 </button>
               )}
@@ -2354,9 +2354,9 @@ export const BusinessPanel: React.FC = () => {
                 type="button"
                 onClick={() => setSoundEnabled((v) => !v)}
                 aria-label={soundEnabled ? 'Silenciar alertas' : 'Activar alertas'}
-                className="min-h-[42px] min-w-[42px] rounded-xl bg-white/75 dark:bg-white/10 border border-slate-900/10 dark:border-white/15 flex items-center justify-center"
+                className="min-h-[42px] min-w-[42px] rounded-xl bg-white/80 dark:bg-[#18241A] border border-[#E2D9C6] dark:border-[#243227] flex items-center justify-center"
               >
-                <Bell className={`w-4 h-4 ${soundEnabled ? 'text-[#8A6820] dark:text-[#F5C400]' : 'text-slate-500 dark:text-slate-400'}`} />
+                <Bell className={`w-4 h-4 ${soundEnabled ? 'text-[#8C7330] dark:text-[#C8AE5E]' : 'text-[#4F5B69] dark:text-[#9CA3AF]'}`} />
               </button>
               <button
                 type="button"
@@ -2383,7 +2383,7 @@ export const BusinessPanel: React.FC = () => {
               type="button"
               disabled={!activeTaxiUnit || driverGpsSending}
               onClick={() => void handleSendDriverGps()}
-              className="min-h-[38px] px-3.5 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-xs font-bold flex items-center gap-1.5 shrink-0 disabled:opacity-50 chuspa-tactile-btn"
+              className="min-h-[38px] px-3.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold flex items-center gap-1.5 shrink-0 disabled:opacity-50 chuspa-tactile-btn"
             >
               <RefreshCw className={`w-3.5 h-3.5 ${driverGpsSending ? 'animate-spin' : ''}`} />
               <span>{driverGpsSending ? 'Calibrando...' : 'Calibrar'}</span>
@@ -2403,11 +2403,11 @@ export const BusinessPanel: React.FC = () => {
               >
                 {panelIa?.badge_panel || roleTheme.badge} · {session.codigo}
               </p>
-              <h1 className="font-display text-3xl font-bold text-slate-900 dark:text-white mt-0.5">
+              <h1 className="font-display text-3xl font-bold text-[#041E42] dark:text-[#F5F2E9] mt-0.5">
                 {session.nombre}
               </h1>
               {panelIa && (
-                <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5">
+                <p className="text-xs text-[#4F5B69] dark:text-[#C8CFC4] mt-0.5">
                   {panelIa.rubro_titulo} — {panelIa.subtitulo_panel}
                 </p>
               )}
@@ -2428,9 +2428,9 @@ export const BusinessPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setSoundEnabled((v) => !v)}
-                className="min-h-[44px] px-3.5 rounded-xl border border-slate-900/10 dark:border-white/15 bg-white/70 dark:bg-white/10 text-xs font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="min-h-[44px] px-3.5 rounded-xl border border-[#E2D9C6] dark:border-[#243227] bg-white/80 dark:bg-[#18241A] text-xs font-semibold text-[#041E42] dark:text-[#F5F2E9] flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
-                <Bell className={`w-3.5 h-3.5 ${soundEnabled ? 'text-[#8A6820] dark:text-[#F5C400]' : 'text-slate-500 dark:text-slate-400'}`} />
+                <Bell className={`w-3.5 h-3.5 ${soundEnabled ? 'text-[#8C7330] dark:text-[#C8AE5E]' : 'text-[#4F5B69] dark:text-[#9CA3AF]'}`} />
                 <span>{soundEnabled ? 'Voz & Timbre' : 'Silenciado'}</span>
               </button>
               {fcmState !== 'unsupported' && (
@@ -2456,7 +2456,7 @@ export const BusinessPanel: React.FC = () => {
                   className={`min-h-[44px] px-3.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                     fcmState === 'fcm-ready' || fcmState === 'sw-ready'
                       ? 'glass-badge glass-badge-success'
-                      : 'border border-slate-900/10 dark:border-white/15 bg-white/70 dark:bg-white/10 text-[#04334B] dark:text-slate-100'
+                      : 'border border-[#E2D9C6] dark:border-[#243227] bg-white/80 dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9]'
                   }`}
                 >
                   <BellRing className="w-3.5 h-3.5" />
@@ -2481,7 +2481,7 @@ export const BusinessPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={() => loadWorkspace(false)}
-                className="min-h-[44px] px-3.5 rounded-xl border border-slate-900/10 dark:border-white/15 bg-white/70 dark:bg-white/10 text-xs font-semibold text-slate-900 dark:text-slate-100 flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                className="min-h-[44px] px-3.5 rounded-xl border border-[#E2D9C6] dark:border-[#243227] bg-white/80 dark:bg-[#18241A] text-xs font-semibold text-[#041E42] dark:text-[#F5F2E9] flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Actualizar</span>
@@ -2498,7 +2498,7 @@ export const BusinessPanel: React.FC = () => {
           </div>
 
           {executiveMetrics.length > 0 && (
-            <div className="pt-2 border-t border-slate-900/10 dark:border-white/10">
+            <div className="pt-2 border-t border-[#E2D9C6] dark:border-[#243227]">
               <ExecutiveKpiStrip metrics={executiveMetrics} />
             </div>
           )}
@@ -2540,7 +2540,7 @@ export const BusinessPanel: React.FC = () => {
                     ? roleTheme.activeTab
                     : t.id === 'CHATS' && chatsUnreadTotal > 0
                     ? 'glass-badge glass-badge-success'
-                    : 'border-slate-900/10 dark:border-white/10 bg-white/55 dark:bg-white/8 text-slate-700 dark:text-slate-200 hover:border-slate-900/25 dark:hover:border-white/25'
+                    : 'border-[#E2D9C6] dark:border-[#243227] bg-[#FAF7F0] dark:bg-[#141E16] text-[#4F5B69] dark:text-[#D5CBB8] hover:border-[#8C7330] dark:hover:border-[#C8AE5E]'
                 }`}
               >
                 {t.id === 'CONFIGURACION' && <Settings className="w-3.5 h-3.5" />}
@@ -2576,31 +2576,31 @@ export const BusinessPanel: React.FC = () => {
             <div className="rounded-3xl chuspa-paper-card p-5 sm:p-6 space-y-4">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#5B21B6]">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.16em] text-[#8C7330] dark:text-[#C8AE5E]">
                     Panel Operativo
                   </p>
-                  <h2 className="font-display text-2xl font-bold text-[#1C252C] mt-0.5">
+                  <h2 className="font-display text-2xl font-bold text-[#041E42] dark:text-[#F5F2E9] mt-0.5">
                     {enCurso.length > 0 ? 'Mis Viajes Asignados' : 'Solicitudes Disponibles'}
                   </h2>
-                  <p className="text-xs text-[#5A6570] mt-0.5">
+                  <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4] mt-0.5">
                     Tienes {enCurso.length} carrera(s) activa(s) y {nuevos.length} solicitud(es) esperando respuesta.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => void handleToggleDriverAvailability()}
-                  className="p-1 rounded-full bg-[#FAF8F5] border border-[#D5CBB8] inline-flex items-center gap-1 shrink-0 min-h-[44px]"
+                  className="p-1 rounded-full bg-[#FAF7F0] dark:bg-[#18241A] border border-[#D5CBB8] dark:border-[#2E3D31] inline-flex items-center gap-1 shrink-0 min-h-[44px]"
                 >
                   <span
                     className={`px-3 py-1.5 rounded-full text-[11px] font-bold ${
-                      !isDriverAvailable ? 'bg-[#BE123C] text-white' : 'text-[#5A6570]'
+                      !isDriverAvailable ? 'bg-[#BE123C] text-white' : 'text-[#4F5B69] dark:text-[#B8B2A4]'
                     }`}
                   >
                     Ocupado
                   </span>
                   <span
                     className={`px-3 py-1.5 rounded-full text-[11px] font-bold ${
-                      isDriverAvailable ? 'bg-[#15803D] text-white' : 'text-[#5A6570]'
+                      isDriverAvailable ? 'bg-[#16A34A] text-white' : 'text-[#4F5B69] dark:text-[#B8B2A4]'
                     }`}
                   >
                     Disponible
@@ -2613,7 +2613,7 @@ export const BusinessPanel: React.FC = () => {
                   <select
                     value={activeUnit?.id ?? ''}
                     onChange={(e) => setActiveUnitId(Number(e.target.value))}
-                    className="min-h-[40px] px-3 rounded-xl bg-white border border-[#D5CBB8] text-[#1C252C] text-xs font-semibold"
+                    className="min-h-[40px] px-3 rounded-xl bg-white dark:bg-[#18241A] border border-[#D5CBB8] dark:border-[#2E3D31] text-[#041E42] dark:text-[#F5F2E9] text-xs font-semibold"
                   >
                     {resumen.unidades.map((u) => (
                       <option key={u.id} value={u.id}>
@@ -2625,7 +2625,7 @@ export const BusinessPanel: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setTab('CHATS')}
-                  className="min-h-[40px] px-3.5 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold inline-flex items-center gap-1.5 chuspa-tactile-btn"
+                  className="min-h-[40px] px-3.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold inline-flex items-center gap-1.5 chuspa-tactile-btn"
                 >
                   <MessageCircle className="w-3.5 h-3.5" />
                   <span>
@@ -2635,7 +2635,7 @@ export const BusinessPanel: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setTab('CONFIGURACION')}
-                  className="min-h-[40px] px-3.5 rounded-xl bg-[#FAF8F5] hover:bg-[#F3EFE6] border border-[#D5CBB8] text-[#1C252C] text-xs font-bold inline-flex items-center gap-1.5"
+                  className="min-h-[40px] px-3.5 rounded-xl bg-[#FAF7F0] dark:bg-[#18241A] hover:bg-[#F0ECE1] dark:hover:bg-[#1F2D21] border border-[#D5CBB8] dark:border-[#2E3D31] text-[#041E42] dark:text-[#F5F2E9] text-xs font-bold inline-flex items-center gap-1.5"
                 >
                   <Settings className="w-3.5 h-3.5" />
                   <span>Mi Taxi</span>
@@ -2643,7 +2643,7 @@ export const BusinessPanel: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setTab('RUTAS_SOS')}
-                  className="min-h-[40px] px-3.5 rounded-xl bg-[#FAF8F5] hover:bg-[#F3EFE6] border border-[#D5CBB8] text-[#1C252C] text-xs font-bold inline-flex items-center gap-1.5"
+                  className="min-h-[40px] px-3.5 rounded-xl bg-[#FAF7F0] dark:bg-[#18241A] hover:bg-[#F0ECE1] dark:hover:bg-[#1F2D21] border border-[#D5CBB8] dark:border-[#2E3D31] text-[#041E42] dark:text-[#F5F2E9] text-xs font-bold inline-flex items-center gap-1.5"
                 >
                   <Route className="w-3.5 h-3.5" />
                   <span>Colectivo &amp; SOS</span>
@@ -2651,7 +2651,7 @@ export const BusinessPanel: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setTab('REFERIDOS')}
-                  className="min-h-[40px] px-3.5 rounded-xl bg-[#FAF8F5] hover:bg-[#F3EFE6] border border-[#D5CBB8] text-[#1C252C] text-xs font-bold inline-flex items-center gap-1.5"
+                  className="min-h-[40px] px-3.5 rounded-xl bg-[#FAF7F0] dark:bg-[#18241A] hover:bg-[#F0ECE1] dark:hover:bg-[#1F2D21] border border-[#D5CBB8] dark:border-[#2E3D31] text-[#041E42] dark:text-[#F5F2E9] text-xs font-bold inline-flex items-center gap-1.5"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
                   <span>Referidos ({referidosPorMi.length})</span>
@@ -2666,28 +2666,28 @@ export const BusinessPanel: React.FC = () => {
               return (
                 <article
                   key={`assigned-${p.id}`}
-                  className="rounded-3xl chuspa-ticket-card border-2 border-[#6D28D9]/45 p-4 sm:p-5 space-y-3"
+                  className="rounded-3xl chuspa-ticket-card border-2 border-[#A6904B]/55 p-4 sm:p-5 space-y-3"
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0 space-y-1">
-                      <p className="text-sm font-bold text-[#1C252C] flex items-center gap-1.5">
-                        <MapPin className="w-4 h-4 text-[#6D28D9] shrink-0" />
+                      <p className="text-sm font-bold text-[#041E42] dark:text-[#F5F2E9] flex items-center gap-1.5">
+                        <MapPin className="w-4 h-4 text-[#8C7330] dark:text-[#C8AE5E] shrink-0" />
                         <span className="truncate">{p.cliente_nombre}</span>
                       </p>
-                      <p className="text-xs text-[#5A6570] truncate">
+                      <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4] truncate">
                         {p.item_nombre} · {p.codigo}
                       </p>
-                      <p className="text-xs text-[#5A6570] truncate">
+                      <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4] truncate">
                         Destino: {p.destino_texto || 'Destino en Cusco'}
                       </p>
                     </div>
-                    <p className="font-mono-tabular text-xl font-extrabold text-[#15803D] shrink-0">
+                    <p className="font-mono-tabular text-xl font-extrabold text-[#16A34A] dark:text-[#4ADE80] shrink-0">
                       {formatSoles(p.monto_centavos)}
                     </p>
                   </div>
 
                   {activeTaxiTrip?.id === p.id && (
-                    <p className="text-xs text-[#5A6570]">
+                    <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
                       {canNotifyNextRide
                         ? `Estás a ${activeTaxiRemEta} min (${activeTaxiRemKm.toFixed(1)} km) de llegar: alertas de nuevos viajes ACTIVADAS.`
                         : pinDone
@@ -2697,7 +2697,7 @@ export const BusinessPanel: React.FC = () => {
                   )}
 
                   <div className="flex items-center justify-between gap-2 pt-2.5 chuspa-ticket-divider">
-                    <span className="text-xs font-bold text-[#5B21B6]">
+                    <span className="text-xs font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                       {arrived
                         ? 'Llegó a Destino'
                         : pinDone
@@ -2707,7 +2707,7 @@ export const BusinessPanel: React.FC = () => {
                     <button
                       type="button"
                       onClick={() => setTab('EN_CURSO')}
-                      className="min-h-[44px] px-4 rounded-xl bg-[#04334B] hover:bg-[#064566] text-white text-xs font-extrabold inline-flex items-center gap-1.5 chuspa-tactile-btn"
+                      className="min-h-[44px] px-4 rounded-xl bg-[#041E42] dark:bg-[#A6904B] hover:bg-[#0A2B5C] dark:hover:bg-[#917C3D] text-[#F6C700] dark:text-[#0E150F] text-xs font-extrabold inline-flex items-center gap-1.5 chuspa-tactile-btn"
                     >
                       <span>Abrir Ruta</span>
                       <Send className="w-3.5 h-3.5" />
@@ -2720,23 +2720,23 @@ export const BusinessPanel: React.FC = () => {
             {/* Solicitudes Entrantes estilo inDrive + Radar en Mapa */}
             {nuevos.length === 0 ? (
               <div className="rounded-3xl chuspa-paper-card p-8 text-center space-y-2">
-                <p className="text-sm font-semibold text-[#1C252C]">
+                <p className="text-sm font-semibold text-[#041E42] dark:text-[#F5F2E9]">
                   Sin solicitudes nuevas esperando en este momento.
                 </p>
-                <p className="text-xs text-[#5A6570]">
+                <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
                   Mantén el servicio en Disponible y pulsa «Calibrar» arriba para actualizar tu GPS en vivo.
                 </p>
               </div>
             ) : (
               <div className="space-y-3">
                 <div className="flex items-center justify-between px-1">
-                  <p className="text-xs font-bold uppercase tracking-wider text-[#5B21B6]">
+                  <p className="text-xs font-bold uppercase tracking-wider text-[#8C7330] dark:text-[#C8AE5E]">
                     Solicitudes de pasajeros ({nuevos.length})
                   </p>
                   <button
                     type="button"
                     onClick={() => setTab('EN_CURSO')}
-                    className="text-xs font-bold text-[#5B21B6] hover:underline inline-flex items-center gap-1"
+                    className="text-xs font-bold text-[#1D56F0] dark:text-[#60A5FA] hover:underline inline-flex items-center gap-1"
                   >
                     <Compass className="w-3.5 h-3.5" />
                     <span>Ver mapa radar</span>
@@ -2753,39 +2753,39 @@ export const BusinessPanel: React.FC = () => {
                         setSelectedRideOrder(p);
                         setCustomCounterOpen(false);
                       }}
-                      className="rounded-3xl chuspa-ticket-card border-2 border-[#6D28D9]/35 p-4 sm:p-5 hover:border-[#6D28D9] transition-colors cursor-pointer space-y-3"
+                      className="rounded-3xl chuspa-ticket-card border-2 border-[#A6904B]/40 p-4 sm:p-5 hover:border-[#041E42] dark:hover:border-[#C8AE5E] transition-colors cursor-pointer space-y-3"
                     >
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
-                          <div className="w-11 h-11 rounded-full bg-[#04334B] text-[#F5C400] flex items-center justify-center font-display font-bold text-lg shrink-0">
+                          <div className="w-11 h-11 rounded-full bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] flex items-center justify-center font-display font-bold text-lg shrink-0">
                             {p.cliente_nombre.slice(0, 1).toUpperCase()}
                           </div>
                           <div className="min-w-0">
-                            <p className="text-sm font-bold text-[#1C252C] truncate">{p.cliente_nombre}</p>
-                            <p className="text-xs text-[#5A6570] font-mono-tabular">
+                            <p className="text-sm font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">{p.cliente_nombre}</p>
+                            <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4] font-mono-tabular">
                               ★ 4.9 · {etaStr} · ~{kmStr} km · {p.metodo_pago}
                             </p>
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <p className="font-mono-tabular text-xl font-extrabold text-[#15803D]">
+                          <p className="font-mono-tabular text-xl font-extrabold text-[#16A34A] dark:text-[#4ADE80]">
                             {formatSoles(p.monto_centavos)}
                           </p>
-                          <p className="text-[11px] font-semibold text-[#5B21B6]">
+                          <p className="text-[11px] font-semibold text-[#8C7330] dark:text-[#C8AE5E]">
                             {p.contraoferta_centavos ? 'Contraoferta' : 'Tarifa cliente'}
                           </p>
                         </div>
                       </div>
 
-                      <div className="rounded-2xl bg-[#FAF8F5] border border-[#E6DFD3] p-3 space-y-1.5 text-xs">
-                        <p className="flex items-center gap-2 font-medium text-[#1C252C] truncate">
-                          <span className="w-5 h-5 rounded-full bg-[#5B21B6] text-white text-[10px] font-extrabold inline-flex items-center justify-center shrink-0">
+                      <div className="rounded-2xl bg-[#FAF7F0] dark:bg-[#18241A] border border-[#E2D9C6] dark:border-[#243227] p-3 space-y-1.5 text-xs">
+                        <p className="flex items-center gap-2 font-medium text-[#041E42] dark:text-[#F5F2E9] truncate">
+                          <span className="w-5 h-5 rounded-full bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] text-[10px] font-extrabold inline-flex items-center justify-center shrink-0">
                             A
                           </span>
                           <span className="truncate">{p.origen_texto || 'Ubicación GPS del pasajero'}</span>
                         </p>
-                        <p className="flex items-center gap-2 text-[#5A6570] truncate">
-                          <span className="w-5 h-5 rounded-full bg-[#15803D] text-white text-[10px] font-extrabold inline-flex items-center justify-center shrink-0">
+                        <p className="flex items-center gap-2 text-[#4F5B69] dark:text-[#B8B2A4] truncate">
+                          <span className="w-5 h-5 rounded-full bg-[#16A34A] text-white text-[10px] font-extrabold inline-flex items-center justify-center shrink-0">
                             B
                           </span>
                           <span className="truncate">{p.destino_texto || 'Destino en Cusco'}</span>
@@ -2798,13 +2798,13 @@ export const BusinessPanel: React.FC = () => {
                       >
                         <div className="flex flex-wrap items-center gap-2 text-xs">
                           {p.pago_estado && (
-                            <span className="font-bold text-[#15803D]">
+                            <span className="font-bold text-[#16A34A] dark:text-[#4ADE80]">
                               {p.pago_estado}
                               {p.pago_referencia ? ` #${p.pago_referencia}` : ''}
                             </span>
                           )}
                           {p.cliente_documento_numero && (
-                            <span className="inline-flex items-center gap-1 font-mono-tabular text-[#15803D] font-semibold">
+                            <span className="inline-flex items-center gap-1 font-mono-tabular text-[#16A34A] dark:text-[#4ADE80] font-semibold">
                               <BadgeCheck className="w-3.5 h-3.5" />
                               {p.cliente_documento_tipo || 'DNI'}: {p.cliente_documento_numero}
                             </span>
@@ -2817,16 +2817,16 @@ export const BusinessPanel: React.FC = () => {
                               setSelectedRideOrder(p);
                               setCustomCounterOpen(false);
                             }}
-                            className="min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-[#1C252C] text-xs font-bold inline-flex items-center gap-1"
+                            className="min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] text-xs font-bold inline-flex items-center gap-1"
                           >
-                            <MapPin className="w-3.5 h-3.5 text-[#5B21B6]" />
+                            <MapPin className="w-3.5 h-3.5 text-[#1D56F0] dark:text-[#60A5FA]" />
                             <span>Ver Ruta</span>
                           </button>
                           <button
                             type="button"
                             disabled={acceptingOrderId === p.id || rejectingOrderId === p.id}
                             onClick={() => void handleAccept(p.id)}
-                            className="min-h-[44px] px-4 rounded-xl bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 text-white text-xs font-extrabold inline-flex items-center gap-1 chuspa-tactile-btn"
+                            className="min-h-[44px] px-4 rounded-xl bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-60 text-white text-xs font-extrabold inline-flex items-center gap-1 chuspa-tactile-btn"
                           >
                             <Check className="w-3.5 h-3.5" />
                             <span>{acceptingOrderId === p.id ? 'Aceptando...' : 'Aceptar'}</span>
@@ -2834,7 +2834,7 @@ export const BusinessPanel: React.FC = () => {
                         </div>
                       </div>
                       {orderCardErrors[p.id] && (
-                        <div className="rounded-xl border border-[#BE123C]/35 bg-[#FFF1F2] px-3 py-2 text-xs font-semibold text-[#9F1239]">
+                        <div className="rounded-xl border border-[#BE123C]/35 bg-[#FFF1F2] dark:bg-rose-950/35 px-3 py-2 text-xs font-semibold text-[#9F1239] dark:text-rose-200">
                           {orderCardErrors[p.id]}
                         </div>
                       )}
@@ -2872,14 +2872,14 @@ export const BusinessPanel: React.FC = () => {
             {panelIa && <AiDynamicToolsBar panelIa={panelIa} />}
             <section className="chuspa-paper-card p-3 sm:p-4 space-y-2.5">
               <div className="flex flex-wrap items-center justify-between gap-2 px-1">
-                <p className="text-xs font-bold text-[#1C252C]">
+                <p className="text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]">
                   Mapa de pedidos entrantes ({nuevos.length}) · Pulsa un pin para abrir la ficha del cliente
                 </p>
-                <span className="text-[11px] font-mono-tabular font-semibold text-[#5A6570]">
+                <span className="text-[11px] font-mono-tabular font-semibold text-[#4F5B69] dark:text-[#B8B2A4]">
                   {resumen?.negocio.zona || 'Cusco'}
                 </span>
               </div>
-              <div className="rounded-2xl overflow-hidden border border-[#E6DFD3]">
+              <div className="rounded-2xl overflow-hidden border border-[#E2D9C6] dark:border-[#243227]">
                 <CuscoGeoMap
                   mode="MARKET"
                   userLat={bizLat}
@@ -2902,7 +2902,7 @@ export const BusinessPanel: React.FC = () => {
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               {nuevos.length === 0 ? (
-                <div className="md:col-span-2 chuspa-paper-card p-10 text-center text-sm font-medium text-[#5A6570]">
+                <div className="md:col-span-2 chuspa-paper-card p-10 text-center text-sm font-medium text-[#4F5B69] dark:text-[#B8B2A4]">
                   No hay solicitudes nuevas en este momento. Solo recibes pedidos de tu categoría ({RUBRO_LABELS[session.rubro]}).
                 </div>
               ) : (
@@ -2910,7 +2910,7 @@ export const BusinessPanel: React.FC = () => {
                   <article
                     key={p.id}
                     onClick={() => setSelectedBizOrder(p)}
-                    className="chuspa-ticket-card p-5 space-y-4 cursor-pointer hover:border-[#C5B9A5] transition-colors"
+                    className="chuspa-ticket-card p-5 space-y-4 cursor-pointer hover:border-[#A6904B] transition-colors"
                   >
                     <PerforatedTicketSummary
                       code={p.codigo}
@@ -2938,7 +2938,7 @@ export const BusinessPanel: React.FC = () => {
                     />
 
                     {orderCardErrors[p.id] && (
-                      <div className="rounded-xl border border-[#BE123C]/35 bg-[#FFF1F2] px-3 py-2 text-xs font-semibold text-[#9F1239]">
+                      <div className="rounded-xl border border-[#BE123C]/35 bg-[#FFF1F2] dark:bg-rose-950/35 px-3 py-2 text-xs font-semibold text-[#9F1239] dark:text-rose-200">
                         {orderCardErrors[p.id]}
                       </div>
                     )}
@@ -2950,16 +2950,16 @@ export const BusinessPanel: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => setSelectedBizOrder(p)}
-                        className="min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-[#FDFBF7] text-xs font-bold text-[#1C252C] flex items-center justify-center gap-1.5"
+                        className="min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-bold text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center gap-1.5"
                       >
-                        <MapPin className="w-3.5 h-3.5 text-[#04334B]" />
+                        <MapPin className="w-3.5 h-3.5 text-[#041E42] dark:text-[#C8AE5E]" />
                         <span>Ver ficha</span>
                       </button>
                       <button
                         type="button"
                         disabled={acceptingOrderId === p.id || rejectingOrderId === p.id}
                         onClick={() => void handleReject(p.id)}
-                        className="flex-1 min-h-[44px] rounded-xl border border-[#F2C6CE] bg-[#FFF5F7] text-[#B91C1C] text-sm font-bold flex items-center justify-center gap-1.5 disabled:opacity-60"
+                        className="flex-1 min-h-[44px] rounded-xl border border-[#F2C6CE] dark:border-rose-700/60 bg-[#FFF5F7] dark:bg-rose-950/35 text-[#B91C1C] dark:text-rose-300 text-sm font-bold flex items-center justify-center gap-1.5 disabled:opacity-60"
                       >
                         <X className="w-4 h-4" />
                         <span>{rejectingOrderId === p.id ? 'Rechazando...' : 'Rechazar'}</span>
@@ -2968,7 +2968,7 @@ export const BusinessPanel: React.FC = () => {
                         type="button"
                         disabled={acceptingOrderId === p.id || rejectingOrderId === p.id}
                         onClick={() => void handleAccept(p.id)}
-                        className="flex-1 min-h-[44px] rounded-xl bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 text-white text-sm font-bold flex items-center justify-center gap-1.5 chuspa-tactile-btn"
+                        className="flex-1 min-h-[44px] rounded-xl bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-60 text-white text-sm font-bold flex items-center justify-center gap-1.5 chuspa-tactile-btn"
                       >
                         <Check className="w-4 h-4" />
                         <span>{acceptingOrderId === p.id ? 'Aceptando...' : 'Aceptar'}</span>
@@ -2989,28 +2989,28 @@ export const BusinessPanel: React.FC = () => {
         return (
           <section className="chuspa-paper-card overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[540px]">
             {/* Lista de clientes */}
-            <aside className="md:col-span-4 border-b md:border-b-0 md:border-r border-[#E6DFD3] bg-[#FDFBF7] flex flex-col">
-              <div className="px-4 py-3.5 border-b border-[#E6DFD3] bg-[#FAF8F5] flex items-center justify-between">
+            <aside className="md:col-span-4 border-b md:border-b-0 md:border-r border-[#E2D9C6] dark:border-[#243227] bg-[#FAF7F0] dark:bg-[#141E16] flex flex-col">
+              <div className="px-4 py-3.5 border-b border-[#E2D9C6] dark:border-[#243227] bg-[#F5F2EA] dark:bg-[#18241A] flex items-center justify-between">
                 <div>
-                  <h2 className="text-sm font-extrabold text-[#1C252C] flex items-center gap-1.5">
-                    <MessageCircle className="w-4 h-4 text-[#15803D]" />
+                  <h2 className="text-sm font-extrabold text-[#041E42] dark:text-[#F5F2E9] flex items-center gap-1.5">
+                    <MessageCircle className="w-4 h-4 text-[#16A34A] dark:text-[#4ADE80]" />
                     <span>Chats de Clientes</span>
                   </h2>
-                  <p className="text-[11px] text-[#5A6570]">
+                  <p className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">
                     Consultas sincronizadas desde La Chuspa Chat
                   </p>
                 </div>
                 {chatsUnreadTotal > 0 && (
-                  <span className="px-2 py-0.5 rounded-full bg-[#15803D] text-white text-[11px] font-bold font-mono-tabular">
+                  <span className="px-2 py-0.5 rounded-full bg-[#16A34A] text-white text-[11px] font-bold font-mono-tabular">
                     {chatsUnreadTotal}
                   </span>
                 )}
               </div>
 
-              <div className="flex-1 overflow-y-auto divide-y divide-[#EFECE6] max-h-[480px]">
+              <div className="flex-1 overflow-y-auto divide-y divide-[#E2D9C6]/70 dark:divide-[#243227] max-h-[480px]">
                 {chatThreads.length === 0 ? (
-                  <div className="p-8 text-center text-xs text-[#5A6570] space-y-2">
-                    <p className="font-bold text-[#1C252C]">Aún no hay chats de clientes.</p>
+                  <div className="p-8 text-center text-xs text-[#4F5B69] dark:text-[#B8B2A4] space-y-2">
+                    <p className="font-bold text-[#041E42] dark:text-[#F5F2E9]">Aún no hay chats de clientes.</p>
                     <p>
                       Cuando un cliente te escriba desde tu catálogo, aparecerá aquí con alerta sonora y notificación WhatsApp.
                     </p>
@@ -3027,27 +3027,27 @@ export const BusinessPanel: React.FC = () => {
                           if (th.unread_count > 0) void handleMarkChatRead(th.usuario_id);
                         }}
                         className={`w-full px-4 py-3 text-left flex items-start gap-3 transition-colors ${
-                          isActive ? 'bg-[#ECFDF5]' : 'hover:bg-[#FAF8F5]'
+                          isActive ? 'bg-emerald-50 dark:bg-emerald-950/35' : 'hover:bg-[#F5F2EA] dark:hover:bg-[#18241A]'
                         }`}
                       >
-                        <div className="w-10 h-10 rounded-xl bg-[#04334B] text-[#F5C400] font-bold text-xs flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] font-bold text-xs flex items-center justify-center shrink-0">
                           {th.cliente_nombre.slice(0, 2).toUpperCase()}
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center justify-between gap-2">
-                            <p className="text-xs font-bold truncate text-[#1C252C]">
+                            <p className="text-xs font-bold truncate text-[#041E42] dark:text-[#F5F2E9]">
                               {th.cliente_nombre}
                             </p>
                             {th.unread_count > 0 && (
-                              <span className="px-1.5 py-0.5 rounded-full bg-[#15803D] text-white text-[10px] font-bold font-mono-tabular shrink-0">
+                              <span className="px-1.5 py-0.5 rounded-full bg-[#16A34A] text-white text-[10px] font-bold font-mono-tabular shrink-0">
                                 {th.unread_count}
                               </span>
                             )}
                           </div>
-                          <p className="text-[10px] text-[#5A6570] truncate">
+                          <p className="text-[10px] text-[#4F5B69] dark:text-[#B8B2A4] truncate">
                             {th.documento_tipo} {th.documento_numero} · {th.whatsapp_masked}
                           </p>
-                          <p className="text-[11px] text-[#475569] truncate mt-0.5">
+                          <p className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8] truncate mt-0.5">
                             {th.last_message}
                           </p>
                         </div>
@@ -3059,15 +3059,15 @@ export const BusinessPanel: React.FC = () => {
             </aside>
 
             {/* Conversación activa */}
-            <div className="md:col-span-8 flex flex-col bg-[#FAF8F5]">
+            <div className="md:col-span-8 flex flex-col bg-[#F5F2EA] dark:bg-[#0E150F]">
               {activeThread ? (
                 <>
-                  <div className="px-4 py-3 bg-white border-b border-[#E6DFD3] flex flex-wrap items-center justify-between gap-2">
+                  <div className="px-4 py-3 bg-white dark:bg-[#141E16] border-b border-[#E2D9C6] dark:border-[#243227] flex flex-wrap items-center justify-between gap-2">
                     <div className="min-w-0">
-                      <p className="text-sm font-bold text-[#1C252C] truncate">
+                      <p className="text-sm font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">
                         {activeThread.cliente_nombre}
                       </p>
-                      <p className="text-[11px] text-[#5A6570]">
+                      <p className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">
                         {activeThread.documento_tipo} {activeThread.documento_numero} · WhatsApp {activeThread.whatsapp_masked}
                       </p>
                     </div>
@@ -3075,7 +3075,7 @@ export const BusinessPanel: React.FC = () => {
                       <button
                         type="button"
                         onClick={() => void handleMarkChatRead(activeThread.usuario_id)}
-                        className="min-h-[36px] px-3 rounded-lg bg-[#ECFDF5] border border-[#BBF7D0] text-[#15803D] text-[11px] font-bold"
+                        className="min-h-[36px] px-3 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300 dark:border-emerald-700/60 text-[#16A34A] dark:text-[#4ADE80] text-[11px] font-bold"
                       >
                         Marcar como leído
                       </button>
@@ -3096,30 +3096,30 @@ export const BusinessPanel: React.FC = () => {
                           <div
                             className={`max-w-[82%] rounded-2xl px-3.5 py-2.5 text-xs sm:text-sm shadow-xs space-y-2 ${
                               isBusiness
-                                ? 'bg-[#DCFCE7] border border-[#BBF7D0] text-[#1C252C] rounded-tr-xs'
-                                : 'bg-white text-[#1C252C] border border-[#E6DFD3] rounded-tl-xs'
+                                ? 'bg-emerald-50 dark:bg-emerald-950/45 border border-emerald-300 dark:border-emerald-700/60 text-[#041E42] dark:text-[#F5F2E9] rounded-tr-xs'
+                                : 'bg-white dark:bg-[#141E16] text-[#041E42] dark:text-[#F5F2E9] border border-[#E2D9C6] dark:border-[#243227] rounded-tl-xs'
                             }`}
                           >
                             {msg.meta?.producto_titulo && (
-                              <div className="rounded-xl bg-[#FAF8F5] border border-[#E6DFD3] p-2 flex items-center gap-2.5">
+                              <div className="rounded-xl bg-[#FAF7F0] dark:bg-[#18241A] border border-[#E2D9C6] dark:border-[#243227] p-2 flex items-center gap-2.5">
                                 {prodPhoto ? (
                                   <img
                                     src={prodPhoto}
                                     alt={msg.meta.producto_titulo}
                                     referrerPolicy="no-referrer"
-                                    className="w-11 h-11 rounded-lg object-cover shrink-0 border border-[#E6DFD3]"
+                                    className="w-11 h-11 rounded-lg object-cover shrink-0 border border-[#E2D9C6] dark:border-[#243227]"
                                   />
                                 ) : (
-                                  <div className="w-11 h-11 rounded-lg bg-[#FDFBF7] border border-[#E6DFD3] flex items-center justify-center shrink-0">
-                                    <ImageIcon className="w-4 h-4 text-[#5A6570]" />
+                                  <div className="w-11 h-11 rounded-lg bg-white dark:bg-[#141E16] border border-[#E2D9C6] dark:border-[#243227] flex items-center justify-center shrink-0">
+                                    <ImageIcon className="w-4 h-4 text-[#4F5B69] dark:text-[#B8B2A4]" />
                                   </div>
                                 )}
                                 <div className="min-w-0">
-                                  <p className="text-xs font-bold truncate text-[#1C252C]">
+                                  <p className="text-xs font-bold truncate text-[#041E42] dark:text-[#F5F2E9]">
                                     {msg.meta.producto_titulo}
                                   </p>
                                   {typeof msg.meta.producto_precio_centavos === 'number' && (
-                                    <p className="font-mono-tabular text-[11px] font-extrabold text-[#15803D]">
+                                    <p className="font-mono-tabular text-[11px] font-extrabold text-[#16A34A] dark:text-[#4ADE80]">
                                       {formatSoles(msg.meta.producto_precio_centavos)}
                                     </p>
                                   )}
@@ -3135,8 +3135,8 @@ export const BusinessPanel: React.FC = () => {
 
                   {/* Barra rápida para compartir productos del catálogo con foto y precio */}
                   {resumen && resumen.servicios.length > 0 && (
-                    <div className="px-3 py-2 bg-[#FDFBF7] border-t border-[#E6DFD3] flex items-center gap-2 overflow-x-auto">
-                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#5A6570] shrink-0">
+                    <div className="px-3 py-2 bg-[#FAF7F0] dark:bg-[#141E16] border-t border-[#E2D9C6] dark:border-[#243227] flex items-center gap-2 overflow-x-auto">
+                      <span className="text-[10px] font-bold uppercase tracking-wider text-[#4F5B69] dark:text-[#C8AE5E] shrink-0">
                         Enviar producto:
                       </span>
                       {resumen.servicios.slice(0, 6).map((srv) => (
@@ -3156,7 +3156,7 @@ export const BusinessPanel: React.FC = () => {
                               'TARJETA'
                             )
                           }
-                          className="min-h-[36px] px-2.5 rounded-lg border border-[#D5CBB8] bg-white text-[11px] font-semibold text-[#1C252C] flex items-center gap-1.5 shrink-0 hover:border-[#15803D]"
+                          className="min-h-[36px] px-2.5 rounded-lg border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-[11px] font-semibold text-[#041E42] dark:text-[#F5F2E9] flex items-center gap-1.5 shrink-0 hover:border-[#16A34A]"
                         >
                           {isSafePhotoUrl(srv.foto_url) && (
                             <img
@@ -3167,7 +3167,7 @@ export const BusinessPanel: React.FC = () => {
                             />
                           )}
                           <span className="truncate max-w-[140px]">{srv.nombre}</span>
-                          <span className="font-mono-tabular text-[#15803D] font-bold">
+                          <span className="font-mono-tabular text-[#16A34A] dark:text-[#4ADE80] font-bold">
                             {formatSoles(srv.precio_centavos)}
                           </span>
                         </button>
@@ -3177,19 +3177,19 @@ export const BusinessPanel: React.FC = () => {
 
                   <form
                     onSubmit={(e) => void handleSendBusinessChatReply(e)}
-                    className="p-3 bg-white border-t border-[#E6DFD3] flex items-center gap-2"
+                    className="p-3 bg-white dark:bg-[#141E16] border-t border-[#E2D9C6] dark:border-[#243227] flex items-center gap-2"
                   >
                     <input
                       type="text"
                       value={chatReplyText}
                       onChange={(e) => setChatReplyText(e.target.value)}
                       placeholder={`Responder a ${activeThread.cliente_nombre} (notificación WhatsApp)...`}
-                      className="flex-1 min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-sm text-[#1C252C]"
+                      className="flex-1 min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9]"
                     />
                     <button
                       type="submit"
                       disabled={!chatReplyText.trim() || chatSending}
-                      className="min-h-[44px] px-4 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 shrink-0 chuspa-tactile-btn"
+                      className="min-h-[44px] px-4 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold flex items-center gap-1.5 disabled:opacity-50 shrink-0 chuspa-tactile-btn"
                     >
                       <Send className="w-4 h-4" />
                       <span>{chatSending ? 'Enviando...' : 'Responder'}</span>
@@ -3197,7 +3197,7 @@ export const BusinessPanel: React.FC = () => {
                   </form>
                 </>
               ) : (
-                <div className="flex-1 flex items-center justify-center p-8 text-center text-xs text-[#5A6570]">
+                <div className="flex-1 flex items-center justify-center p-8 text-center text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
                   Selecciona una conversación para responder en tiempo real al cliente.
                 </div>
               )}
@@ -3263,17 +3263,17 @@ export const BusinessPanel: React.FC = () => {
                       gpsLive={driverGpsSending}
                       heightClass="h-[340px] sm:h-[420px]"
                     />
-                    <div className="p-5 flex flex-wrap items-center justify-between gap-3 bg-[#FDFBF7] border-t border-[#E6DFD3]">
+                    <div className="p-5 flex flex-wrap items-center justify-between gap-3 bg-[#FAF7F0] dark:bg-[#141E16] border-t border-[#E2D9C6] dark:border-[#243227]">
                       <div>
-                        <p className="text-sm font-extrabold text-[#1C252C]">Sin carrera activa asignada</p>
-                        <p className="text-xs text-[#5A6570]">
+                        <p className="text-sm font-extrabold text-[#041E42] dark:text-[#F5F2E9]">Sin carrera activa asignada</p>
+                        <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
                           Toca un pin en el mapa o revisa tus solicitudes para iniciar un recorrido.
                         </p>
                       </div>
                       <button
                         type="button"
                         onClick={() => setTab('NUEVOS')}
-                        className="min-h-[44px] px-4 rounded-xl bg-[#04334B] hover:bg-[#064566] text-white text-xs font-extrabold chuspa-tactile-btn"
+                        className="min-h-[44px] px-4 rounded-xl bg-[#041E42] dark:bg-[#A6904B] hover:bg-[#0A2B5C] dark:hover:bg-[#917C3D] text-[#F6C700] dark:text-[#0E150F] text-xs font-extrabold chuspa-tactile-btn"
                       >
                         Ver Solicitudes ({nuevos.length})
                       </button>
@@ -3282,7 +3282,7 @@ export const BusinessPanel: React.FC = () => {
                 );
               })()
             ) : (
-              <div className="md:col-span-2 chuspa-paper-card p-10 text-center text-sm font-medium text-[#5A6570]">
+              <div className="md:col-span-2 chuspa-paper-card p-10 text-center text-sm font-medium text-[#4F5B69] dark:text-[#B8B2A4]">
                 Sin servicios en curso.
               </div>
             )
@@ -3382,21 +3382,21 @@ export const BusinessPanel: React.FC = () => {
                     />
 
                     {/* Hoja cálida inferior estilo navegación del conductor */}
-                    <div className="p-4 sm:p-6 space-y-4 bg-[#FAF8F5] border-t border-[#E6DFD3]">
+                    <div className="p-4 sm:p-6 space-y-4 bg-[#FAF7F0] dark:bg-[#141E16] border-t border-[#E2D9C6] dark:border-[#243227]">
                       <div className="flex items-start justify-between gap-3">
                         <div className="flex items-start gap-3 min-w-0">
-                          <div className="w-12 h-12 rounded-2xl bg-[#04334B] text-[#F5C400] flex items-center justify-center font-display font-bold text-xl shrink-0 shadow-xs">
+                          <div className="w-12 h-12 rounded-2xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] flex items-center justify-center font-display font-bold text-xl shrink-0 shadow-xs">
                             {p.cliente_nombre.slice(0, 1).toUpperCase()}
                           </div>
                           <div className="min-w-0 space-y-1">
-                            <h3 className="font-display text-lg sm:text-xl font-bold text-[#1C252C] truncate">
+                            <h3 className="font-display text-lg sm:text-xl font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">
                               {p.cliente_nombre}
                             </h3>
-                            <p className="text-xs px-2.5 py-1 rounded-lg bg-[#FDFBF7] border border-[#E6DFD3] text-[#04334B] font-semibold inline-block max-w-full truncate">
+                            <p className="text-xs px-2.5 py-1 rounded-lg bg-white dark:bg-[#18241A] border border-[#E2D9C6] dark:border-[#243227] text-[#041E42] dark:text-[#F5F2E9] font-semibold inline-block max-w-full truncate">
                               {p.item_nombre} · {p.codigo}
                             </p>
                             {p.cliente_documento_numero && (
-                              <p className="flex items-center gap-1 text-[11px] font-mono-tabular text-[#15803D] font-semibold">
+                              <p className="flex items-center gap-1 text-[11px] font-mono-tabular text-[#16A34A] dark:text-[#4ADE80] font-semibold">
                                 <BadgeCheck className="w-3.5 h-3.5 shrink-0" />
                                 <span>
                                   {p.cliente_documento_tipo || 'DNI'}: {p.cliente_documento_numero}
@@ -3406,10 +3406,10 @@ export const BusinessPanel: React.FC = () => {
                           </div>
                         </div>
                         <div className="text-right shrink-0">
-                          <p className="font-mono-tabular text-2xl font-extrabold text-[#15803D] leading-none">
+                          <p className="font-mono-tabular text-2xl font-extrabold text-[#16A34A] dark:text-[#4ADE80] leading-none">
                             {formatSoles(p.monto_centavos)}
                           </p>
-                          <span className="mt-1.5 inline-block px-2.5 py-0.5 rounded-full bg-[#FDFBF7] border border-[#D5CBB8] text-[10px] font-extrabold uppercase tracking-wider text-[#1C252C]">
+                          <span className="mt-1.5 inline-block px-2.5 py-0.5 rounded-full bg-white dark:bg-[#18241A] border border-[#D5CBB8] dark:border-[#2E3D31] text-[10px] font-extrabold uppercase tracking-wider text-[#041E42] dark:text-[#F5F2E9]">
                             {p.metodo_pago}
                           </span>
                         </div>
@@ -3418,27 +3418,27 @@ export const BusinessPanel: React.FC = () => {
                       {/* Caja Partida A -> Destino B */}
                       <div className="chuspa-cream-card p-3.5 space-y-2.5 text-xs">
                         <div className="flex items-start gap-2.5">
-                          <span className="w-6 h-6 rounded-full bg-[#04334B] text-white text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">
+                          <span className="w-6 h-6 rounded-full bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">
                             A
                           </span>
                           <div className="min-w-0">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#5A6570]">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#4F5B69] dark:text-[#B8B2A4]">
                               {pinValidated ? 'Partida (Pasajero a bordo)' : 'Partida / Recojo'}
                             </p>
-                            <p className="text-sm font-semibold text-[#1C252C] leading-snug">
+                            <p className="text-sm font-semibold text-[#041E42] dark:text-[#F5F2E9] leading-snug">
                               {p.origen_texto || 'Ubicación GPS del pasajero'}
                             </p>
                           </div>
                         </div>
-                        <div className="flex items-start gap-2.5 pt-2 border-t border-[#E6DFD3]">
-                          <span className="w-6 h-6 rounded-full bg-[#15803D] text-white text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">
+                        <div className="flex items-start gap-2.5 pt-2 border-t border-[#E2D9C6] dark:border-[#243227]">
+                          <span className="w-6 h-6 rounded-full bg-[#16A34A] text-white text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">
                             B
                           </span>
                           <div className="min-w-0">
-                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#5A6570]">
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#4F5B69] dark:text-[#B8B2A4]">
                               Entrega / Destino ({tripEta} min · {tripKm.toFixed(1)} km)
                             </p>
-                            <p className="text-sm font-semibold text-[#1C252C] leading-snug">
+                            <p className="text-sm font-semibold text-[#041E42] dark:text-[#F5F2E9] leading-snug">
                               {p.destino_texto || 'Destino en Cusco'}
                             </p>
                           </div>
@@ -3449,16 +3449,16 @@ export const BusinessPanel: React.FC = () => {
                       <div className="grid grid-cols-2 gap-3">
                         <a
                           href={phoneDigits ? `tel:${phoneDigits}` : '#'}
-                          className="min-h-[44px] rounded-xl border border-[#D5CBB8] bg-white text-xs font-bold text-[#1C252C] flex items-center justify-center gap-2 hover:bg-[#FDFBF7]"
+                          className="min-h-[44px] rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-xs font-bold text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center gap-2 hover:bg-[#FAF7F0] dark:hover:bg-[#1F2D21]"
                         >
-                          <Phone className="w-4 h-4 text-[#04334B]" />
+                          <Phone className="w-4 h-4 text-[#041E42] dark:text-[#C8AE5E]" />
                           <span>Llamar</span>
                         </a>
                         <a
                           href={waDigits ? `https://wa.me/${waDigits}` : '#'}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="min-h-[44px] rounded-xl border border-[#BBF7D0] bg-[#ECFDF5] text-xs font-bold text-[#15803D] flex items-center justify-center gap-2 hover:bg-[#DCFCE7]"
+                          className="min-h-[44px] rounded-xl border border-emerald-300 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/35 text-xs font-bold text-[#16A34A] dark:text-[#4ADE80] flex items-center justify-center gap-2 hover:bg-emerald-100 dark:hover:bg-emerald-950/55"
                         >
                           <MessageCircle className="w-4 h-4" />
                           <span>WhatsApp</span>
@@ -3468,28 +3468,28 @@ export const BusinessPanel: React.FC = () => {
                       {/* Paso 1: Validar PIN (no finaliza aún) -> Paso 2: Recorrido en tiempo real hasta Finalizar */}
                       <div ref={pinSectionRef}>
                         {p.referido_negocio_id ? (
-                          <div className="rounded-xl border border-[#E5D3A3] bg-[#FFFBEB] p-4 space-y-1">
-                            <p className="text-xs font-bold text-[#8A5A00]">
+                          <div className="rounded-xl border border-[#D9B000]/50 dark:border-[#A6904B]/45 bg-[#FFFBEB] dark:bg-amber-950/30 p-4 space-y-1">
+                            <p className="text-xs font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                               Reserva referida por {p.referidor_nombre || `Socio #${p.referido_negocio_id}`}
                             </p>
-                            <p className="text-xs text-[#5A6570]">
+                            <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
                               Entrega este PIN al referidor al terminar para que liquide tu comisión:
                             </p>
-                            <p className="font-mono-tabular text-2xl font-bold tracking-[0.25em] text-[#1C252C] pt-1">
+                            <p className="font-mono-tabular text-2xl font-bold tracking-[0.25em] text-[#041E42] dark:text-[#F5F2E9] pt-1">
                               {p.pin_prestador || '----'}
                             </p>
                           </div>
                         ) : p.pin_bloqueado === 1 ? (
-                          <p className="text-xs text-[#B91C1C] font-semibold">
+                          <p className="text-xs text-[#B91C1C] dark:text-rose-300 font-semibold">
                             PIN bloqueado tras 5 intentos fallidos. Solo el pasajero puede cancelar el viaje.
                           </p>
                         ) : !pinValidated ? (
                           <div className="space-y-2.5">
-                            <div className="rounded-xl border border-[#D5CBB8] bg-[#FDFBF7] px-3.5 py-2.5 text-xs text-[#1C252C]">
-                              <p className="font-bold text-[#04334B]">
+                            <div className="rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] px-3.5 py-2.5 text-xs text-[#041E42] dark:text-[#F5F2E9]">
+                              <p className="font-bold text-[#041E42] dark:text-[#C8AE5E]">
                                 Paso 1 · Validar PIN del pasajero al abordar
                               </p>
-                              <p className="text-[11px] text-[#5A6570] mt-0.5">
+                              <p className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4] mt-0.5">
                                 Al validar el PIN de 4 dígitos el viaje NO finaliza aún: el mapa centrará tu GPS para iniciar la ruta hacia el Destino B.
                               </p>
                             </div>
@@ -3512,26 +3512,26 @@ export const BusinessPanel: React.FC = () => {
                               attemptsInfo={`Intentos fallidos: ${p.intentos_pin}/5`}
                             />
                             {pinErrors[p.id] && (
-                              <div className="rounded-xl border border-[#F2C6CE] bg-[#FFF5F7] px-3 py-2 text-xs font-semibold text-[#B91C1C]">
+                              <div className="rounded-xl border border-[#F2C6CE] dark:border-rose-700/60 bg-[#FFF5F7] dark:bg-rose-950/35 px-3 py-2 text-xs font-semibold text-[#B91C1C] dark:text-rose-200">
                                 {pinErrors[p.id]}
                               </div>
                             )}
                           </div>
                         ) : (
-                          <div className="rounded-2xl border border-[#BBF7D0] bg-[#ECFDF5] p-4 space-y-3">
+                          <div className="rounded-2xl border border-emerald-300 dark:border-emerald-700/60 bg-emerald-50 dark:bg-emerald-950/35 p-4 space-y-3">
                             <div className="flex items-start justify-between gap-2">
                               <div>
-                                <p className="inline-flex items-center gap-1.5 text-xs font-bold text-[#15803D]">
+                                <p className="inline-flex items-center gap-1.5 text-xs font-bold text-[#16A34A] dark:text-[#4ADE80]">
                                   <CheckCircle2 className="w-4 h-4" />
                                   <span>PIN Verificado · Pasajero a bordo</span>
                                 </p>
-                                <p className="text-[11px] text-[#5A6570] mt-0.5">
+                                <p className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4] mt-0.5">
                                   {nearFinish
                                     ? 'Estás a ≤ 3 min de llegar: alertas de nuevos viajes ACTIVADAS.'
                                     : 'En ruta hacia Destino B · alertas en pausa hasta los minutos finales.'}
                                 </p>
                               </div>
-                              <span className="px-2.5 py-1 rounded-lg bg-white border border-[#BBF7D0] text-[#04334B] font-mono-tabular text-xs font-bold shrink-0">
+                              <span className="px-2.5 py-1 rounded-lg bg-white dark:bg-[#18241A] border border-emerald-300 dark:border-emerald-700/60 text-[#041E42] dark:text-[#F5F2E9] font-mono-tabular text-xs font-bold shrink-0">
                                 {remDestEta} min · {remDestKm.toFixed(1)} km
                               </span>
                             </div>
@@ -3541,9 +3541,9 @@ export const BusinessPanel: React.FC = () => {
                                 type="button"
                                 disabled={driverGpsSending || arrivedDest}
                                 onClick={() => void handleStepDriverTowardDestination(p, 'STEP')}
-                                className="min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs font-bold text-[#1C252C] inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
+                                className="min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-xs font-bold text-[#041E42] dark:text-[#F5F2E9] inline-flex items-center justify-center gap-1.5 disabled:opacity-50"
                               >
-                                <Navigation className="w-3.5 h-3.5 text-[#04334B]" />
+                                <Navigation className="w-3.5 h-3.5 text-[#041E42] dark:text-[#C8AE5E]" />
                                 <span>Avanzar GPS en ruta</span>
                               </button>
                               <button
@@ -3554,7 +3554,7 @@ export const BusinessPanel: React.FC = () => {
                                     ? setArrivalModalOrder(p)
                                     : void handleStepDriverTowardDestination(p, 'ARRIVE')
                                 }
-                                className="min-h-[44px] px-3 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 chuspa-tactile-btn"
+                                className="min-h-[44px] px-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 chuspa-tactile-btn"
                               >
                                 <Flag className="w-3.5 h-3.5" />
                                 <span>
@@ -3599,19 +3599,19 @@ export const BusinessPanel: React.FC = () => {
                   />
 
                   {p.referido_negocio_id ? (
-                    <div className="rounded-xl border border-[#E5D3A3] bg-[#FFFBEB] p-4 space-y-1">
-                      <p className="text-xs font-bold text-[#8A5A00]">
+                    <div className="rounded-xl border border-[#D9B000]/50 dark:border-[#A6904B]/45 bg-[#FFFBEB] dark:bg-amber-950/30 p-4 space-y-1">
+                      <p className="text-xs font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                         Reserva referida por {p.referidor_nombre || `Socio #${p.referido_negocio_id}`}
                       </p>
-                      <p className="text-xs text-[#5A6570]">
+                      <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
                         Entrega este PIN al referidor al terminar para que liquide tu comisión:
                       </p>
-                      <p className="font-mono-tabular text-2xl font-bold tracking-[0.25em] text-[#1C252C] pt-1">
+                      <p className="font-mono-tabular text-2xl font-bold tracking-[0.25em] text-[#041E42] dark:text-[#F5F2E9] pt-1">
                         {p.pin_prestador || '----'}
                       </p>
                     </div>
                   ) : p.pin_bloqueado === 1 ? (
-                    <p className="text-xs text-[#B91C1C] font-semibold">
+                    <p className="text-xs text-[#B91C1C] dark:text-rose-300 font-semibold">
                       PIN bloqueado tras 5 intentos fallidos. Solo el cliente puede cancelar el pedido.
                     </p>
                   ) : (
@@ -3631,7 +3631,7 @@ export const BusinessPanel: React.FC = () => {
                         attemptsInfo={`Intentos fallidos: ${p.intentos_pin}/5`}
                       />
                       {pinErrors[p.id] && (
-                        <div className="rounded-xl border border-[#F2C6CE] bg-[#FFF5F7] px-3 py-2 text-xs font-semibold text-[#B91C1C]">
+                        <div className="rounded-xl border border-[#F2C6CE] dark:border-rose-700/60 bg-[#FFF5F7] dark:bg-rose-950/35 px-3 py-2 text-xs font-semibold text-[#B91C1C] dark:text-rose-200">
                           {pinErrors[p.id]}
                         </div>
                       )}
@@ -3670,15 +3670,15 @@ export const BusinessPanel: React.FC = () => {
             return (
               <div className="space-y-4">
                 {/* Tarjeta Cálida Control de Viajes & Caja + Imprimir */}
-                <div className="chuspa-paper-card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 bg-[#FDFBF7]">
+                <div className="chuspa-paper-card p-5 sm:p-6 flex flex-wrap items-center justify-between gap-4 bg-[#FAF7F0] dark:bg-[#141E16]">
                   <div className="space-y-1.5">
-                    <span className="inline-block px-3 py-1 rounded-full bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] text-[10px] font-extrabold uppercase tracking-wider">
+                    <span className="inline-block px-3 py-1 rounded-full bg-[#F6C700]/18 dark:bg-[#A6904B]/18 border border-[#D9B000]/50 dark:border-[#A6904B]/45 text-[#8C7330] dark:text-[#C8AE5E] text-[10px] font-extrabold uppercase tracking-wider">
                       Control de Viajes &amp; Caja
                     </span>
-                    <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#1C252C] leading-tight">
+                    <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#041E42] dark:text-[#F5F2E9] leading-tight">
                       Mis Movimientos y Liquidación
                     </h2>
-                    <p className="text-xs text-[#5A6570]">
+                    <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
                       Conductor: {activeTaxiUnit?.conductor_nombre || session.nombre}
                       {activeTaxiUnit ? ` · ${activeTaxiUnit.placa}` : ''}
                     </p>
@@ -3686,7 +3686,7 @@ export const BusinessPanel: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => window.print()}
-                    className="min-h-[44px] px-4 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-xs font-extrabold inline-flex items-center gap-2 chuspa-tactile-btn"
+                    className="min-h-[44px] px-4 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-extrabold inline-flex items-center gap-2 chuspa-tactile-btn"
                   >
                     <Printer className="w-4 h-4" />
                     <span>Imprimir</span>
@@ -3696,8 +3696,8 @@ export const BusinessPanel: React.FC = () => {
                 {/* Filtro de Calendario */}
                 <div className="chuspa-paper-card p-4 sm:p-5 space-y-3">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex items-center gap-2 text-xs font-bold text-[#1C252C]">
-                      <Calendar className="w-4 h-4 text-[#04334B]" />
+                    <div className="flex items-center gap-2 text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]">
+                      <Calendar className="w-4 h-4 text-[#041E42] dark:text-[#C8AE5E]" />
                       <span>Filtro de Calendario:</span>
                     </div>
                     <div className="flex items-center gap-1.5">
@@ -3714,8 +3714,8 @@ export const BusinessPanel: React.FC = () => {
                           onClick={() => setMovFilterMode(opt.id)}
                           className={`min-h-[36px] px-3.5 rounded-xl text-xs font-bold transition-colors ${
                             movFilterMode === opt.id
-                              ? 'bg-[#04334B] text-white shadow-xs'
-                              : 'bg-[#FAF8F5] border border-[#E6DFD3] text-[#5A6570]'
+                              ? 'bg-[#041E42] dark:bg-[#A6904B] text-white dark:text-[#0E150F] shadow-xs'
+                              : 'bg-[#FAF7F0] dark:bg-[#18241A] border border-[#E2D9C6] dark:border-[#243227] text-[#4F5B69] dark:text-[#B8B2A4]'
                           }`}
                         >
                           {opt.label}
@@ -3724,14 +3724,14 @@ export const BusinessPanel: React.FC = () => {
                     </div>
                   </div>
                   <div>
-                    <label className="block text-[10px] font-bold uppercase tracking-wider text-[#5A6570] mb-1">
+                    <label className="block text-[10px] font-bold uppercase tracking-wider text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                       Seleccionar día específico:
                     </label>
                     <input
                       type="date"
                       value={movSelectedDate}
                       onChange={(e) => setMovSelectedDate(e.target.value)}
-                      className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-sm font-mono-tabular font-semibold text-[#1C252C]"
+                      className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-sm font-mono-tabular font-semibold text-[#041E42] dark:text-[#F5F2E9]"
                     />
                   </div>
                 </div>
@@ -3739,72 +3739,72 @@ export const BusinessPanel: React.FC = () => {
                 {/* Grid KPI 2x2 */}
                 <div className="grid grid-cols-2 gap-3">
                   <div className="chuspa-cream-card p-4">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#5A6570]">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#4F5B69] dark:text-[#B8B2A4]">
                       Viajes Completados
                     </p>
-                    <p className="font-mono-tabular text-xl sm:text-2xl font-extrabold text-[#04334B] mt-1">
+                    <p className="font-mono-tabular text-xl sm:text-2xl font-extrabold text-[#041E42] dark:text-[#C8AE5E] mt-1">
                       🚕 {filteredTrips.length} viajes
                     </p>
                   </div>
                   <div className="chuspa-cream-card p-4">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#5A6570]">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#4F5B69] dark:text-[#B8B2A4]">
                       Total Recaudado
                     </p>
-                    <p className="font-mono-tabular text-xl sm:text-2xl font-extrabold text-[#15803D] mt-1">
+                    <p className="font-mono-tabular text-xl sm:text-2xl font-extrabold text-[#16A34A] dark:text-[#4ADE80] mt-1">
                       {formatSoles(totalRecaudado)}
                     </p>
                   </div>
                   <div className="chuspa-cream-card p-4">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#5A6570]">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#4F5B69] dark:text-[#B8B2A4]">
                       Efectivo en Mano
                     </p>
-                    <p className="font-mono-tabular text-xl sm:text-2xl font-extrabold text-[#1C252C] mt-1">
+                    <p className="font-mono-tabular text-xl sm:text-2xl font-extrabold text-[#041E42] dark:text-[#F5F2E9] mt-1">
                       {formatSoles(totalEfectivo)}
                     </p>
-                    <p className="text-[10px] text-[#5A6570] mt-0.5">A entregar / caja</p>
+                    <p className="text-[10px] text-[#4F5B69] dark:text-[#B8B2A4] mt-0.5">A entregar / caja</p>
                   </div>
                   <div className="chuspa-cream-card p-4">
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#5A6570]">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#4F5B69] dark:text-[#B8B2A4]">
                       Yape / Plin / Tarjeta
                     </p>
-                    <p className="font-mono-tabular text-xl sm:text-2xl font-extrabold text-[#742284] mt-1">
+                    <p className="font-mono-tabular text-xl sm:text-2xl font-extrabold text-[#742284] dark:text-purple-300 mt-1">
                       {formatSoles(totalDigital)}
                     </p>
-                    <p className="text-[10px] text-[#5A6570] mt-0.5">Cobro digital directo</p>
+                    <p className="text-[10px] text-[#4F5B69] dark:text-[#B8B2A4] mt-0.5">Cobro digital directo</p>
                   </div>
                 </div>
 
                 {/* Detalle de Viajes Completados */}
                 <div className="chuspa-paper-card p-4 sm:p-5 space-y-3">
                   <div className="flex items-center justify-between gap-2">
-                    <h3 className="text-sm font-extrabold text-[#1C252C]">
+                    <h3 className="text-sm font-extrabold text-[#041E42] dark:text-[#F5F2E9]">
                       Detalle de Viajes Completados ({filteredTrips.length})
                     </h3>
                     <button
                       type="button"
                       onClick={() => setTab('GESTION')}
-                      className="text-xs font-bold text-[#04334B] hover:underline"
+                      className="text-xs font-bold text-[#1D56F0] dark:text-[#C8AE5E] hover:underline"
                     >
                       Libro contable ({resumen?.movimientos.length || 0})
                     </button>
                   </div>
                   {filteredTrips.length === 0 ? (
-                    <p className="text-xs text-[#5A6570] py-4 text-center">
+                    <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4] py-4 text-center">
                       No hay carreras completadas para este filtro. Cambia a «Histórico» para ver todas.
                     </p>
                   ) : (
-                    <div className="divide-y divide-[#EFECE6]">
+                    <div className="divide-y divide-[#E2D9C6] dark:divide-[#243227]">
                       {filteredTrips.map((t) => (
                         <div key={t.id} className="py-3 flex items-center justify-between gap-3 text-xs">
                           <div className="min-w-0">
-                            <p className="font-bold text-[#1C252C] truncate">
+                            <p className="font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">
                               {t.cliente_nombre} · {t.destino_texto || t.item_nombre}
                             </p>
-                            <p className="text-[11px] text-[#5A6570]">
+                            <p className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">
                               {t.codigo} · {t.metodo_pago} · Comisión {formatSoles(t.comision_retenida_centavos)}
                             </p>
                           </div>
-                          <p className="font-mono-tabular text-sm font-extrabold text-[#15803D] shrink-0">
+                          <p className="font-mono-tabular text-sm font-extrabold text-[#16A34A] dark:text-[#4ADE80] shrink-0">
                             {formatSoles(t.monto_centavos)}
                           </p>
                         </div>
@@ -3817,8 +3817,8 @@ export const BusinessPanel: React.FC = () => {
           })()
         ) : (
           <div className="chuspa-paper-card overflow-x-auto">
-            <table className="w-full text-left text-xs sm:text-sm text-[#1C252C]">
-              <thead className="border-b border-[#E6DFD3] bg-[#FDFBF7] text-[#5A6570]">
+            <table className="w-full text-left text-xs sm:text-sm text-[#041E42] dark:text-[#F5F2E9]">
+              <thead className="border-b border-[#E2D9C6] dark:border-[#243227] bg-[#FAF7F0] dark:bg-[#18241A] text-[#4F5B69] dark:text-[#B8B2A4]">
                 <tr>
                   <th className="py-3.5 px-4 font-bold">Código</th>
                   <th className="py-3.5 px-4 font-bold">Cliente / Doc.</th>
@@ -3829,14 +3829,14 @@ export const BusinessPanel: React.FC = () => {
                   <th className="py-3.5 px-4 font-bold text-right">Comprobante SUNAT</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#EFECE6]">
+              <tbody className="divide-y divide-[#E2D9C6] dark:divide-[#243227]">
                 {historial.map((p) => (
-                  <tr key={p.id} className="hover:bg-[#FAF8F5]">
+                  <tr key={p.id} className="hover:bg-[#FAF7F0] dark:hover:bg-[#18241A]/60">
                     <td className="py-3 px-4 font-mono-tabular font-semibold">{p.codigo}</td>
                     <td className="py-3 px-4">
                       <div className="font-semibold">{p.cliente_nombre}</div>
                       {p.cliente_documento_numero && (
-                        <div className="text-[11px] font-mono-tabular text-[#15803D]">
+                        <div className="text-[11px] font-mono-tabular text-[#16A34A] dark:text-[#4ADE80]">
                           {p.cliente_documento_tipo || 'DNI'}: {p.cliente_documento_numero}
                         </div>
                       )}
@@ -3846,21 +3846,21 @@ export const BusinessPanel: React.FC = () => {
                     <td className="py-3 px-4 font-mono-tabular font-bold text-right">
                       {formatSoles(p.monto_centavos)}
                     </td>
-                    <td className="py-3 px-4 font-mono-tabular text-right text-[#5A6570]">
+                    <td className="py-3 px-4 font-mono-tabular text-right text-[#4F5B69] dark:text-[#B8B2A4]">
                       {formatSoles(p.comision_retenida_centavos)}
                     </td>
                     <td className="py-3 px-4 text-right">
                       {p.estado === 'ENTREGADO_PAGADO' ? (
                         <div className="inline-flex flex-wrap items-center justify-end gap-1.5">
                           {p.comprobante_sunat_estado && (
-                            <span className="text-[10px] font-mono-tabular font-bold text-[#15803D]">
+                            <span className="text-[10px] font-mono-tabular font-bold text-[#16A34A] dark:text-[#4ADE80]">
                               {p.comprobante_sunat_estado}
                             </span>
                           )}
                           <button
                             type="button"
                             onClick={() => setInvoiceModal({ order: p })}
-                            className="min-h-[36px] px-3 rounded-xl bg-[#04334B] text-white text-[11px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap chuspa-tactile-btn"
+                            className="min-h-[36px] px-3 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-white dark:text-[#0E150F] text-[11px] font-bold inline-flex items-center gap-1.5 whitespace-nowrap chuspa-tactile-btn"
                           >
                             <Printer className="w-3.5 h-3.5" />
                             <span>
@@ -3872,7 +3872,7 @@ export const BusinessPanel: React.FC = () => {
                               type="button"
                               disabled={sunatSendingId === p.id}
                               onClick={() => void handleEmitirSunat(p.id)}
-                              className="min-h-[36px] px-3 rounded-xl border border-[#BBF7D0] bg-[#ECFDF5] text-[#15803D] text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-50"
+                              className="min-h-[36px] px-3 rounded-xl border border-[#16A34A]/35 bg-[#ECFDF5] dark:bg-emerald-950/35 text-[#16A34A] dark:text-[#4ADE80] text-[11px] font-bold inline-flex items-center gap-1 whitespace-nowrap disabled:opacity-50"
                             >
                               <FileCheck2 className="w-3.5 h-3.5" />
                               <span>
@@ -3882,7 +3882,7 @@ export const BusinessPanel: React.FC = () => {
                           )}
                         </div>
                       ) : (
-                        <span className="text-[11px] text-[#5A6570]">—</span>
+                        <span className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">—</span>
                       )}
                     </td>
                   </tr>
@@ -3900,16 +3900,16 @@ export const BusinessPanel: React.FC = () => {
             className="lg:col-span-5 chuspa-paper-card p-6 space-y-4"
           >
             <div className="flex items-center gap-2">
-              <UserPlus className="w-4 h-4 text-[#B45309]" />
-              <h2 className="font-display text-2xl font-bold text-[#1C252C]">Reservar Guía para Cliente</h2>
+              <UserPlus className="w-4 h-4 text-[#8C7330] dark:text-[#C8AE5E]" />
+              <h2 className="font-display text-2xl font-bold text-[#041E42] dark:text-[#F5F2E9]">Reservar Guía para Cliente</h2>
             </div>
-            <p className="text-xs text-[#5A6570]">
+            <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
               Reserva un tour verificado para tu pasajero. Al finalizar, ingresa el PIN que te entregará el guía para ganar crédito interno en tu saldo.
             </p>
             <select
               value={refGuiaKey}
               onChange={(e) => setRefGuiaKey(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-medium text-[#1C252C]"
+              className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-medium text-[#041E42] dark:text-[#F5F2E9]"
             >
               {guias.map((g) => (
                 <option key={`${g.negocio_id}:${g.servicio_id}`} value={`${g.negocio_id}:${g.servicio_id}`}>
@@ -3923,7 +3923,7 @@ export const BusinessPanel: React.FC = () => {
               value={refClienteNombre}
               onChange={(e) => setRefClienteNombre(e.target.value)}
               placeholder="Nombre del turista"
-              className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-sm text-[#1C252C]"
+              className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9]"
             />
             <input
               type="tel"
@@ -3931,7 +3931,7 @@ export const BusinessPanel: React.FC = () => {
               value={refClienteTelefono}
               onChange={(e) => setRefClienteTelefono(e.target.value)}
               placeholder="WhatsApp del turista"
-              className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-sm text-[#1C252C]"
+              className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9]"
             />
             <div className="grid grid-cols-2 gap-2">
               <input
@@ -3939,12 +3939,12 @@ export const BusinessPanel: React.FC = () => {
                 value={refFechaHora}
                 onChange={(e) => setRefFechaHora(e.target.value)}
                 placeholder="Fecha y hora"
-                className="min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-xs text-[#1C252C]"
+                className="min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs text-[#041E42] dark:text-[#F5F2E9]"
               />
               <select
                 value={refMetodoPago}
                 onChange={(e) => setRefMetodoPago(e.target.value as MetodoPago)}
-                className="min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-xs text-[#1C252C]"
+                className="min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs text-[#041E42] dark:text-[#F5F2E9]"
               >
                 <option value="Efectivo">Efectivo</option>
                 <option value="Yape">Yape</option>
@@ -3954,7 +3954,7 @@ export const BusinessPanel: React.FC = () => {
             </div>
             <button
               type="submit"
-              className="w-full min-h-[48px] rounded-xl bg-[#04334B] hover:bg-[#064566] text-white text-sm font-bold flex items-center justify-center gap-2 chuspa-tactile-btn"
+              className="w-full min-h-[48px] rounded-xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-white dark:text-[#0E150F] text-sm font-bold flex items-center justify-center gap-2 chuspa-tactile-btn"
             >
               <Send className="w-4 h-4" />
               <span>Enviar Reserva Referida</span>
@@ -3963,7 +3963,7 @@ export const BusinessPanel: React.FC = () => {
 
           <div className="lg:col-span-7 space-y-4">
             {referidosPorMi.length === 0 ? (
-              <div className="chuspa-paper-card p-10 text-center text-sm font-medium text-[#5A6570]">
+              <div className="chuspa-paper-card p-10 text-center text-sm font-medium text-[#4F5B69] dark:text-[#B8B2A4]">
                 Aún no has referido servicios a otros socios.
               </div>
             ) : (
@@ -3974,15 +3974,15 @@ export const BusinessPanel: React.FC = () => {
                 >
                   <div className="flex items-start justify-between gap-3">
                     <div>
-                      <p className="font-mono-tabular text-xs font-bold text-[#8A5A00]">
+                      <p className="font-mono-tabular text-xs font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                         {p.codigo} · {ESTADO_LABELS[p.estado]}
                       </p>
-                      <h3 className="font-display text-xl font-bold text-[#1C252C]">{p.item_nombre}</h3>
-                      <p className="text-xs text-[#5A6570]">
+                      <h3 className="font-display text-xl font-bold text-[#041E42] dark:text-[#F5F2E9]">{p.item_nombre}</h3>
+                      <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
                         Prestador: {p.prestador_nombre} · Turista: {p.cliente_nombre}
                       </p>
                     </div>
-                    <p className="font-mono-tabular text-lg font-extrabold text-[#1C252C]">
+                    <p className="font-mono-tabular text-lg font-extrabold text-[#041E42] dark:text-[#F5F2E9]">
                       {formatSoles(p.monto_centavos)}
                     </p>
                   </div>
@@ -4002,11 +4002,11 @@ export const BusinessPanel: React.FC = () => {
                           }))
                         }
                         placeholder="PIN entregado por el prestador"
-                        className="flex-1 min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] font-mono-tabular text-sm text-[#1C252C]"
+                        className="flex-1 min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] font-mono-tabular text-sm text-[#041E42] dark:text-[#F5F2E9]"
                       />
                       <button
                         type="submit"
-                        className="min-h-[44px] px-5 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-xs font-bold whitespace-nowrap chuspa-tactile-btn"
+                        className="min-h-[44px] px-5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold whitespace-nowrap chuspa-tactile-btn"
                       >
                         Validar y Ganar Crédito
                       </button>
@@ -4060,11 +4060,11 @@ export const BusinessPanel: React.FC = () => {
                     className="chuspa-paper-card p-6 space-y-3.5"
                   >
                     <div>
-                      <h2 className="font-display text-2xl font-bold text-[#1C252C]">
+                      <h2 className="font-display text-2xl font-bold text-[#041E42] dark:text-[#F5F2E9]">
                         {panelIa?.terminologia.catalogoLabel || 'Agregar a mi Catálogo'}
                       </h2>
                       {panelIa && (
-                        <p className="text-[11px] text-[#5A6570]">
+                        <p className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">
                           Formulario adaptado por IA para {panelIa.rubro_titulo}
                         </p>
                       )}
@@ -4079,7 +4079,7 @@ export const BusinessPanel: React.FC = () => {
                           ? `Nombre (${panelIa.terminologia.nuevoItemBtn})`
                           : 'Nombre del producto o servicio'
                       }
-                      className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-sm text-[#1C252C]"
+                      className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9]"
                     />
                     <div className="grid grid-cols-2 gap-2.5">
                       <input
@@ -4090,12 +4090,12 @@ export const BusinessPanel: React.FC = () => {
                         value={newServPrecioSoles}
                         onChange={(e) => setNewServPrecioSoles(e.target.value)}
                         placeholder="Precio S/ (ej. 25.00)"
-                        className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-sm font-mono-tabular text-[#1C252C]"
+                        className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-sm font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
                       />
                       <select
                         value={newServUnidadMedida}
                         onChange={(e) => setNewServUnidadMedida(e.target.value)}
-                        className="w-full min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-xs font-semibold text-[#1C252C]"
+                        className="w-full min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-semibold text-[#041E42] dark:text-[#F5F2E9]"
                       >
                         {availableUnits.map((mod) => (
                           <option key={mod} value={mod}>
@@ -4113,7 +4113,7 @@ export const BusinessPanel: React.FC = () => {
                         value={newServCustomUnidad}
                         onChange={(e) => setNewServCustomUnidad(e.target.value)}
                         placeholder="Escribe la unidad (ej. Pulgada 3/4, Metro lineal, Amperio, Grano)"
-                        className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-xs text-[#1C252C]"
+                        className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs text-[#041E42] dark:text-[#F5F2E9]"
                       />
                     )}
 
@@ -4138,14 +4138,14 @@ export const BusinessPanel: React.FC = () => {
                       value={newServDesc}
                       onChange={(e) => setNewServDesc(e.target.value)}
                       placeholder="Descripción breve o marca"
-                      className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-sm text-[#1C252C]"
+                      className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9]"
                     />
 
                     {/* Subida de foto de cualquier tamaño (optimizada automáticamente en el navegador) */}
-                    <div className="rounded-xl border border-dashed border-[#D5CBB8] bg-[#FDFBF7] p-3 space-y-2">
+                    <div className="rounded-xl border border-dashed border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] p-3 space-y-2">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-semibold text-[#1C252C] flex items-center gap-1.5">
-                          <Camera className="w-4 h-4 text-[#04334B]" />
+                        <span className="text-xs font-semibold text-[#041E42] dark:text-[#F5F2E9] flex items-center gap-1.5">
+                          <Camera className="w-4 h-4 text-[#041E42] dark:text-[#C8AE5E]" />
                           <span>Foto del producto o servicio (cualquier tamaño)</span>
                         </span>
                         {newServFotoUrl && (
@@ -4155,7 +4155,7 @@ export const BusinessPanel: React.FC = () => {
                               setNewServFotoUrl('');
                               setNewServFotoError(null);
                             }}
-                            className="text-[11px] font-semibold text-[#B91C1C] hover:underline"
+                            className="text-[11px] font-semibold text-[#B91C1C] dark:text-rose-400 hover:underline"
                           >
                             Quitar foto
                           </button>
@@ -4167,15 +4167,15 @@ export const BusinessPanel: React.FC = () => {
                             src={newServFotoUrl}
                             alt="Vista previa del producto"
                             referrerPolicy="no-referrer"
-                            className="w-16 h-16 rounded-xl object-cover border border-[#D5CBB8] shrink-0"
+                            className="w-16 h-16 rounded-xl object-cover border border-[#D5CBB8] dark:border-[#2E3D31] shrink-0"
                           />
                         ) : (
-                          <div className="w-16 h-16 rounded-xl bg-white border border-[#E6DFD3] flex items-center justify-center text-[#5A6570] shrink-0">
+                          <div className="w-16 h-16 rounded-xl bg-white dark:bg-[#141E16] border border-[#E2D9C6] dark:border-[#243227] flex items-center justify-center text-[#4F5B69] dark:text-[#B8B2A4] shrink-0">
                             <ImageIcon className="w-6 h-6 opacity-60" />
                           </div>
                         )}
-                        <label className="flex-1 min-h-[44px] px-3 rounded-xl bg-white border border-[#D5CBB8] text-xs font-semibold text-[#1C252C] flex items-center justify-center gap-2 cursor-pointer hover:border-[#04334B]">
-                          <Camera className="w-3.5 h-3.5 text-[#04334B]" />
+                        <label className="flex-1 min-h-[44px] px-3 rounded-xl bg-white dark:bg-[#141E16] border border-[#D5CBB8] dark:border-[#2E3D31] text-xs font-semibold text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center gap-2 cursor-pointer hover:border-[#041E42] dark:hover:border-[#C8AE5E]">
+                          <Camera className="w-3.5 h-3.5 text-[#041E42] dark:text-[#C8AE5E]" />
                           <span>
                             {newServFotoLoading
                               ? 'Optimizando imagen...'
@@ -4192,7 +4192,7 @@ export const BusinessPanel: React.FC = () => {
                         </label>
                       </div>
                       {newServFotoError && (
-                        <p className="text-[11px] text-[#B91C1C]">{newServFotoError}</p>
+                        <p className="text-[11px] text-[#B91C1C] dark:text-rose-400">{newServFotoError}</p>
                       )}
                     </div>
 
@@ -4211,11 +4211,11 @@ export const BusinessPanel: React.FC = () => {
 
                 {session.rubro !== 'TRANSPORTE' && session.rubro !== 'CASA_CAMBIO' && (
                   <div className="chuspa-paper-card p-5 space-y-3">
-                    <h3 className="font-display text-xl font-bold text-[#1C252C]">
+                    <h3 className="font-display text-xl font-bold text-[#041E42] dark:text-[#F5F2E9]">
                       Mi Catálogo Activo ({resumen.servicios.length})
                     </h3>
                     {resumen.servicios.length === 0 ? (
-                      <p className="text-xs text-[#5A6570]">
+                      <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
                         Agrega tu primer producto o servicio arriba.
                       </p>
                     ) : (
@@ -4234,20 +4234,20 @@ export const BusinessPanel: React.FC = () => {
                                     src={s.foto_url || ''}
                                     alt={s.nombre}
                                     referrerPolicy="no-referrer"
-                                    className="w-14 h-14 rounded-xl object-cover border border-[#D5CBB8] shrink-0"
+                                    className="w-14 h-14 rounded-xl object-cover border border-[#D5CBB8] dark:border-[#2E3D31] shrink-0"
                                   />
                                 ) : (
-                                  <div className="w-14 h-14 rounded-xl bg-white border border-[#E6DFD3] flex items-center justify-center text-[#5A6570] shrink-0">
+                                  <div className="w-14 h-14 rounded-xl bg-white dark:bg-[#141E16] border border-[#E2D9C6] dark:border-[#243227] flex items-center justify-center text-[#4F5B69] dark:text-[#B8B2A4] shrink-0">
                                     <ImageIcon className="w-5 h-5 opacity-60" />
                                   </div>
                                 )}
                                 <div className="min-w-0 space-y-1 flex-1">
-                                  <p className="font-bold text-[#1C252C] truncate">{s.nombre}</p>
-                                  <p className="font-mono-tabular text-[11px] text-[#15803D] font-bold">
+                                  <p className="font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">{s.nombre}</p>
+                                  <p className="font-mono-tabular text-[11px] text-[#16A34A] dark:text-[#4ADE80] font-bold">
                                     {formatSoles(s.precio_centavos)} / {s.unidad_medida || 'Unidad'} · Stock {s.stock}
                                   </p>
                                   <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                                    <label className="text-[11px] font-semibold text-[#04334B] hover:underline cursor-pointer inline-flex items-center gap-1">
+                                    <label className="text-[11px] font-semibold text-[#1D56F0] dark:text-[#C8AE5E] hover:underline cursor-pointer inline-flex items-center gap-1">
                                       <Camera className="w-3 h-3" />
                                       <span>
                                         {isUpdatingPhoto
@@ -4273,7 +4273,7 @@ export const BusinessPanel: React.FC = () => {
                                         type="button"
                                         disabled={isUpdatingPhoto}
                                         onClick={() => void handleClearExistingServFoto(s.id)}
-                                        className="text-[11px] text-[#5A6570] hover:text-[#B91C1C]"
+                                        className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4] hover:text-[#B91C1C] dark:hover:text-rose-400"
                                       >
                                         Quitar foto
                                       </button>
@@ -4291,7 +4291,7 @@ export const BusinessPanel: React.FC = () => {
                                 type="button"
                                 onClick={() => void handleDeleteServiceFromMgmt(s.id)}
                                 title="Eliminar del catálogo"
-                                className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-[#B91C1C] hover:bg-[#FFF5F7] shrink-0"
+                                className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-[#B91C1C] dark:text-rose-400 hover:bg-[#FFF5F7] dark:hover:bg-rose-950/35 shrink-0"
                               >
                                 <Trash2 className="w-3.5 h-3.5" />
                               </button>
@@ -4305,9 +4305,9 @@ export const BusinessPanel: React.FC = () => {
 
                 {session.rubro === 'CASA_CAMBIO' && resumen.tasas.length > 0 && (
                   <div className="chuspa-paper-card p-6 space-y-4">
-                    <h2 className="font-display text-2xl font-bold text-[#1C252C]">Mis Tasas de Cambio</h2>
+                    <h2 className="font-display text-2xl font-bold text-[#041E42] dark:text-[#F5F2E9]">Mis Tasas de Cambio</h2>
                     {resumen.tasas.map((t) => (
-                      <div key={t.id} className="flex items-center justify-between gap-3 text-xs text-[#1C252C]">
+                      <div key={t.id} className="flex items-center justify-between gap-3 text-xs text-[#041E42] dark:text-[#F5F2E9]">
                         <span className="font-bold">
                           {t.moneda_origen}/{t.moneda_destino}
                         </span>
@@ -4323,7 +4323,7 @@ export const BusinessPanel: React.FC = () => {
                               Number((t.tasa_venta + 0.005).toFixed(3))
                             )
                           }
-                          className="min-h-[40px] px-3 rounded-lg border border-[#D5CBB8] bg-[#FAF8F5] font-mono-tabular font-semibold"
+                          className="min-h-[40px] px-3 rounded-lg border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] font-mono-tabular font-semibold"
                         >
                           +0.005
                         </button>
@@ -4333,22 +4333,22 @@ export const BusinessPanel: React.FC = () => {
                 )}
 
                 <div className="chuspa-paper-card p-6 space-y-3">
-                  <h2 className="font-display text-xl font-bold text-[#1C252C]">Recargas Solicitadas</h2>
+                  <h2 className="font-display text-xl font-bold text-[#041E42] dark:text-[#F5F2E9]">Recargas Solicitadas</h2>
                   {resumen.recargas.length === 0 ? (
-                    <p className="text-xs text-[#5A6570]">Sin recargas registradas.</p>
+                    <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">Sin recargas registradas.</p>
                   ) : (
                     resumen.recargas.map((r) => (
                       <div
                         key={r.id}
-                        className="flex items-center justify-between text-xs py-2 border-b border-[#EFECE6] last:border-0"
+                        className="flex items-center justify-between text-xs py-2 border-b border-[#E2D9C6] dark:border-[#243227] last:border-0"
                       >
                         <div>
-                          <p className="font-mono-tabular font-bold text-[#1C252C]">{r.codigo_operacion}</p>
-                          <p className="text-[#5A6570]">
+                          <p className="font-mono-tabular font-bold text-[#041E42] dark:text-[#F5F2E9]">{r.codigo_operacion}</p>
+                          <p className="text-[#4F5B69] dark:text-[#B8B2A4]">
                             {r.metodo} · {r.estado}
                           </p>
                         </div>
-                        <p className="font-mono-tabular font-bold text-[#1C252C]">{formatSoles(r.monto_centavos)}</p>
+                        <p className="font-mono-tabular font-bold text-[#041E42] dark:text-[#F5F2E9]">{formatSoles(r.monto_centavos)}</p>
                       </div>
                     ))
                   )}
@@ -4357,9 +4357,9 @@ export const BusinessPanel: React.FC = () => {
 
               {/* Libro de movimientos del negocio */}
               <div className="lg:col-span-7 chuspa-paper-card p-6 space-y-4 overflow-x-auto">
-                <h2 className="font-display text-2xl font-bold text-[#1C252C]">Mis Movimientos Contables</h2>
-                <table className="w-full text-left text-xs text-[#1C252C]">
-                  <thead className="border-b border-[#E6DFD3] bg-[#FDFBF7] text-[#5A6570]">
+                <h2 className="font-display text-2xl font-bold text-[#041E42] dark:text-[#F5F2E9]">Mis Movimientos Contables</h2>
+                <table className="w-full text-left text-xs text-[#041E42] dark:text-[#F5F2E9]">
+                  <thead className="border-b border-[#E2D9C6] dark:border-[#243227] bg-[#FAF7F0] dark:bg-[#18241A] text-[#4F5B69] dark:text-[#B8B2A4]">
                     <tr>
                       <th className="py-2.5 px-2 font-bold">Tipo</th>
                       <th className="py-2.5 px-2 font-bold">Referencia</th>
@@ -4368,16 +4368,16 @@ export const BusinessPanel: React.FC = () => {
                       <th className="py-2.5 px-2 font-bold text-right">Saldo Post.</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-[#EFECE6]">
+                  <tbody className="divide-y divide-[#E2D9C6] dark:divide-[#243227]">
                     {resumen.movimientos.map((m) => (
-                      <tr key={m.id} className="hover:bg-[#FAF8F5]">
+                      <tr key={m.id} className="hover:bg-[#FAF7F0] dark:hover:bg-[#18241A]/60">
                         <td className="py-2.5 px-2 font-semibold">{m.tipo}</td>
                         <td className="py-2.5 px-2 font-mono-tabular">{m.referencia}</td>
                         <td className="py-2.5 px-2 font-mono-tabular text-right">
                           {m.monto_centavos >= 0 ? '+' : ''}
                           {formatSoles(m.monto_centavos)}
                         </td>
-                        <td className="py-2.5 px-2 font-mono-tabular text-right text-[#5A6570]">
+                        <td className="py-2.5 px-2 font-mono-tabular text-right text-[#4F5B69] dark:text-[#B8B2A4]">
                           {m.retenido_delta_centavos >= 0 ? '+' : ''}
                           {formatSoles(m.retenido_delta_centavos)}
                         </td>
@@ -4400,21 +4400,21 @@ export const BusinessPanel: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-label="Recargar Saldo"
-          className="fixed inset-0 z-[120] bg-black/45 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[120] bg-black/55 backdrop-blur-sm flex items-center justify-center p-4"
         >
           <div className="w-full max-w-md chuspa-paper-card p-6 space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-display text-2xl font-bold text-[#1C252C]">Recargar Saldo Prepago</h3>
+              <h3 className="font-display text-2xl font-bold text-[#041E42] dark:text-[#F5F2E9]">Recargar Saldo Prepago</h3>
               <button
                 type="button"
                 onClick={() => setRecargaOpen(false)}
                 aria-label="Cerrar recarga"
-                className="min-h-[44px] min-w-[44px] rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-[#1C252C] flex items-center justify-center"
+                className="min-h-[44px] min-w-[44px] rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
-            <p className="text-xs text-[#5A6570]">
+            <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
               Envía tu Yape/Plin/Transferencia a La Chuspa (máx. S/ 5,000) e ingresa el código de operación único. El administrador aprobará tu saldo.
             </p>
             <form onSubmit={handleRequestRecharge} className="space-y-3">
@@ -4427,12 +4427,12 @@ export const BusinessPanel: React.FC = () => {
                 value={recargaSoles}
                 onChange={(e) => setRecargaSoles(e.target.value)}
                 placeholder="Monto en Soles"
-                className="w-full min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] font-mono-tabular text-sm text-[#1C252C]"
+                className="w-full min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] font-mono-tabular text-sm text-[#041E42] dark:text-[#F5F2E9]"
               />
               <select
                 value={recargaMetodo}
                 onChange={(e) => setRecargaMetodo(e.target.value as MetodoRecarga)}
-                className="w-full min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] text-sm text-[#1C252C]"
+                className="w-full min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9]"
               >
                 <option value="Yape">Yape</option>
                 <option value="Plin">Plin</option>
@@ -4444,11 +4444,11 @@ export const BusinessPanel: React.FC = () => {
                 value={recargaOpCode}
                 onChange={(e) => setRecargaOpCode(e.target.value)}
                 placeholder="Código de operación único (ej. YP-849201)"
-                className="w-full min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] font-mono-tabular text-sm uppercase text-[#1C252C]"
+                className="w-full min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] font-mono-tabular text-sm uppercase text-[#041E42] dark:text-[#F5F2E9]"
               />
               <button
                 type="submit"
-                className="w-full min-h-[48px] rounded-xl bg-[#04334B] hover:bg-[#064566] text-white text-sm font-bold chuspa-tactile-btn"
+                className="w-full min-h-[48px] rounded-xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-white dark:text-[#0E150F] text-sm font-bold chuspa-tactile-btn"
               >
                 Registrar Solicitud de Recarga
               </button>
@@ -4477,22 +4477,22 @@ export const BusinessPanel: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-label="Solicitud de viaje"
-            className="fixed inset-0 z-[120] bg-black/45 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
+            className="fixed inset-0 z-[120] bg-black/55 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
           >
             <div className="w-full max-w-xl chuspa-paper-card overflow-hidden max-h-[94vh] flex flex-col">
-              <div className="px-5 py-3.5 flex items-center justify-between border-b border-[#E6DFD3] bg-[#FDFBF7]">
-                <h3 className="font-display text-xl font-bold text-[#1C252C]">Solicitud de viaje</h3>
+              <div className="px-5 py-3.5 flex items-center justify-between border-b border-[#E2D9C6] dark:border-[#243227] bg-[#FAF7F0] dark:bg-[#141E16]">
+                <h3 className="font-display text-xl font-bold text-[#041E42] dark:text-[#F5F2E9]">Solicitud de viaje</h3>
                 <button
                   type="button"
                   onClick={() => setSelectedRideOrder(null)}
                   aria-label="Cerrar solicitud de viaje"
-                  className="min-h-[44px] min-w-[44px] rounded-xl border border-[#D5CBB8] bg-white text-[#1C252C] flex items-center justify-center"
+                  className="min-h-[44px] min-w-[44px] rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="overflow-y-auto flex-1 bg-[#FAF8F5]">
+              <div className="overflow-y-auto flex-1 bg-[#FAF7F0] dark:bg-[#0E150F]">
                 <CuscoGeoMap
                   mode="TAXI"
                   userLat={oLat}
@@ -4512,31 +4512,31 @@ export const BusinessPanel: React.FC = () => {
 
                 <div className="p-5 space-y-4">
                   <div className="flex items-start gap-3.5">
-                    <div className="w-12 h-12 rounded-2xl bg-[#04334B] text-[#F5C400] flex items-center justify-center font-display font-bold text-lg shrink-0">
+                    <div className="w-12 h-12 rounded-2xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] flex items-center justify-center font-display font-bold text-lg shrink-0">
                       {selectedRideOrder.cliente_nombre.slice(0, 1).toUpperCase()}
                     </div>
                     <div className="flex-1 min-w-0 space-y-1">
                       <div className="flex flex-wrap items-baseline gap-2">
-                        <span className="text-xs font-mono-tabular text-[#5A6570]">
+                        <span className="text-xs font-mono-tabular text-[#4F5B69] dark:text-[#B8B2A4]">
                           ~{kmLabel}
                         </span>
-                        <span className="font-mono-tabular text-2xl font-extrabold text-[#1C252C]">
+                        <span className="font-mono-tabular text-2xl font-extrabold text-[#041E42] dark:text-[#F5F2E9]">
                           {formatSoles(baseCentavos)}
                         </span>
-                        <span className="text-xs font-bold text-[#15803D]">
+                        <span className="text-xs font-bold text-[#16A34A] dark:text-[#4ADE80]">
                           Precio justo
                         </span>
                       </div>
-                      <p className="text-xs font-bold text-[#1C252C]">
+                      <p className="text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]">
                         {selectedRideOrder.cliente_nombre}{' '}
                         {selectedRideOrder.cliente_documento_numero && (
-                          <span className="font-mono-tabular text-[#15803D]">
+                          <span className="font-mono-tabular text-[#16A34A] dark:text-[#4ADE80]">
                             · {selectedRideOrder.cliente_documento_tipo || 'DNI'}:{' '}
                             {selectedRideOrder.cliente_documento_numero}
                           </span>
                         )}
                       </p>
-                      <p className="text-xs text-[#5A6570]">
+                      <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
                         Pasajero verificado · Sin facturación electrónica en taxi
                       </p>
                     </div>
@@ -4544,23 +4544,23 @@ export const BusinessPanel: React.FC = () => {
 
                   <div className="chuspa-cream-card p-3.5 space-y-2 text-sm">
                     <div className="flex items-start gap-2.5">
-                      <span className="w-5 h-5 rounded-md bg-[#04334B] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                      <span className="w-5 h-5 rounded-md bg-[#041E42] dark:bg-[#A6904B] text-white dark:text-[#0E150F] text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                         A
                       </span>
-                      <p className="font-semibold text-[#1C252C] leading-snug">
+                      <p className="font-semibold text-[#041E42] dark:text-[#F5F2E9] leading-snug">
                         {selectedRideOrder.origen_texto || 'Ubicación GPS del pasajero'}
                       </p>
                     </div>
                     <div className="flex items-start gap-2.5">
-                      <span className="w-5 h-5 rounded-md bg-[#15803D] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                      <span className="w-5 h-5 rounded-md bg-[#16A34A] text-white text-[11px] font-bold flex items-center justify-center shrink-0 mt-0.5">
                         B
                       </span>
-                      <p className="text-[#5A6570] leading-snug">
+                      <p className="text-[#4F5B69] dark:text-[#B8B2A4] leading-snug">
                         {selectedRideOrder.destino_texto || 'Destino en Cusco'}
                       </p>
                     </div>
                     <div className="pt-1">
-                      <span className="inline-block px-2.5 py-0.5 rounded-lg bg-[#FEF3C7] border border-[#FDE68A] text-[#92400E] text-xs font-bold">
+                      <span className="inline-block px-2.5 py-0.5 rounded-lg bg-[#F6C700]/18 dark:bg-[#A6904B]/20 border border-[#D9B000]/50 dark:border-[#A6904B]/45 text-[#8C7330] dark:text-[#C8AE5E] text-xs font-bold">
                         {selectedRideOrder.metodo_pago}
                       </span>
                     </div>
@@ -4573,27 +4573,27 @@ export const BusinessPanel: React.FC = () => {
                       setSelectedRideOrder(null);
                       void handleAccept(id);
                     }}
-                    className="w-full min-h-[50px] rounded-2xl bg-[#15803D] hover:bg-[#166534] text-white text-base font-extrabold chuspa-tactile-btn"
+                    className="w-full min-h-[50px] rounded-2xl bg-[#16A34A] hover:bg-[#15803D] text-white text-base font-extrabold chuspa-tactile-btn"
                   >
                     Aceptar por {formatSoles(baseCentavos)}
                   </button>
 
                   <div className="space-y-2 pt-1">
-                    <p className="text-center text-xs font-bold text-[#5A6570]">
+                    <p className="text-center text-xs font-bold text-[#4F5B69] dark:text-[#B8B2A4]">
                       Ofrece tu tarifa
                     </p>
                     <div className="grid grid-cols-3 gap-2">
                       <button
                         type="button"
                         onClick={() => void handleSendCounterOffer(selectedRideOrder.id, offer10)}
-                        className="min-h-[44px] rounded-xl border border-[#D5CBB8] bg-white font-mono-tabular text-sm font-bold text-[#1C252C] hover:border-[#04334B]"
+                        className="min-h-[44px] rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] font-mono-tabular text-sm font-bold text-[#041E42] dark:text-[#F5F2E9] hover:border-[#041E42] dark:hover:border-[#C8AE5E]"
                       >
                         {formatSoles(offer10)}
                       </button>
                       <button
                         type="button"
                         onClick={() => void handleSendCounterOffer(selectedRideOrder.id, offer20)}
-                        className="min-h-[44px] rounded-xl border border-[#D5CBB8] bg-white font-mono-tabular text-sm font-bold text-[#1C252C] hover:border-[#04334B]"
+                        className="min-h-[44px] rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] font-mono-tabular text-sm font-bold text-[#041E42] dark:text-[#F5F2E9] hover:border-[#041E42] dark:hover:border-[#C8AE5E]"
                       >
                         {formatSoles(offer20)}
                       </button>
@@ -4604,7 +4604,7 @@ export const BusinessPanel: React.FC = () => {
                           setCustomCounterSoles(((baseCentavos + 200) / 100).toFixed(2));
                         }}
                         aria-label="Editar contraoferta personalizada"
-                        className="min-h-[44px] rounded-xl border border-[#D5CBB8] bg-white text-[#1C252C] flex items-center justify-center hover:border-[#04334B]"
+                        className="min-h-[44px] rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center hover:border-[#041E42] dark:hover:border-[#C8AE5E]"
                       >
                         <Pencil className="w-4 h-4" />
                       </button>
@@ -4629,11 +4629,11 @@ export const BusinessPanel: React.FC = () => {
                           value={customCounterSoles}
                           onChange={(e) => setCustomCounterSoles(e.target.value)}
                           placeholder="Monto S/"
-                          className="flex-1 min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] bg-white font-mono-tabular text-sm text-[#1C252C]"
+                          className="flex-1 min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] font-mono-tabular text-sm text-[#041E42] dark:text-[#F5F2E9]"
                         />
                         <button
                           type="submit"
-                          className="min-h-[44px] px-4 rounded-xl bg-[#04334B] text-white text-xs font-bold whitespace-nowrap chuspa-tactile-btn"
+                          className="min-h-[44px] px-4 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-white dark:text-[#0E150F] text-xs font-bold whitespace-nowrap chuspa-tactile-btn"
                         >
                           Enviar oferta
                         </button>
@@ -4644,7 +4644,7 @@ export const BusinessPanel: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setSelectedRideOrder(null)}
-                    className="w-full min-h-[46px] rounded-2xl border border-[#D5CBB8] bg-white text-sm font-bold text-[#1C252C]"
+                    className="w-full min-h-[46px] rounded-2xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] text-sm font-bold text-[#041E42] dark:text-[#F5F2E9]"
                   >
                     Cerrar
                   </button>
@@ -4671,27 +4671,27 @@ export const BusinessPanel: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-label="Detalle del pedido entrante"
-            className="fixed inset-0 z-[120] bg-black/45 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
+            className="fixed inset-0 z-[120] bg-black/55 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
           >
             <div className="w-full max-w-xl chuspa-paper-card overflow-hidden max-h-[94vh] flex flex-col">
-              <div className="px-5 py-3.5 flex items-center justify-between border-b border-[#E6DFD3] bg-[#FDFBF7]">
+              <div className="px-5 py-3.5 flex items-center justify-between border-b border-[#E2D9C6] dark:border-[#243227] bg-[#FAF7F0] dark:bg-[#141E16]">
                 <div>
-                  <p className="text-[11px] font-mono-tabular uppercase tracking-wider font-bold text-[#8A5A00]">
+                  <p className="text-[11px] font-mono-tabular uppercase tracking-wider font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                     {selectedBizOrder.codigo} · {selectedBizOrder.metodo_pago}
                   </p>
-                  <h3 className="font-display text-xl font-bold text-[#1C252C]">Pedido entrante del cliente</h3>
+                  <h3 className="font-display text-xl font-bold text-[#041E42] dark:text-[#F5F2E9]">Pedido entrante del cliente</h3>
                 </div>
                 <button
                   type="button"
                   onClick={() => setSelectedBizOrder(null)}
                   aria-label="Cerrar pedido entrante"
-                  className="min-h-[44px] min-w-[44px] rounded-xl border border-[#D5CBB8] bg-white text-[#1C252C] flex items-center justify-center"
+                  className="min-h-[44px] min-w-[44px] rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center"
                 >
                   <X className="w-4 h-4" />
                 </button>
               </div>
 
-              <div className="overflow-y-auto flex-1 bg-[#FAF8F5]">
+              <div className="overflow-y-auto flex-1 bg-[#FAF7F0] dark:bg-[#0E150F]">
                 <CuscoGeoMap
                   mode="MARKET"
                   userLat={orderLat}
@@ -4719,22 +4719,22 @@ export const BusinessPanel: React.FC = () => {
                 <div className="p-5 space-y-4">
                   <div className="flex items-start justify-between gap-3">
                     <div className="min-w-0">
-                      <h4 className="font-display text-2xl font-bold text-[#1C252C]">{selectedBizOrder.item_nombre}</h4>
-                      <p className="text-xs text-[#5A6570] mt-1">
+                      <h4 className="font-display text-2xl font-bold text-[#041E42] dark:text-[#F5F2E9]">{selectedBizOrder.item_nombre}</h4>
+                      <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4] mt-1">
                         {selectedBizOrder.transcripcion}
                       </p>
                     </div>
-                    <p className="font-mono-tabular text-2xl font-extrabold shrink-0 text-[#15803D]">
+                    <p className="font-mono-tabular text-2xl font-extrabold shrink-0 text-[#16A34A] dark:text-[#4ADE80]">
                       {formatSoles(selectedBizOrder.monto_centavos)}
                     </p>
                   </div>
 
                   <div className="chuspa-cream-card p-4 space-y-1.5 text-xs">
-                    <p className="font-bold text-[#1C252C]">
+                    <p className="font-bold text-[#041E42] dark:text-[#F5F2E9]">
                       Titular: {selectedBizOrder.cliente_nombre}
                     </p>
                     {selectedBizOrder.cliente_documento_numero && (
-                      <p className="font-mono-tabular text-[#15803D] font-bold flex items-center gap-1.5">
+                      <p className="font-mono-tabular text-[#16A34A] dark:text-[#4ADE80] font-bold flex items-center gap-1.5">
                         <BadgeCheck className="w-4 h-4 shrink-0" />
                         <span>
                           {selectedBizOrder.cliente_documento_tipo || 'DNI'}: {selectedBizOrder.cliente_documento_numero}
@@ -4743,11 +4743,11 @@ export const BusinessPanel: React.FC = () => {
                       </p>
                     )}
                     {selectedBizOrder.cliente_direccion_fiscal && (
-                      <p className="text-[#5A6570]">
+                      <p className="text-[#4F5B69] dark:text-[#B8B2A4]">
                         Dirección fiscal: {selectedBizOrder.cliente_direccion_fiscal}
                       </p>
                     )}
-                    <p className="text-[#8A5A00] font-semibold">
+                    <p className="text-[#8C7330] dark:text-[#C8AE5E] font-semibold">
                       Comprobante al finalizar: {comprobanteLabel}
                     </p>
                   </div>
@@ -4762,7 +4762,7 @@ export const BusinessPanel: React.FC = () => {
                       onClick={() => {
                         void handleReject(selectedBizOrder.id);
                       }}
-                      className="flex-1 min-h-[48px] rounded-2xl border border-[#F2C6CE] bg-[#FFF5F7] text-[#B91C1C] text-sm font-bold flex items-center justify-center gap-1.5 disabled:opacity-60"
+                      className="flex-1 min-h-[48px] rounded-2xl border border-[#F2C6CE] dark:border-rose-700/60 bg-[#FFF5F7] dark:bg-rose-950/35 text-[#B91C1C] dark:text-rose-200 text-sm font-bold flex items-center justify-center gap-1.5 disabled:opacity-60"
                     >
                       <X className="w-4 h-4" />
                       <span>
@@ -4778,7 +4778,7 @@ export const BusinessPanel: React.FC = () => {
                       onClick={() => {
                         void handleAccept(selectedBizOrder.id);
                       }}
-                      className="flex-1 min-h-[48px] rounded-2xl bg-[#15803D] hover:bg-[#166534] disabled:opacity-60 text-white text-sm font-bold flex items-center justify-center gap-1.5 chuspa-tactile-btn"
+                      className="flex-1 min-h-[48px] rounded-2xl bg-[#16A34A] hover:bg-[#15803D] disabled:opacity-60 text-white text-sm font-bold flex items-center justify-center gap-1.5 chuspa-tactile-btn"
                     >
                       <Check className="w-4 h-4" />
                       <span>
@@ -4789,7 +4789,7 @@ export const BusinessPanel: React.FC = () => {
                     </button>
                   </div>
                   {orderCardErrors[selectedBizOrder.id] && (
-                    <div className="rounded-xl border border-[#BE123C]/35 bg-[#FFF1F2] px-3 py-2 text-xs font-semibold text-[#9F1239]">
+                    <div className="rounded-xl border border-[#BE123C]/35 dark:border-rose-700/60 bg-[#FFF1F2] dark:bg-rose-950/35 px-3 py-2 text-xs font-semibold text-[#9F1239] dark:text-rose-200">
                       {orderCardErrors[selectedBizOrder.id]}
                     </div>
                   )}
@@ -4806,35 +4806,35 @@ export const BusinessPanel: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-label="Usted ha llegado a su destino"
-          className="fixed inset-0 z-[130] bg-black/45 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[130] bg-black/55 backdrop-blur-sm flex items-center justify-center p-4"
         >
           <div className="w-full max-w-md chuspa-paper-card p-6 space-y-5 text-center">
-            <div className="w-16 h-16 mx-auto rounded-2xl bg-[#ECFDF5] border border-[#BBF7D0] text-[#15803D] flex items-center justify-center shadow-xs">
+            <div className="w-16 h-16 mx-auto rounded-2xl bg-[#ECFDF5] dark:bg-emerald-950/40 border border-[#16A34A]/35 text-[#16A34A] dark:text-[#4ADE80] flex items-center justify-center shadow-xs">
               <Flag className="w-8 h-8" />
             </div>
             <div className="space-y-1.5">
-              <p className="text-[11px] font-mono-tabular uppercase tracking-[0.18em] text-[#15803D] font-bold">
+              <p className="text-[11px] font-mono-tabular uppercase tracking-[0.18em] text-[#16A34A] dark:text-[#4ADE80] font-bold">
                 Ruta completada · {arrivalModalOrder.codigo}
               </p>
-              <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#1C252C]">
+              <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#041E42] dark:text-[#F5F2E9]">
                 ¡Usted ha llegado a su destino!
               </h3>
-              <p className="text-xs text-[#5A6570]">
-                Destino B: <span className="font-bold text-[#1C252C]">{arrivalModalOrder.destino_texto || 'Destino en Cusco'}</span>
+              <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
+                Destino B: <span className="font-bold text-[#041E42] dark:text-[#F5F2E9]">{arrivalModalOrder.destino_texto || 'Destino en Cusco'}</span>
               </p>
             </div>
 
             <div className="chuspa-cream-card p-4 flex items-center justify-between text-left">
               <div>
-                <p className="text-[11px] text-[#5A6570]">Pasajero</p>
-                <p className="text-sm font-bold text-[#1C252C]">{arrivalModalOrder.cliente_nombre}</p>
-                <p className="text-[11px] text-[#15803D] font-semibold">
+                <p className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">Pasajero</p>
+                <p className="text-sm font-bold text-[#041E42] dark:text-[#F5F2E9]">{arrivalModalOrder.cliente_nombre}</p>
+                <p className="text-[11px] text-[#16A34A] dark:text-[#4ADE80] font-semibold">
                   Pago: {arrivalModalOrder.metodo_pago}
                 </p>
               </div>
               <div className="text-right">
-                <p className="text-[11px] text-[#5A6570]">Tarifa total</p>
-                <p className="font-mono-tabular text-2xl font-extrabold text-[#15803D]">
+                <p className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">Tarifa total</p>
+                <p className="font-mono-tabular text-2xl font-extrabold text-[#16A34A] dark:text-[#4ADE80]">
                   {formatSoles(arrivalModalOrder.monto_centavos)}
                 </p>
               </div>
@@ -4844,7 +4844,7 @@ export const BusinessPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={() => void handleFinalizeTaxiTrip(arrivalModalOrder.id)}
-                className="w-full min-h-[52px] rounded-2xl bg-[#15803D] hover:bg-[#166534] text-white text-base font-extrabold chuspa-tactile-btn flex items-center justify-center gap-2"
+                className="w-full min-h-[52px] rounded-2xl bg-[#16A34A] hover:bg-[#15803D] text-white text-base font-extrabold chuspa-tactile-btn flex items-center justify-center gap-2"
               >
                 <CheckCircle2 className="w-5 h-5" />
                 <span>Finalizar Viaje</span>
@@ -4852,7 +4852,7 @@ export const BusinessPanel: React.FC = () => {
               <button
                 type="button"
                 onClick={() => setArrivalModalOrder(null)}
-                className="w-full min-h-[44px] rounded-xl text-xs font-bold text-[#5A6570] hover:underline"
+                className="w-full min-h-[44px] rounded-xl text-xs font-bold text-[#4F5B69] dark:text-[#B8B2A4] hover:underline"
               >
                 Mantener mapa abierto
               </button>
@@ -4874,7 +4874,7 @@ export const BusinessPanel: React.FC = () => {
       {session.rubro === 'TRANSPORTE' && (
         <nav
           aria-label="Menú inferior Center Button del taxista"
-          className="sticky bottom-[60px] md:bottom-3 z-30 mx-auto max-w-2xl rounded-2xl border border-[#D5CBB8] bg-[#FAF8F5]/95 backdrop-blur-xl shadow-lg px-2 py-1.5 grid grid-cols-3 items-end gap-1"
+          className="sticky bottom-[60px] md:bottom-3 z-30 mx-auto max-w-2xl rounded-2xl border border-[#D5CBB8] dark:border-[#243227] bg-[#FAF7F0]/95 dark:bg-[#141E16]/95 backdrop-blur-xl shadow-lg px-2 py-1.5 grid grid-cols-3 items-end gap-1"
         >
           {/* Botón Izquierdo: Solicitudes */}
           <button
@@ -4882,8 +4882,8 @@ export const BusinessPanel: React.FC = () => {
             onClick={() => setTab('NUEVOS')}
             className={`relative min-h-[52px] rounded-xl flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-all ${
               tab === 'NUEVOS'
-                ? 'bg-[#FDFBF7] border border-[#D5CBB8] text-[#04334B]'
-                : 'text-[#5A6570] hover:bg-[#FDFBF7]'
+                ? 'bg-white dark:bg-[#18241A] border border-[#D5CBB8] dark:border-[#2E3D31] text-[#041E42] dark:text-[#C8AE5E]'
+                : 'text-[#4F5B69] dark:text-[#B8B2A4] hover:bg-white/70 dark:hover:bg-[#18241A]/60'
             }`}
           >
             <div className="relative">
@@ -4892,8 +4892,8 @@ export const BusinessPanel: React.FC = () => {
                 <span
                   className={`absolute -top-1.5 -right-2.5 min-w-[17px] h-[17px] px-1 rounded-full text-[9px] font-extrabold flex items-center justify-center ${
                     canNotifyNextRide && nuevos.length > 0
-                      ? 'bg-[#15803D] text-white'
-                      : 'bg-[#04334B] text-[#F5C400]'
+                      ? 'bg-[#16A34A] text-white'
+                      : 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F]'
                   }`}
                 >
                   {nuevos.length > 0 ? nuevos.length : enCurso.length}
@@ -4914,15 +4914,15 @@ export const BusinessPanel: React.FC = () => {
             <span
               className={`-mt-4 w-12 h-12 rounded-2xl flex items-center justify-center shadow-md border-2 transition-transform group-active:scale-95 ${
                 tab === 'EN_CURSO'
-                  ? 'bg-[#04334B] text-[#F5C400] border-[#FAF8F5] scale-105'
-                  : 'bg-white text-[#04334B] border-[#D5CBB8]'
+                  ? 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] border-[#FAF7F0] dark:border-[#141E16] scale-105'
+                  : 'bg-white dark:bg-[#18241A] text-[#041E42] dark:text-[#C8AE5E] border-[#D5CBB8] dark:border-[#2E3D31]'
               }`}
             >
               <Compass className="w-5 h-5" />
             </span>
             <span
               className={`mt-1 text-[11px] font-extrabold truncate max-w-full px-1 ${
-                tab === 'EN_CURSO' ? 'text-[#04334B]' : 'text-[#5A6570]'
+                tab === 'EN_CURSO' ? 'text-[#041E42] dark:text-[#C8AE5E]' : 'text-[#4F5B69] dark:text-[#B8B2A4]'
               }`}
             >
               Navegar en Ruta
@@ -4935,8 +4935,8 @@ export const BusinessPanel: React.FC = () => {
             onClick={() => setTab('HISTORIAL')}
             className={`relative min-h-[52px] rounded-xl flex flex-col items-center justify-center gap-1 text-[11px] font-bold transition-all ${
               tab === 'HISTORIAL'
-                ? 'bg-[#FDFBF7] border border-[#D5CBB8] text-[#04334B]'
-                : 'text-[#5A6570] hover:bg-[#FDFBF7]'
+                ? 'bg-white dark:bg-[#18241A] border border-[#D5CBB8] dark:border-[#2E3D31] text-[#041E42] dark:text-[#C8AE5E]'
+                : 'text-[#4F5B69] dark:text-[#B8B2A4] hover:bg-white/70 dark:hover:bg-[#18241A]/60'
             }`}
           >
             <BarChart3 className="w-5 h-5" />

@@ -147,7 +147,7 @@ export const OficioAutocomplete: React.FC<OficioAutocompleteProps> = ({
       {label && (
         <label
           className={`block text-[11px] font-semibold ${
-            darkSurface ? 'text-slate-300' : 'text-[#555B66] dark:text-[#98A0AD]'
+            darkSurface ? 'text-[#C8CFC4]' : 'text-[#4F5B69] dark:text-[#B8B2A4]'
           }`}
         >
           {label}
@@ -157,7 +157,7 @@ export const OficioAutocomplete: React.FC<OficioAutocompleteProps> = ({
       <div className="relative flex items-center">
         <Search
           className={`w-4 h-4 absolute left-3 pointer-events-none ${
-            darkSurface ? 'text-amber-400' : 'text-[#2563EB]'
+            darkSurface ? 'text-[#C8AE5E]' : 'text-[#1D56F0] dark:text-[#C8AE5E]'
           }`}
         />
         <input
@@ -172,8 +172,8 @@ export const OficioAutocomplete: React.FC<OficioAutocompleteProps> = ({
           placeholder={placeholder}
           className={`w-full min-h-[42px] pl-9 pr-9 rounded-xl border text-xs sm:text-sm focus:outline-none focus-visible:ring-2 ${
             darkSurface
-              ? 'border-white/15 bg-[#07090E] text-white placeholder:text-slate-400 focus-visible:ring-amber-400'
-              : 'border-black/15 dark:border-white/15 bg-white dark:bg-[#121620] text-[#14171F] dark:text-white placeholder:text-[#6A717E] focus-visible:ring-[#2563EB]'
+              ? 'border-[#C8AE5E]/25 bg-[#0E150F] text-[#F5F2E9] placeholder:text-[#98A095] focus-visible:ring-[#C8AE5E]'
+              : 'border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#7B8694] focus-visible:ring-[#1D56F0] dark:focus-visible:ring-[#C8AE5E]'
           }`}
         />
         <button
@@ -181,7 +181,7 @@ export const OficioAutocomplete: React.FC<OficioAutocompleteProps> = ({
           onClick={() => setOpen((v) => !v)}
           aria-label="Ver catálogo universal de oficios"
           className={`absolute right-2 p-1.5 rounded-lg ${
-            darkSurface ? 'text-slate-400 hover:text-white' : 'text-[#6A717E] hover:text-[#14171F] dark:hover:text-white'
+            darkSurface ? 'text-[#B8B2A4] hover:text-[#F5F2E9]' : 'text-[#4F5B69] hover:text-[#041E42] dark:text-[#B8B2A4] dark:hover:text-[#F5F2E9]'
           }`}
         >
           {loadingList ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ChevronDown className="w-3.5 h-3.5" />}
@@ -192,14 +192,14 @@ export const OficioAutocomplete: React.FC<OficioAutocompleteProps> = ({
       {(selectedOficio || exactMatch) && (
         <div
           className={`flex flex-wrap items-center gap-1.5 text-[10px] ${
-            darkSurface ? 'text-slate-300' : 'text-[#555B66] dark:text-slate-300'
+            darkSurface ? 'text-[#C8CFC4]' : 'text-[#4F5B69] dark:text-[#C8CFC4]'
           }`}
         >
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-300 font-bold">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#16A34A]/15 border border-[#16A34A]/30 text-[#16A34A] dark:text-[#4ADE80] font-bold">
             <CheckCircle2 className="w-3 h-3" />
             {(selectedOficio || exactMatch)!.macro_categoria}
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#2563EB]/10 border border-[#2563EB]/25 text-[#1E40AF] dark:text-[#93C5FD] font-semibold">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#1D56F0]/10 dark:bg-[#C8AE5E]/15 border border-[#1D56F0]/25 dark:border-[#C8AE5E]/30 text-[#1D56F0] dark:text-[#C8AE5E] font-semibold">
             <Tag className="w-2.5 h-2.5" />
             {OFICIO_TARIFA_LABELS[(selectedOficio || exactMatch)!.tipo_tarifa_sugerida] || 'Por servicio'}
           </span>
@@ -207,7 +207,7 @@ export const OficioAutocomplete: React.FC<OficioAutocompleteProps> = ({
       )}
 
       {statusNotice && (
-        <p className="text-[11px] font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1">
+        <p className="text-[11px] font-medium text-[#16A34A] dark:text-[#4ADE80] flex items-center gap-1">
           <Sparkles className="w-3 h-3 shrink-0" />
           <span>{statusNotice}</span>
         </p>
@@ -217,8 +217,8 @@ export const OficioAutocomplete: React.FC<OficioAutocompleteProps> = ({
         <div
           className={`absolute z-40 left-0 right-0 mt-1 rounded-2xl border shadow-2xl max-h-80 overflow-y-auto p-2 space-y-2 ${
             darkSurface
-              ? 'border-amber-500/30 bg-[#0D1117] text-slate-100'
-              : 'border-black/15 dark:border-white/15 bg-white dark:bg-[#0D1322] text-[#14171F] dark:text-white'
+              ? 'border-[#C8AE5E]/30 bg-[#141E16] text-[#F5F2E9]'
+              : 'border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] text-[#041E42] dark:text-[#F5F2E9]'
           }`}
         >
           {showAiCreateCta && (
@@ -226,10 +226,10 @@ export const OficioAutocomplete: React.FC<OficioAutocompleteProps> = ({
               type="button"
               disabled={normalizing}
               onClick={() => void handleNormalizeAndCreate(trimmed)}
-              className="w-full text-left rounded-xl border border-[#2563EB]/40 bg-gradient-to-r from-[#2563EB]/15 to-[#D4AF37]/15 px-3 py-2.5 flex items-center justify-between gap-2 hover:border-[#2563EB] transition-colors"
+              className="w-full text-left rounded-xl border border-[#C8AE5E]/45 bg-gradient-to-r from-[#1D56F0]/12 to-[#C8AE5E]/18 px-3 py-2.5 flex items-center justify-between gap-2 hover:border-[#A6904B] transition-colors"
             >
               <div className="min-w-0">
-                <p className="text-xs font-bold text-[#1E40AF] dark:text-[#93C5FD] flex items-center gap-1.5">
+                <p className="text-xs font-bold text-[#041E42] dark:text-[#C8AE5E] flex items-center gap-1.5">
                   <Wand2 className="w-3.5 h-3.5 shrink-0" />
                   <span>
                     {normalizing
@@ -241,13 +241,13 @@ export const OficioAutocomplete: React.FC<OficioAutocompleteProps> = ({
                   La IA clasifica macro-categoría, sinónimos, tarifa y atributos técnicos al instante
                 </p>
               </div>
-              {normalizing && <Loader2 className="w-4 h-4 animate-spin shrink-0 text-[#2563EB]" />}
+              {normalizing && <Loader2 className="w-4 h-4 animate-spin shrink-0 text-[#1D56F0] dark:text-[#C8AE5E]" />}
             </button>
           )}
 
           {groupedSuggestions.map(([macro, items]) => (
             <div key={macro} className="space-y-1">
-              <p className="px-2 pt-1 text-[10px] uppercase tracking-wider font-bold text-[#9A7B2C] dark:text-[#E5C158]">
+              <p className="px-2 pt-1 text-[10px] uppercase tracking-wider font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                 {macro}
               </p>
               {items.map((item) => {
@@ -259,10 +259,10 @@ export const OficioAutocomplete: React.FC<OficioAutocompleteProps> = ({
                     onClick={() => handleChoose(item)}
                     className={`w-full text-left px-3 py-2 rounded-xl border text-xs transition-colors flex items-start justify-between gap-2 ${
                       isSelected
-                        ? 'border-[#2563EB] bg-[#2563EB]/10'
+                        ? 'border-[#A6904B] bg-[#FFF6D6] dark:bg-[#C8AE5E]/15'
                         : darkSurface
                         ? 'border-transparent hover:bg-white/5'
-                        : 'border-transparent hover:bg-black/5 dark:hover:bg-white/5'
+                        : 'border-transparent hover:bg-[#FAF7F0] dark:hover:bg-white/5'
                     }`}
                   >
                     <div className="min-w-0">
@@ -271,7 +271,7 @@ export const OficioAutocomplete: React.FC<OficioAutocompleteProps> = ({
                         {item.sinonimos.slice(0, 4).join(' · ')}
                       </p>
                     </div>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-black/5 dark:bg-white/10 shrink-0">
+                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-md bg-[#FAF7F0] dark:bg-[#18241A] border border-[#E2D9C6] dark:border-[#C8AE5E]/20 shrink-0">
                       {OFICIO_TARIFA_LABELS[item.tipo_tarifa_sugerida]}
                     </span>
                   </button>

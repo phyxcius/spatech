@@ -36,12 +36,12 @@ export const DynamicRubroFields: React.FC<DynamicRubroFieldsProps> = ({
     return (
       <div className="rounded-2xl chuspa-notebook-pad p-4 space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#8A6820] flex items-center gap-1.5">
+          <p className="text-xs font-bold uppercase tracking-[0.1em] text-[#8C7330] dark:text-[#C8AE5E] flex items-center gap-1.5">
             <Ruler className="w-3.5 h-3.5" />
             <span>{title || `Especificaciones · ${schema?.rubro_titulo || 'Oficio / Negocio'}`}</span>
           </p>
           {unidadMedida && (
-            <span className="text-xs font-mono-tabular font-semibold text-[#1C252C]">
+            <span className="text-xs font-mono-tabular font-semibold text-[#041E42] dark:text-[#F5F2E9]">
               Unidad: {unidadMedida}
             </span>
           )}
@@ -53,7 +53,7 @@ export const DynamicRubroFields: React.FC<DynamicRubroFieldsProps> = ({
               const val = values?.[campo.key] ?? '';
               return (
                 <div key={campo.key}>
-                  <label className="block text-[11px] font-semibold text-[#5A6570] mb-1">
+                  <label className="block text-[11px] font-semibold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
                     {campo.label}
                     {campo.unidad ? ` (${campo.unidad})` : ''}
                   </label>
@@ -61,7 +61,7 @@ export const DynamicRubroFields: React.FC<DynamicRubroFieldsProps> = ({
                     <select
                       value={val}
                       onChange={(e) => onChangeValue(campo.key, e.target.value)}
-                      className="w-full min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs text-[#1C252C]"
+                      className="w-full min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-xs text-[#041E42] dark:text-[#F5F2E9]"
                     >
                       <option value="">Seleccionar...</option>
                       {campo.opciones.map((opt) => (
@@ -74,7 +74,7 @@ export const DynamicRubroFields: React.FC<DynamicRubroFieldsProps> = ({
                     <select
                       value={val}
                       onChange={(e) => onChangeValue(campo.key, e.target.value)}
-                      className="w-full min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs text-[#1C252C]"
+                      className="w-full min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-xs text-[#041E42] dark:text-[#F5F2E9]"
                     >
                       <option value="">Seleccionar...</option>
                       <option value="Sí">Sí</option>
@@ -86,7 +86,7 @@ export const DynamicRubroFields: React.FC<DynamicRubroFieldsProps> = ({
                       value={val}
                       onChange={(e) => onChangeValue(campo.key, e.target.value)}
                       placeholder={campo.placeholder}
-                      className="w-full min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs text-[#1C252C]"
+                      className="w-full min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-xs text-[#041E42] dark:text-[#F5F2E9]"
                     />
                   )}
                 </div>
@@ -103,14 +103,14 @@ export const DynamicRubroFields: React.FC<DynamicRubroFieldsProps> = ({
   }
 
   return (
-    <div className="rounded-xl bg-[#FAF8F5] border border-[#E6DFD3] px-3 py-2.5 space-y-1.5 text-xs">
+    <div className="rounded-xl bg-[#FAF7F0] dark:bg-[#18241A] border border-[#E2D9C6] dark:border-[#243227] px-3 py-2.5 space-y-1.5 text-xs">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="font-semibold text-[#1C252C] flex items-center gap-1.5">
-          <Tag className="w-3.5 h-3.5 text-[#8A6820]" />
+        <span className="font-semibold text-[#041E42] dark:text-[#F5F2E9] flex items-center gap-1.5">
+          <Tag className="w-3.5 h-3.5 text-[#8C7330] dark:text-[#C8AE5E]" />
           <span>{title || schema?.oficio_especifico || schema?.rubro_titulo || 'Ficha técnica'}</span>
         </span>
         {unidadMedida && (
-          <span className="font-mono-tabular font-semibold text-[#04334B]">
+          <span className="font-mono-tabular font-semibold text-[#041E42] dark:text-[#C8AE5E]">
             Por {unidadMedida}
           </span>
         )}
@@ -123,8 +123,8 @@ export const DynamicRubroFields: React.FC<DynamicRubroFieldsProps> = ({
             const label = matchedField?.label || key.replace(/_/g, ' ');
             return (
               <div key={key} className="flex items-center justify-between gap-2 text-[11px]">
-                <span className="text-[#5A6570] capitalize truncate">{label}</span>
-                <span className="font-medium text-[#1C252C] text-right truncate">{val}</span>
+                <span className="text-[#4F5B69] dark:text-[#B8B2A4] capitalize truncate">{label}</span>
+                <span className="font-medium text-[#041E42] dark:text-[#F5F2E9] text-right truncate">{val}</span>
               </div>
             );
           })}
@@ -160,18 +160,18 @@ export const PerforatedTicketSummary: React.FC<PerforatedTicketSummaryProps> = (
     <div className="w-full min-w-0 rounded-2xl chuspa-ticket-card p-4 space-y-3 overflow-hidden">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8A6820] flex items-center gap-1.5 min-w-0">
+          <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#8C7330] dark:text-[#C8AE5E] flex items-center gap-1.5 min-w-0">
             <Receipt className="w-3.5 h-3.5 shrink-0" />
             <span className="break-words">
               {categoryLabel ? `${businessName} · ${categoryLabel}` : businessName}
             </span>
           </p>
-          <p className="font-display text-lg sm:text-xl font-bold text-[#1C252C] mt-0.5 leading-snug break-words">
+          <p className="font-display text-lg sm:text-xl font-bold text-[#041E42] dark:text-[#F5F2E9] mt-0.5 leading-snug break-words">
             {title}
           </p>
         </div>
         {code && (
-          <span className="font-mono-tabular text-[11px] font-bold text-[#04334B] bg-white border border-[#E6DFD3] px-2 py-0.5 rounded-md shrink-0">
+          <span className="font-mono-tabular text-[11px] font-bold text-[#041E42] dark:text-[#C8AE5E] bg-white dark:bg-[#18241A] border border-[#E2D9C6] dark:border-[#2E3D31] px-2 py-0.5 rounded-md shrink-0">
             {code}
           </span>
         )}
@@ -184,8 +184,8 @@ export const PerforatedTicketSummary: React.FC<PerforatedTicketSummaryProps> = (
               key={row.label}
               className="flex flex-wrap sm:flex-nowrap items-baseline justify-between gap-x-3 gap-y-0.5 text-xs min-w-0"
             >
-              <span className="text-[#5A6570] shrink-0">{row.label}</span>
-              <span className="min-w-0 max-w-full font-medium text-[#1C252C] sm:text-right font-mono-tabular break-all sm:break-words">
+              <span className="text-[#4F5B69] dark:text-[#B8B2A4] shrink-0">{row.label}</span>
+              <span className="min-w-0 max-w-full font-medium text-[#041E42] dark:text-[#F5F2E9] sm:text-right font-mono-tabular break-all sm:break-words">
                 {row.value}
               </span>
             </div>
@@ -194,16 +194,16 @@ export const PerforatedTicketSummary: React.FC<PerforatedTicketSummaryProps> = (
       )}
 
       <div className="pt-2.5 chuspa-ticket-divider flex items-baseline justify-between gap-3">
-        <span className="text-xs font-bold uppercase tracking-[0.08em] text-[#5A6570] shrink-0">
+        <span className="text-xs font-bold uppercase tracking-[0.08em] text-[#4F5B69] dark:text-[#B8B2A4] shrink-0">
           Total a pagar
         </span>
-        <span className="font-mono-tabular text-xl font-extrabold text-[#04334B] whitespace-nowrap shrink-0">
+        <span className="font-mono-tabular text-xl font-extrabold text-[#041E42] dark:text-[#C8AE5E] whitespace-nowrap shrink-0">
           {formatSoles(totalCentavos)}
         </span>
       </div>
 
       {footerNote && (
-        <p className="text-[11px] text-[#5A6570] leading-snug break-words">{footerNote}</p>
+        <p className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4] leading-snug break-words">{footerNote}</p>
       )}
     </div>
   );

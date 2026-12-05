@@ -1754,18 +1754,18 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             <button
               type="button"
               onClick={handleResetHome}
-              className="min-h-[40px] px-3 rounded-xl glass-card-interactive text-xs font-bold text-[#04334B] dark:text-slate-100 inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="min-h-[40px] px-3 rounded-xl glass-card-interactive text-xs font-bold text-[#041E42] dark:text-[#F5F2E9] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Inicio</span>
             </button>
             <div className="min-w-0">
               {lastTranscript && (
-                <p className="text-[11px] font-bold text-[#8A6820] dark:text-[#F5C400] truncate">
+                <p className="text-[11px] font-bold text-[#8C7330] dark:text-[#F6C700] truncate">
                   Solicitaste: «{lastTranscript}»
                 </p>
               )}
-              <p className="text-xs text-slate-700 dark:text-slate-200 truncate">
+              <p className="text-xs text-[#4F5B69] dark:text-[#C8CFC4] truncate">
                 {replyText}
               </p>
             </div>
@@ -1775,7 +1775,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             <button
               type="button"
               onClick={handleSpherePress}
-              className="min-h-[40px] px-3.5 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 chuspa-tactile-btn"
+              className="min-h-[40px] px-3.5 rounded-xl bg-[#F6C700] hover:bg-[#E4B800] border border-[#D9B000] text-[#041E42] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] dark:border-[#C8AE5E]/50 dark:text-white text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 chuspa-tactile-btn"
             >
               <Mic className="w-3.5 h-3.5" />
               <span>Hablar / Otro pedido</span>
@@ -1784,7 +1784,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               type="button"
               onClick={() => speakSpanish(replyText)}
               aria-label="Escuchar respuesta"
-              className="min-h-[40px] min-w-[40px] rounded-xl glass-card-interactive text-[#04334B] dark:text-[#F5C400] flex items-center justify-center"
+              className="min-h-[40px] min-w-[40px] rounded-xl glass-card-interactive text-[#041E42] dark:text-[#C8AE5E] flex items-center justify-center"
             >
               <Volume2 className="w-4 h-4" />
             </button>
@@ -1799,7 +1799,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       )}
 
       {/* ==================================================================== */}
-      {/* MODO 0 (BIENVENIDA AL ENTRAR CON DNI O RUC): SIN DISCO SOLAR NI CARDS */}
+      {/* MODO 0 (BIENVENIDA AL ENTRAR CON DNI O RUC): LUXURY ANDINO CUSCO     */}
       {/* ==================================================================== */}
       {subTab === 'CONCIERGE' && conciergeMode === 'SPHERE_IDLE' && (
         <section
@@ -1807,7 +1807,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           className="py-6 sm:py-12 flex items-center justify-center"
         >
           <div className="w-full max-w-2xl rounded-3xl glass-spotlight p-5 sm:p-8 text-center space-y-5">
-            <div className="relative h-40 sm:h-52 w-full rounded-2xl overflow-hidden border border-white/50 dark:border-white/15 shadow-md">
+            <div className="relative h-40 sm:h-52 w-full rounded-2xl overflow-hidden border border-[#E2D9C6] dark:border-[#C8AE5E]/30 shadow-md">
               <img
                 src={welcomeCuscoImg}
                 alt="Cusco Imperial · La Chuspa"
@@ -1817,10 +1817,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 className="absolute inset-0"
                 style={{
                   background:
-                    'linear-gradient(180deg, rgba(4,20,30,0.08) 0%, rgba(4,20,30,0.45) 100%)',
+                    'linear-gradient(180deg, rgba(14,21,15,0.08) 0%, rgba(4,30,66,0.52) 100%)',
                 }}
               />
-              <span className="absolute bottom-3 left-3 px-3 py-1 rounded-full bg-[#04334B]/80 backdrop-blur-md border border-[#F5C400]/50 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#F5C400]">
+              <span className="absolute bottom-3 left-3 px-3 py-1 rounded-full bg-[#041E42]/88 backdrop-blur-md border border-[#F6C700]/65 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#F6C700]">
                 Cusco · La Chuspa
               </span>
             </div>
@@ -1836,15 +1836,15 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             )}
 
             <div className="space-y-3">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8A6820] dark:text-[#F5C400]">
-                Asistente Gemini · Voz y Solicitud Directa
+              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8C7330] dark:text-[#C8AE5E]">
+                Asistente Gemini · Concierge Imperial del Cusco
               </p>
-              <h1 className="font-display text-2xl sm:text-4xl font-bold text-[#04334B] dark:text-white leading-tight">
+              <h1 className="font-display text-2xl sm:text-4xl font-bold text-[#041E42] dark:text-[#C8AE5E] leading-tight">
                 Busca cualquier cosa.
               </h1>
-              <p className="text-base sm:text-lg font-medium text-slate-700 dark:text-slate-200 max-w-xl mx-auto leading-relaxed">
+              <p className="text-base sm:text-lg font-medium text-[#4F5B69] dark:text-[#E6E0D0] max-w-xl mx-auto leading-relaxed">
                 Desde un taxi o pedir una pizza o pollo a la brasa.{' '}
-                <span className="font-extrabold text-[#1565F5] dark:text-[#93C5FD]">
+                <span className="font-extrabold text-[#1D56F0] dark:text-[#F6C700]">
                   Usa el botón Gemini abajo para hablar al instante.
                 </span>
               </p>
@@ -1960,19 +1960,19 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         <section className="space-y-5">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
-              <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-[#4285F4] dark:text-[#60A5FA]">
+              <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                 {activeCategory === 'TURISMO' && tourismViewMode === 'COMPOSITOR'
                   ? 'Travel Compositor · La Chuspa · Turismo Cusco & Machu Picchu'
                   : `Precisión por Rubro · La Chuspa · ${rubroSolicitado || RUBRO_LABELS[activeCategory]}`}
               </p>
-              <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#14171F] dark:text-[#F4F1EA]">
+              <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#041E42] dark:text-[#F5F2E9]">
                 {activeCategory === 'TURISMO' && tourismViewMode === 'COMPOSITOR'
                   ? 'Paquetes Turísticos a Machu Picchu y Cusco'
                   : `${rubroSolicitado || RUBRO_LABELS[activeCategory]} (${opciones.length} ${
                       modoResultado === 'NEGOCIOS' ? 'establecimientos exactos' : 'coincidencias exactas'
                     })`}
               </h2>
-              <p className="text-xs sm:text-sm text-[#6A717E] dark:text-[#98A0AD]">
+              <p className="text-xs sm:text-sm text-[#4F5B69] dark:text-[#B9C4BA]">
                 {activeCategory === 'TURISMO' && tourismViewMode === 'COMPOSITOR'
                   ? 'Escoge o descarta cada servicio, define fecha de calendario y pasajeros (adultos/niños) y paga con TAPP, Plin, Yape, Tarjeta o Efectivo'
                   : opciones.length === 0
@@ -1986,13 +1986,13 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   <span className="px-2.5 py-0.5 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-700 dark:text-emerald-300 font-bold">
                     {oficioNormalizado.macro_categoria}
                   </span>
-                  <span className="px-2.5 py-0.5 rounded-lg bg-[#1565F5]/10 border border-[#1565F5]/25 text-[#1565F5] dark:text-[#93C5FD] font-semibold">
+                  <span className="px-2.5 py-0.5 rounded-lg bg-[#1D56F0]/10 border border-[#1D56F0]/25 text-[#1D56F0] dark:text-[#93C5FD] font-semibold">
                     Tarifa sugerida: {OFICIO_TARIFA_LABELS[oficioNormalizado.tipo_tarifa_sugerida]}
                   </span>
                   {oficioNormalizado.sinonimos.slice(0, 3).map((syn) => (
                     <span
                       key={syn}
-                      className="px-2 py-0.5 rounded-lg bg-black/5 dark:bg-white/10 text-[#516478] dark:text-slate-300"
+                      className="px-2 py-0.5 rounded-lg bg-[#EFE9DA] dark:bg-[#1F2D21] text-[#4F5B69] dark:text-[#D5CBB8]"
                     >
                       {syn}
                     </span>
@@ -2003,15 +2003,15 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           </div>
 
           {activeCategory === 'TURISMO' && (
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E6DFD3] bg-[#FAF8F5] p-2">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#141E16] p-2">
               <div className="inline-flex flex-wrap gap-1.5">
                 <button
                   type="button"
                   onClick={() => setTourismViewMode('COMPOSITOR')}
                   className={`min-h-[40px] px-4 rounded-xl text-xs font-extrabold transition-all ${
                     tourismViewMode === 'COMPOSITOR'
-                      ? 'bg-[#04334B] text-[#F5C400] shadow-xs'
-                      : 'bg-white text-[#5A6570] border border-[#D5CBB8] hover:border-[#04334B]'
+                      ? 'bg-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:text-white shadow-xs'
+                      : 'bg-white dark:bg-[#1B271D] text-[#4F5B69] dark:text-[#D5D1C5] border border-[#D5CBB8] dark:border-white/15 hover:border-[#041E42]'
                   }`}
                 >
                   Travel Compositor · Armar Paquete Cusco
@@ -2021,14 +2021,14 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   onClick={() => setTourismViewMode('MAPA_AGENCIAS')}
                   className={`min-h-[40px] px-4 rounded-xl text-xs font-extrabold transition-all ${
                     tourismViewMode === 'MAPA_AGENCIAS'
-                      ? 'bg-[#04334B] text-[#F5C400] shadow-xs'
-                      : 'bg-white text-[#5A6570] border border-[#D5CBB8] hover:border-[#04334B]'
+                      ? 'bg-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:text-white shadow-xs'
+                      : 'bg-white dark:bg-[#1B271D] text-[#4F5B69] dark:text-[#D5D1C5] border border-[#D5CBB8] dark:border-white/15 hover:border-[#041E42]'
                   }`}
                 >
                   Agencias y Guías Conectados en Mapa ({opciones.length})
                 </button>
               </div>
-              <span className="text-[11px] font-semibold text-[#8A6820] px-2">
+              <span className="text-[11px] font-semibold text-[#8C7330] dark:text-[#C8AE5E] px-2">
                 {tourismViewMode === 'COMPOSITOR'
                   ? 'Motor multidestino + perfil de altura Cusco'
                   : 'Explorando operadores conectados en GPS'}
@@ -2048,12 +2048,12 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               onSwitchToDirectoryMap={() => setTourismViewMode('MAPA_AGENCIAS')}
             />
           ) : opciones.length === 0 ? (
-            <div className="rounded-2xl border border-amber-300/60 dark:border-amber-500/30 bg-white dark:bg-[#0D1322] p-7 sm:p-9 text-center space-y-3 chuspa-google-border">
-              <p className="text-sm sm:text-base font-bold text-[#0B2538] dark:text-white">
+            <div className="rounded-2xl border border-[#C8AE5E]/50 dark:border-[#C8AE5E]/35 bg-white dark:bg-[#141E16] p-7 sm:p-9 text-center space-y-3 chuspa-google-border">
+              <p className="text-sm sm:text-base font-bold text-[#041E42] dark:text-[#F5F2E9]">
                 No encontramos resultados exactos en el rubro {rubroSolicitado || RUBRO_LABELS[activeCategory]}
                 {query.trim() ? ` para «${query.trim()}»` : ''}.
               </p>
-              <p className="text-xs text-[#6A717E] dark:text-[#98A0AD] max-w-xl mx-auto">
+              <p className="text-xs text-[#4F5B69] dark:text-[#B9C4BA] max-w-xl mx-auto">
                 {replyText ||
                   'Para evitar confusiones entre sectores parecidos, no mezclamos ofertas de otros rubros como si fueran del mismo sector.'}
               </p>
@@ -2062,7 +2062,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   <button
                     type="button"
                     onClick={() => setSubTab('OFICIOS')}
-                    className="min-h-[44px] px-5 rounded-xl bg-[#04334B] text-[#F5C400] text-xs font-bold"
+                    className="min-h-[44px] px-5 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white text-xs font-bold"
                   >
                     Solicitar {oficioNormalizado.nombre_oficial} en Oficios Universal
                   </button>
@@ -2073,7 +2073,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                     setQuery('');
                     handleSearch('', activeCategory);
                   }}
-                  className="min-h-[44px] px-5 rounded-xl border border-[#D4AF37]/50 text-xs font-medium text-[#9A7B2C] dark:text-[#E5C158] chuspa-google-btn"
+                  className="min-h-[44px] px-5 rounded-xl border border-[#A6904B]/50 text-xs font-medium text-[#8C7330] dark:text-[#C8AE5E] chuspa-google-btn"
                 >
                   Ver establecimientos de {RUBRO_LABELS[activeCategory]}
                 </button>
@@ -2120,13 +2120,13 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
           {/* Regla 4: Registros con rubro no especificado (separados y claramente etiquetados) */}
           {registrosRubroNoEspecificado.length > 0 && (
-            <div className="rounded-3xl border border-slate-300/80 dark:border-white/15 bg-slate-50/90 dark:bg-[#071B29] p-5 space-y-3">
+            <div className="rounded-3xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#141E16] p-5 space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <div>
-                  <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+                  <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md bg-[#EFE9DA] dark:bg-[#1F2D21] text-[#4F5B69] dark:text-[#D5CBB8]">
                     Rubro no especificado ({registrosRubroNoEspecificado.length})
                   </span>
-                  <p className="text-xs text-[#516478] dark:text-slate-300 mt-1">
+                  <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4] mt-1">
                     Estos registros no indican con claridad su rubro, por lo que no se presentan como coincidencia exacta de {rubroSolicitado || RUBRO_LABELS[activeCategory]}.
                   </p>
                 </div>
@@ -2135,7 +2135,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 {registrosRubroNoEspecificado.map((op) => (
                   <div
                     key={`unspec-${op.negocio_id}-${op.servicio_id || 0}`}
-                    className="rounded-2xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0D1322] p-4 flex items-center justify-between gap-3"
+                    className="rounded-2xl border border-[#E2D9C6] dark:border-[#243227] bg-white dark:bg-[#0E150F] p-4 flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0 flex-1">
                       {isSafePhotoUrl(op.foto_url) ? (
@@ -2143,21 +2143,21 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                           src={op.foto_url || ''}
                           alt={op.es_negocio ? op.negocio_nombre : op.titulo}
                           referrerPolicy="no-referrer"
-                          className="w-12 h-12 rounded-xl object-cover border border-black/10 shrink-0"
+                          className="w-12 h-12 rounded-xl object-cover border border-[#E2D9C6] dark:border-[#243227] shrink-0"
                         />
                       ) : (
-                        <div className="w-12 h-12 rounded-xl bg-slate-100 dark:bg-white/5 flex items-center justify-center text-[#516478] shrink-0">
+                        <div className="w-12 h-12 rounded-xl bg-[#FAF7F0] dark:bg-[#18241A] flex items-center justify-center text-[#7B8694] shrink-0">
                           <ImageIcon className="w-5 h-5 opacity-50" />
                         </div>
                       )}
                       <div className="min-w-0">
-                        <p className="text-[10px] font-bold uppercase text-amber-700 dark:text-amber-400">
+                        <p className="text-[10px] font-bold uppercase text-[#8C7330] dark:text-[#C8AE5E]">
                           Rubro no especificado
                         </p>
-                        <p className="text-sm font-bold text-[#0B2538] dark:text-white truncate">
+                        <p className="text-sm font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">
                           {op.es_negocio ? op.negocio_nombre : op.titulo}
                         </p>
-                        <p className="text-xs text-[#516478] dark:text-slate-400 truncate">
+                        <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4] truncate">
                           {op.negocio_nombre} · {op.descripcion}
                         </p>
                       </div>
@@ -2173,7 +2173,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                               fotoUrl: op.foto_url || null,
                             })
                           }
-                          className="min-h-[36px] px-2.5 rounded-xl bg-[#07C160] text-white text-xs font-bold inline-flex items-center gap-1"
+                          className="min-h-[36px] px-2.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold inline-flex items-center gap-1"
                         >
                           <MessageCircle className="w-3.5 h-3.5" />
                         </button>
@@ -2181,7 +2181,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                       <button
                         type="button"
                         onClick={() => openCatalogItemOrBusiness(op)}
-                        className="min-h-[36px] px-3.5 rounded-xl border border-slate-300 dark:border-white/20 text-xs font-mono-tabular font-bold text-[#0B2538] dark:text-white shrink-0"
+                        className="min-h-[36px] px-3.5 rounded-xl border border-[#D8D0BE] dark:border-[#2E3D31] text-xs font-mono-tabular font-bold text-[#041E42] dark:text-[#F5F2E9] shrink-0"
                       >
                         {op.es_negocio ? 'Ver' : formatSoles(op.precio_centavos)}
                       </button>
@@ -2194,12 +2194,12 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
           {/* Regla 5: Alternativas aparte de otros rubros cuando no hubo resultados exactos */}
           {alternativasOtrosRubros.length > 0 && (
-            <div className="rounded-3xl border border-indigo-200/80 dark:border-indigo-500/30 bg-indigo-50/50 dark:bg-indigo-950/20 p-5 space-y-3">
+            <div className="rounded-3xl border border-[#1D56F0]/25 dark:border-[#C8AE5E]/30 bg-[#FAF7F0] dark:bg-[#141E16] p-5 space-y-3">
               <div>
-                <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md bg-indigo-100 dark:bg-indigo-900/50 text-indigo-800 dark:text-indigo-200">
+                <span className="inline-block text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-md bg-[#1D56F0]/10 dark:bg-[#C8AE5E]/15 text-[#1D56F0] dark:text-[#C8AE5E]">
                   Alternativas aparte en otros rubros ({alternativasOtrosRubros.length})
                 </span>
-                <p className="text-xs text-[#516478] dark:text-slate-300 mt-1">
+                <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4] mt-1">
                   Se muestran por separado al no haber resultados exactos en {rubroSolicitado || RUBRO_LABELS[activeCategory]}. No pertenecen al mismo sector.
                 </p>
               </div>
@@ -2207,7 +2207,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 {alternativasOtrosRubros.map((op) => (
                   <div
                     key={`other-${op.negocio_id}-${op.servicio_id || 0}`}
-                    className="rounded-2xl border border-indigo-200/70 dark:border-white/10 bg-white dark:bg-[#0D1322] p-4 flex items-center justify-between gap-3"
+                    className="rounded-2xl border border-[#E2D9C6] dark:border-[#243227] bg-white dark:bg-[#0E150F] p-4 flex items-center justify-between gap-3"
                   >
                     <div className="flex items-center gap-3 min-w-0 flex-1">
                       {isSafePhotoUrl(op.foto_url) ? (
@@ -2215,21 +2215,21 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                           src={op.foto_url || ''}
                           alt={op.titulo}
                           referrerPolicy="no-referrer"
-                          className="w-12 h-12 rounded-xl object-cover border border-black/10 shrink-0"
+                          className="w-12 h-12 rounded-xl object-cover border border-[#E2D9C6] dark:border-[#243227] shrink-0"
                         />
                       ) : (
-                        <div className="w-12 h-12 rounded-xl bg-indigo-100/70 dark:bg-indigo-900/30 flex items-center justify-center text-indigo-600 shrink-0">
-                          <ImageIcon className="w-5 h-5 opacity-60" />
+                        <div className="w-12 h-12 rounded-xl bg-[#FAF7F0] dark:bg-[#18241A] flex items-center justify-center text-[#1D56F0] dark:text-[#60A5FA] shrink-0">
+                          <ImageIcon className="w-5 h-5 opacity-70" />
                         </div>
                       )}
                       <div className="min-w-0">
-                        <p className="text-[10px] font-extrabold uppercase text-indigo-700 dark:text-indigo-300">
+                        <p className="text-[10px] font-extrabold uppercase text-[#1D56F0] dark:text-[#60A5FA]">
                           Otro rubro: {op.rubro_etiqueta || RUBRO_LABELS[op.categoria]}
                         </p>
-                        <p className="text-sm font-bold text-[#0B2538] dark:text-white truncate">
+                        <p className="text-sm font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">
                           {op.titulo}
                         </p>
-                        <p className="text-xs text-[#516478] dark:text-slate-400 truncate">
+                        <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4] truncate">
                           {op.negocio_nombre} · {op.zona || 'Cusco'}
                         </p>
                       </div>
@@ -2269,13 +2269,13 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
       {/* SUBVISTA: DIVISAS */}
       {subTab === 'DIVISAS' && (
-        <section className="rounded-3xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#121620] p-6 sm:p-8 space-y-6">
+        <section className="rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] p-6 sm:p-8 space-y-6">
           <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
             <div>
-              <h2 className="font-display text-2xl sm:text-3xl font-semibold">
+              <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#041E42] dark:text-[#C8AE5E]">
                 Mesa de Cambio & Tasas Preferenciales
               </h2>
-              <p className="text-xs sm:text-sm text-[#6A717E] dark:text-[#98A0AD]">
+              <p className="text-xs sm:text-sm text-[#4F5B69] dark:text-[#B9C4BA]">
                 Reserva tu tipo de cambio y obtén un código garantizado de retiro en ventanilla
               </p>
             </div>
@@ -2285,8 +2285,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 onClick={() => setDivisaOp('COMPRA')}
                 className={`min-h-[44px] px-4 rounded-xl text-xs font-semibold border ${
                   divisaOp === 'COMPRA'
-                    ? 'bg-[#14213D] text-white border-[#14213D] dark:bg-[#D4AF37] dark:text-[#0B0E14] dark:border-[#D4AF37]'
-                    : 'border-black/15 dark:border-white/15'
+                    ? 'bg-[#041E42] text-[#F6C700] border-[#041E42] dark:bg-[#A6904B] dark:text-white dark:border-[#A6904B]'
+                    : 'border-[#D5CBB8] dark:border-white/15'
                 }`}
               >
                 Vender Divisa (Recibes S/)
@@ -2296,8 +2296,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 onClick={() => setDivisaOp('VENTA')}
                 className={`min-h-[44px] px-4 rounded-xl text-xs font-semibold border ${
                   divisaOp === 'VENTA'
-                    ? 'bg-[#14213D] text-white border-[#14213D] dark:bg-[#D4AF37] dark:text-[#0B0E14] dark:border-[#D4AF37]'
-                    : 'border-black/15 dark:border-white/15'
+                    ? 'bg-[#041E42] text-[#F6C700] border-[#041E42] dark:bg-[#A6904B] dark:text-white dark:border-[#A6904B]'
+                    : 'border-[#D5CBB8] dark:border-white/15'
                 }`}
               >
                 Comprar Divisa
@@ -2313,7 +2313,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 value={divisaMonto}
                 onChange={(e) => setDivisaMonto(e.target.value)}
                 placeholder="Monto en USD / EUR"
-                className="min-h-[44px] px-4 rounded-xl border border-[#2563EB]/30 bg-[#F8F7F4] dark:bg-[#0B0E14] text-sm font-mono-tabular"
+                className="min-h-[44px] px-4 rounded-xl border border-[#1D56F0]/35 bg-[#FAF7F0] dark:bg-[#0E150F] text-sm font-mono-tabular"
               />
               <div className="min-h-[44px] px-4 py-2 rounded-xl border border-emerald-500/35 bg-emerald-500/8 flex items-center justify-between gap-2 text-xs">
                 <span className="truncate text-emerald-700 dark:text-emerald-300 font-semibold">
@@ -2322,7 +2322,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 <button
                   type="button"
                   onClick={() => setShowEditCustomerData(true)}
-                  className="text-[11px] font-bold text-[#2563EB] dark:text-[#06B6D4] underline shrink-0"
+                  className="text-[11px] font-bold text-[#1D56F0] dark:text-[#C8AE5E] underline shrink-0"
                 >
                   Cambiar
                 </button>
@@ -2336,29 +2336,29 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 value={divisaMonto}
                 onChange={(e) => setDivisaMonto(e.target.value)}
                 placeholder="Monto en USD / EUR"
-                className="min-h-[44px] px-4 rounded-xl border border-black/15 dark:border-white/15 bg-[#F8F7F4] dark:bg-[#0B0E14] text-sm font-mono-tabular"
+                className="min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] dark:border-white/15 bg-[#FAF7F0] dark:bg-[#0E150F] text-sm font-mono-tabular"
               />
               <input
                 type="text"
                 value={clienteNombre}
                 onChange={(e) => setClienteNombre(e.target.value)}
                 placeholder="Tu nombre completo"
-                className="min-h-[44px] px-4 rounded-xl border border-black/15 dark:border-white/15 bg-[#F8F7F4] dark:bg-[#0B0E14] text-sm"
+                className="min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] dark:border-white/15 bg-[#FAF7F0] dark:bg-[#0E150F] text-sm"
               />
               <input
                 type="tel"
                 value={clienteTelefono}
                 onChange={(e) => setClienteTelefono(e.target.value)}
                 placeholder="WhatsApp (+51...)"
-                className="min-h-[44px] px-4 rounded-xl border border-black/15 dark:border-white/15 bg-[#F8F7F4] dark:bg-[#0B0E14] text-sm"
+                className="min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] dark:border-white/15 bg-[#FAF7F0] dark:bg-[#0E150F] text-sm"
               />
             </div>
           )}
 
           {divisaLockCode && (
-            <div className="rounded-2xl border border-[#D4AF37]/50 bg-[#D4AF37]/10 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="rounded-2xl border border-[#C8AE5E]/50 bg-[#A6904B]/12 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <div>
-                <p className="text-xs uppercase tracking-wider text-[#9A7B2C] dark:text-[#E5C158]">
+                <p className="text-xs uppercase tracking-wider text-[#8C7330] dark:text-[#C8AE5E]">
                   Tasa bloqueada por 60 minutos
                 </p>
                 <p className="font-mono-tabular text-xl font-semibold">
@@ -2372,14 +2372,14 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           )}
 
           {!isDocValid && (
-            <div className="rounded-2xl border border-amber-500/45 bg-amber-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-amber-800 dark:text-amber-200">
+            <div className="rounded-2xl border border-[#C8AE5E]/50 bg-[#A6904B]/12 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-[#041E42] dark:text-[#F5F2E9]">
               <span>
                 <strong>Documento Obligatorio:</strong> valida tu DNI, RUC o documento de extranjero antes de bloquear una tasa.
               </span>
               <button
                 type="button"
                 onClick={() => onRequestIdentityGate?.()}
-                className="px-3 py-1.5 rounded-xl bg-amber-500 text-[#0B0E14] font-bold"
+                className="px-3 py-1.5 rounded-xl bg-[#F6C700] text-[#041E42] font-bold"
               >
                 Identificar Titular
               </button>
@@ -2393,16 +2393,16 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               return (
                 <div
                   key={r.id}
-                  className="rounded-2xl border border-black/10 dark:border-white/10 p-5 flex items-center justify-between gap-4"
+                  className="rounded-2xl border border-[#E2D9C6] dark:border-white/10 p-5 flex items-center justify-between gap-4"
                 >
                   <div className="space-y-1">
-                    <p className="text-xs text-[#6A717E] dark:text-[#98A0AD]">
+                    <p className="text-xs text-[#4F5B69] dark:text-[#B9C4BA]">
                       {r.negocio_nombre} · {r.zona}
                     </p>
                     <p className="font-display text-2xl font-semibold">
                       {r.moneda_origen} / {r.moneda_destino}
                     </p>
-                    <p className="text-xs font-mono-tabular text-[#6A717E] dark:text-[#98A0AD]">
+                    <p className="text-xs font-mono-tabular text-[#4F5B69] dark:text-[#B9C4BA]">
                       Compra {r.tasa_compra.toFixed(3)} · Venta {r.tasa_venta.toFixed(3)}
                     </p>
                   </div>
@@ -2412,7 +2412,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                       type="button"
                       disabled={!isDocValid}
                       onClick={() => handleLockRate(r)}
-                      className="min-h-[44px] px-4 rounded-xl bg-[#14213D] dark:bg-[#D4AF37] text-white dark:text-[#0B0E14] text-xs font-semibold whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
+                      className="min-h-[44px] px-4 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white text-xs font-semibold whitespace-nowrap disabled:opacity-45 disabled:cursor-not-allowed"
                     >
                       {isDocValid ? 'Bloquear tasa' : 'Valida DNI/RUC'}
                     </button>
@@ -2454,27 +2454,27 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         };
 
         return (
-          <section className="rounded-3xl chuspa-paper-card text-[#1C252C] p-6 sm:p-8 space-y-6">
+          <section className="rounded-3xl chuspa-paper-card text-[#041E42] p-6 sm:p-8 space-y-6">
             <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
               <div>
-                <p className="text-[11px] uppercase tracking-[0.16em] text-[#8A6820] font-bold">
+                <p className="text-[11px] uppercase tracking-[0.16em] text-[#8C7330] font-bold">
                   Cotizador Turístico & Mapa de Cabina en Tiempo Real
                 </p>
-                <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#1C252C] mt-1">
+                <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#041E42] mt-1">
                   Reserva de Butacas VIP & Tours Cusco
                 </h2>
-                <p className="text-xs sm:text-sm text-[#5A6570]">
+                <p className="text-xs sm:text-sm text-[#4F5B69]">
                   Compara operador directo vs agencia completa y elige tu asiento exacto (Ventana / Pasillo).
                 </p>
               </div>
-              <div className="flex items-center gap-3 text-xs bg-[#FAF8F5] border border-[#E6DFD3] px-3.5 py-2 rounded-xl">
+              <div className="flex items-center gap-3 text-xs bg-[#FAF7F0] border border-[#E2D9C6] px-3.5 py-2 rounded-xl">
                 <span className="flex items-center gap-1.5 text-[#15803D] font-semibold">
                   <span className="w-3 h-3 rounded-sm bg-emerald-100 border border-[#15803D]" /> Libre
                 </span>
-                <span className="flex items-center gap-1.5 text-[#8A6820] font-semibold">
-                  <span className="w-3 h-3 rounded-sm bg-[#F5C400] border border-[#D9AA00]" /> Tu Elección
+                <span className="flex items-center gap-1.5 text-[#8C7330] font-semibold">
+                  <span className="w-3 h-3 rounded-sm bg-[#F6C700] border border-[#D9B000]" /> Tu Elección
                 </span>
-                <span className="flex items-center gap-1.5 text-[#5A6570] font-semibold">
+                <span className="flex items-center gap-1.5 text-[#4F5B69] font-semibold">
                   <span className="w-3 h-3 rounded-sm bg-[#E2DDD3]" /> Ocupado
                 </span>
               </div>
@@ -2491,7 +2491,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 className={`rounded-2xl border p-4 text-left transition-all chuspa-tactile-btn ${
                   tourPackage === 'DIRECTO' && activeRoute.id === 999
                     ? 'border-[#15803D] bg-[#F2FBF5] ring-2 ring-[#15803D]/25'
-                    : 'border-[#E6DFD3] bg-[#FDFBF7] hover:border-[#C5B9A3]'
+                    : 'border-[#E2D9C6] bg-[#FAF7F0] hover:border-[#C8AE5E]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
@@ -2502,10 +2502,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                     S/ 45.00
                   </span>
                 </div>
-                <p className="font-display text-lg font-bold text-[#1C252C] mt-2">
+                <p className="font-display text-lg font-bold text-[#041E42] mt-2">
                   Transportes Cordillera Andina
                 </p>
-                <p className="text-xs text-[#5A6570] mt-0.5">
+                <p className="text-xs text-[#4F5B69] mt-0.5">
                   Ida y vuelta Plaza Regocijo ⇄ Cusipata · Van Sprinter reclinable · Ideal si llevas equipo propio.
                 </p>
               </button>
@@ -2519,22 +2519,22 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 }}
                 className={`rounded-2xl border p-4 text-left transition-all chuspa-tactile-btn ${
                   tourPackage === 'AGENCY' && activeRoute.id === 999
-                    ? 'border-[#04334B] bg-[#FFFDF4] ring-2 ring-[#F5C400]/70'
-                    : 'border-[#E6DFD3] bg-[#FDFBF7] hover:border-[#C5B9A3]'
+                    ? 'border-[#041E42] bg-[#FFFDF2] ring-2 ring-[#F6C700]/70'
+                    : 'border-[#E2D9C6] bg-[#FAF7F0] hover:border-[#C8AE5E]'
                 }`}
               >
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-bold uppercase tracking-wider text-[#8A6820]">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#8C7330]">
                     Full Agency Todo Incluido
                   </span>
-                  <span className="font-mono-tabular text-xl font-black text-[#04334B]">
+                  <span className="font-mono-tabular text-xl font-black text-[#041E42]">
                     S/ 85.00
                   </span>
                 </div>
-                <p className="font-display text-lg font-bold text-[#1C252C] mt-2">
+                <p className="font-display text-lg font-bold text-[#041E42] mt-2">
                   Q&apos;eswachaka Perú Tours
                 </p>
-                <p className="text-xs text-[#5A6570] mt-0.5">
+                <p className="text-xs text-[#4F5B69] mt-0.5">
                   Transporte VIP + Desayuno buffet + Almuerzo andino + Guía oficial + Bastones y oxígeno.
                 </p>
               </button>
@@ -2551,11 +2551,11 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   }}
                   className={`min-h-[44px] px-4 py-2 rounded-xl border text-left text-xs transition-colors ${
                     activeRoute.id === r.id
-                      ? 'border-[#04334B] bg-[#FFFDF4] text-[#04334B] font-bold'
-                      : 'border-[#E6DFD3] bg-[#FAF8F5] text-[#5A6570] hover:border-[#C5B9A3]'
+                      ? 'border-[#041E42] bg-[#FFFDF2] text-[#041E42] font-bold'
+                      : 'border-[#E2D9C6] bg-[#FAF7F0] text-[#4F5B69] hover:border-[#C8AE5E]'
                   }`}
                 >
-                  <div className="font-bold text-[#1C252C]">{r.ruta}</div>
+                  <div className="font-bold text-[#041E42]">{r.ruta}</div>
                   <div className="font-mono-tabular text-[11px]">
                     {r.codigo_ruta} · {r.salida_at} · {formatSoles(r.precio_centavos)}
                   </div>
@@ -2569,32 +2569,32 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   <p className="text-xs text-[#15803D] font-bold uppercase">
                     ✓ Butaca apartada con garantía
                   </p>
-                  <p className="text-sm font-bold text-[#1C252C]">
+                  <p className="text-sm font-bold text-[#041E42]">
                     {seatSuccess.nota || `Ruta ${seatSuccess.codigo_ruta}`} · Asiento #{seatSuccess.asiento_numero}
                   </p>
                 </div>
-                <div className="font-mono-tabular text-xl font-black text-[#04334B] bg-white px-4 py-2 rounded-xl border border-emerald-300">
+                <div className="font-mono-tabular text-xl font-black text-[#041E42] bg-white px-4 py-2 rounded-xl border border-emerald-300">
                   PIN Abordaje: {seatSuccess.cliente_pin}
                 </div>
               </div>
             )}
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <div className="lg:col-span-6 rounded-3xl border border-[#E6DFD3] p-5 bg-[#FAF8F5] space-y-4">
-                <div className="flex items-center justify-between text-xs text-[#5A6570] font-medium">
+              <div className="lg:col-span-6 rounded-3xl border border-[#E2D9C6] p-5 bg-[#FAF7F0] space-y-4">
+                <div className="flex items-center justify-between text-xs text-[#4F5B69] font-medium">
                   <span>{activeRoute.unidad}</span>
-                  <span className="font-mono-tabular font-bold text-[#04334B]">
+                  <span className="font-mono-tabular font-bold text-[#041E42]">
                     {activeRoute.total_asientos - activeRoute.asientos_ocupados.length} libres
                   </span>
                 </div>
 
                 {activeRoute.id === 999 ? (
                   <div className="max-w-xs mx-auto space-y-2.5 border border-[#D5CBB8] rounded-3xl p-4 bg-white shadow-xs">
-                    <div className="grid grid-cols-4 gap-2 pb-2.5 border-b border-[#E6DFD3]">
-                      <div className="col-span-2 h-12 rounded-xl bg-[#FAF8F5] border border-[#E6DFD3] flex items-center justify-center text-[11px] font-bold text-[#5A6570]">
+                    <div className="grid grid-cols-4 gap-2 pb-2.5 border-b border-[#E2D9C6]">
+                      <div className="col-span-2 h-12 rounded-xl bg-[#FAF7F0] border border-[#E2D9C6] flex items-center justify-center text-[11px] font-bold text-[#4F5B69]">
                         Chofer
                       </div>
-                      <div className="flex items-center justify-center text-[10px] font-semibold text-[#5A6570]">
+                      <div className="flex items-center justify-center text-[10px] font-semibold text-[#4F5B69]">
                         Guía
                       </div>
                       {[1].map((num) => {
@@ -2608,9 +2608,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                             onClick={() => setSelectedSeatNum(num)}
                             className={`h-12 rounded-xl font-mono-tabular text-xs font-bold border transition-all ${
                               occupied
-                                ? 'bg-[#ECE6DA] border-[#D5CBB8] text-[#8A949E] cursor-not-allowed line-through'
+                                ? 'bg-[#ECE6DA] border-[#D5CBB8] text-[#7B8694] cursor-not-allowed line-through'
                                 : chosen
-                                ? 'bg-[#F5C400] border-[#D9AA00] text-[#04334B] scale-105'
+                                ? 'bg-[#F6C700] border-[#D9B000] text-[#041E42] scale-105'
                                 : 'bg-emerald-50 border-emerald-400 text-[#15803D] hover:bg-emerald-100'
                             }`}
                           >
@@ -2637,9 +2637,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                               onClick={() => setSelectedSeatNum(num)}
                               className={`h-12 rounded-xl font-mono-tabular text-xs font-bold border transition-all ${
                                 occupied
-                                  ? 'bg-[#ECE6DA] border-[#D5CBB8] text-[#8A949E] cursor-not-allowed line-through'
+                                  ? 'bg-[#ECE6DA] border-[#D5CBB8] text-[#7B8694] cursor-not-allowed line-through'
                                   : chosen
-                                  ? 'bg-[#F5C400] border-[#D9AA00] text-[#04334B] scale-105'
+                                  ? 'bg-[#F6C700] border-[#D9B000] text-[#041E42] scale-105'
                                   : 'bg-emerald-50 border-emerald-400 text-[#15803D] hover:bg-emerald-100'
                               }`}
                             >
@@ -2647,7 +2647,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                             </button>
                           );
                         })}
-                        <div className="text-center text-[9px] font-bold tracking-widest text-[#8A949E]">
+                        <div className="text-center text-[9px] font-bold tracking-widest text-[#7B8694]">
                           PASILLO
                         </div>
                         {row.slice(1).map((num) => {
@@ -2661,9 +2661,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                               onClick={() => setSelectedSeatNum(num)}
                               className={`h-12 rounded-xl font-mono-tabular text-xs font-bold border transition-all ${
                                 occupied
-                                  ? 'bg-[#ECE6DA] border-[#D5CBB8] text-[#8A949E] cursor-not-allowed line-through'
+                                  ? 'bg-[#ECE6DA] border-[#D5CBB8] text-[#7B8694] cursor-not-allowed line-through'
                                   : chosen
-                                  ? 'bg-[#F5C400] border-[#D9AA00] text-[#04334B] scale-105'
+                                  ? 'bg-[#F6C700] border-[#D9B000] text-[#041E42] scale-105'
                                   : 'bg-emerald-50 border-emerald-400 text-[#15803D] hover:bg-emerald-100'
                               }`}
                             >
@@ -2674,7 +2674,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                       </div>
                     ))}
 
-                    <div className="grid grid-cols-4 gap-2 pt-2 border-t border-[#E6DFD3]">
+                    <div className="grid grid-cols-4 gap-2 pt-2 border-t border-[#E2D9C6]">
                       {[11, 12, 13, 14].map((num) => {
                         const occupied = activeRoute.asientos_ocupados.includes(num);
                         const chosen = selectedSeatNum === num;
@@ -2686,9 +2686,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                             onClick={() => setSelectedSeatNum(num)}
                             className={`h-12 rounded-xl font-mono-tabular text-xs font-bold border transition-all ${
                               occupied
-                                ? 'bg-[#ECE6DA] border-[#D5CBB8] text-[#8A949E] cursor-not-allowed line-through'
+                                ? 'bg-[#ECE6DA] border-[#D5CBB8] text-[#7B8694] cursor-not-allowed line-through'
                                 : chosen
-                                ? 'bg-[#F5C400] border-[#D9AA00] text-[#04334B] scale-105'
+                                ? 'bg-[#F6C700] border-[#D9B000] text-[#041E42] scale-105'
                                 : 'bg-emerald-50 border-emerald-400 text-[#15803D] hover:bg-emerald-100'
                             }`}
                           >
@@ -2712,10 +2712,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                             onClick={() => setSelectedSeatNum(num)}
                             className={`min-h-[48px] rounded-xl font-mono-tabular text-xs font-bold border transition-colors ${
                               occupied
-                                ? 'bg-[#ECE6DA] border-[#D5CBB8] text-[#8A949E] cursor-not-allowed line-through'
+                                ? 'bg-[#ECE6DA] border-[#D5CBB8] text-[#7B8694] cursor-not-allowed line-through'
                                 : chosen
-                                ? 'bg-[#F5C400] border-[#D9AA00] text-[#04334B]'
-                                : 'bg-white border-[#D5CBB8] text-[#1C252C] hover:border-[#04334B]'
+                                ? 'bg-[#F6C700] border-[#D9B000] text-[#041E42]'
+                                : 'bg-white border-[#D5CBB8] text-[#041E42] hover:border-[#041E42]'
                             }`}
                           >
                             #{num}
@@ -2729,10 +2729,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
               <form onSubmit={handleReserveSeat} className="lg:col-span-6 space-y-4">
                 <div className="rounded-2xl chuspa-ticket-card p-4 space-y-1">
-                  <span className="text-[11px] uppercase tracking-wider text-[#8A6820] font-bold">
+                  <span className="text-[11px] uppercase tracking-wider text-[#8C7330] font-bold">
                     Resumen de Butaca
                   </span>
-                  <p className="text-sm font-bold text-[#1C252C]">
+                  <p className="text-sm font-bold text-[#041E42]">
                     {selectedSeatNum
                       ? `Asiento #${selectedSeatNum} (${activeRoute.id === 999 ? seatLabel(selectedSeatNum) : 'VIP Sprinter'}) · ${formatSoles(activeRoute.precio_centavos)}`
                       : 'Toca un asiento libre en verde en el mapa de cabina'}
@@ -2742,7 +2742,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   className={`rounded-2xl border p-3.5 text-xs flex items-center justify-between gap-2 ${
                     isDocValid && docVerificado
                       ? 'border-emerald-300 bg-emerald-50 text-[#15803D]'
-                      : 'border-amber-300 bg-[#FFFDF4] text-[#8A6820]'
+                      : 'border-[#C8AE5E]/55 bg-[#FFFDF2] text-[#8C7330]'
                   }`}
                 >
                   <span className="font-semibold">
@@ -2756,7 +2756,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                     <button
                       type="button"
                       onClick={() => onRequestIdentityGate?.()}
-                      className="px-3 py-1.5 rounded-lg bg-[#F5C400] text-[#04334B] font-bold shrink-0"
+                      className="px-3 py-1.5 rounded-lg bg-[#F6C700] text-[#041E42] font-bold shrink-0"
                     >
                       Validar
                     </button>
@@ -2764,7 +2764,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                     <button
                       type="button"
                       onClick={() => setShowEditCustomerData((v) => !v)}
-                      className="text-xs font-bold text-[#04334B] underline shrink-0"
+                      className="text-xs font-bold text-[#041E42] underline shrink-0"
                     >
                       {showEditCustomerData ? 'Listo' : 'Cambiar'}
                     </button>
@@ -2778,7 +2778,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                       value={clienteNombre}
                       onChange={(e) => setClienteNombre(e.target.value)}
                       placeholder="Nombre completo del pasajero"
-                      className="w-full min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] bg-white text-sm text-[#1C252C]"
+                      className="w-full min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] bg-white text-sm text-[#041E42]"
                     />
                     <input
                       type="tel"
@@ -2786,7 +2786,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                       value={clienteTelefono}
                       onChange={(e) => setClienteTelefono(e.target.value)}
                       placeholder="WhatsApp (+51...)"
-                      className="w-full min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] bg-white text-sm text-[#1C252C]"
+                      className="w-full min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] bg-white text-sm text-[#041E42]"
                     />
                   </>
                 )}
@@ -2796,7 +2796,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   onClick={() => {
                     if (!selectedSeatRoute) setSelectedSeatRoute(activeRoute);
                   }}
-                  className="w-full min-h-[50px] rounded-xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold uppercase tracking-wider chuspa-tactile-btn disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="w-full min-h-[50px] rounded-xl bg-[#F6C700] hover:bg-[#E4B800] border border-[#D9B000] text-[#041E42] text-xs font-extrabold uppercase tracking-wider chuspa-tactile-btn disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   {!isDocValid
                     ? 'Valida DNI/RUC del titular para apartar'
@@ -2834,19 +2834,19 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label={`Productos de ${selectedBusinessDrawer.negocio_nombre}`}
-          className="fixed inset-0 z-[1150] bg-[#1C252C]/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-[1150] bg-[#041E42]/45 dark:bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl chuspa-paper-card p-6 space-y-4 max-h-[85vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-4">
               <div>
-                <p className="text-xs font-bold text-[#8A6820]">
+                <p className="text-xs font-bold text-[#8C7330]">
                   {selectedBusinessDrawer.zona || 'Cusco'} ·{' '}
                   {selectedBusinessDrawer.horario || 'Horario verificado'}
                 </p>
-                <h3 className="font-display text-2xl font-bold text-[#1C252C]">
+                <h3 className="font-display text-2xl font-bold text-[#041E42]">
                   {selectedBusinessDrawer.negocio_nombre}
                 </h3>
-                <p className="text-xs text-[#5A6570] mt-1">
+                <p className="text-xs text-[#4F5B69] mt-1">
                   {selectedBusinessDrawer.descripcion}
                 </p>
               </div>
@@ -2860,7 +2860,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                       setSelectedBusinessDrawer(null);
                       onOpenBusinessChat(bizId, bizName);
                     }}
-                    className="min-h-[42px] px-3.5 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold inline-flex items-center gap-1.5 chuspa-tactile-btn"
+                    className="min-h-[42px] px-3.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold inline-flex items-center gap-1.5 chuspa-tactile-btn"
                   >
                     <MessageCircle className="w-3.5 h-3.5" />
                     <span>Chat</span>
@@ -2870,7 +2870,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   type="button"
                   onClick={() => setSelectedBusinessDrawer(null)}
                   aria-label="Cerrar establecimiento"
-                  className="min-h-[42px] min-w-[42px] rounded-xl border border-[#D5CBB8] bg-white flex items-center justify-center text-[#5A6570] hover:text-[#1C252C]"
+                  className="min-h-[42px] min-w-[42px] rounded-xl border border-[#D5CBB8] bg-white flex items-center justify-center text-[#4F5B69] hover:text-[#041E42]"
                 >
                   <X className="w-4 h-4" />
                 </button>
@@ -2895,17 +2895,17 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                             className="w-14 h-14 rounded-xl object-cover border border-[#D5CBB8] shrink-0"
                           />
                         ) : (
-                          <div className="w-14 h-14 rounded-xl bg-white border border-[#E6DFD3] flex items-center justify-center text-[#8A949E] shrink-0">
+                          <div className="w-14 h-14 rounded-xl bg-white border border-[#E2D9C6] flex items-center justify-center text-[#7B8694] shrink-0">
                             <ImageIcon className="w-5 h-5 opacity-60" />
                           </div>
                         )}
                         <div className="min-w-0">
-                          <p className="text-sm font-bold text-[#1C252C] truncate">{srv.nombre}</p>
-                          <p className="text-xs text-[#5A6570] line-clamp-2">{srv.descripcion}</p>
+                          <p className="text-sm font-bold text-[#041E42] truncate">{srv.nombre}</p>
+                          <p className="text-xs text-[#4F5B69] line-clamp-2">{srv.descripcion}</p>
                         </div>
                       </div>
                       <div className="flex flex-col items-end gap-1.5 shrink-0">
-                        <span className="text-sm font-mono-tabular font-extrabold text-[#04334B]">
+                        <span className="text-sm font-mono-tabular font-extrabold text-[#041E42]">
                           {formatSoles(srv.precio_centavos)}
                         </span>
                         <div className="flex items-center gap-1.5">
@@ -2922,7 +2922,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                                   fotoUrl: srv.foto_url || null,
                                 });
                               }}
-                              className="min-h-[36px] px-2.5 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold inline-flex items-center gap-1"
+                              className="min-h-[36px] px-2.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold inline-flex items-center gap-1"
                             >
                               <MessageCircle className="w-3.5 h-3.5" />
                               <span>Chat</span>
@@ -2962,7 +2962,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                                 notifyDocumentAlertIfNeeded(srv.nombre, false);
                               }
                             }}
-                            className="min-h-[36px] px-3.5 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold chuspa-tactile-btn"
+                            className="min-h-[36px] px-3.5 rounded-xl bg-[#F6C700] hover:bg-[#E4B800] border border-[#D9B000] text-[#041E42] text-xs font-extrabold chuspa-tactile-btn"
                           >
                             Pedir
                           </button>
@@ -2980,7 +2980,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 ))}
               {allServicios.filter((s) => s.negocio_id === selectedBusinessDrawer.negocio_id)
                 .length === 0 && (
-                <p className="text-xs text-[#5A6570] py-4 text-center">
+                <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4] py-4 text-center">
                   Este establecimiento no tiene productos publicados en catálogo en este momento.
                 </p>
               )}
@@ -2995,7 +2995,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Confirmar solicitud"
-          className="fixed inset-0 z-[1200] bg-[#1C252C]/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-[1200] bg-[#041E42]/45 dark:bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl chuspa-paper-card p-6 space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-3">
@@ -3021,7 +3021,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 type="button"
                 onClick={() => setSelectedOption(null)}
                 aria-label="Cerrar"
-                className="min-h-[44px] min-w-[44px] rounded-xl border border-[#D5CBB8] bg-white flex items-center justify-center text-[#5A6570] hover:text-[#1C252C] shrink-0"
+                className="min-h-[44px] min-w-[44px] rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] flex items-center justify-center text-[#4F5B69] dark:text-[#D5CBB8] hover:text-[#041E42] dark:hover:text-[#F5F2E9] shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3036,7 +3036,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             )}
 
             {sheetError && (
-              <div className="rounded-xl border border-[#C81E5B]/35 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-[#C81E5B]">
+              <div className="rounded-xl border border-[#E11D48]/35 bg-rose-50 dark:bg-rose-950/30 px-3.5 py-2.5 text-xs font-medium text-[#E11D48] dark:text-[#FB7185]">
                 {sheetError}
               </div>
             )}
@@ -3044,7 +3044,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             <form onSubmit={handleConfirmOrder} className="space-y-4">
               {selectedOption.tipo === 'TAXI' && (
                 <div>
-                  <label className="block text-xs font-semibold text-[#5A6570] mb-1">
+                  <label className="block text-xs font-semibold text-[#4F5B69] dark:text-[#D5CBB8] mb-1">
                     Destino en Cusco
                   </label>
                   <div className="relative flex items-center">
@@ -3054,13 +3054,13 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                       value={destino}
                       onChange={(e) => setDestino(e.target.value)}
                       placeholder="Ej: Aeropuerto Velasco Astete / Hotel Belmond"
-                      className="w-full min-h-[44px] pl-4 pr-11 rounded-xl border border-[#D5CBB8] bg-white text-sm text-[#1C252C]"
+                      className="w-full min-h-[44px] pl-4 pr-11 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#0E150F] text-sm text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#7B8694]"
                     />
                     <button
                       type="button"
                       onClick={() => handleVoiceCapture((txt) => setDestino(txt))}
                       aria-label="Dictar destino por voz"
-                      className="absolute right-2 w-8 h-8 rounded-lg flex items-center justify-center text-[#5A6570] hover:text-[#04334B]"
+                      className="absolute right-2 w-8 h-8 rounded-lg flex items-center justify-center text-[#4F5B69] hover:text-[#041E42] dark:text-[#C8AE5E]"
                     >
                       <Mic className="w-4 h-4" />
                     </button>
@@ -3070,9 +3070,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
               {/* Datos del Titular: si ya ingresó con documento + WhatsApp al entrar, NO se vuelven a pedir */}
               {isDocValid && docVerificado && clienteTelefono.trim().length >= 6 && !showEditCustomerData ? (
-                <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-3.5 flex items-start justify-between gap-3">
+                <div className="rounded-2xl border border-[#16A34A]/40 bg-[#16A34A]/10 p-3.5 flex items-start justify-between gap-3">
                   <div className="space-y-0.5 text-xs">
-                    <p className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                    <p className="font-bold text-[#15803D] dark:text-[#4ADE80] flex items-center gap-1.5">
                       <BadgeCheck className="w-4 h-4 shrink-0" />
                       <span>
                         Titular registrado al ingreso ·{' '}
@@ -3083,10 +3083,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                           : 'Boleta Electrónica'}
                       </span>
                     </p>
-                    <p className="font-semibold text-[#14171F] dark:text-white">
+                    <p className="font-semibold text-[#041E42] dark:text-[#F5F2E9]">
                       {clienteNombre || docVerificado.nombre_completo}
                     </p>
-                    <p className="font-mono-tabular text-[11px] text-[#555B66] dark:text-[#A3A9B5]">
+                    <p className="font-mono-tabular text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">
                       {docVerificado.tipo}: {docVerificado.numero} · WhatsApp: {clienteTelefono}
                     </p>
                   </div>
@@ -3149,7 +3149,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                           setDocVerificado(null);
                           setDocLookupError(null);
                         }}
-                        className="min-h-[40px] px-2.5 rounded-xl border border-black/15 dark:border-white/15 bg-white dark:bg-[#121620] text-xs font-semibold"
+                        className="min-h-[40px] px-2.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] text-xs font-semibold"
                       >
                         <option value="DNI">DNI (8)</option>
                         <option value="RUC">RUC (11)</option>
@@ -3185,13 +3185,13 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                             ? 'Ej: 20601234565'
                             : 'Pasaporte / CE'
                         }
-                        className="flex-1 min-h-[40px] px-3 rounded-xl border border-black/15 dark:border-white/15 bg-white dark:bg-[#121620] text-xs font-mono-tabular"
+                        className="flex-1 min-h-[40px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] text-xs font-mono-tabular placeholder:text-[#7B8694]"
                       />
                       <button
                         type="button"
                         onClick={() => void handleVerifyCustomerDoc()}
                         disabled={docLookupLoading}
-                        className="min-h-[40px] px-3 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#06B6D4] text-white text-xs font-bold whitespace-nowrap"
+                        className="min-h-[40px] px-3 rounded-xl bg-[#1D56F0] hover:bg-[#1647CC] text-white text-xs font-bold whitespace-nowrap"
                       >
                         {docLookupLoading ? 'Validando...' : 'Validar'}
                       </button>
@@ -3202,7 +3202,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                         value={clienteDireccionFiscal}
                         onChange={(e) => setClienteDireccionFiscal(e.target.value)}
                         placeholder="Dirección fiscal SUNAT (se completa automáticamente)"
-                        className="w-full min-h-[38px] px-3 rounded-xl border border-black/15 dark:border-white/15 bg-white dark:bg-[#121620] text-xs"
+                        className="w-full min-h-[38px] px-3 rounded-xl border border-[#D5CBB8] dark:border-white/15 bg-white dark:bg-[#141E16] text-xs"
                       />
                     )}
                     {docLookupError && <p className="text-[11px] text-[#C81E5B]">{docLookupError}</p>}
@@ -3210,7 +3210,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs text-[#6A717E] dark:text-[#98A0AD] mb-1">
+                      <label className="block text-xs text-[#4F5B69] dark:text-[#B9C4BA] mb-1">
                         {docTipo === 'RUC' ? 'Razón Social' : 'Nombre completo'}
                       </label>
                       <div className="relative flex items-center">
@@ -3220,20 +3220,20 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                           value={clienteNombre}
                           onChange={(e) => setClienteNombre(e.target.value)}
                           placeholder="Camila Mendoza"
-                          className="w-full min-h-[44px] pl-4 pr-10 rounded-xl border border-black/15 dark:border-white/15 bg-[#F8F7F4] dark:bg-[#0B0E14] text-sm"
+                          className="w-full min-h-[44px] pl-4 pr-10 rounded-xl border border-[#D5CBB8] dark:border-white/15 bg-[#FAF7F0] dark:bg-[#0E150F] text-sm"
                         />
                         <button
                           type="button"
                           onClick={() => handleVoiceCapture((txt) => setClienteNombre(txt))}
                           aria-label="Dictar nombre por voz"
-                          className="absolute right-2 w-7 h-7 rounded-lg flex items-center justify-center text-[#6A717E] hover:text-[#2563EB]"
+                          className="absolute right-2 w-7 h-7 rounded-lg flex items-center justify-center text-[#4F5B69] hover:text-[#1D56F0]"
                         >
                           <Mic className="w-3.5 h-3.5" />
                         </button>
                       </div>
                     </div>
                     <div>
-                      <label className="block text-xs text-[#6A717E] dark:text-[#98A0AD] mb-1">
+                      <label className="block text-xs text-[#4F5B69] dark:text-[#B9C4BA] mb-1">
                         WhatsApp (recibirás tu PIN)
                       </label>
                       <input
@@ -3242,7 +3242,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                         value={clienteTelefono}
                         onChange={(e) => setClienteTelefono(e.target.value)}
                         placeholder="+51984123456"
-                        className="w-full min-h-[44px] px-4 rounded-xl border border-black/15 dark:border-white/15 bg-[#F8F7F4] dark:bg-[#0B0E14] text-sm"
+                        className="w-full min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] dark:border-white/15 bg-[#FAF7F0] dark:bg-[#0E150F] text-sm"
                       />
                     </div>
                   </div>
@@ -3250,7 +3250,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               )}
 
               <div className="space-y-2.5">
-                <label className="block text-xs text-[#6A717E] dark:text-[#98A0AD] mb-1.5">
+                <label className="block text-xs text-[#4F5B69] dark:text-[#B9C4BA] mb-1.5">
                   Método de pago al concretar
                 </label>
                 <div className="grid grid-cols-3 sm:grid-cols-5 gap-2">
@@ -3264,8 +3264,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                       }}
                       className={`min-h-[44px] rounded-xl text-xs font-medium border transition-colors ${
                         metodoPago === m
-                          ? 'bg-[#14213D] text-white border-[#14213D] dark:bg-[#D4AF37] dark:text-[#0B0E14] dark:border-[#D4AF37]'
-                          : 'border-black/15 dark:border-white/15 text-[#555B66] dark:text-[#A3A9B5]'
+                          ? 'bg-[#041E42] text-[#F6C700] border-[#041E42] dark:bg-[#A6904B] dark:text-white dark:border-[#A6904B]'
+                          : 'border-[#D5CBB8] dark:border-white/15 text-[#4F5B69] dark:text-[#B9C4BA]'
                       }`}
                     >
                       {m}
@@ -3290,7 +3290,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               </div>
 
               <div>
-                <label className="block text-xs text-[#6A717E] dark:text-[#98A0AD] mb-1">
+                <label className="block text-xs text-[#4F5B69] dark:text-[#B9C4BA] mb-1">
                   Código de promotor o concierge (opcional)
                 </label>
                 <input
@@ -3298,7 +3298,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   value={promotorCodigo}
                   onChange={(e) => setPromotorCodigo(e.target.value)}
                   placeholder="Ej: CUSCOVIP"
-                  className="w-full min-h-[44px] px-4 rounded-xl border border-black/15 dark:border-white/15 bg-[#F8F7F4] dark:bg-[#0B0E14] text-sm uppercase font-mono-tabular"
+                  className="w-full min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] dark:border-white/15 bg-[#FAF7F0] dark:bg-[#0E150F] text-sm uppercase font-mono-tabular"
                 />
               </div>
 
@@ -3306,14 +3306,14 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 <button
                   type="button"
                   onClick={() => setSelectedOption(null)}
-                  className="flex-1 min-h-[48px] rounded-xl border border-black/15 dark:border-white/15 text-sm font-medium text-[#555B66] dark:text-[#B4BAC4] hover:bg-black/5 dark:hover:bg-white/5"
+                  className="flex-1 min-h-[48px] rounded-xl border border-[#D5CBB8] dark:border-white/15 text-sm font-medium text-[#4F5B69] dark:text-[#B9C4BA] hover:bg-black/5 dark:hover:bg-white/5"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={submittingOrder || docLookupLoading || !isDocValid}
-                  className="flex-1 min-h-[48px] rounded-xl bg-[#14213D] dark:bg-[#D4AF37] text-white dark:text-[#0B0E14] text-sm font-semibold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 min-h-[48px] rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white text-sm font-semibold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   {submittingOrder
                     ? 'Enviando...'
@@ -3360,7 +3360,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               void handleSearch(trimmed);
             }}
             aria-label="Barra de agente Gemini"
-            className="w-full rounded-full bg-[#1C1D20]/95 border border-white/15 shadow-[0_18px_46px_-12px_rgba(2,6,23,0.75)] backdrop-blur-xl px-2 py-1.5 flex items-center gap-1.5"
+            className="w-full rounded-full bg-[#041E42]/95 dark:bg-[#141E16]/95 border border-[#C8AE5E]/35 shadow-[0_18px_46px_-12px_rgba(4,30,66,0.7)] backdrop-blur-xl px-2 py-1.5 flex items-center gap-1.5"
           >
             <button
               type="button"
@@ -3370,7 +3370,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               }}
               aria-label="Nueva consulta Gemini"
               title="Nueva consulta"
-              className="w-10 h-10 rounded-full hover:bg-white/10 text-slate-200 flex items-center justify-center shrink-0 transition-colors"
+              className="w-10 h-10 rounded-full hover:bg-white/10 text-[#FAF7F0] flex items-center justify-center shrink-0 transition-colors"
             >
               <Plus className="w-5 h-5" />
             </button>
@@ -3381,7 +3381,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               value={geminiInputText}
               onChange={(e) => setGeminiInputText(e.target.value)}
               placeholder="Pregúntale a La Chuspa..."
-              className="flex-1 min-w-0 bg-transparent text-sm text-white placeholder:text-slate-400 px-1.5 py-2 focus:outline-none"
+              className="flex-1 min-w-0 bg-transparent text-sm text-[#FAF7F0] placeholder:text-[#D5CBB8]/75 px-1.5 py-2 focus:outline-none"
             />
 
             {geminiInputText.trim() ? (
@@ -3389,7 +3389,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 type="submit"
                 disabled={loading}
                 aria-label="Enviar consulta"
-                className="w-10 h-10 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white flex items-center justify-center shrink-0 transition-colors disabled:opacity-60"
+                className="w-10 h-10 rounded-full bg-[#F6C700] hover:bg-[#E4B800] text-[#041E42] flex items-center justify-center shrink-0 transition-colors disabled:opacity-60"
               >
                 <Send className="w-4 h-4" />
               </button>
@@ -3402,7 +3402,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 }}
                 aria-label="Dictar por voz"
                 title="Dictar por voz"
-                className="w-10 h-10 rounded-full hover:bg-white/10 text-slate-200 flex items-center justify-center shrink-0 transition-colors"
+                className="w-10 h-10 rounded-full hover:bg-white/10 text-[#FAF7F0] flex items-center justify-center shrink-0 transition-colors"
               >
                 <Mic className="w-4.5 h-4.5" />
               </button>
@@ -3416,7 +3416,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               }}
               aria-label="Hablar con Gemini Live"
               title="Hablar en vivo con Gemini"
-              className="w-10 h-10 rounded-full bg-[#243B82] hover:bg-[#2F4AA8] text-[#DBEAFE] ring-1 ring-[#60A5FA]/35 flex items-center justify-center shrink-0 transition-transform active:scale-95"
+              className="w-10 h-10 rounded-full bg-[#1D56F0] hover:bg-[#1647CC] text-white ring-1 ring-[#C8AE5E]/50 flex items-center justify-center shrink-0 transition-transform active:scale-95"
             >
               <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden="true">
                 <rect x="4.5" y="10" width="2.2" height="4" rx="1.1" fill="currentColor" />
@@ -3430,7 +3430,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           <div
             role="region"
             aria-label="Gemini Live · Conversación por voz"
-            className="w-full rounded-full bg-[#0A0C10]/94 border border-white/12 shadow-[0_20px_54px_-10px_rgba(2,6,23,0.88)] backdrop-blur-xl px-2.5 py-2 flex items-center justify-between gap-2"
+            className="w-full rounded-full bg-[#0E150F]/95 border border-[#C8AE5E]/35 shadow-[0_20px_54px_-10px_rgba(4,30,66,0.85)] backdrop-blur-xl px-2.5 py-2 flex items-center justify-between gap-2"
           >
             <button
               type="button"
@@ -3441,7 +3441,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               }}
               aria-label="Reiniciar solicitud de voz"
               title="Nueva solicitud por voz"
-              className="w-11 h-11 rounded-full bg-[#202124] hover:bg-[#2B2D31] border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition-colors"
+              className="w-11 h-11 rounded-full bg-[#18241A] hover:bg-[#243227] border border-[#C8AE5E]/25 text-[#F5F2E9] flex items-center justify-center shrink-0 transition-colors"
             >
               <Plus className="w-5 h-5" />
             </button>
@@ -3456,7 +3456,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               }}
               aria-label="Mostrar vista de tarjetas y mapa"
               title="Ver tarjetas y mapa"
-              className="w-11 h-11 rounded-full bg-[#202124] hover:bg-[#2B2D31] border border-white/10 text-slate-200 flex items-center justify-center shrink-0 transition-colors"
+              className="w-11 h-11 rounded-full bg-[#18241A] hover:bg-[#243227] border border-[#C8AE5E]/25 text-[#F5F2E9] flex items-center justify-center shrink-0 transition-colors"
             >
               <Video className="w-4.5 h-4.5" />
             </button>
@@ -3473,7 +3473,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               aria-label={voiceActive ? 'Escuchando · Pulsa para pausar' : 'Pulsa para hablar con Gemini'}
               className={`chuspa-gemini-live-orb ${
                 voiceActive || avatarSpeaking ? 'is-active' : ''
-              } h-11 flex-1 min-w-[100px] rounded-full border border-[#60A5FA]/35 overflow-hidden flex items-center justify-center px-3 transition-transform active:scale-[0.98]`}
+              } h-11 flex-1 min-w-[100px] rounded-full border border-[#60A5FA]/40 overflow-hidden flex items-center justify-center px-3 transition-transform active:scale-[0.98]`}
             >
               <span className="relative z-10 text-[11px] font-bold tracking-wide text-white/95 drop-shadow-sm truncate">
                 {voiceActive ? 'Escuchando...' : loading ? 'Buscando...' : 'Habla con Gemini'}
@@ -3492,8 +3492,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               aria-label={voiceActive ? 'Silenciar micrófono' : 'Activar micrófono'}
               className={`w-11 h-11 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
                 voiceActive
-                  ? 'bg-[#2563EB] border-[#93C5FD]/50 text-white shadow-[0_0_16px_rgba(37,99,235,0.65)]'
-                  : 'bg-[#202124] hover:bg-[#2B2D31] border-white/10 text-slate-200'
+                  ? 'bg-[#1D56F0] border-[#60A5FA]/60 text-white shadow-[0_0_16px_rgba(29,86,240,0.65)]'
+                  : 'bg-[#18241A] hover:bg-[#243227] border-[#C8AE5E]/25 text-[#F5F2E9]'
               }`}
             >
               {voiceActive ? <Mic className="w-4.5 h-4.5" /> : <MicOff className="w-4.5 h-4.5" />}
@@ -3504,7 +3504,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               onClick={stopGeminiLive}
               aria-label="Cerrar Gemini Live"
               title="Finalizar voz"
-              className="w-11 h-11 rounded-full bg-[#202124] hover:bg-rose-500/25 border border-white/10 text-white flex items-center justify-center shrink-0 transition-colors"
+              className="w-11 h-11 rounded-full bg-[#18241A] hover:bg-[#E11D48]/25 border border-[#C8AE5E]/25 text-[#F5F2E9] flex items-center justify-center shrink-0 transition-colors"
             >
               <X className="w-5 h-5" />
             </button>

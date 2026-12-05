@@ -605,8 +605,8 @@ function AppContent({
       id: 'CONCIERGE',
       label: t.navHome,
       desc: t.clientHeroHeading,
-      icon: <Compass className="w-5 h-5 text-[#04334B]" />,
-      accent: 'bg-[#F5C400]',
+      icon: <Compass className="w-5 h-5 text-[#041E42]" />,
+      accent: 'bg-[#F6C700]',
       onClick: triggerAssistantSphere,
     },
     {
@@ -614,7 +614,7 @@ function AppContent({
       label: t.navChats,
       desc: 'Conversación directa por voz, GPS o texto con La Chuspa',
       icon: <MessageCircle className="w-5 h-5 text-white" />,
-      accent: 'bg-[#07C160]',
+      accent: 'bg-[#16A34A]',
       onClick: () => {
         setCenterMenuOpen(false);
         setView('CONCIERGE');
@@ -626,7 +626,7 @@ function AppContent({
       label: t.navTracking,
       desc: 'Rutas en vivo, códigos PIN y comprobantes SUNAT',
       icon: <MapPinned className="w-5 h-5 text-white" />,
-      accent: 'bg-[#1565F5]',
+      accent: 'bg-[#1D56F0]',
       onClick: () => {
         setCenterMenuOpen(false);
         setWechatTab('CENTER_HUB');
@@ -637,8 +637,8 @@ function AppContent({
       id: 'NEGOCIO',
       label: t.navBusiness,
       desc: 'Gestión de pedidos, catálogo IA, Yape, TAPP y conductores',
-      icon: <Briefcase className="w-5 h-5 text-white" />,
-      accent: 'bg-[#04334B]',
+      icon: <Briefcase className="w-5 h-5 text-[#F6C700]" />,
+      accent: 'bg-[#041E42]',
       onClick: () => {
         setCenterMenuOpen(false);
         setWechatTab('CENTER_HUB');
@@ -662,7 +662,7 @@ function AppContent({
       label: t.navAdmin,
       desc: 'Control de comercios, reglas y auditoría Cusco',
       icon: <Shield className="w-5 h-5 text-white" />,
-      accent: 'bg-[#334155]',
+      accent: 'bg-[#A6904B]',
       onClick: () => {
         setCenterMenuOpen(false);
         setWechatTab('CENTER_HUB');
@@ -789,7 +789,7 @@ function AppContent({
   ];
 
   return (
-    <div className="min-h-screen flex flex-col glass-app-canvas text-slate-900 dark:text-slate-50">
+    <div className="min-h-screen flex flex-col glass-app-canvas text-[#041E42] dark:text-[#F5F2E9]">
       {gmpQuotaExceeded && (
         <div className="bg-amber-50/90 dark:bg-amber-950/90 border-b border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-100 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-[850] backdrop-blur-md">
           <span>
@@ -807,8 +807,8 @@ function AppContent({
         </div>
       )}
 
-      {/* Top Navbar Glassmorphism (Menú principal arriba en móvil y desktop) */}
-      <header className="sticky top-0 z-[800] border-b glass-navbar text-slate-900 dark:text-slate-50">
+      {/* Top Navbar Luxury Andino (Azul Imperial PeruRail en claro · Obsidiana Oro Antiguo en oscuro) */}
+      <header className="sticky top-0 z-[800] border-b glass-navbar text-white">
         <div className="max-w-[1440px] mx-auto h-16 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-8">
           <button
             type="button"
@@ -818,8 +818,8 @@ function AppContent({
             }}
             className="font-display text-xl sm:text-3xl font-bold tracking-tight whitespace-nowrap shrink-0 flex items-center gap-1.5"
           >
-            <span className="text-[#8A6820] dark:text-[#F5C400]">La</span>
-            <span className="text-[#04334B] dark:text-white">Chuspa</span>
+            <span className="text-[#F6C700] dark:text-[#C8AE5E]">La</span>
+            <span className="text-white">Chuspa</span>
           </button>
 
           {/* Zona 2 (Desktop): enlaces principales arriba */}
@@ -833,8 +833,8 @@ function AppContent({
                 }}
                 className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                   view === 'CONCIERGE' && wechatTab === 'CENTER_HUB'
-                    ? 'border-[#D9AA00] text-[#04334B] dark:text-[#F5C400] font-bold'
-                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
+                    ? 'border-[#F6C700] dark:border-[#C8AE5E] text-[#F6C700] dark:text-[#C8AE5E] font-bold'
+                    : 'border-transparent text-white/80 hover:text-white'
                 }`}
               >
                 {t.navHome}
@@ -847,13 +847,13 @@ function AppContent({
                 }}
                 className={`py-1.5 border-b-2 transition-colors flex items-center gap-1.5 whitespace-nowrap shrink-0 ${
                   view === 'CONCIERGE' && wechatTab === 'CHATS'
-                    ? 'border-[#07C160] text-[#04334B] dark:text-[#6EE7B7] font-bold'
-                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
+                    ? 'border-[#F6C700] dark:border-[#C8AE5E] text-[#F6C700] dark:text-[#C8AE5E] font-bold'
+                    : 'border-transparent text-white/80 hover:text-white'
                 }`}
               >
                 <span>{t.navChats}</span>
                 {wechatUnreadCount > 0 && (
-                  <span className="glass-badge-success px-1.5 py-0.5 text-[10px] font-mono-tabular">
+                  <span className="px-1.5 py-0.5 rounded-full bg-[#16A34A] text-white text-[10px] font-mono-tabular font-bold">
                     {wechatUnreadCount}
                   </span>
                 )}
@@ -866,8 +866,8 @@ function AppContent({
                 }}
                 className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                   view === 'CONCIERGE' && wechatTab === 'CONTACTOS'
-                    ? 'border-[#07C160] text-[#04334B] dark:text-[#6EE7B7] font-bold'
-                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
+                    ? 'border-[#F6C700] dark:border-[#C8AE5E] text-[#F6C700] dark:text-[#C8AE5E] font-bold'
+                    : 'border-transparent text-white/80 hover:text-white'
                 }`}
               >
                 {t.navContacts}
@@ -880,8 +880,8 @@ function AppContent({
                 }}
                 className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                   view === 'CONCIERGE' && wechatTab === 'DESCUBRIR'
-                    ? 'border-[#07C160] text-[#04334B] dark:text-[#6EE7B7] font-bold'
-                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
+                    ? 'border-[#F6C700] dark:border-[#C8AE5E] text-[#F6C700] dark:text-[#C8AE5E] font-bold'
+                    : 'border-transparent text-white/80 hover:text-white'
                 }`}
               >
                 {t.navDiscover}
@@ -894,8 +894,8 @@ function AppContent({
                 }}
                 className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                   view === 'SEGUIMIENTO'
-                    ? 'border-[#D9AA00] text-[#04334B] dark:text-[#F5C400] font-bold'
-                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
+                    ? 'border-[#F6C700] dark:border-[#C8AE5E] text-[#F6C700] dark:text-[#C8AE5E] font-bold'
+                    : 'border-transparent text-white/80 hover:text-white'
                 }`}
               >
                 {t.navTracking}
@@ -908,8 +908,8 @@ function AppContent({
                 }}
                 className={`py-1.5 border-b-2 transition-colors whitespace-nowrap shrink-0 ${
                   view === 'CONCIERGE' && wechatTab === 'YO'
-                    ? 'border-[#07C160] text-[#04334B] dark:text-[#6EE7B7] font-bold'
-                    : 'border-transparent text-slate-600 dark:text-slate-300 hover:text-slate-950 dark:hover:text-white'
+                    ? 'border-[#F6C700] dark:border-[#C8AE5E] text-[#F6C700] dark:text-[#C8AE5E] font-bold'
+                    : 'border-transparent text-white/80 hover:text-white'
                 }`}
               >
                 {t.navMe}
@@ -920,21 +920,21 @@ function AppContent({
               <button
                 type="button"
                 onClick={() => setView('CONCIERGE')}
-                className="min-h-[42px] px-4 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold whitespace-nowrap shrink-0 chuspa-tactile-btn"
+                className="min-h-[42px] px-4 rounded-xl bg-[#A6904B] hover:bg-[#917C3D] text-white text-xs font-bold whitespace-nowrap shrink-0 chuspa-tactile-btn"
               >
                 {t.backToLogin}
               </button>
             </div>
           )}
 
-          {/* Zona 3: Tema Glass + SOS + Menú Central */}
+          {/* Zona 3: Tema Luxury + SOS + Menú Central */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => setDarkMode((v) => !v)}
               aria-label={darkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
-              title={darkMode ? 'Modo Claro' : 'Modo Oscuro'}
-              className="min-h-[40px] min-w-[40px] sm:min-h-[42px] sm:min-w-[42px] rounded-xl glass-card-interactive flex items-center justify-center text-slate-800 dark:text-amber-300 shrink-0"
+              title={darkMode ? 'Modo Claro Travertino' : 'Modo Oscuro Machu Picchu'}
+              className="min-h-[40px] min-w-[40px] sm:min-h-[42px] sm:min-w-[42px] rounded-xl bg-white/10 hover:bg-white/18 border border-white/18 flex items-center justify-center text-[#F6C700] dark:text-[#C8AE5E] shrink-0 transition-colors"
             >
               {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -951,7 +951,7 @@ function AppContent({
               <button
                 type="button"
                 onClick={() => setCenterMenuOpen((v) => !v)}
-                className="min-h-[40px] sm:min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold whitespace-nowrap shrink-0 flex items-center gap-1.5 shadow-xs chuspa-tactile-btn"
+                className="min-h-[40px] sm:min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-[#F6C700] hover:bg-[#E4B800] border border-[#D9B000] text-[#041E42] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] dark:border-[#C8AE5E] dark:text-white text-xs font-extrabold whitespace-nowrap shrink-0 flex items-center gap-1.5 shadow-xs chuspa-tactile-btn"
               >
                 <Grid className="w-4 h-4" />
                 <span>{t.btnCenter}</span>
@@ -964,7 +964,7 @@ function AppContent({
         {userSession && (
           <nav
             aria-label="Menú superior La Chuspa"
-            className="lg:hidden border-t border-slate-900/10 dark:border-white/10"
+            className="lg:hidden border-t border-white/12"
           >
             <div className="max-w-[1440px] mx-auto grid grid-cols-5 h-12 px-1">
               <button
@@ -976,8 +976,8 @@ function AppContent({
                 }}
                 className={`h-full border-b-2 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors whitespace-nowrap ${
                   view === 'CONCIERGE' && wechatTab === 'CENTER_HUB'
-                    ? 'border-[#D9AA00] text-[#04334B] dark:text-[#F5C400] font-bold'
-                    : 'border-transparent text-slate-600 dark:text-slate-300'
+                    ? 'border-[#F6C700] dark:border-[#C8AE5E] text-[#F6C700] dark:text-[#C8AE5E] font-bold'
+                    : 'border-transparent text-white/75 hover:text-white'
                 }`}
               >
                 <Home className="w-4 h-4" />
@@ -992,8 +992,8 @@ function AppContent({
                 }}
                 className={`h-full relative border-b-2 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors whitespace-nowrap ${
                   view === 'CONCIERGE' && wechatTab === 'CHATS'
-                    ? 'border-[#07C160] text-[#07C160] dark:text-[#6EE7B7] font-bold'
-                    : 'border-transparent text-slate-600 dark:text-slate-300'
+                    ? 'border-[#F6C700] dark:border-[#C8AE5E] text-[#F6C700] dark:text-[#C8AE5E] font-bold'
+                    : 'border-transparent text-white/75 hover:text-white'
                 }`}
               >
                 <div className="relative">
@@ -1015,8 +1015,8 @@ function AppContent({
                 }}
                 className={`h-full border-b-2 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors whitespace-nowrap ${
                   view === 'CONCIERGE' && wechatTab === 'CONTACTOS'
-                    ? 'border-[#07C160] text-[#07C160] dark:text-[#6EE7B7] font-bold'
-                    : 'border-transparent text-slate-600 dark:text-slate-300'
+                    ? 'border-[#F6C700] dark:border-[#C8AE5E] text-[#F6C700] dark:text-[#C8AE5E] font-bold'
+                    : 'border-transparent text-white/75 hover:text-white'
                 }`}
               >
                 <Users className="w-4 h-4" />
@@ -1031,8 +1031,8 @@ function AppContent({
                 }}
                 className={`h-full border-b-2 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors whitespace-nowrap ${
                   view === 'CONCIERGE' && wechatTab === 'DESCUBRIR'
-                    ? 'border-[#07C160] text-[#07C160] dark:text-[#6EE7B7] font-bold'
-                    : 'border-transparent text-slate-600 dark:text-slate-300'
+                    ? 'border-[#F6C700] dark:border-[#C8AE5E] text-[#F6C700] dark:text-[#C8AE5E] font-bold'
+                    : 'border-transparent text-white/75 hover:text-white'
                 }`}
               >
                 <Compass className="w-4 h-4" />
@@ -1047,8 +1047,8 @@ function AppContent({
                 }}
                 className={`h-full border-b-2 flex flex-col items-center justify-center gap-0.5 text-[10px] font-semibold transition-colors whitespace-nowrap ${
                   view === 'CONCIERGE' && wechatTab === 'YO'
-                    ? 'border-[#07C160] text-[#07C160] dark:text-[#6EE7B7] font-bold'
-                    : 'border-transparent text-slate-600 dark:text-slate-300'
+                    ? 'border-[#F6C700] dark:border-[#C8AE5E] text-[#F6C700] dark:text-[#C8AE5E] font-bold'
+                    : 'border-transparent text-white/75 hover:text-white'
                 }`}
               >
                 <User className="w-4 h-4" />
@@ -1061,7 +1061,7 @@ function AppContent({
 
       {/* Sub-barra Titular + Sonido (compacta en móvil/tablet; en desktop se complementa con Sidebar) */}
       {userSession && (
-        <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 dark:text-slate-300">
+        <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700 dark:text-[#C8CFC4]">
           <div className="flex flex-wrap items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -1069,15 +1069,15 @@ function AppContent({
                 setView('CONCIERGE');
                 setWechatTab('YO');
               }}
-              className="min-h-[38px] px-3.5 rounded-xl glass-card-interactive text-slate-900 dark:text-slate-100 font-semibold flex items-center gap-2 max-w-full"
+              className="min-h-[38px] px-3.5 rounded-xl glass-card-interactive text-[#041E42] dark:text-[#F5F2E9] font-semibold flex items-center gap-2 max-w-full"
             >
-              <BadgeCheck className="w-4 h-4 text-[#07C160] shrink-0" />
+              <BadgeCheck className="w-4 h-4 text-[#16A34A] dark:text-[#4ADE80] shrink-0" />
               <span className="truncate max-w-[260px] sm:max-w-md">
                 {userSession.usuario.nombre} · {userSession.usuario.documento_tipo}{' '}
                 {userSession.usuario.documento_numero} · {userSession.usuario.whatsapp}
               </span>
               {customerDoc?.gpsVerificado && (
-                <MapPin className="w-3.5 h-3.5 text-[#15803D] dark:text-emerald-400 shrink-0" />
+                <MapPin className="w-3.5 h-3.5 text-[#16A34A] dark:text-[#4ADE80] shrink-0" />
               )}
             </button>
           </div>
@@ -1086,10 +1086,10 @@ function AppContent({
               type="button"
               onClick={() => setNotificationSoundEnabled(!soundEnabled)}
               title={soundEnabled ? 'Silenciar sonidos' : 'Activar sonidos'}
-              className="min-h-[38px] px-3 rounded-xl glass-card-interactive text-slate-900 dark:text-slate-100 flex items-center gap-1.5"
+              className="min-h-[38px] px-3 rounded-xl glass-card-interactive text-[#041E42] dark:text-[#F5F2E9] flex items-center gap-1.5"
             >
               {soundEnabled ? (
-                <Volume2 className="w-4 h-4 text-[#15803D] dark:text-emerald-400" />
+                <Volume2 className="w-4 h-4 text-[#16A34A] dark:text-[#4ADE80]" />
               ) : (
                 <VolumeX className="w-4 h-4 text-slate-400" />
               )}
@@ -1117,19 +1117,19 @@ function AppContent({
           userSession ? 'pb-24' : 'pb-10'
         }`}
       >
-        {/* Sidebar Lateral Cristal (Desktop lg+) */}
+        {/* Sidebar Lateral Luxury Andino (Desktop lg+) */}
         <aside
           aria-label="Navegación lateral La Chuspa"
           className="hidden lg:flex w-64 shrink-0 flex-col sticky top-20 self-start max-h-[calc(100dvh-6.25rem)] overflow-y-auto glass-sidebar p-3.5 space-y-4 chuspa-edge-scroll"
         >
-          <div className="px-2 pt-1 pb-2 border-b border-slate-900/10 dark:border-white/10">
-            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8A6820] dark:text-[#F5C400]">
+          <div className="px-2 pt-1 pb-2 border-b border-[#041E42]/10 dark:border-[#C8AE5E]/20">
+            <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8C7330] dark:text-[#C8AE5E]">
               Ecosistema Cusco
             </p>
-            <p className="text-sm font-bold text-slate-900 dark:text-white truncate mt-0.5">
+            <p className="text-sm font-bold text-[#041E42] dark:text-[#F5F2E9] truncate mt-0.5">
               {userSession ? userSession.usuario.nombre : 'Operación Multinegocio'}
             </p>
-            <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate">
+            <p className="text-[11px] text-slate-600 dark:text-[#C8CFC4] truncate">
               {userSession
                 ? `${userSession.usuario.documento_tipo} ${userSession.usuario.documento_numero}`
                 : 'Acceso a paneles operativos'}
@@ -1144,8 +1144,8 @@ function AppContent({
                 onClick={item.onClick}
                 className={`min-h-[42px] w-full px-3 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 transition-all whitespace-nowrap ${
                   item.active
-                    ? 'bg-[#04334B] text-[#F5C400] dark:bg-white/16 dark:text-[#F5C400] shadow-xs'
-                    : 'text-slate-700 dark:text-slate-200 hover:bg-white/65 dark:hover:bg-white/10'
+                    ? 'bg-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:text-white shadow-xs'
+                    : 'text-[#041E42]/80 dark:text-[#F5F2E9]/85 hover:bg-[#041E42]/6 dark:hover:bg-white/10'
                 }`}
               >
                 <span className="flex items-center gap-2.5 min-w-0">
@@ -1161,22 +1161,22 @@ function AppContent({
             ))}
           </nav>
 
-          <div className="pt-3 border-t border-slate-900/10 dark:border-white/10 space-y-2">
+          <div className="pt-3 border-t border-[#041E42]/10 dark:border-[#C8AE5E]/20 space-y-2">
             <button
               type="button"
               onClick={() => setDarkMode((v) => !v)}
-              className="min-h-[40px] w-full px-3 rounded-xl bg-white/55 dark:bg-white/8 hover:bg-white/80 dark:hover:bg-white/15 border border-slate-900/10 dark:border-white/12 text-xs font-semibold text-slate-800 dark:text-slate-100 flex items-center justify-between gap-2 transition-colors whitespace-nowrap"
+              className="min-h-[40px] w-full px-3 rounded-xl bg-white/75 dark:bg-white/8 hover:bg-white dark:hover:bg-white/15 border border-[#041E42]/12 dark:border-[#C8AE5E]/25 text-xs font-semibold text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-between gap-2 transition-colors whitespace-nowrap"
             >
               <span className="flex items-center gap-2">
                 {darkMode ? (
-                  <Sun className="w-4 h-4 text-amber-400" />
+                  <Sun className="w-4 h-4 text-[#C8AE5E]" />
                 ) : (
-                  <Moon className="w-4 h-4 text-[#04334B]" />
+                  <Moon className="w-4 h-4 text-[#041E42]" />
                 )}
                 <span>{darkMode ? 'Modo Claro' : 'Modo Oscuro'}</span>
               </span>
-              <span className="text-[10px] font-mono-tabular text-slate-500 dark:text-slate-300">
-                {darkMode ? 'Dark' : 'Light'}
+              <span className="text-[10px] font-mono-tabular text-slate-500 dark:text-[#C8AE5E]">
+                {darkMode ? 'Obsidiana' : 'Imperial'}
               </span>
             </button>
           </div>
@@ -1253,13 +1253,13 @@ function AppContent({
           aria-label="Menú Central La Chuspa"
           className="fixed inset-0 z-[1200] bg-slate-950/40 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-6"
         >
-          <div className="w-full max-w-lg rounded-3xl glass-spotlight text-slate-900 dark:text-slate-50 overflow-hidden">
-            <div className="px-5 py-4 flex items-center justify-between border-b border-slate-900/10 dark:border-white/10">
+          <div className="w-full max-w-lg rounded-3xl glass-spotlight text-[#041E42] dark:text-[#F5F2E9] overflow-hidden">
+            <div className="px-5 py-4 flex items-center justify-between border-b border-[#041E42]/10 dark:border-[#C8AE5E]/20">
               <div>
-                <h2 className="font-display text-xl font-bold text-[#04334B] dark:text-[#F5C400]">
+                <h2 className="font-display text-xl font-bold text-[#041E42] dark:text-[#C8AE5E]">
                   {t.centerHubTitle}
                 </h2>
-                <p className="text-xs text-slate-600 dark:text-slate-300">
+                <p className="text-xs text-slate-600 dark:text-[#C8CFC4]">
                   {t.centerHubSubtitle}
                 </p>
               </div>

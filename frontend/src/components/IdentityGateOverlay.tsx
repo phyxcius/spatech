@@ -224,38 +224,38 @@ export const IdentityGateOverlay: React.FC<IdentityGateOverlayProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Identificación Obligatoria del Titular"
-      className="fixed inset-0 z-50 bg-[#031F2E]/82 backdrop-blur-md flex flex-col justify-between p-3 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-[#041E42]/82 dark:bg-[#0E150F]/88 backdrop-blur-md flex flex-col justify-between p-3 sm:p-6 overflow-y-auto"
     >
-      <div className="my-auto mx-auto w-full max-w-lg rounded-3xl border border-[#F5C400]/35 dark:border-[#F5C400]/25 bg-white dark:bg-[#052030] text-[#0B2538] dark:text-[#F1F5F9] shadow-[0_28px_70px_-15px_rgba(3,31,46,0.65)] overflow-hidden">
+      <div className="my-auto mx-auto w-full max-w-lg rounded-3xl border border-[#D9B000]/40 dark:border-[#A6904B]/35 bg-white dark:bg-[#141E16] text-[#041E42] dark:text-[#F5F2E9] shadow-[0_28px_70px_-15px_rgba(4,30,66,0.65)] overflow-hidden">
         {/* Cabecera Imperial Cusco */}
         <div
-          className="bg-[#04334B] text-white px-6 sm:px-8 pt-6 pb-5 relative overflow-hidden border-b border-[#F5C400]/35"
+          className="bg-[#041E42] text-white px-6 sm:px-8 pt-6 pb-5 relative overflow-hidden border-b border-[#F6C700]/35 dark:border-[#A6904B]/30"
           style={{
             backgroundImage:
-              'radial-gradient(circle at 90% 10%, rgba(245, 196, 0, 0.22), transparent 55%), linear-gradient(160deg, #04334B 0%, #064566 60%, #032638 100%)',
+              'radial-gradient(circle at 90% 10%, rgba(246, 199, 0, 0.22), transparent 55%), linear-gradient(160deg, #041E42 0%, #0A2B5C 60%, #031633 100%)',
           }}
         >
           <div className="relative flex items-start justify-between gap-4">
             <div className="space-y-1.5">
               <div className="flex items-center gap-2">
                 <svg viewBox="0 0 32 32" className="w-6 h-6 shrink-0" aria-hidden="true">
-                  <circle cx="16" cy="16" r="10" fill="none" stroke="#F5C400" strokeWidth="1.5" />
-                  <circle cx="16" cy="16" r="5" fill="#F5C400" />
+                  <circle cx="16" cy="16" r="10" fill="none" stroke="#F6C700" strokeWidth="1.5" />
+                  <circle cx="16" cy="16" r="5" fill="#F6C700" />
                   <path
                     d="M16 1v4M16 27v4M1 16h4M27 16h4M5.4 5.4l2.8 2.8M23.8 23.8l2.8 2.8M26.6 5.4l-2.8 2.8M8.2 23.8l-2.8 2.8"
-                    stroke="#F5C400"
+                    stroke="#F6C700"
                     strokeWidth="1.8"
                     strokeLinecap="round"
                   />
                 </svg>
-                <span className="font-display text-lg sm:text-xl font-bold tracking-wide text-[#F5C400]">
+                <span className="font-display text-lg sm:text-xl font-bold tracking-wide text-[#F6C700]">
                   La Chuspa
                 </span>
               </div>
               <h2 className="font-display text-2xl sm:text-3xl font-bold leading-tight text-white">
                 Identifícate para ingresar
               </h2>
-              <p className="text-xs sm:text-sm text-slate-200 leading-relaxed">
+              <p className="text-xs sm:text-sm text-[#D5CBB8] leading-relaxed">
                 Bienvenido a Cusco. Registra tu DNI, RUC o Pasaporte y tu WhatsApp para disfrutar taxis, comercios y asistencia inmediata.
               </p>
             </div>
@@ -264,7 +264,7 @@ export const IdentityGateOverlay: React.FC<IdentityGateOverlayProps> = ({
                 type="button"
                 onClick={onClose}
                 aria-label="Cerrar identificación"
-                className="min-h-[40px] min-w-[40px] rounded-xl border border-white/20 flex items-center justify-center text-slate-200 hover:text-white hover:bg-white/10 shrink-0"
+                className="min-h-[40px] min-w-[40px] rounded-xl border border-white/20 flex items-center justify-center text-[#D5CBB8] hover:text-white hover:bg-white/10 shrink-0"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -274,7 +274,7 @@ export const IdentityGateOverlay: React.FC<IdentityGateOverlayProps> = ({
 
         <div className="p-6 sm:p-8 space-y-5">
           {/* Selector DNI / RUC / Extranjero */}
-          <div className="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-[#F7FAFC] dark:bg-[#031622] border border-[#D8E2EC] dark:border-white/10">
+          <div className="grid grid-cols-3 gap-2 p-1.5 rounded-2xl bg-[#FAF7F0] dark:bg-[#18241A] border border-[#E2D9C6] dark:border-[#243227]">
             <button
               type="button"
               onClick={() => {
@@ -284,8 +284,8 @@ export const IdentityGateOverlay: React.FC<IdentityGateOverlayProps> = ({
               }}
               className={`min-h-[42px] px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
                 tipo === 'DNI'
-                  ? 'bg-[#1565F5] text-white shadow-sm'
-                  : 'text-[#516478] dark:text-slate-300 hover:text-[#0B2538]'
+                  ? 'bg-[#1D56F0] text-white shadow-sm'
+                  : 'text-[#4F5B69] dark:text-[#B8B2A4] hover:text-[#041E42] dark:hover:text-[#F5F2E9]'
               }`}
             >
               <UserCheck className="w-3.5 h-3.5" />
@@ -300,8 +300,8 @@ export const IdentityGateOverlay: React.FC<IdentityGateOverlayProps> = ({
               }}
               className={`min-h-[42px] px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
                 tipo === 'RUC'
-                  ? 'bg-[#1565F5] text-white shadow-sm'
-                  : 'text-[#516478] dark:text-slate-300 hover:text-[#0B2538]'
+                  ? 'bg-[#1D56F0] text-white shadow-sm'
+                  : 'text-[#4F5B69] dark:text-[#B8B2A4] hover:text-[#041E42] dark:hover:text-[#F5F2E9]'
               }`}
             >
               <Building2 className="w-3.5 h-3.5" />
@@ -316,8 +316,8 @@ export const IdentityGateOverlay: React.FC<IdentityGateOverlayProps> = ({
               }}
               className={`min-h-[42px] px-2 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
                 tipo === 'EXTRANJERO'
-                  ? 'bg-[#1565F5] text-white shadow-sm'
-                  : 'text-[#516478] dark:text-slate-300 hover:text-[#0B2538]'
+                  ? 'bg-[#1D56F0] text-white shadow-sm'
+                  : 'text-[#4F5B69] dark:text-[#B8B2A4] hover:text-[#041E42] dark:hover:text-[#F5F2E9]'
               }`}
             >
               <Globe2 className="w-3.5 h-3.5" />
@@ -327,7 +327,7 @@ export const IdentityGateOverlay: React.FC<IdentityGateOverlayProps> = ({
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[#1565F5] dark:text-[#60A5FA]">
+              <label className="block text-xs font-semibold text-[#1D56F0] dark:text-[#C8AE5E]">
                 {tipo === 'DNI'
                   ? 'Número de DNI peruano (8 dígitos)'
                   : tipo === 'RUC'
@@ -358,13 +358,13 @@ export const IdentityGateOverlay: React.FC<IdentityGateOverlayProps> = ({
                     ? 'Ej: 20601234565'
                     : 'Ej: PA998877 o CE-123456'
                 }
-                className="w-full min-h-[48px] px-4 rounded-2xl border border-[#1565F5]/45 bg-white dark:bg-[#031622] text-base font-mono-tabular font-semibold tracking-wide text-[#0B2538] dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1565F5]"
+                className="w-full min-h-[48px] px-4 rounded-2xl border border-[#1D56F0]/45 dark:border-[#A6904B]/45 bg-white dark:bg-[#18241A] text-base font-mono-tabular font-semibold tracking-wide text-[#041E42] dark:text-[#F5F2E9] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D56F0] dark:focus-visible:ring-[#C8AE5E]"
               />
             </div>
 
             {tipo === 'EXTRANJERO' && (
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-[#516478] dark:text-slate-300">
+                <label className="block text-xs font-semibold text-[#4F5B69] dark:text-[#B8B2A4]">
                   Nombre completo del titular (Pasaporte / CE)
                 </label>
                 <input
@@ -376,14 +376,14 @@ export const IdentityGateOverlay: React.FC<IdentityGateOverlayProps> = ({
                     setNombreExtranjero(e.target.value);
                   }}
                   placeholder="Ej: Johnathan Miller"
-                  className="w-full min-h-[48px] px-4 rounded-2xl border border-[#D8E2EC] dark:border-white/15 bg-white dark:bg-[#031622] text-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1565F5]"
+                  className="w-full min-h-[48px] px-4 rounded-2xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D56F0] dark:focus-visible:ring-[#C8AE5E]"
                 />
               </div>
             )}
 
             {/* WhatsApp con Selector de País */}
             <div className="space-y-1.5">
-              <label className="block text-xs font-semibold text-[#516478] dark:text-slate-300">
+              <label className="block text-xs font-semibold text-[#4F5B69] dark:text-[#B8B2A4]">
                 WhatsApp con código de país
               </label>
               <div className="flex gap-2">
@@ -394,7 +394,7 @@ export const IdentityGateOverlay: React.FC<IdentityGateOverlayProps> = ({
                     setPaisCodigo(e.target.value);
                     setError(null);
                   }}
-                  className="min-h-[48px] max-w-[160px] px-2.5 rounded-2xl border border-[#D8E2EC] dark:border-white/15 bg-white dark:bg-[#031622] text-xs font-semibold text-[#0B2538] dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1565F5]"
+                  className="min-h-[48px] max-w-[160px] px-2.5 rounded-2xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-xs font-semibold text-[#041E42] dark:text-[#F5F2E9] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D56F0] dark:focus-visible:ring-[#C8AE5E]"
                 >
                   {WHATSAPP_COUNTRIES.map((c) => (
                     <option key={c.iso} value={c.dialCode}>
@@ -403,7 +403,7 @@ export const IdentityGateOverlay: React.FC<IdentityGateOverlayProps> = ({
                   ))}
                 </select>
                 <div className="relative flex-1 flex items-center">
-                  <Phone className="w-4 h-4 text-[#1565F5] absolute left-3.5 pointer-events-none" />
+                  <Phone className="w-4 h-4 text-[#1D56F0] dark:text-[#C8AE5E] absolute left-3.5 pointer-events-none" />
                   <input
                     type="tel"
                     required
@@ -414,7 +414,7 @@ export const IdentityGateOverlay: React.FC<IdentityGateOverlayProps> = ({
                       setWhatsappLocal(e.target.value.replace(/[^0-9\s-]/g, ''));
                     }}
                     placeholder={selectedCountry.sample}
-                    className="w-full min-h-[48px] pl-10 pr-4 rounded-2xl border border-[#D8E2EC] dark:border-white/15 bg-white dark:bg-[#031622] text-sm font-mono-tabular font-semibold text-[#0B2538] dark:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1565F5]"
+                    className="w-full min-h-[48px] pl-10 pr-4 rounded-2xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-sm font-mono-tabular font-semibold text-[#041E42] dark:text-[#F5F2E9] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D56F0] dark:focus-visible:ring-[#C8AE5E]"
                   />
                 </div>
               </div>
@@ -429,7 +429,7 @@ export const IdentityGateOverlay: React.FC<IdentityGateOverlayProps> = ({
             <button
               type="submit"
               disabled={loading}
-              className="w-full min-h-[50px] rounded-2xl bg-gradient-to-r from-[#F5C400] via-[#FFD83B] to-[#E5B200] hover:brightness-95 text-[#04334B] text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-60 transition-all shadow-md"
+              className="w-full min-h-[50px] rounded-2xl bg-gradient-to-r from-[#F6C700] via-[#FFD83B] to-[#E4B800] dark:from-[#A6904B] dark:via-[#C8AE5E] dark:to-[#917C3D] hover:brightness-95 text-[#041E42] dark:text-[#0E150F] text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-60 transition-all shadow-md"
             >
               <ShieldCheck className="w-4 h-4" />
               <span>
@@ -447,30 +447,30 @@ export const IdentityGateOverlay: React.FC<IdentityGateOverlayProps> = ({
         {onSwitchView && (
           <nav
             aria-label="Accesos de operación"
-            className="h-16 border-t border-[#D8E2EC] dark:border-[#064666] bg-[#F7FAFC]/95 dark:bg-[#031B29]/95 grid grid-cols-3 items-center px-2"
+            className="h-16 border-t border-[#E2D9C6] dark:border-[#243227] bg-[#FAF7F0]/95 dark:bg-[#18241A]/95 grid grid-cols-3 items-center px-2"
           >
             <button
               type="button"
               onClick={() => onSwitchView('NEGOCIO')}
-              className="h-full flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-[#0B2538] dark:text-slate-200 hover:text-[#1565F5] dark:hover:text-[#F5C400] transition-colors"
+              className="h-full flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-[#041E42] dark:text-[#F5F2E9] hover:text-[#1D56F0] dark:hover:text-[#C8AE5E] transition-colors"
             >
-              <Briefcase className="w-5 h-5 text-[#1565F5] dark:text-[#60A5FA]" />
+              <Briefcase className="w-5 h-5 text-[#1D56F0] dark:text-[#60A5FA]" />
               <span className="truncate max-w-[110px]">Negocio / Taxis</span>
             </button>
             <button
               type="button"
               onClick={() => onSwitchView('CENTRAL_SOS')}
-              className="h-full flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400 hover:text-rose-700 transition-colors"
+              className="h-full flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-[#E11D48] dark:text-[#FB7185] hover:opacity-80 transition-opacity"
             >
-              <Siren className="w-5 h-5 text-rose-600 dark:text-rose-400" />
+              <Siren className="w-5 h-5 text-[#E11D48] dark:text-[#FB7185]" />
               <span className="truncate max-w-[110px]">Emergencias</span>
             </button>
             <button
               type="button"
               onClick={() => onSwitchView('ADMIN')}
-              className="h-full flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-[#0B2538] dark:text-slate-200 hover:text-[#1565F5] dark:hover:text-[#F5C400] transition-colors"
+              className="h-full flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-[#041E42] dark:text-[#F5F2E9] hover:text-[#1D56F0] dark:hover:text-[#C8AE5E] transition-colors"
             >
-              <Shield className="w-5 h-5 text-[#04334B] dark:text-[#F5C400]" />
+              <Shield className="w-5 h-5 text-[#041E42] dark:text-[#C8AE5E]" />
               <span className="truncate max-w-[110px]">Admin</span>
             </button>
           </nav>

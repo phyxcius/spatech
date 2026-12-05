@@ -370,10 +370,10 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
       <section className="rounded-3xl chuspa-paper-card p-4 sm:p-8 space-y-6 min-w-0 w-full overflow-hidden">
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 min-w-0">
           <div className="min-w-0">
-            <p className="text-xs uppercase tracking-[0.16em] font-bold text-[#8A6820]">
+            <p className="text-xs uppercase tracking-[0.16em] font-bold text-[#8C7330] dark:text-[#C8AE5E]">
               Seguimiento en Tiempo Real
             </p>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#1C252C] mt-1">
+            <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#041E42] dark:text-[#F5F2E9] mt-1">
               Consulta tu solicitud
             </h1>
           </div>
@@ -385,19 +385,19 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
             className="flex gap-2 w-full sm:w-auto min-w-0"
           >
             <div className="relative flex-1 min-w-0 sm:w-64">
-              <Search className="w-4 h-4 text-[#5A6570] absolute left-3.5 top-3.5" />
+              <Search className="w-4 h-4 text-[#4F5B69] dark:text-[#C8AE5E] absolute left-3.5 top-3.5" />
               <input
                 type="text"
                 value={codigoInput}
                 onChange={(e) => setCodigoInput(e.target.value)}
                 placeholder="PED-CUSCO-1234"
-                className="w-full min-w-0 min-h-[46px] pl-10 pr-3 rounded-xl border border-[#D5CBB8] bg-white text-sm font-mono-tabular uppercase text-[#1C252C]"
+                className="w-full min-w-0 min-h-[46px] pl-10 pr-3 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-white dark:bg-[#141E16] text-sm font-mono-tabular uppercase text-[#041E42] dark:text-[#F5F2E9]"
               />
             </div>
             <button
               type="submit"
               disabled={loading}
-              className="min-h-[46px] px-4 sm:px-5 rounded-xl bg-[#04334B] hover:bg-[#064666] text-white text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 chuspa-tactile-btn"
+              className="min-h-[46px] px-4 sm:px-5 rounded-xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-white text-xs sm:text-sm font-bold whitespace-nowrap shrink-0 chuspa-tactile-btn"
             >
               {loading ? 'Buscando...' : 'Buscar'}
             </button>
@@ -405,22 +405,22 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
         </div>
 
         {errorMsg && (
-          <div className="rounded-xl border border-[#C81E5B]/35 bg-rose-50 px-4 py-3 text-xs font-medium text-[#C81E5B] break-words">
+          <div className="rounded-xl border border-[#C81E5B]/35 bg-rose-50 dark:bg-rose-950/35 px-4 py-3 text-xs font-medium text-[#C81E5B] dark:text-rose-300 break-words">
             {errorMsg}
           </div>
         )}
 
         {/* Barra Push Firebase FCM + Service Worker complementario a Realtime Database */}
         {fcmState !== 'unsupported' && (
-          <div className="rounded-2xl border border-[#E6DFD3] bg-[#FAF8F5] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-            <div className="flex items-start sm:items-center gap-2.5 text-xs text-[#1C252C]">
+          <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#18241A] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+            <div className="flex items-start sm:items-center gap-2.5 text-xs text-[#041E42] dark:text-[#F5F2E9]">
               {fcmState === 'fcm-ready' || fcmState === 'sw-ready' ? (
-                <BellRing className="w-4 h-4 text-[#07C160] shrink-0 mt-0.5 sm:mt-0" />
+                <BellRing className="w-4 h-4 text-[#16A34A] dark:text-[#4ADE80] shrink-0 mt-0.5 sm:mt-0" />
               ) : (
-                <Bell className="w-4 h-4 text-[#8A6820] shrink-0 mt-0.5 sm:mt-0" />
+                <Bell className="w-4 h-4 text-[#8C7330] dark:text-[#C8AE5E] shrink-0 mt-0.5 sm:mt-0" />
               )}
               <div>
-                <p className="font-bold text-[#04334B]">
+                <p className="font-bold text-[#041E42] dark:text-[#F5F2E9]">
                   {fcmState === 'fcm-ready'
                     ? 'Push Firebase FCM + Service Worker activos'
                     : fcmState === 'sw-ready'
@@ -429,7 +429,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                     ? 'Notificaciones push bloqueadas en el navegador'
                     : 'Notificaciones Push de Pago (FCM + Service Worker)'}
                 </p>
-                <p className="text-[11px] text-[#5A6570]">
+                <p className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8]">
                   {fcmNotice ||
                     'Recibe aviso inmediato en segundo plano cuando tu orden cambie a PAGADO.'}
                 </p>
@@ -440,7 +440,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                 type="button"
                 disabled={fcmActivating}
                 onClick={() => void handleEnableFcmPush()}
-                className="min-h-[40px] px-4 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold whitespace-nowrap shrink-0 chuspa-tactile-btn disabled:opacity-60"
+                className="min-h-[40px] px-4 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold whitespace-nowrap shrink-0 chuspa-tactile-btn disabled:opacity-60"
               >
                 {fcmActivating ? 'Activando...' : 'Activar alertas push'}
               </button>
@@ -449,7 +449,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
         )}
 
         {!pedido ? (
-          <div className="py-12 text-center text-sm text-[#5A6570]">
+          <div className="py-12 text-center text-sm text-[#4F5B69] dark:text-[#D5CBB8]">
             Ingresa tu código de pedido o realiza una solicitud desde Inicio para ver el seguimiento en vivo y tus notificaciones WhatsApp.
           </div>
         ) : (
@@ -458,13 +458,13 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
               {/* Ticket principal perforado del pedido */}
               <div className="rounded-3xl chuspa-cream-card p-4 sm:p-6 space-y-4 min-w-0 overflow-hidden">
                 <div className="flex items-center justify-between gap-3">
-                  <span className="text-[11px] uppercase tracking-[0.14em] font-bold text-[#8A6820] truncate">
+                  <span className="text-[11px] uppercase tracking-[0.14em] font-bold text-[#8C7330] dark:text-[#C8AE5E] truncate">
                     Comprobante de pedido
                   </span>
                   <button
                     type="button"
                     onClick={() => fetchOrder(pedido.codigo)}
-                    className="min-h-[40px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-[#1C252C] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 chuspa-tactile-btn"
+                    className="min-h-[40px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-white dark:bg-[#141E16] text-[#041E42] dark:text-[#F5F2E9] text-xs font-bold inline-flex items-center gap-1.5 shrink-0 chuspa-tactile-btn"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>Actualizar</span>
@@ -515,13 +515,13 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                   <div
                     className={`rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 min-w-0 overflow-hidden ${
                       pedido.pago_estado === 'PAGADO'
-                        ? 'border-emerald-300 bg-emerald-50/70'
-                        : 'border-[#F59E0B] bg-[#FFFDF4]'
+                        ? 'border-emerald-300 dark:border-emerald-600/40 bg-emerald-50/70 dark:bg-emerald-950/30'
+                        : 'border-[#F59E0B] dark:border-[#C8AE5E]/50 bg-[#FAF7F0] dark:bg-[#18241A]'
                     }`}
                   >
                     <div className="space-y-1 text-xs min-w-0 flex-1">
-                      <p className="font-bold flex items-start gap-1.5 text-[#1C252C] break-words">
-                        <Zap className="w-4 h-4 text-[#C2410C] shrink-0 mt-0.5" />
+                      <p className="font-bold flex items-start gap-1.5 text-[#041E42] dark:text-[#F5F2E9] break-words">
+                        <Zap className="w-4 h-4 text-[#C2410C] dark:text-[#F6C700] shrink-0 mt-0.5" />
                         <span className="min-w-0 break-words">
                           Estado TAPP (BCRP):{' '}
                           {pedido.pago_estado === 'PAGADO'
@@ -529,7 +529,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                             : pedido.pago_estado || tappStatusInfo?.status || 'PENDIENTE_AUTORIZACION'}
                         </span>
                       </p>
-                      <p className="text-xs font-mono-tabular text-[#5A6570] break-all sm:break-words">
+                      <p className="text-xs font-mono-tabular text-[#4F5B69] dark:text-[#D5CBB8] break-all sm:break-words">
                         Ref: {pedido.pago_referencia || tappStatusInfo?.transaction_id || 'Generando...'}
                         {tappStatusInfo?.merchant_tapp_id
                           ? ` · Comercio: ${tappStatusInfo.merchant_tapp_id}`
@@ -581,14 +581,14 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                       <div
                         className={`rounded-2xl border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs ${
                           hasArrived
-                            ? 'border-emerald-300 bg-emerald-50'
+                            ? 'border-emerald-300 dark:border-emerald-600/40 bg-emerald-50 dark:bg-emerald-950/35'
                             : isOnBoard
-                              ? 'border-indigo-300 bg-indigo-50'
-                              : 'border-[#D5CBB8] bg-white'
+                              ? 'border-[#1D56F0]/40 dark:border-[#C8AE5E]/40 bg-[#1D56F0]/5 dark:bg-[#18241A]'
+                              : 'border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16]'
                         }`}
                       >
-                        <div className="flex items-center gap-2 font-bold text-[#04334B]">
-                          <CarFront className="w-4 h-4 shrink-0" />
+                        <div className="flex items-center gap-2 font-bold text-[#041E42] dark:text-[#F5F2E9]">
+                          <CarFront className="w-4 h-4 shrink-0 text-[#1D56F0] dark:text-[#C8AE5E]" />
                           <span>
                             {hasArrived
                               ? `¡Llegaste a tu destino! · ${pedido.conductor_nombre || 'Taxi Cusco'}`
@@ -599,7 +599,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                                   : 'Buscando ubicación del conductor'}
                           </span>
                         </div>
-                        <span className="font-mono-tabular font-bold text-[#1C252C]">
+                        <span className="font-mono-tabular font-bold text-[#041E42] dark:text-[#C8AE5E]">
                           {hasArrived
                             ? 'En Destino B · Listo para finalizar'
                             : isOnBoard
@@ -642,17 +642,17 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
 
                 {/* PIN secreto 4 cajas en tarjeta de pergamino cálido + vista Rider */}
                 {clientPin && initialCodigo === pedido.codigo && pedido.estado !== 'CANCELADO' && (
-                  <div className="rounded-2xl border-2 border-[#D9AA00] bg-[#FFFDF4] text-[#1C252C] p-5 space-y-4 shadow-sm">
+                  <div className="rounded-2xl border-2 border-[#D9B000] dark:border-[#C8AE5E]/55 bg-[#FAF7F0] dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] p-5 space-y-4 shadow-sm">
                     <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <div className="w-11 h-11 rounded-xl bg-[#F5C400]/25 border border-[#D9AA00] flex items-center justify-center shrink-0">
-                          <ShieldCheck className="w-5 h-5 text-[#8A6820]" />
+                        <div className="w-11 h-11 rounded-xl bg-[#F6C700]/25 dark:bg-[#A6904B]/20 border border-[#D9B000] dark:border-[#C8AE5E]/50 flex items-center justify-center shrink-0">
+                          <ShieldCheck className="w-5 h-5 text-[#8C7330] dark:text-[#C8AE5E]" />
                         </div>
                         <div>
-                          <p className="text-[11px] uppercase tracking-widest font-bold text-[#8A6820]">
+                          <p className="text-[11px] uppercase tracking-widest font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                             Código de Entrega (4 Dígitos)
                           </p>
-                          <p className="text-xs text-[#5A6570]">
+                          <p className="text-xs text-[#4F5B69] dark:text-[#D5CBB8]">
                             {pedido.conductor_nombre
                               ? `Unidad asignada: ${pedido.conductor_nombre} (${pedido.placa || 'Cusco'})`
                               : `Repartidor verificado · ${pedido.negocio_nombre}`}
@@ -664,7 +664,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                         {clientPin.split('').slice(0, 4).map((digit, i) => (
                           <div
                             key={i}
-                            className="w-11 h-12 rounded-xl bg-white border-2 border-[#D9AA00] flex items-center justify-center font-mono-tabular text-2xl font-black text-[#04334B] shadow-xs"
+                            className="w-11 h-12 rounded-xl bg-white dark:bg-[#141E16] border-2 border-[#D9B000] dark:border-[#C8AE5E]/60 flex items-center justify-center font-mono-tabular text-2xl font-black text-[#041E42] dark:text-[#F6C700] shadow-xs"
                           >
                             {digit}
                           </div>
@@ -672,9 +672,9 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                       </div>
                     </div>
 
-                    <div className="rounded-xl bg-white border border-[#E6DFD3] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#5A6570]">
+                    <div className="rounded-xl bg-white dark:bg-[#141E16] border border-[#E2D9C6] dark:border-[#C8AE5E]/25 px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs text-[#4F5B69] dark:text-[#D5CBB8]">
                       <span className="flex items-center gap-2">
-                        <AlertTriangle className="w-4 h-4 text-[#B45309] shrink-0" />
+                        <AlertTriangle className="w-4 h-4 text-[#B45309] dark:text-[#F6C700] shrink-0" />
                         <span>No entregues este código antes de revisar tu pedido o completar el viaje.</span>
                       </span>
                       <button
@@ -683,7 +683,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                           setShowRiderPreview((v) => !v);
                           setRiderFeedback(null);
                         }}
-                        className="text-xs font-bold text-[#04334B] hover:underline shrink-0 flex items-center gap-1"
+                        className="text-xs font-bold text-[#041E42] dark:text-[#C8AE5E] hover:underline shrink-0 flex items-center gap-1"
                       >
                         <KeyRound className="w-3.5 h-3.5" />
                         <span>{showRiderPreview ? 'Ocultar Rider' : 'Vista Rider'}</span>
@@ -728,11 +728,11 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                 )}
 
                 {/* Línea de estados */}
-                <div className="space-y-2.5 bg-white rounded-2xl border border-[#E6DFD3] p-4">
-                  <div className="flex items-center justify-between text-xs font-bold text-[#1C252C]">
+                <div className="space-y-2.5 bg-white dark:bg-[#141E16] rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 p-4">
+                  <div className="flex items-center justify-between text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]">
                     <span>Estado actual: {ESTADO_LABELS[pedido.estado]}</span>
                     {pedido.eta_min && pedido.estado === 'CONFIRMADO_PREPARACION' && (
-                      <span className="font-mono-tabular text-[#8A6820]">
+                      <span className="font-mono-tabular text-[#8C7330] dark:text-[#C8AE5E]">
                         Llegada estimada: {pedido.eta_min} min
                       </span>
                     )}
@@ -745,13 +745,13 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                           <div
                             className={`h-2 rounded-full ${
                               pedido.estado === 'CANCELADO'
-                                ? 'bg-rose-200'
+                                ? 'bg-rose-200 dark:bg-rose-900/50'
                                 : active
-                                ? 'bg-[#D9AA00]'
-                                : 'bg-[#ECE6DA]'
+                                ? 'bg-[#F6C700] dark:bg-[#C8AE5E]'
+                                : 'bg-[#ECE4D4] dark:bg-white/10'
                             }`}
                           />
-                          <p className="text-xs font-medium text-[#5A6570]">{lbl}</p>
+                          <p className="text-xs font-medium text-[#4F5B69] dark:text-[#D5CBB8]">{lbl}</p>
                         </div>
                       );
                     })}
@@ -778,7 +778,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                           value={cancelPhone}
                           onChange={(e) => setCancelPhone(e.target.value)}
                           placeholder="Confirma tu WhatsApp del pedido"
-                          className="flex-1 min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs text-[#1C252C]"
+                          className="flex-1 min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-white dark:bg-[#141E16] text-xs text-[#041E42] dark:text-[#F5F2E9]"
                         />
                         <button
                           type="submit"
@@ -789,7 +789,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                         <button
                           type="button"
                           onClick={() => setShowCancelBox(false)}
-                          className="min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] bg-white text-xs font-semibold text-[#1C252C]"
+                          className="min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-white dark:bg-[#141E16] text-xs font-semibold text-[#041E42] dark:text-[#F5F2E9]"
                         >
                           Volver
                         </button>
@@ -802,12 +802,12 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                 {pedido.estado === 'ENTREGADO_PAGADO' && (
                   <div className="pt-4 chuspa-ticket-divider space-y-3">
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="flex items-center gap-1.5 text-[#15803D] font-bold">
+                      <span className="flex items-center gap-1.5 text-[#16A34A] dark:text-[#4ADE80] font-bold">
                         <CheckCircle2 className="w-4 h-4" />
                         Servicio concretado
                       </span>
                       <div className="flex items-center gap-3">
-                        <span className="font-mono-tabular font-bold text-[#8A6820]">
+                        <span className="font-mono-tabular font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                           Puntos acumulados: {puntos} pts
                         </span>
                         {pedido.categoria !== 'TRANSPORTE' ? (
@@ -827,7 +827,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                                 setLoadingInvoice(false);
                               }
                             }}
-                            className="min-h-[42px] px-4 rounded-xl bg-[#15803D] hover:bg-[#166534] text-white text-xs font-bold inline-flex items-center gap-1.5 chuspa-tactile-btn"
+                            className="min-h-[42px] px-4 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold inline-flex items-center gap-1.5 chuspa-tactile-btn"
                           >
                             <Printer className="w-3.5 h-3.5" />
                             <span>
@@ -839,30 +839,30 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                             </span>
                           </button>
                         ) : (
-                          <span className="text-xs text-[#5A6570]">
+                          <span className="text-xs text-[#4F5B69] dark:text-[#D5CBB8]">
                             Viaje en taxi · Sin facturación electrónica
                           </span>
                         )}
                       </div>
                     </div>
                     {hasReview ? (
-                      <p className="text-xs text-[#5A6570]">
+                      <p className="text-xs text-[#4F5B69] dark:text-[#D5CBB8]">
                         Gracias por registrar tu reseña verificada.
                       </p>
                     ) : (
-                      <form onSubmit={handleSubmitReview} className="space-y-2.5 bg-white rounded-2xl border border-[#E6DFD3] p-4">
-                        <p className="text-xs font-bold text-[#1C252C]">Califica tu experiencia</p>
+                      <form onSubmit={handleSubmitReview} className="space-y-2.5 bg-white dark:bg-[#141E16] rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 p-4">
+                        <p className="text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]">Califica tu experiencia</p>
                         <div className="flex items-center gap-1.5">
                           {[1, 2, 3, 4, 5].map((n) => (
                             <button
                               key={n}
                               type="button"
                               onClick={() => setReviewScore(n)}
-                              className="min-h-[44px] min-w-[44px] rounded-xl border border-[#D5CBB8] bg-[#FAF8F5] flex items-center justify-center"
+                              className="min-h-[44px] min-w-[44px] rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-[#FAF7F0] dark:bg-[#18241A] flex items-center justify-center"
                             >
                               <Star
                                 className={`w-4 h-4 ${
-                                  n <= reviewScore ? 'fill-[#D9AA00] text-[#D9AA00]' : 'text-[#8A949E]'
+                                  n <= reviewScore ? 'fill-[#F6C700] text-[#D9B000] dark:fill-[#C8AE5E] dark:text-[#C8AE5E]' : 'text-[#8A949E]'
                                 }`}
                               />
                             </button>
@@ -874,7 +874,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                           value={reviewPhone}
                           onChange={(e) => setReviewPhone(e.target.value)}
                           placeholder="Confirma tu WhatsApp"
-                          className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs text-[#1C252C]"
+                          className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-white dark:bg-[#0E150F] text-xs text-[#041E42] dark:text-[#F5F2E9]"
                         />
                         <input
                           type="text"
@@ -882,11 +882,11 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                           value={reviewText}
                           onChange={(e) => setReviewText(e.target.value)}
                           placeholder="Comentario breve sobre el servicio"
-                          className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] bg-white text-xs text-[#1C252C]"
+                          className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-white dark:bg-[#0E150F] text-xs text-[#041E42] dark:text-[#F5F2E9]"
                         />
                         <button
                           type="submit"
-                          className="min-h-[44px] px-5 rounded-xl bg-[#04334B] text-white text-xs font-bold chuspa-tactile-btn"
+                          className="min-h-[44px] px-5 rounded-xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-white text-xs font-bold chuspa-tactile-btn"
                         >
                           Publicar Reseña Verificada
                         </button>
@@ -901,29 +901,29 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
             <div className="lg:col-span-5 rounded-3xl chuspa-notebook-pad p-4 sm:p-6 space-y-4 min-w-0 overflow-hidden">
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <MessageSquare className="w-4 h-4 text-[#07C160] shrink-0" />
-                  <h3 className="text-sm font-bold text-[#1C252C] truncate">Notificaciones WhatsApp</h3>
+                  <MessageSquare className="w-4 h-4 text-[#16A34A] dark:text-[#4ADE80] shrink-0" />
+                  <h3 className="text-sm font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">Notificaciones WhatsApp</h3>
                 </div>
-                <span className="text-xs font-mono-tabular font-semibold text-[#15803D] shrink-0">
+                <span className="text-xs font-mono-tabular font-semibold text-[#16A34A] dark:text-[#4ADE80] shrink-0">
                   Cloud API Ready
                 </span>
               </div>
               <div className="space-y-3 min-w-0">
                 {logs.length === 0 ? (
-                  <p className="text-xs text-[#5A6570]">Sin mensajes registrados aún.</p>
+                  <p className="text-xs text-[#4F5B69] dark:text-[#D5CBB8]">Sin mensajes registrados aún.</p>
                 ) : (
                   logs.map((log) => (
                     <div
                       key={log.id}
-                      className="rounded-2xl border border-[#D5CBB8] bg-white p-3.5 space-y-1 shadow-xs min-w-0 overflow-hidden"
+                      className="rounded-2xl border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] p-3.5 space-y-1 shadow-xs min-w-0 overflow-hidden"
                     >
-                      <div className="flex items-center justify-between gap-2 text-xs text-[#5A6570] min-w-0">
-                        <span className="font-mono-tabular font-semibold text-[#15803D] truncate min-w-0">
+                      <div className="flex items-center justify-between gap-2 text-xs text-[#4F5B69] dark:text-[#D5CBB8] min-w-0">
+                        <span className="font-mono-tabular font-semibold text-[#16A34A] dark:text-[#4ADE80] truncate min-w-0">
                           {log.plantilla}
                         </span>
                         <span className="shrink-0">{log.estado}</span>
                       </div>
-                      <p className="text-xs leading-relaxed text-[#1C252C] break-words">{log.mensaje}</p>
+                      <p className="text-xs leading-relaxed text-[#041E42] dark:text-[#F5F2E9] break-words">{log.mensaje}</p>
                     </div>
                   ))
                 )}

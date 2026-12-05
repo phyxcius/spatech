@@ -308,27 +308,27 @@ export const ClockTextRollerBox: React.FC<ClockTextRollerBoxProps> = ({
   }
 
   return (
-    <div className="w-full max-w-xl mx-auto rounded-3xl border border-[#D5CBB8] bg-[#FDFBF7] shadow-[0_4px_18px_rgba(28,37,44,0.06)] overflow-hidden text-left">
+    <div className="w-full max-w-xl mx-auto rounded-3xl border border-[#E2D9C6] dark:border-[#243227] bg-[#FAF7F0] dark:bg-[#141E16] shadow-[0_4px_18px_rgba(4,30,66,0.06)] overflow-hidden text-left">
       {/* Cabecera tipo configurador con buscador de categorías integrado */}
-      <div className="px-3.5 py-2.5 border-b border-[#E6DFD3] bg-[#FAF8F5] space-y-2">
+      <div className="px-3.5 py-2.5 border-b border-[#E2D9C6] dark:border-[#243227] bg-[#F5F2EA] dark:bg-[#18241A] space-y-2">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <SlidersHorizontal className="w-3.5 h-3.5 text-[#8A6820] shrink-0" />
-            <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#8A6820] truncate">
+            <SlidersHorizontal className="w-3.5 h-3.5 text-[#8C7330] dark:text-[#C8AE5E] shrink-0" />
+            <span className="text-[11px] font-bold uppercase tracking-[0.08em] text-[#8C7330] dark:text-[#C8AE5E] truncate">
               Buscador de Categorías · Rollo estilo Reloj
             </span>
           </div>
           <button
             type="button"
             onClick={() => setExpanded((v) => !v)}
-            className="text-[11px] font-bold text-[#04334B] hover:underline whitespace-nowrap shrink-0 px-1.5 py-0.5"
+            className="text-[11px] font-bold text-[#041E42] dark:text-[#C8AE5E] hover:underline whitespace-nowrap shrink-0 px-1.5 py-0.5"
           >
             {expanded ? 'Ocultar' : 'Abrir rollo'}
           </button>
         </div>
 
-        <div className="flex items-center gap-2 px-3 rounded-xl bg-white border border-[#D5CBB8] focus-within:border-[#04334B]">
-          <Search className="w-3.5 h-3.5 text-[#5A6570] shrink-0" />
+        <div className="flex items-center gap-2 px-3 rounded-xl bg-white dark:bg-[#0E150F] border border-[#E2D9C6] dark:border-[#2E3D31] focus-within:border-[#041E42] dark:focus-within:border-[#C8AE5E]">
+          <Search className="w-3.5 h-3.5 text-[#4F5B69] dark:text-[#B8B2A4] shrink-0" />
           <input
             type="text"
             value={categoryFilter}
@@ -338,13 +338,13 @@ export const ClockTextRollerBox: React.FC<ClockTextRollerBoxProps> = ({
             }}
             placeholder="Filtra categoría o rubro (ej: sastre, taxi, hotel, botica...)"
             aria-label="Filtrar categorías en el rollo de texto"
-            className="w-full min-w-0 min-h-[38px] bg-transparent text-xs sm:text-sm text-[#1C252C] placeholder:text-[#8A949E] focus:outline-none"
+            className="w-full min-w-0 min-h-[38px] bg-transparent text-xs sm:text-sm text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#8A949E] dark:placeholder:text-[#7E887C] focus:outline-none"
           />
           {categoryFilter && (
             <button
               type="button"
               onClick={() => setCategoryFilter('')}
-              className="text-[11px] font-bold text-[#5A6570] hover:text-[#1C252C] shrink-0"
+              className="text-[11px] font-bold text-[#4F5B69] dark:text-[#B8B2A4] hover:text-[#041E42] dark:hover:text-[#F5F2E9] shrink-0"
             >
               Limpiar
             </button>
@@ -353,23 +353,23 @@ export const ClockTextRollerBox: React.FC<ClockTextRollerBoxProps> = ({
       </div>
 
       {expanded && (
-        <div className="flex items-stretch gap-2.5 px-3 py-2.5 bg-[#FDFBF7]">
+        <div className="flex items-stretch gap-2.5 px-3 py-2.5 bg-[#FAF7F0] dark:bg-[#141E16]">
           {/* Tambor vertical tipo configurador de reloj Samsung/iOS */}
-          <div className="relative flex-1 min-w-0 h-[144px] overflow-hidden rounded-2xl bg-white border border-[#E6DFD3]">
+          <div className="relative flex-1 min-w-0 h-[144px] overflow-hidden rounded-2xl bg-white dark:bg-[#0E150F] border border-[#E2D9C6] dark:border-[#243227]">
             {/* Banda central enfocada */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute left-2 right-2 top-[48px] h-[48px] rounded-xl bg-[#FBF5E4]/85 border-y border-[#D9AA00]/45 z-0"
+              className="pointer-events-none absolute left-2 right-2 top-[48px] h-[48px] rounded-xl bg-[#FFF6D6]/85 dark:bg-[#A6904B]/18 border-y border-[#D9B000]/45 dark:border-[#C8AE5E]/45 z-0"
             />
             {/* Gradiente superior */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute top-0 left-0 right-0 h-11 bg-gradient-to-b from-white via-white/85 to-transparent z-10"
+              className="pointer-events-none absolute top-0 left-0 right-0 h-11 bg-gradient-to-b from-white via-white/85 dark:from-[#0E150F] dark:via-[#0E150F]/85 to-transparent z-10"
             />
             {/* Gradiente inferior */}
             <div
               aria-hidden="true"
-              className="pointer-events-none absolute bottom-0 left-0 right-0 h-11 bg-gradient-to-t from-white via-white/85 to-transparent z-10"
+              className="pointer-events-none absolute bottom-0 left-0 right-0 h-11 bg-gradient-to-t from-white via-white/85 dark:from-[#0E150F] dark:via-[#0E150F]/85 to-transparent z-10"
             />
 
             <div
@@ -419,15 +419,15 @@ export const ClockTextRollerBox: React.FC<ClockTextRollerBoxProps> = ({
                     <span
                       className={`truncate ${
                         isCenter
-                          ? 'text-sm sm:text-base font-extrabold text-[#04334B]'
-                          : 'text-xs sm:text-sm font-semibold text-[#64748B]'
+                          ? 'text-sm sm:text-base font-extrabold text-[#041E42] dark:text-[#F5F2E9]'
+                          : 'text-xs sm:text-sm font-semibold text-[#4F5B69] dark:text-[#8E968C]'
                       }`}
                     >
                       {item.text}
                     </span>
                     <span
                       className={`text-[10px] font-mono-tabular font-bold whitespace-nowrap shrink-0 ${
-                        isCenter ? 'text-[#8A6820]' : 'text-[#94A3B8]'
+                        isCenter ? 'text-[#8C7330] dark:text-[#C8AE5E]' : 'text-[#7E8894] dark:text-[#6B736A]'
                       }`}
                     >
                       {item.categoryLabel}
@@ -447,7 +447,7 @@ export const ClockTextRollerBox: React.FC<ClockTextRollerBoxProps> = ({
               onClick={() => scrollToIndex(activeIndex - 1, true)}
               disabled={activeIndex <= 0}
               aria-label="Categoría anterior"
-              className="w-11 h-11 rounded-xl border border-[#D5CBB8] bg-white text-[#04334B] flex items-center justify-center hover:bg-[#FAF8F5] disabled:opacity-35 chuspa-tactile-btn"
+              className="w-11 h-11 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center hover:bg-[#F5F2EA] dark:hover:bg-[#1F2D21] disabled:opacity-35 chuspa-tactile-btn"
             >
               <ChevronUp className="w-4 h-4" />
             </button>
@@ -458,7 +458,7 @@ export const ClockTextRollerBox: React.FC<ClockTextRollerBoxProps> = ({
               }}
               aria-label="Buscar categoría seleccionada"
               title="Buscar esta categoría"
-              className="w-11 h-11 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] flex items-center justify-center shadow-xs chuspa-tactile-btn"
+              className="w-11 h-11 rounded-xl bg-[#F6C700] hover:bg-[#E4B800] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] border border-[#D9B000] dark:border-[#C8AE5E] text-[#041E42] dark:text-[#0E150F] flex items-center justify-center shadow-xs chuspa-tactile-btn"
             >
               <CornerDownLeft className="w-4 h-4" />
             </button>
@@ -467,7 +467,7 @@ export const ClockTextRollerBox: React.FC<ClockTextRollerBoxProps> = ({
               onClick={() => scrollToIndex(activeIndex + 1, true)}
               disabled={activeIndex >= effectiveItems.length - 1}
               aria-label="Siguiente categoría"
-              className="w-11 h-11 rounded-xl border border-[#D5CBB8] bg-white text-[#04334B] flex items-center justify-center hover:bg-[#FAF8F5] disabled:opacity-35 chuspa-tactile-btn"
+              className="w-11 h-11 rounded-xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-white dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center hover:bg-[#F5F2EA] dark:hover:bg-[#1F2D21] disabled:opacity-35 chuspa-tactile-btn"
             >
               <ChevronDown className="w-4 h-4" />
             </button>

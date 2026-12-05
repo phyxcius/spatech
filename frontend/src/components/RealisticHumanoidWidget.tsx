@@ -88,11 +88,11 @@ export const RealisticAvatarPortrait: React.FC<RealisticAvatarPortraitProps> = (
       onClick={triggerSpeakerRipple}
       aria-label={ariaLabel}
       title={title}
-      className={`relative group rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#4285F4] transition-transform duration-200 active:scale-95 ${sizeClass}`}
+      className={`relative group rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#1D56F0] transition-transform duration-200 active:scale-95 ${sizeClass}`}
       style={{
         filter: wavesOn
-          ? 'drop-shadow(0 0 26px rgba(66, 133, 244, 0.52))'
-          : 'drop-shadow(0 16px 30px rgba(0, 0, 0, 0.55))',
+          ? 'drop-shadow(0 0 26px rgba(29, 86, 240, 0.52))'
+          : 'drop-shadow(0 16px 30px rgba(4, 30, 66, 0.45))',
       }}
     >
       {/* Ondas expansivas de parlante al presionar, escuchar o responder por voz */}
@@ -100,33 +100,33 @@ export const RealisticAvatarPortrait: React.FC<RealisticAvatarPortraitProps> = (
         <>
           <span
             aria-hidden="true"
-            className="chuspa-sound-wave-1 absolute -inset-2 rounded-full border-2 border-[#1565F5]/80 pointer-events-none"
+            className="chuspa-sound-wave-1 absolute -inset-2 rounded-full border-2 border-[#1D56F0]/80 pointer-events-none"
           />
           <span
             aria-hidden="true"
-            className="chuspa-sound-wave-2 absolute -inset-3 rounded-full border-2 border-[#F5C400]/80 pointer-events-none"
+            className="chuspa-sound-wave-2 absolute -inset-3 rounded-full border-2 border-[#F6C700]/80 pointer-events-none"
           />
         </>
       )}
 
-      {/* Halo circular Azul Marino, Cobalto y Dorado */}
+      {/* Halo circular Azul Marino Imperial, Cobalto y Oro Andino */}
       <span
         aria-hidden="true"
         className="absolute -inset-[3px] rounded-full opacity-95 pointer-events-none"
         style={{
           background:
-            'conic-gradient(from 0deg, #04334B, #1565F5, #F5C400, #1565F5, #04334B)',
+            'conic-gradient(from 0deg, #041E42, #1D56F0, #C8AE5E, #1D56F0, #041E42)',
         }}
       />
 
       {/* Medallón circular Azul Marino Profundo */}
-      <span className="relative flex items-center justify-center w-full h-full rounded-full bg-gradient-to-b from-[#06425E] via-[#04334B] to-[#032436] overflow-hidden border border-white/20">
+      <span className="relative flex items-center justify-center w-full h-full rounded-full bg-gradient-to-b from-[#0A2B5C] via-[#041E42] to-[#0E150F] overflow-hidden border border-white/20">
         <span
           aria-hidden="true"
           className="absolute inset-0 opacity-45 pointer-events-none"
           style={{
             background:
-              'radial-gradient(circle at 50% 45%, rgba(21,101,245,0.34), rgba(245,196,0,0.12) 55%, transparent 78%)',
+              'radial-gradient(circle at 50% 45%, rgba(29,86,240,0.34), rgba(246,199,0,0.14) 55%, transparent 78%)',
           }}
         />
 
@@ -138,14 +138,14 @@ export const RealisticAvatarPortrait: React.FC<RealisticAvatarPortraitProps> = (
         >
           <defs>
             <linearGradient id="chuspaLipGrad" x1="0%" y1="0%" x2="100%" y2="0%">
-              <stop offset="0%" stopColor="#1565F5" />
-              <stop offset="50%" stopColor="#F5C400" />
-              <stop offset="100%" stopColor="#38BDF8" />
+              <stop offset="0%" stopColor="#1D56F0" />
+              <stop offset="50%" stopColor="#F6C700" />
+              <stop offset="100%" stopColor="#C8AE5E" />
             </linearGradient>
             <linearGradient id="chuspaMouthCore" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="#38BDF8" stopOpacity="0.95" />
-              <stop offset="50%" stopColor="#F5C400" stopOpacity="0.95" />
-              <stop offset="100%" stopColor="#1565F5" stopOpacity="0.95" />
+              <stop offset="0%" stopColor="#60A5FA" stopOpacity="0.95" />
+              <stop offset="50%" stopColor="#F6C700" stopOpacity="0.95" />
+              <stop offset="100%" stopColor="#1D56F0" stopOpacity="0.95" />
             </linearGradient>
           </defs>
 
@@ -229,9 +229,9 @@ export const RealisticAvatarPortrait: React.FC<RealisticAvatarPortraitProps> = (
         <span
           className={`absolute bottom-1.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-full text-[9px] font-extrabold uppercase tracking-wider flex items-center gap-1 whitespace-nowrap ${
             listening
-              ? 'bg-[#1565F5] text-white'
+              ? 'bg-[#1D56F0] text-white'
               : wavesOn
-              ? 'bg-[#F5C400] text-[#04334B]'
+              ? 'bg-[#F6C700] text-[#041E42]'
               : 'bg-white/15 text-white border border-white/20'
           }`}
         >
@@ -294,22 +294,22 @@ export const IncaSolarDiscButton: React.FC<RealisticAvatarPortraitProps> = ({
       onClick={triggerDiscPress}
       aria-label={ariaLabel}
       title={title}
-      className={`relative group rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F5C400] transition-transform duration-200 hover:scale-[1.03] active:scale-95 ${sizeClass}`}
+      className={`relative group rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-[#F6C700] transition-transform duration-200 hover:scale-[1.03] active:scale-95 ${sizeClass}`}
       style={{
         filter: wavesOn
-          ? 'drop-shadow(0 0 28px rgba(245, 196, 0, 0.58))'
-          : 'drop-shadow(0 16px 28px rgba(4, 51, 75, 0.35))',
+          ? 'drop-shadow(0 0 28px rgba(246, 199, 0, 0.58))'
+          : 'drop-shadow(0 16px 28px rgba(4, 30, 66, 0.35))',
       }}
     >
       {wavesOn && (
         <>
           <span
             aria-hidden="true"
-            className="chuspa-sound-wave-1 absolute -inset-2 rounded-full border-2 border-[#F5C400]/85 pointer-events-none"
+            className="chuspa-sound-wave-1 absolute -inset-2 rounded-full border-2 border-[#F6C700]/85 pointer-events-none"
           />
           <span
             aria-hidden="true"
-            className="chuspa-sound-wave-2 absolute -inset-4 rounded-full border-2 border-[#1565F5]/65 pointer-events-none"
+            className="chuspa-sound-wave-2 absolute -inset-4 rounded-full border-2 border-[#1D56F0]/65 pointer-events-none"
           />
         </>
       )}
@@ -318,19 +318,19 @@ export const IncaSolarDiscButton: React.FC<RealisticAvatarPortraitProps> = ({
         <defs>
           <radialGradient id="intiGoldDisc" cx="50%" cy="45%" r="55%">
             <stop offset="0%" stopColor="#FFF4B8" />
-            <stop offset="42%" stopColor="#F5C400" />
-            <stop offset="82%" stopColor="#C99306" />
-            <stop offset="100%" stopColor="#805802" />
+            <stop offset="42%" stopColor="#F6C700" />
+            <stop offset="82%" stopColor="#A6904B" />
+            <stop offset="100%" stopColor="#7C5E22" />
           </radialGradient>
           <radialGradient id="intiInnerNavy" cx="50%" cy="40%" r="60%">
-            <stop offset="0%" stopColor="#085378" />
-            <stop offset="70%" stopColor="#04334B" />
-            <stop offset="100%" stopColor="#021D2C" />
+            <stop offset="0%" stopColor="#0A2B5C" />
+            <stop offset="70%" stopColor="#041E42" />
+            <stop offset="100%" stopColor="#0E150F" />
           </radialGradient>
           <linearGradient id="intiRayGrad" x1="0%" y1="0%" x2="0%" y2="100%">
             <stop offset="0%" stopColor="#FFE67A" />
-            <stop offset="55%" stopColor="#F5C400" />
-            <stop offset="100%" stopColor="#9C6E04" />
+            <stop offset="55%" stopColor="#F6C700" />
+            <stop offset="100%" stopColor="#A6904B" />
           </linearGradient>
         </defs>
 
@@ -361,8 +361,8 @@ export const IncaSolarDiscButton: React.FC<RealisticAvatarPortraitProps> = ({
                 ) : (
                   <polygon
                     points="96,12 104,12 107,27 93,27"
-                    fill="#D4AF37"
-                    stroke="#7C5603"
+                    fill="#C8AE5E"
+                    stroke="#7C5E22"
                     strokeWidth="0.5"
                   />
                 )}
@@ -398,7 +398,7 @@ export const IncaSolarDiscButton: React.FC<RealisticAvatarPortraitProps> = ({
           cy="100"
           r="53"
           fill="url(#intiInnerNavy)"
-          stroke="#F5C400"
+          stroke="#F6C700"
           strokeWidth="2.5"
         />
 
@@ -424,7 +424,7 @@ export const IncaSolarDiscButton: React.FC<RealisticAvatarPortraitProps> = ({
                 width="3.6"
                 height={barH}
                 rx="1.8"
-                fill="#04334B"
+                fill="#041E42"
               />
             );
           })}
@@ -434,10 +434,10 @@ export const IncaSolarDiscButton: React.FC<RealisticAvatarPortraitProps> = ({
       <span
         className={`absolute -bottom-2 left-1/2 -translate-x-1/2 px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-wider whitespace-nowrap shadow-md border ${
           listening
-            ? 'bg-[#1565F5] text-white border-white/60'
+            ? 'bg-[#1D56F0] text-white border-white/60'
             : wavesOn
-            ? 'bg-[#F5C400] text-[#04334B] border-[#04334B]/20'
-            : 'bg-[#04334B] text-[#F5C400] border-[#F5C400]/60'
+            ? 'bg-[#F6C700] text-[#041E42] border-[#041E42]/20'
+            : 'bg-[#041E42] text-[#F6C700] border-[#F6C700]/60'
         }`}
       >
         {listening ? 'Escuchando' : wavesOn ? 'Respondiendo' : 'Tocar Sol'}
@@ -671,14 +671,14 @@ export const FloatingAvatarWidget: React.FC<FloatingAvatarWidgetProps> = ({
       {!minimized && (caption || showTextBox) && (
         <div className="pointer-events-auto w-[268px] sm:w-[290px] space-y-2">
           {caption && (
-            <div className="relative rounded-2xl bg-[#04334B] text-white px-3.5 py-2.5 text-xs leading-relaxed shadow-xl border border-[#1565F5]/40">
+            <div className="relative rounded-2xl bg-[#041E42] dark:bg-[#141E16] text-[#F5F2E9] px-3.5 py-2.5 text-xs leading-relaxed shadow-xl border border-[#1D56F0]/45 dark:border-[#A6904B]/45">
               <div className="flex items-start justify-between gap-2">
                 <p className="flex-1">{caption}</p>
                 <button
                   type="button"
                   onClick={() => setCaption(null)}
                   aria-label="Ocultar mensaje"
-                  className="text-slate-300 hover:text-white shrink-0"
+                  className="text-[#D5CBB8] hover:text-white shrink-0"
                 >
                   <X className="w-3.5 h-3.5" />
                 </button>
@@ -695,20 +695,20 @@ export const FloatingAvatarWidget: React.FC<FloatingAvatarWidgetProps> = ({
                 setTextQuery('');
                 void processAssistantPrompt(val);
               }}
-              className="flex items-center gap-1.5 rounded-full bg-white dark:bg-[#04334B] pl-3.5 pr-1.5 py-1 shadow-xl border border-[#1565F5]/40"
+              className="flex items-center gap-1.5 rounded-full bg-white dark:bg-[#18241A] pl-3.5 pr-1.5 py-1 shadow-xl border border-[#1D56F0]/45 dark:border-[#A6904B]/45"
             >
               <input
                 type="text"
                 value={textQuery}
                 onChange={(e) => setTextQuery(e.target.value)}
                 placeholder="Pide taxi, market o botica..."
-                className="flex-1 bg-transparent text-xs text-[#0B2538] dark:text-white placeholder:text-[#516478] dark:placeholder:text-slate-300 focus:outline-none min-h-[34px]"
+                className="flex-1 bg-transparent text-xs text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#4F5B69] dark:placeholder:text-[#B8B2A4] focus:outline-none min-h-[34px]"
               />
               <button
                 type="submit"
                 disabled={busy || !textQuery.trim()}
                 aria-label="Enviar mensaje al asistente"
-                className="w-8 h-8 rounded-full bg-[#F5C400] text-[#04334B] flex items-center justify-center disabled:opacity-40 shrink-0"
+                className="w-8 h-8 rounded-full bg-[#F6C700] dark:bg-[#A6904B] text-[#041E42] dark:text-[#0E150F] flex items-center justify-center disabled:opacity-40 shrink-0"
               >
                 <Send className="w-3.5 h-3.5" />
               </button>
@@ -725,7 +725,7 @@ export const FloatingAvatarWidget: React.FC<FloatingAvatarWidgetProps> = ({
               onClick={() => setShowTextBox((v) => !v)}
               aria-label="Escribir texto al asistente"
               title="Escribir texto"
-              className="min-h-[36px] px-3 rounded-full bg-[#04334B] hover:bg-[#06425E] text-white text-[11px] font-semibold shadow-lg transition-colors whitespace-nowrap border border-white/15"
+              className="min-h-[36px] px-3 rounded-full bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#141E16] dark:hover:bg-[#1F2D21] text-white text-[11px] font-semibold shadow-lg transition-colors whitespace-nowrap border border-white/15 dark:border-[#2E3D31]"
             >
               {showTextBox ? 'Ocultar texto' : 'Escribir'}
             </button>
@@ -737,9 +737,9 @@ export const FloatingAvatarWidget: React.FC<FloatingAvatarWidgetProps> = ({
               }}
               aria-label={muted ? 'Activar parlante' : 'Silenciar parlante'}
               title={muted ? 'Activar parlante' : 'Silenciar parlante'}
-              className="self-end w-9 h-9 rounded-full bg-[#04334B] hover:bg-[#06425E] text-white flex items-center justify-center shadow-lg transition-colors border border-white/15"
+              className="self-end w-9 h-9 rounded-full bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#141E16] dark:hover:bg-[#1F2D21] text-white flex items-center justify-center shadow-lg transition-colors border border-white/15 dark:border-[#2E3D31]"
             >
-              {muted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4 text-[#F5C400]" />}
+              {muted ? <VolumeX className="w-4 h-4 text-rose-400" /> : <Volume2 className="w-4 h-4 text-[#F6C700] dark:text-[#C8AE5E]" />}
             </button>
           </div>
         )}
@@ -751,7 +751,7 @@ export const FloatingAvatarWidget: React.FC<FloatingAvatarWidgetProps> = ({
               onClick={() => setMinimized((m) => !m)}
               aria-label={minimized ? 'Expandir asistente' : 'Minimizar asistente'}
               title={minimized ? 'Expandir' : 'Minimizar'}
-              className="w-7 h-7 rounded-full bg-[#090D16]/90 hover:bg-[#1E293B] text-white flex items-center justify-center shadow-md backdrop-blur-md transition-colors"
+              className="w-7 h-7 rounded-full bg-[#0E150F]/90 hover:bg-[#1F2D21] text-white flex items-center justify-center shadow-md backdrop-blur-md transition-colors"
             >
               {minimized ? <Maximize2 className="w-3.5 h-3.5" /> : <Minimize2 className="w-3.5 h-3.5" />}
             </button>
@@ -763,7 +763,7 @@ export const FloatingAvatarWidget: React.FC<FloatingAvatarWidgetProps> = ({
               }}
               aria-label="Cerrar asistente"
               title="Cerrar"
-              className="w-7 h-7 rounded-full bg-[#090D16]/90 hover:bg-rose-600 text-white flex items-center justify-center shadow-md backdrop-blur-md transition-colors"
+              className="w-7 h-7 rounded-full bg-[#0E150F]/90 hover:bg-[#E11D48] text-white flex items-center justify-center shadow-md backdrop-blur-md transition-colors"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -791,8 +791,8 @@ export const FloatingAvatarWidget: React.FC<FloatingAvatarWidgetProps> = ({
               aria-label={listening ? 'Detener dictado' : 'Activar micrófono'}
               className={`absolute -bottom-1 -left-1 w-9 h-9 rounded-full flex items-center justify-center shadow-lg transition-transform active:scale-95 ${
                 listening
-                  ? 'bg-[#EA4335] text-white'
-                  : 'bg-[#090D16]/92 text-[#4285F4] hover:text-sky-300 backdrop-blur-md chuspa-google-btn'
+                  ? 'bg-[#E11D48] text-white'
+                  : 'bg-[#0E150F]/92 text-[#60A5FA] hover:text-[#C8AE5E] backdrop-blur-md chuspa-google-btn'
               }`}
             >
               {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}

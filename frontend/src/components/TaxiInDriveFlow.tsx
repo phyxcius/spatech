@@ -610,13 +610,13 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
   return (
     <section className="space-y-4">
       {/* Barra superior estilo InDrive A -> B */}
-      <div className="rounded-3xl border border-[#D8E2EC] dark:border-white/15 bg-white dark:bg-[#052030] p-4 sm:p-5 shadow-md space-y-3">
+      <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#243227] bg-white dark:bg-[#141E16] p-4 sm:p-5 shadow-md space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-[#1565F5] dark:text-[#F5C400]">
+            <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-[#1D56F0] dark:text-[#C8AE5E]">
               Taxi por Geolocalización · Modo InDrive / La Chuspa
             </p>
-            <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#0B2538] dark:text-white">
+            <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#041E42] dark:text-[#F5F2E9]">
               Mapa centrado en vivo · Toca un precio para solicitar tu taxi
             </h2>
           </div>
@@ -624,26 +624,26 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
 
         {/* Origen A y Destino B */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          <div className="min-h-[44px] px-3.5 py-2 rounded-2xl border border-black/10 dark:border-white/10 bg-[#F8F7F4] dark:bg-[#080C16] flex items-center justify-between gap-2">
+          <div className="min-h-[44px] px-3.5 py-2 rounded-2xl border border-[#E2D9C6] dark:border-[#243227] bg-[#FAF7F0] dark:bg-[#18241A] flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <span className="w-6 h-6 rounded-lg bg-[#4285F4] text-white text-xs font-black flex items-center justify-center shrink-0">
+              <span className="w-6 h-6 rounded-lg bg-[#1D56F0] text-white text-xs font-black flex items-center justify-center shrink-0">
                 A
               </span>
-              <span className="text-xs sm:text-sm font-medium truncate">
+              <span className="text-xs sm:text-sm font-medium text-[#041E42] dark:text-[#F5F2E9] truncate">
                 {gpsLive ? 'Mi ubicación GPS actual' : 'Plaza de Armas, Centro Histórico'}
               </span>
             </div>
             <button
               type="button"
               onClick={onRequestGps}
-              className="text-[11px] font-semibold text-[#4285F4] shrink-0 hover:underline"
+              className="text-[11px] font-semibold text-[#1D56F0] dark:text-[#60A5FA] shrink-0 hover:underline"
             >
               {gpsLive ? 'Actualizado' : 'Usar GPS'}
             </button>
           </div>
 
-          <div className="min-h-[44px] px-3.5 py-1.5 rounded-2xl border border-black/15 dark:border-white/15 bg-[#F8F7F4] dark:bg-[#080C16] flex items-center gap-2.5">
-            <span className="w-6 h-6 rounded-lg bg-[#34A853] text-white text-xs font-black flex items-center justify-center shrink-0">
+          <div className="min-h-[44px] px-3.5 py-1.5 rounded-2xl border border-[#E2D9C6] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] flex items-center gap-2.5">
+            <span className="w-6 h-6 rounded-lg bg-[#16A34A] text-white text-xs font-black flex items-center justify-center shrink-0">
               B
             </span>
             <input
@@ -651,9 +651,9 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
               value={destinoText}
               onChange={(e) => setDestinoText(e.target.value)}
               placeholder="¿A dónde vas en Cusco?"
-              className="w-full bg-transparent text-xs sm:text-sm font-medium text-[#14171F] dark:text-white focus:outline-none"
+              className="w-full bg-transparent text-xs sm:text-sm font-medium text-[#041E42] dark:text-[#F5F2E9] focus:outline-none"
             />
-            <span className="text-[11px] font-mono-tabular text-[#6A717E] dark:text-[#98A0AD] shrink-0">
+            <span className="text-[11px] font-mono-tabular text-[#4F5B69] dark:text-[#B8B2A4] shrink-0">
               ~{routeEtaMin} min · {routeDistanceKm.toFixed(1)} km
             </span>
           </div>
@@ -668,8 +668,8 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
               onClick={() => setDestinoText(preset.label)}
               className={`min-h-[36px] px-3 rounded-xl text-xs font-medium whitespace-nowrap shrink-0 border transition-colors ${
                 destinoText === preset.label
-                  ? 'border-[#1565F5] bg-[#EBF3FF] dark:bg-[#1565F5]/20 text-[#04334B] dark:text-[#F5C400]'
-                  : 'border-[#D8E2EC] dark:border-white/10 text-[#516478] dark:text-slate-300 hover:border-[#1565F5]/50'
+                  ? 'border-[#1D56F0] dark:border-[#C8AE5E] bg-[#1D56F0]/10 dark:bg-[#A6904B]/20 text-[#041E42] dark:text-[#F5F2E9]'
+                  : 'border-[#E2D9C6] dark:border-[#243227] text-[#4F5B69] dark:text-[#B8B2A4] hover:border-[#1D56F0]/50 dark:hover:border-[#C8AE5E]/50'
               }`}
             >
               {preset.label}
@@ -679,18 +679,18 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
 
         {/* Recomendación Agente La Chuspa: Mejor Precio */}
         {cheapestDriver && (
-          <div className="rounded-2xl border border-[#34A853]/40 bg-[#34A853]/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+          <div className="rounded-2xl border border-[#16A34A]/35 bg-[#16A34A]/10 px-4 py-3 flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3 min-w-0">
-              <div className="w-9 h-9 rounded-xl bg-[#34A853] text-white flex items-center justify-center shrink-0">
+              <div className="w-9 h-9 rounded-xl bg-[#16A34A] text-white flex items-center justify-center shrink-0">
                 <Sparkles className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <p className="text-[10px] uppercase tracking-wider font-bold text-emerald-700 dark:text-emerald-300">
+                <p className="text-[10px] uppercase tracking-wider font-bold text-[#16A34A] dark:text-[#4ADE80]">
                   Recomendación La Chuspa · Mejor Precio
                 </p>
-                <p className="text-xs sm:text-sm font-semibold text-[#14171F] dark:text-white truncate">
+                <p className="text-xs sm:text-sm font-semibold text-[#041E42] dark:text-[#F5F2E9] truncate">
                   {cheapestDriver.conductor_nombre} ({cheapestDriver.modelo}) ·{' '}
-                  <span className="font-mono-tabular font-bold text-emerald-700 dark:text-emerald-300">
+                  <span className="font-mono-tabular font-bold text-[#16A34A] dark:text-[#4ADE80]">
                     {formatSoles(cheapestDriver.priceCentavos)}
                   </span>{' '}
                   · llega en {cheapestDriver.etaMin} min
@@ -705,7 +705,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                   finalCentavos: cheapestDriver.priceCentavos,
                 })
               }
-              className="min-h-[38px] px-4 rounded-xl bg-[#34A853] hover:bg-emerald-600 text-white text-xs font-bold shrink-0 transition-colors chuspa-google-btn"
+              className="min-h-[38px] px-4 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold shrink-0 transition-colors chuspa-google-btn"
             >
               Pedir Mejor Precio
             </button>
@@ -751,17 +751,17 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
           <div className="lg:col-span-5">
 
           {/* Tarjeta inferior InDrive: Viaja a tu precio */}
-          <div className="rounded-3xl border border-black/10 dark:border-white/10 bg-white dark:bg-[#121620] p-5 shadow-xl space-y-4">
+          <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#243227] bg-white dark:bg-[#141E16] p-5 shadow-xl space-y-4">
             <div className="flex items-center justify-between gap-2">
               <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-[#84CC16]/20 border border-[#84CC16]/40 flex items-center justify-center text-xl">
+                <div className="w-11 h-11 rounded-2xl bg-[#FFF6D6] dark:bg-[#A6904B]/20 border border-[#D9B000]/40 dark:border-[#C8AE5E]/40 flex items-center justify-center text-xl">
                   🚕
                 </div>
                 <div>
-                  <p className="text-sm font-bold text-[#14171F] dark:text-white">
+                  <p className="text-sm font-bold text-[#041E42] dark:text-[#F5F2E9]">
                     Viaja a tu precio
                   </p>
-                  <p className="text-xs text-[#6A717E] dark:text-[#98A0AD]">
+                  <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
                     Tarifa recomendada: <span className="font-mono-tabular font-semibold">S/ {recommendedSoles.toFixed(2)}</span>
                   </p>
                 </div>
@@ -774,8 +774,8 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                     onClick={() => setMetodoPago(m)}
                     className={`min-h-[34px] px-2.5 rounded-xl text-[11px] font-bold border transition-colors ${
                       metodoPago === m
-                        ? 'bg-[#84CC16] text-[#0B0E14] border-[#84CC16]'
-                        : 'border-black/10 dark:border-white/15 text-[#555B66] dark:text-[#98A0AD]'
+                        ? 'bg-[#F6C700] dark:bg-[#A6904B] text-[#041E42] dark:text-[#0E150F] border-[#D9B000] dark:border-[#C8AE5E]'
+                        : 'border-[#E2D9C6] dark:border-[#2E3D31] text-[#4F5B69] dark:text-[#B8B2A4]'
                     }`}
                   >
                     {m}
@@ -785,20 +785,20 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
             </div>
 
             {/* Stepper - S/ X.XX + */}
-            <div className="flex items-center justify-between gap-4 bg-[#F8F7F4] dark:bg-[#0B0E14] rounded-2xl p-2.5 border border-black/10 dark:border-white/10">
+            <div className="flex items-center justify-between gap-4 bg-[#FAF7F0] dark:bg-[#18241A] rounded-2xl p-2.5 border border-[#E2D9C6] dark:border-[#243227]">
               <button
                 type="button"
                 aria-label="Bajar tarifa"
                 onClick={() => setOfferSoles((v) => Math.max(5.0, Number((v - 0.5).toFixed(2))))}
-                className="w-12 h-12 rounded-xl bg-white dark:bg-[#161B26] border border-black/10 dark:border-white/10 flex items-center justify-center hover:border-[#D4AF37]"
+                className="w-12 h-12 rounded-xl bg-white dark:bg-[#1F2D21] border border-[#E2D9C6] dark:border-[#2E3D31] text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center hover:border-[#8C7330] dark:hover:border-[#C8AE5E]"
               >
                 <Minus className="w-5 h-5" />
               </button>
               <div className="text-center">
-                <p className="font-mono-tabular text-2xl sm:text-3xl font-extrabold text-[#14171F] dark:text-white">
+                <p className="font-mono-tabular text-2xl sm:text-3xl font-extrabold text-[#041E42] dark:text-[#F5F2E9]">
                   S/ {offerSoles.toFixed(2)}
                 </p>
-                <p className="text-[11px] text-[#6A717E] dark:text-[#98A0AD]">
+                <p className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">
                   Tu oferta actual al conductor
                 </p>
               </div>
@@ -806,23 +806,23 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                 type="button"
                 aria-label="Subir tarifa"
                 onClick={() => setOfferSoles((v) => Math.min(80.0, Number((v + 0.5).toFixed(2))))}
-                className="w-12 h-12 rounded-xl bg-white dark:bg-[#161B26] border border-black/10 dark:border-white/10 flex items-center justify-center hover:border-[#D4AF37]"
+                className="w-12 h-12 rounded-xl bg-white dark:bg-[#1F2D21] border border-[#E2D9C6] dark:border-[#2E3D31] text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center hover:border-[#8C7330] dark:hover:border-[#C8AE5E]"
               >
                 <Plus className="w-5 h-5" />
               </button>
             </div>
 
             <div className="flex items-center justify-between gap-3 pt-1">
-              <label className="flex items-center gap-2.5 text-xs text-[#4A505C] dark:text-[#B4BAC4] cursor-pointer">
+              <label className="flex items-center gap-2.5 text-xs text-[#4F5B69] dark:text-[#B8B2A4] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={autoAccept}
                   onChange={(e) => setAutoAccept(e.target.checked)}
-                  className="w-4 h-4 accent-[#84CC16] rounded"
+                  className="w-4 h-4 accent-[#16A34A] rounded"
                 />
                 <span>
                   Aceptar automáticamente oferta de{' '}
-                  <strong className="font-mono-tabular">S/ {offerSoles.toFixed(2)}</strong>
+                  <strong className="font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]">S/ {offerSoles.toFixed(2)}</strong>
                 </span>
               </label>
             </div>
@@ -830,7 +830,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
             <button
               type="button"
               onClick={triggerDriverSearch}
-              className="w-full min-h-[48px] rounded-2xl bg-[#F5C400] hover:bg-[#E2B400] text-[#04334B] font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors"
+              className="w-full min-h-[48px] rounded-2xl bg-[#F6C700] hover:bg-[#E4B800] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#041E42] dark:text-[#0E150F] font-extrabold text-sm flex items-center justify-center gap-2 shadow-sm transition-colors"
             >
               <Zap className="w-4 h-4" />
               <span>Buscar conductores ({driverBids.length} cerca)</span>
@@ -841,57 +841,57 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
         {/* Columna derecha: Tarjetas de Conductores en Vivo + Toggle discreto de tabla */}
         <div className="lg:col-span-7 space-y-3">
           <div className="flex items-center justify-between px-1">
-            <h3 className="text-xs font-bold uppercase tracking-wider text-[#1565F5] dark:text-[#F5C400]">
+            <h3 className="text-xs font-bold uppercase tracking-wider text-[#1D56F0] dark:text-[#C8AE5E]">
               Conductores Cercanos ({driverBids.length})
             </h3>
             <button
               type="button"
               onClick={() => setShowTaxiComparison((v) => !v)}
-              className="text-[11px] font-semibold text-[#1565F5] dark:text-[#60A5FA] hover:underline"
+              className="text-[11px] font-semibold text-[#1D56F0] dark:text-[#60A5FA] hover:underline"
             >
               {showTaxiComparison ? 'Ocultar lista comparativa' : 'Ver lista comparativa →'}
             </button>
           </div>
 
           {showTaxiComparison && (
-            <div className="rounded-2xl border border-[#D8E2EC] dark:border-white/15 bg-white dark:bg-[#052030] p-3 overflow-x-auto">
+            <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#243227] bg-white dark:bg-[#141E16] p-3 overflow-x-auto">
               <table className="w-full text-left text-[11px] border-collapse">
                 <thead>
-                  <tr className="border-b border-[#D8E2EC] dark:border-white/10 text-[#516478] dark:text-slate-400">
+                  <tr className="border-b border-[#E2D9C6] dark:border-[#243227] text-[#4F5B69] dark:text-[#B8B2A4]">
                     <th className="py-1.5 pr-2 font-semibold">Conductor / Auto</th>
                     <th className="py-1.5 pr-2 font-semibold">ETA · Dist.</th>
                     <th className="py-1.5 pr-2 font-semibold text-right">Tarifa</th>
                     <th className="py-1.5 pl-2 font-semibold text-right">Acción</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#D8E2EC]/70 dark:divide-white/10">
+                <tbody className="divide-y divide-[#E2D9C6]/70 dark:divide-[#243227]">
                   {driverBids.map((drv, idx) => (
                     <tr
                       key={`taxi-tbl-${drv.id}`}
                       onClick={() => setSelectedDriverId(drv.id)}
                       className={`cursor-pointer ${
                         drv.id === selectedDriverId
-                          ? 'bg-[#EBF3FF] dark:bg-[#1565F5]/15'
-                          : 'hover:bg-[#F7FAFC] dark:hover:bg-white/[0.03]'
+                          ? 'bg-[#1D56F0]/10 dark:bg-[#A6904B]/15'
+                          : 'hover:bg-[#FAF7F0] dark:hover:bg-[#18241A]'
                       }`}
                     >
                       <td className="py-2 pr-2">
-                        <div className="font-semibold text-[#0B2538] dark:text-white">
+                        <div className="font-semibold text-[#041E42] dark:text-[#F5F2E9]">
                           {drv.conductor_nombre}{' '}
                           {idx === 0 && (
-                            <span className="text-[10px] font-bold text-[#1565F5] dark:text-[#F5C400]">
+                            <span className="text-[10px] font-bold text-[#1D56F0] dark:text-[#C8AE5E]">
                               · Mejor tarifa
                             </span>
                           )}
                         </div>
-                        <div className="text-[10px] text-[#516478] dark:text-slate-400">
+                        <div className="text-[10px] text-[#4F5B69] dark:text-[#B8B2A4]">
                           {drv.modelo} · <span className="font-mono-tabular">{drv.placa}</span>
                         </div>
                       </td>
-                      <td className="py-2 pr-2 font-mono-tabular text-[#516478] dark:text-slate-300 whitespace-nowrap">
+                      <td className="py-2 pr-2 font-mono-tabular text-[#4F5B69] dark:text-[#D5CBB8] whitespace-nowrap">
                         {drv.etaMin} min · {drv.distanciaKm.toFixed(1)} km
                       </td>
-                      <td className="py-2 pr-2 text-right font-mono-tabular font-black text-sm text-[#0B2538] dark:text-white whitespace-nowrap">
+                      <td className="py-2 pr-2 text-right font-mono-tabular font-black text-sm text-[#041E42] dark:text-[#F5F2E9] whitespace-nowrap">
                         {formatSoles(drv.priceCentavos)}
                       </td>
                       <td className="py-2 pl-2 text-right whitespace-nowrap">
@@ -901,7 +901,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                             e.stopPropagation();
                             setConfirmDriver({ driver: drv, finalCentavos: drv.priceCentavos });
                           }}
-                          className="px-2.5 py-1 rounded-lg bg-[#F5C400] hover:bg-[#E2B400] text-[#04334B] font-extrabold"
+                          className="px-2.5 py-1 rounded-lg bg-[#F6C700] hover:bg-[#E4B800] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#041E42] dark:text-[#0E150F] font-extrabold"
                         >
                           Escoger
                         </button>
@@ -919,16 +919,16 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
               <article
                 key={drv.id}
                 onClick={() => setSelectedDriverId(drv.id)}
-                className={`rounded-3xl border p-4 sm:p-5 transition-all cursor-pointer bg-white dark:bg-[#121620] ${
+                className={`rounded-3xl border p-4 sm:p-5 transition-all cursor-pointer bg-white dark:bg-[#141E16] ${
                   isSelected
-                    ? 'border-[#84CC16] ring-2 ring-[#84CC16]/30 shadow-xl'
-                    : 'border-black/10 dark:border-white/10 hover:border-[#D4AF37]/50'
+                    ? 'border-[#16A34A] dark:border-[#C8AE5E] ring-2 ring-[#16A34A]/25 dark:ring-[#C8AE5E]/30 shadow-xl'
+                    : 'border-[#E2D9C6] dark:border-[#C8AE5E]/20 hover:border-[#A6904B]/60'
                 }`}
               >
                 <div className="flex items-start justify-between gap-3">
                   {/* Perfil Conductor */}
                   <div className="flex items-start gap-3">
-                    <div className="w-11 h-11 rounded-2xl bg-[#14213D] dark:bg-[#D4AF37]/20 text-white dark:text-[#E5C158] font-bold flex items-center justify-center text-sm shrink-0">
+                    <div className="w-11 h-11 rounded-2xl bg-[#041E42] dark:bg-[#C8AE5E]/20 text-[#F6C700] dark:text-[#C8AE5E] font-bold flex items-center justify-center text-sm shrink-0">
                       {drv.conductor_nombre
                         .split(' ')
                         .map((w) => w[0])
@@ -937,28 +937,28 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                     </div>
                     <div>
                       <div className="flex items-center gap-1.5">
-                        <span className="font-semibold text-sm text-[#14171F] dark:text-white">
+                        <span className="font-semibold text-sm text-[#041E42] dark:text-[#F5F2E9]">
                           {drv.conductor_nombre}
                         </span>
-                        <span className="text-xs font-mono-tabular text-amber-500 flex items-center gap-0.5">
-                          <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
+                        <span className="text-xs font-mono-tabular text-[#8C7330] dark:text-[#F6C700] flex items-center gap-0.5">
+                          <Star className="w-3 h-3 fill-[#F6C700] text-[#F6C700]" />
                           {drv.calificacion.toFixed(2)}
                         </span>
-                        <span className="text-[11px] text-[#6A717E] dark:text-[#98A0AD]">
+                        <span className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">
                           ({drv.viajes})
                         </span>
                       </div>
-                      <p className="text-xs text-[#555B66] dark:text-[#A3A9B5]">
+                      <p className="text-xs text-[#4F5B69] dark:text-[#C8CFC4]">
                         {drv.modelo} · <span className="font-mono-tabular">{drv.placa}</span>
                       </p>
-                      <div className="flex items-center gap-2 mt-1 text-[11px] text-[#6A717E] dark:text-[#98A0AD]">
+                      <div className="flex items-center gap-2 mt-1 text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">
                         <span className="flex items-center gap-1">
-                          <Clock className="w-3 h-3 text-emerald-500" /> {drv.etaMin} min.
+                          <Clock className="w-3 h-3 text-[#16A34A] dark:text-[#4ADE80]" /> {drv.etaMin} min.
                         </span>
                         <span>·</span>
                         <span className="font-mono-tabular">~{drv.distanciaKm.toFixed(1)} km</span>
                         <span>·</span>
-                        <span className="font-semibold text-[#14171F] dark:text-white bg-[#B6F02B]/30 dark:bg-[#B6F02B]/20 px-1.5 py-0.5 rounded-md">
+                        <span className="font-semibold text-[#041E42] dark:text-[#F5F2E9] bg-[#FFF6D6] dark:bg-[#C8AE5E]/20 border border-[#D9B000]/40 dark:border-[#C8AE5E]/30 px-1.5 py-0.5 rounded-md">
                           {metodoPago}
                         </span>
                       </div>
@@ -970,14 +970,14 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                     <p
                       className={`font-mono-tabular text-xl font-black ${
                         drv.priceTier === 'cheapest'
-                          ? 'text-emerald-600 dark:text-emerald-400'
-                          : 'text-[#14171F] dark:text-white'
+                          ? 'text-[#16A34A] dark:text-[#4ADE80]'
+                          : 'text-[#041E42] dark:text-[#F5F2E9]'
                       }`}
                     >
                       {formatSoles(drv.priceCentavos)}
                     </p>
                     {drv.isFairPrice && (
-                      <p className="text-[10px] font-semibold text-purple-600 dark:text-purple-400">
+                      <p className="text-[10px] font-semibold text-[#8C7330] dark:text-[#C8AE5E]">
                         ↑ Precio justo
                       </p>
                     )}
@@ -985,12 +985,12 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                 </div>
 
                 {/* Ruta breve */}
-                <div className="mt-3 pt-3 border-t border-black/8 dark:border-white/8 text-xs text-[#555B66] dark:text-[#A3A9B5] flex items-center justify-between gap-2">
+                <div className="mt-3 pt-3 border-t border-[#EFE9DA] dark:border-[#243227] text-xs text-[#4F5B69] dark:text-[#C8CFC4] flex items-center justify-between gap-2">
                   <span className="truncate flex items-center gap-1.5">
-                    <Navigation className="w-3.5 h-3.5 text-emerald-500 shrink-0" />
+                    <Navigation className="w-3.5 h-3.5 text-[#16A34A] dark:text-[#4ADE80] shrink-0" />
                     Rumbo a {destinoText}
                   </span>
-                  <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold shrink-0 flex items-center gap-1">
+                  <span className="text-[11px] text-[#16A34A] dark:text-[#4ADE80] font-semibold shrink-0 flex items-center gap-1">
                     <ShieldCheck className="w-3.5 h-3.5" /> PIN Seguro
                   </span>
                 </div>
@@ -1003,7 +1003,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                       e.stopPropagation();
                       setConfirmDriver({ driver: drv, finalCentavos: drv.priceCentavos });
                     }}
-                    className="flex-1 min-h-[44px] px-4 rounded-2xl bg-[#B6F02B] hover:bg-[#a6e01f] text-[#0B0E14] font-bold text-xs sm:text-sm transition-colors"
+                    className="flex-1 min-h-[44px] px-4 rounded-2xl bg-[#F6C700] hover:bg-[#E4B800] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#041E42] dark:text-[#0E150F] font-extrabold text-xs sm:text-sm transition-colors chuspa-tactile-btn"
                   >
                     Aceptar por {formatSoles(drv.priceCentavos)}
                   </button>
@@ -1016,7 +1016,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                         finalCentavos: Math.round(offerSoles * 100),
                       });
                     }}
-                    className="min-h-[44px] px-3.5 rounded-2xl border border-black/15 dark:border-white/15 text-xs font-semibold text-[#14171F] dark:text-white hover:border-[#D4AF37]"
+                    className="min-h-[44px] px-3.5 rounded-2xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-semibold text-[#041E42] dark:text-[#F5F2E9] hover:border-[#A6904B]"
                   >
                     Ofertar S/ {offerSoles.toFixed(2)}
                   </button>
@@ -1037,31 +1037,31 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
         >
             <form
               onSubmit={handleDispatchTaxi}
-              className="w-full max-w-md rounded-3xl border border-black/15 dark:border-white/15 bg-white dark:bg-[#121620] p-6 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto chuspa-google-border"
+              className="w-full max-w-md rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/30 bg-white dark:bg-[#141E16] p-6 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto chuspa-google-border"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
-                  <p className="text-[11px] uppercase tracking-wider font-bold text-emerald-600 dark:text-emerald-400">
+                  <p className="text-[11px] uppercase tracking-wider font-bold text-[#16A34A] dark:text-[#4ADE80]">
                     Confirmar Conductor InDrive
                   </p>
-                  <h3 className="font-display text-2xl font-semibold text-[#14171F] dark:text-white">
+                  <h3 className="font-display text-2xl font-semibold text-[#041E42] dark:text-[#F5F2E9]">
                     {confirmDriver.driver.conductor_nombre} · {confirmDriver.driver.placa}
                   </h3>
-                  <p className="text-xs text-[#6A717E] dark:text-[#98A0AD]">
+                  <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
                     {confirmDriver.driver.modelo} · Llega en {confirmDriver.driver.etaMin} min rumbo a{' '}
                     {destinoText}
                   </p>
                 </div>
                 <div className="text-right shrink-0">
-                  <p className="font-mono-tabular text-xl font-black text-emerald-600 dark:text-emerald-400">
+                  <p className="font-mono-tabular text-xl font-black text-[#16A34A] dark:text-[#4ADE80]">
                     {formatSoles(confirmDriver.finalCentavos)}
                   </p>
-                  <p className="text-[11px] text-[#6A717E] dark:text-[#98A0AD]">{metodoPago}</p>
+                  <p className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">{metodoPago}</p>
                 </div>
               </div>
 
               {errorMsg && (
-                <div className="rounded-xl border border-[#C81E5B]/40 bg-[#C81E5B]/10 p-3 text-xs text-[#C81E5B]">
+                <div className="rounded-xl border border-[#E11D48]/40 bg-[#E11D48]/10 p-3 text-xs text-[#E11D48] dark:text-[#FB7185]">
                   {errorMsg}
                 </div>
               )}
@@ -1069,23 +1069,23 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
               {/* Identidad del pasajero: si ya validó DNI/RUC + WhatsApp al entrar, no vuelve a pedirlos */}
               {isDocValid && docVerificado && clienteTelefono.trim().length >= 6 && !showEditCustomerData ? (
                 <div className="space-y-2.5">
-                  <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-3.5 flex items-start justify-between gap-3">
+                  <div className="rounded-2xl border border-[#16A34A]/40 bg-[#16A34A]/10 p-3.5 flex items-start justify-between gap-3">
                     <div className="text-xs space-y-0.5">
-                      <p className="font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1.5">
+                      <p className="font-bold text-[#16A34A] dark:text-[#4ADE80] flex items-center gap-1.5">
                         <BadgeCheck className="w-4 h-4 shrink-0" />
                         <span>Pasajero verificado al ingreso (Sin facturación electrónica)</span>
                       </p>
-                      <p className="font-semibold text-[#14171F] dark:text-white">
+                      <p className="font-semibold text-[#041E42] dark:text-[#F5F2E9]">
                         {clienteNombre || docVerificado.nombre_completo}
                       </p>
-                      <p className="font-mono-tabular text-[11px] text-[#555B66] dark:text-[#A3A9B5]">
+                      <p className="font-mono-tabular text-[11px] text-[#4F5B69] dark:text-[#C8CFC4]">
                         {docVerificado.tipo}: {docVerificado.numero} · WhatsApp: {clienteTelefono}
                       </p>
                     </div>
                     <button
                       type="button"
                       onClick={() => setShowEditCustomerData(true)}
-                      className="text-[11px] font-bold text-[#2563EB] dark:text-[#06B6D4] underline shrink-0"
+                      className="text-[11px] font-bold text-[#1D56F0] dark:text-[#C8AE5E] underline shrink-0"
                     >
                       Cambiar datos
                     </button>
@@ -1095,7 +1095,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                     value={promotorCodigo}
                     onChange={(e) => setPromotorCodigo(e.target.value)}
                     placeholder="Código referido (opcional)"
-                    className="w-full min-h-[42px] px-4 rounded-xl border border-black/15 dark:border-white/15 bg-[#F8F7F4] dark:bg-[#0B0E14] text-xs uppercase font-mono-tabular"
+                    className="w-full min-h-[42px] px-4 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#7B8694] text-xs uppercase font-mono-tabular"
                   />
                 </div>
               ) : (
@@ -1103,22 +1103,22 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                   <div
                     className={`rounded-2xl border p-3.5 space-y-2 ${
                       isDocValid
-                        ? 'border-emerald-500/40 bg-emerald-500/8'
-                        : 'border-amber-500/45 bg-amber-500/10'
+                        ? 'border-[#16A34A]/40 bg-[#16A34A]/8'
+                        : 'border-[#C8AE5E]/50 bg-[#FFF6D6]/70 dark:bg-[#A6904B]/12'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] uppercase tracking-wider font-bold text-emerald-700 dark:text-emerald-300 flex items-center gap-1">
+                      <span className="text-[11px] uppercase tracking-wider font-bold text-[#16A34A] dark:text-[#4ADE80] flex items-center gap-1">
                         <Receipt className="w-3.5 h-3.5" />
                         Identidad del Pasajero * (Sin facturación electrónica)
                       </span>
                       <div className="flex items-center gap-2">
                         {isDocValid && docVerificado ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#16A34A] dark:text-[#4ADE80]">
                             <BadgeCheck className="w-3.5 h-3.5" /> {docVerificado.tipo} Verificado
                           </span>
                         ) : (
-                          <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300">
+                          <span className="text-[10px] font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                             Obligatorio
                           </span>
                         )}
@@ -1126,7 +1126,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                           <button
                             type="button"
                             onClick={() => setShowEditCustomerData(false)}
-                            className="text-[10px] font-bold text-[#2563EB] underline"
+                            className="text-[10px] font-bold text-[#1D56F0] dark:text-[#C8AE5E] underline"
                           >
                             Ocultar
                           </button>
@@ -1141,7 +1141,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                           setDocVerificado(null);
                           setDocLookupError(null);
                         }}
-                        className="min-h-[42px] px-2.5 rounded-xl border border-black/15 dark:border-white/15 bg-white dark:bg-[#121620] text-xs font-bold"
+                        className="min-h-[42px] px-2.5 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] text-xs font-bold"
                       >
                         <option value="DNI">DNI (RENIEC)</option>
                         <option value="RUC">RUC (SUNAT)</option>
@@ -1177,18 +1177,18 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                             ? 'RUC 11 dígitos'
                             : 'Pasaporte / CE'
                         }
-                        className="flex-1 min-h-[42px] px-3 rounded-xl border border-black/15 dark:border-white/15 bg-white dark:bg-[#121620] text-xs font-mono-tabular"
+                        className="flex-1 min-h-[42px] px-3 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] text-xs font-mono-tabular"
                       />
                       <button
                         type="button"
                         onClick={handleVerifyTaxiDoc}
                         disabled={docLookupLoading}
-                        className="min-h-[42px] px-3.5 rounded-xl bg-gradient-to-r from-[#2563EB] to-[#06B6D4] text-white text-xs font-bold whitespace-nowrap"
+                        className="min-h-[42px] px-3.5 rounded-xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#F6C700] dark:text-[#0E150F] text-xs font-bold whitespace-nowrap"
                       >
                         {docLookupLoading ? 'Validando...' : 'Validar'}
                       </button>
                     </div>
-                    {docLookupError && <p className="text-[11px] text-[#C81E5B]">{docLookupError}</p>}
+                    {docLookupError && <p className="text-[11px] text-[#E11D48] dark:text-[#FB7185]">{docLookupError}</p>}
                   </div>
 
                   <div className="space-y-2.5">
@@ -1198,7 +1198,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                       value={clienteNombre}
                       onChange={(e) => setClienteNombre(e.target.value)}
                       placeholder="Nombre completo del pasajero"
-                      className="w-full min-h-[44px] px-4 rounded-xl border border-black/15 dark:border-white/15 bg-[#F8F7F4] dark:bg-[#0B0E14] text-sm"
+                      className="w-full min-h-[44px] px-4 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#7B8694] text-sm"
                     />
                     <input
                       required
@@ -1206,21 +1206,21 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                       value={clienteTelefono}
                       onChange={(e) => setClienteTelefono(e.target.value)}
                       placeholder="WhatsApp (+51 9...)"
-                      className="w-full min-h-[44px] px-4 rounded-xl border border-black/15 dark:border-white/15 bg-[#F8F7F4] dark:bg-[#0B0E14] text-sm"
+                      className="w-full min-h-[44px] px-4 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#7B8694] text-sm"
                     />
                     <input
                       type="text"
                       value={promotorCodigo}
                       onChange={(e) => setPromotorCodigo(e.target.value)}
                       placeholder="Código referido (opcional)"
-                      className="w-full min-h-[42px] px-4 rounded-xl border border-black/15 dark:border-white/15 bg-[#F8F7F4] dark:bg-[#0B0E14] text-xs uppercase font-mono-tabular"
+                      className="w-full min-h-[42px] px-4 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#7B8694] text-xs uppercase font-mono-tabular"
                     />
                   </div>
                 </>
               )}
 
               <div className="space-y-2.5">
-                <label className="block text-xs font-semibold text-[#6A717E] dark:text-[#98A0AD]">
+                <label className="block text-xs font-semibold text-[#4F5B69] dark:text-[#B8B2A4]">
                   Método de pago del traslado
                 </label>
                 <div className="grid grid-cols-4 gap-2">
@@ -1234,8 +1234,8 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                       }}
                       className={`min-h-[40px] rounded-xl text-xs font-bold border ${
                         metodoPago === m
-                          ? 'bg-[#14213D] dark:bg-[#D4AF37] text-white dark:text-[#0B0E14] border-transparent'
-                          : 'border-black/15 dark:border-white/15'
+                          ? 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] border-transparent'
+                          : 'border-[#D8D0BE] dark:border-[#C8AE5E]/25 text-[#041E42] dark:text-[#F5F2E9]'
                       }`}
                     >
                       {m}
@@ -1261,14 +1261,14 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                 <button
                   type="button"
                   onClick={() => setConfirmDriver(null)}
-                  className="flex-1 min-h-[46px] rounded-2xl border border-black/15 dark:border-white/15 text-xs font-semibold"
+                  className="flex-1 min-h-[46px] rounded-2xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 text-[#041E42] dark:text-[#F5F2E9] text-xs font-semibold"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || docLookupLoading || !isDocValid}
-                  className="flex-[2] min-h-[46px] rounded-2xl bg-[#B6F02B] text-[#0B0E14] text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-[2] min-h-[46px] rounded-2xl bg-[#F6C700] hover:bg-[#E4B800] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#041E42] dark:text-[#0E150F] text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed chuspa-tactile-btn"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>

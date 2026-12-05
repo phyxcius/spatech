@@ -21,13 +21,13 @@ interface RevolutSwitcherBarProps {
 }
 
 const COVER_PALETTES = [
-  'linear-gradient(145deg, #04334B 0%, #0E5A7E 60%, #1565F5 100%)',
-  'linear-gradient(145deg, #8A6820 0%, #D9AA00 58%, #F5C400 100%)',
-  'linear-gradient(145deg, #065F46 0%, #059669 60%, #07C160 100%)',
-  'linear-gradient(145deg, #9A3412 0%, #EA580C 62%, #F59E0B 100%)',
-  'linear-gradient(145deg, #312E81 0%, #4F46E5 62%, #38BDF8 100%)',
-  'linear-gradient(145deg, #7C2D12 0%, #B45309 62%, #FDE68A 100%)',
-  'linear-gradient(145deg, #1E293B 0%, #334155 62%, #64748B 100%)',
+  'linear-gradient(145deg, #041E42 0%, #0A2E5C 60%, #1D56F0 100%)',
+  'linear-gradient(145deg, #8C7330 0%, #A6904B 55%, #F6C700 100%)',
+  'linear-gradient(145deg, #0E150F 0%, #19291C 58%, #A6904B 100%)',
+  'linear-gradient(145deg, #166534 0%, #16A34A 60%, #4ADE80 100%)',
+  'linear-gradient(145deg, #1E3A8A 0%, #1D56F0 62%, #60A5FA 100%)',
+  'linear-gradient(145deg, #6E5921 0%, #A6904B 62%, #E8D599 100%)',
+  'linear-gradient(145deg, #041E42 0%, #172B4D 62%, #A6904B 100%)',
 ];
 
 /**
@@ -91,11 +91,11 @@ export const RevolutSwitcherBar: React.FC<RevolutSwitcherBarProps> = ({
     >
       <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8A6820] dark:text-[#F5C400]">
+          <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8C7330] dark:text-[#C8AE5E]">
             {heading}
           </p>
           {subheading && (
-            <p className="text-xs text-slate-600 dark:text-slate-300 mt-0.5 break-words">{subheading}</p>
+            <p className="text-xs text-[#4F5B69] dark:text-[#C8CFC4] mt-0.5 break-words">{subheading}</p>
           )}
         </div>
         {rightAction && <div className="shrink-0">{rightAction}</div>}
@@ -158,10 +158,10 @@ export const RevolutSwitcherBar: React.FC<RevolutSwitcherBarProps> = ({
                   opacity,
                   transition: 'transform 340ms cubic-bezier(0.22, 1, 0.36, 1), opacity 280ms ease',
                 }}
-                className={`absolute w-[166px] h-[166px] sm:w-[186px] sm:h-[186px] rounded-2xl overflow-hidden text-left cursor-pointer border-2 transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#04334B] ${
+                className={`absolute w-[166px] h-[166px] sm:w-[186px] sm:h-[186px] rounded-2xl overflow-hidden text-left cursor-pointer border-2 transition-shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#041E42] ${
                   isCenter
-                    ? 'border-[#04334B] ring-2 ring-[#F5C400]/75 shadow-[0_18px_36px_-10px_rgba(4,51,75,0.45)]'
-                    : 'border-white/80 shadow-[0_10px_22px_-8px_rgba(28,37,44,0.3)]'
+                    ? 'border-[#041E42] dark:border-[#C8AE5E] ring-2 ring-[#F6C700]/75 shadow-[0_18px_36px_-10px_rgba(4,30,66,0.45)]'
+                    : 'border-white/80 dark:border-[#C8AE5E]/30 shadow-[0_10px_22px_-8px_rgba(4,30,66,0.28)]'
                 }`}
               >
                 {/* Portada estilo álbum Cover Flow */}
@@ -177,7 +177,7 @@ export const RevolutSwitcherBar: React.FC<RevolutSwitcherBarProps> = ({
                   <div className="relative z-10 flex items-start justify-between gap-2">
                     <span
                       className={`text-[10px] font-extrabold uppercase tracking-[0.14em] truncate ${
-                        isLightGold ? 'text-[#04334B]/85' : 'text-white/85'
+                        isLightGold ? 'text-[#041E42]/85' : 'text-white/85'
                       }`}
                     >
                       {item.eyebrow}
@@ -185,7 +185,7 @@ export const RevolutSwitcherBar: React.FC<RevolutSwitcherBarProps> = ({
                     <span
                       className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 backdrop-blur-xs border ${
                         isLightGold
-                          ? 'bg-[#04334B]/12 border-[#04334B]/20 text-[#04334B]'
+                          ? 'bg-[#041E42]/12 border-[#041E42]/20 text-[#041E42]'
                           : 'bg-white/18 border-white/25 text-white'
                       }`}
                     >
@@ -196,7 +196,7 @@ export const RevolutSwitcherBar: React.FC<RevolutSwitcherBarProps> = ({
                   <div className="relative z-10 space-y-1">
                     <p
                       className={`font-display text-lg sm:text-xl font-bold leading-tight line-clamp-2 ${
-                        isLightGold ? 'text-[#04334B]' : 'text-white'
+                        isLightGold ? 'text-[#041E42]' : 'text-white'
                       }`}
                     >
                       {item.title}
@@ -205,7 +205,7 @@ export const RevolutSwitcherBar: React.FC<RevolutSwitcherBarProps> = ({
                       {item.metric ? (
                         <p
                           className={`text-[11px] font-mono-tabular font-bold truncate ${
-                            isLightGold ? 'text-[#04334B]' : 'text-[#F5C400]'
+                            isLightGold ? 'text-[#041E42]' : 'text-[#F6C700]'
                           }`}
                         >
                           {item.metric}
@@ -223,8 +223,8 @@ export const RevolutSwitcherBar: React.FC<RevolutSwitcherBarProps> = ({
                           aria-label={`Buscar negocios en ${item.title}`}
                           className={`shrink-0 px-2 py-1 rounded-lg text-[10px] font-extrabold inline-flex items-center gap-1 border shadow-xs transition-transform active:scale-95 ${
                             isLightGold
-                              ? 'bg-[#04334B] text-[#F5C400] border-[#04334B]'
-                              : 'bg-white/95 text-[#04334B] border-white'
+                              ? 'bg-[#041E42] text-[#F6C700] border-[#041E42]'
+                              : 'bg-white/95 text-[#041E42] border-white'
                           }`}
                         >
                           <Search className="w-2.5 h-2.5" />
@@ -245,7 +245,7 @@ export const RevolutSwitcherBar: React.FC<RevolutSwitcherBarProps> = ({
           onClick={() => stepIndex(-1)}
           disabled={safeIdx <= 0}
           aria-label="Tarjeta anterior"
-          className="absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-50 w-9 h-9 rounded-full bg-white/95 border border-[#D5CBB8] text-[#04334B] flex items-center justify-center shadow-md hover:bg-white disabled:opacity-30"
+          className="absolute left-1 sm:left-2 top-1/2 -translate-y-1/2 z-50 w-9 h-9 rounded-full bg-white/95 dark:bg-[#141E16]/95 border border-[#E2D9C6] dark:border-[#C8AE5E]/30 text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center shadow-md hover:bg-white dark:hover:bg-[#18241A] disabled:opacity-30"
         >
           <ChevronLeft className="w-4 h-4" />
         </button>
@@ -254,17 +254,17 @@ export const RevolutSwitcherBar: React.FC<RevolutSwitcherBarProps> = ({
           onClick={() => stepIndex(1)}
           disabled={safeIdx >= items.length - 1}
           aria-label="Siguiente tarjeta"
-          className="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-50 w-9 h-9 rounded-full bg-white/95 border border-[#D5CBB8] text-[#04334B] flex items-center justify-center shadow-md hover:bg-white disabled:opacity-30"
+          className="absolute right-1 sm:right-2 top-1/2 -translate-y-1/2 z-50 w-9 h-9 rounded-full bg-white/95 dark:bg-[#141E16]/95 border border-[#E2D9C6] dark:border-[#C8AE5E]/30 text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center shadow-md hover:bg-white dark:hover:bg-[#18241A] disabled:opacity-30"
         >
           <ChevronRight className="w-4 h-4" />
         </button>
       </div>
 
       {/* Pie centrado estilo iTunes Cover Flow (Título + Subtítulo + Abrir) */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 pt-2 border-t border-slate-900/10 dark:border-white/10">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-2.5 pt-2 border-t border-[#E2D9C6] dark:border-[#243227]">
         <div className="text-center sm:text-left min-w-0 flex-1">
-          <p className="text-sm font-bold text-slate-900 dark:text-white truncate">{activeItem.title}</p>
-          <p className="text-xs text-slate-600 dark:text-slate-300 truncate">
+          <p className="text-sm font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">{activeItem.title}</p>
+          <p className="text-xs text-[#4F5B69] dark:text-[#C8CFC4] truncate">
             {activeItem.subtitle || activeItem.eyebrow}
             {activeItem.metric ? ` · ${activeItem.metric}` : ''}
           </p>
@@ -278,7 +278,7 @@ export const RevolutSwitcherBar: React.FC<RevolutSwitcherBarProps> = ({
                 type="button"
                 onClick={() => setActiveIdx(i)}
                 className={`h-1.5 rounded-full transition-all ${
-                  i === safeIdx ? 'w-5 bg-[#04334B]' : 'w-1.5 bg-[#D5CBB8]'
+                  i === safeIdx ? 'w-5 bg-[#041E42] dark:bg-[#C8AE5E]' : 'w-1.5 bg-[#D8D0BE] dark:bg-white/25'
                 }`}
               />
             ))}
@@ -286,7 +286,7 @@ export const RevolutSwitcherBar: React.FC<RevolutSwitcherBarProps> = ({
           <button
             type="button"
             onClick={activeItem.onClick}
-            className="min-h-[38px] px-4 rounded-xl bg-[#F5C400] hover:bg-[#E2B400] border border-[#D9AA00] text-[#04334B] text-xs font-extrabold inline-flex items-center gap-1.5 chuspa-tactile-btn"
+            className="min-h-[38px] px-4 rounded-xl bg-[#F6C700] hover:bg-[#E4B800] border border-[#D9B000] text-[#041E42] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] dark:border-[#C8AE5E] dark:text-[#0E150F] text-xs font-extrabold inline-flex items-center gap-1.5 chuspa-tactile-btn"
           >
             <Search className="w-3.5 h-3.5" />
             <span>Buscar negocios</span>
@@ -327,25 +327,25 @@ export const ExecutiveKpiStrip: React.FC<ExecutiveKpiStripProps> = ({ metrics })
       {visible.map((m) => {
         const valueColor =
           m.tone === 'positive'
-            ? 'text-[#15803D] dark:text-emerald-400'
+            ? 'text-[#16A34A] dark:text-[#4ADE80]'
             : m.tone === 'warning'
-              ? 'text-[#B45309] dark:text-amber-300'
+              ? 'text-[#8C7330] dark:text-[#C8AE5E]'
               : m.tone === 'accent'
-                ? 'text-[#1565F5] dark:text-sky-400'
-                : 'text-slate-900 dark:text-white';
+                ? 'text-[#1D56F0] dark:text-[#60A5FA]'
+                : 'text-[#041E42] dark:text-[#F5F2E9]';
         return (
           <div
             key={m.id}
             className="rounded-2xl glass-card-interactive px-4 py-3.5 space-y-1"
           >
-            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-slate-600 dark:text-slate-300 truncate">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#4F5B69] dark:text-[#B8B2A4] truncate">
               {m.label}
             </p>
             <p className={`font-mono-tabular text-xl sm:text-2xl font-bold ${valueColor}`}>
               {m.value}
             </p>
             {m.hint && (
-              <p className="text-[11px] text-slate-600 dark:text-slate-300 truncate">{m.hint}</p>
+              <p className="text-[11px] text-[#4F5B69] dark:text-[#C8CFC4] truncate">{m.hint}</p>
             )}
           </div>
         );

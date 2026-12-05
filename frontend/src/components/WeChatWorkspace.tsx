@@ -631,21 +631,21 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
         id: 'EDIT_PROFILE',
         label: t.mePersonalData,
         desc: `${usuario.nombre} · ${usuario.wechat_id}`,
-        icon: <UserCheck className="w-4 h-4 text-[#1565F5]" />,
+        icon: <UserCheck className="w-4 h-4 text-[#1D56F0] dark:text-[#60A5FA]" />,
         action: () => setMeSubview('EDIT_PROFILE'),
       },
       {
         id: 'SECURITY',
         label: t.meAccountSecurity,
         desc: `${usuario.documento_tipo} ${usuario.documento_numero} · WhatsApp`,
-        icon: <ShieldCheck className="w-4 h-4 text-[#07C160]" />,
+        icon: <ShieldCheck className="w-4 h-4 text-[#16A34A] dark:text-[#4ADE80]" />,
         action: () => setMeSubview('SECURITY'),
       },
       {
         id: 'NOTIF',
         label: t.soundOn,
         desc: usuario.notificaciones_activas ? t.soundOn : t.soundOff,
-        icon: <Bell className="w-4 h-4 text-[#F5C400]" />,
+        icon: <Bell className="w-4 h-4 text-[#8C7330] dark:text-[#C8AE5E]" />,
         action: () => {
           onToggleSound();
           void saveProfilePatch({ notificaciones_activas: !usuario.notificaciones_activas });
@@ -655,14 +655,14 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
         id: 'THEME',
         label: 'Apariencia',
         desc: darkMode ? 'Oscuro' : 'Claro',
-        icon: darkMode ? <Moon className="w-4 h-4 text-[#60A5FA]" /> : <Sun className="w-4 h-4 text-[#F5C400]" />,
+        icon: darkMode ? <Moon className="w-4 h-4 text-[#C8AE5E]" /> : <Sun className="w-4 h-4 text-[#8C7330]" />,
         action: onToggleDarkMode,
       },
       {
         id: 'LANGUAGE',
         label: t.meLanguageItem,
         desc: `${usuario.idioma || 'Español (Perú)'} · ${t.meLanguageDesc}`,
-        icon: <Globe2 className="w-4 h-4 text-[#07C160]" />,
+        icon: <Globe2 className="w-4 h-4 text-[#16A34A] dark:text-[#4ADE80]" />,
         action: () => {
           setLangSearch('');
           setLangModalOpen(true);
@@ -672,7 +672,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
         id: 'CHATS',
         label: t.navChats,
         desc: 'Agente La Chuspa',
-        icon: <MessageCircle className="w-4 h-4 text-[#1565F5]" />,
+        icon: <MessageCircle className="w-4 h-4 text-[#1D56F0] dark:text-[#60A5FA]" />,
         action: () => {
           void loadChats();
           setProfileMsg('OK');
@@ -682,7 +682,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
         id: 'ABOUT',
         label: 'La Chuspa Cusco',
         desc: 'Cusco Concierge v2.6',
-        icon: <Info className="w-4 h-4 text-[#6B7280]" />,
+        icon: <Info className="w-4 h-4 text-[#4F5B69] dark:text-[#D5CBB8]" />,
         action: () => setMeSubview('ABOUT'),
       },
     ];
@@ -712,22 +712,22 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
   if (activeTab === 'CHATS') {
     return (
       <div className="max-w-7xl mx-auto pb-20">
-        <div className="rounded-3xl border border-[#D8E2EC] dark:border-[#064666] bg-white dark:bg-[#052030] overflow-hidden shadow-sm grid grid-cols-1 md:grid-cols-12 min-h-[calc(100vh-12.5rem)]">
+        <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] overflow-hidden shadow-sm grid grid-cols-1 md:grid-cols-12 min-h-[calc(100vh-12.5rem)]">
           {/* Lista de Chats */}
           <aside
             className={`${
               mobileThreadOpen ? 'hidden md:flex' : 'flex'
-            } md:col-span-4 lg:col-span-4 flex-col border-r border-[#E5E7EB] dark:border-[#064666] bg-white dark:bg-[#052030]`}
+            } md:col-span-4 lg:col-span-4 flex-col border-r border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-white dark:bg-[#141E16]`}
           >
             {/* Cabecera estilo La Chuspa */}
-            <div className="px-4 py-3 bg-[#EDEDED] dark:bg-[#04334B] border-b border-black/5 dark:border-white/10 flex items-center justify-between relative">
-              <h1 className="text-base font-bold text-[#111827] dark:text-white">{t.navChats}</h1>
+            <div className="px-4 py-3 bg-[#FAF7F0] dark:bg-[#0E150F] border-b border-[#E2D9C6] dark:border-[#C8AE5E]/20 flex items-center justify-between relative">
+              <h1 className="text-base font-bold text-[#041E42] dark:text-[#F5F2E9]">{t.navChats}</h1>
               <div className="flex items-center gap-1">
                 <button
                   type="button"
                   onClick={() => void loadChats()}
                   aria-label="Actualizar chats"
-                  className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-[#111827] dark:text-slate-200 hover:bg-black/5"
+                  className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-[#041E42] dark:text-[#D5CBB8] hover:bg-black/5 dark:hover:bg-white/5"
                 >
                   <RefreshCw className={`w-4 h-4 ${chatsLoading ? 'animate-spin' : ''}`} />
                 </button>
@@ -735,14 +735,14 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                   type="button"
                   onClick={() => setPlusMenuOpen((v) => !v)}
                   aria-label="Menú rápido de La Chuspa"
-                  className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-[#111827] dark:text-white hover:bg-black/5"
+                  className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-[#041E42] dark:text-[#F5F2E9] hover:bg-black/5 dark:hover:bg-white/5"
                 >
                   <Plus className="w-5 h-5" />
                 </button>
               </div>
 
               {plusMenuOpen && (
-                <div className="absolute right-3 top-13 z-30 w-52 rounded-2xl bg-[#3A3A3A] text-white shadow-xl py-1.5 text-xs font-medium">
+                <div className="absolute right-3 top-13 z-30 w-52 rounded-2xl bg-[#041E42] dark:bg-[#141E16] border border-[#C8AE5E]/30 text-white shadow-xl py-1.5 text-xs font-medium">
                   <button
                     type="button"
                     onClick={() => {
@@ -752,7 +752,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                     }}
                     className="w-full min-h-[42px] px-4 flex items-center gap-3 hover:bg-white/10 text-left"
                   >
-                    <MessageCircle className="w-4 h-4 text-[#07C160]" />
+                    <MessageCircle className="w-4 h-4 text-[#4ADE80]" />
                     <span>Chat con Agente Solar</span>
                   </button>
                   <button
@@ -763,7 +763,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                     }}
                     className="w-full min-h-[42px] px-4 flex items-center gap-3 hover:bg-white/10 text-left"
                   >
-                    <ScanLine className="w-4 h-4 text-[#F5C400]" />
+                    <ScanLine className="w-4 h-4 text-[#F6C700]" />
                     <span>Escanear QR</span>
                   </button>
                   <button
@@ -793,21 +793,21 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
             </div>
 
             {/* Buscador */}
-            <div className="p-2.5 bg-[#EDEDED] dark:bg-[#032334] border-b border-black/5 dark:border-white/10">
-              <div className="flex items-center gap-2 px-3 rounded-xl bg-white dark:bg-[#052030]">
-                <Search className="w-4 h-4 text-[#9CA3AF]" />
+            <div className="p-2.5 bg-[#F5F2EA] dark:bg-[#18241A] border-b border-[#E2D9C6] dark:border-[#C8AE5E]/20">
+              <div className="flex items-center gap-2 px-3 rounded-xl bg-white dark:bg-[#141E16] border border-[#E2D9C6]/70 dark:border-[#C8AE5E]/20">
+                <Search className="w-4 h-4 text-[#4F5B69] dark:text-[#C8AE5E]" />
                 <input
                   type="text"
                   value={chatSearch}
                   onChange={(e) => setChatSearch(e.target.value)}
                   placeholder="Buscar chat o comercio..."
-                  className="w-full min-h-[38px] bg-transparent text-xs text-[#111827] dark:text-white focus:outline-none"
+                  className="w-full min-h-[38px] bg-transparent text-xs text-[#041E42] dark:text-[#F5F2E9] focus:outline-none"
                 />
               </div>
             </div>
 
             {/* Filas de conversaciones */}
-            <div className="flex-1 overflow-y-auto divide-y divide-[#F3F4F6] dark:divide-white/5">
+            <div className="flex-1 overflow-y-auto divide-y divide-[#F5F2EA] dark:divide-white/5">
               {conversations.map((conv) => {
                 const active = conv.id === activeConvId;
                 const preview = getLastPreview(conv.id, conv.subtitle);
@@ -823,17 +823,17 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                     }}
                     className={`w-full px-4 py-3 flex items-center gap-3 text-left transition-colors ${
                       active
-                        ? 'bg-[#E5F7ED] dark:bg-[#04334B]'
-                        : 'hover:bg-[#F9FAFB] dark:hover:bg-white/5'
+                        ? 'bg-[#F5F2EA] dark:bg-[#18241A] border-l-2 border-l-[#F6C700] dark:border-l-[#C8AE5E]'
+                        : 'hover:bg-[#FAF7F0] dark:hover:bg-white/5'
                     }`}
                   >
                     <div
                       className={`w-12 h-12 rounded-xl shrink-0 flex items-center justify-center font-bold text-sm relative ${
                         conv.isAgent
-                          ? 'bg-gradient-to-br from-[#04334B] to-[#1565F5] text-[#F5C400] border border-[#F5C400]/50'
+                          ? 'bg-gradient-to-br from-[#041E42] to-[#1D56F0] dark:from-[#18241A] dark:to-[#A6904B] text-[#F6C700] dark:text-[#F5F2E9] border border-[#F6C700]/50 dark:border-[#C8AE5E]/60'
                           : conv.isSystem
-                          ? 'bg-[#07C160] text-white'
-                          : 'bg-[#E5E7EB] dark:bg-[#064666] text-[#04334B] dark:text-white'
+                          ? 'bg-[#16A34A] text-white'
+                          : 'bg-[#F5F2EA] dark:bg-[#18241A] border border-[#E2D9C6] dark:border-[#C8AE5E]/25 text-[#041E42] dark:text-[#C8AE5E]'
                       }`}
                     >
                       {conv.badgeText}
@@ -845,14 +845,14 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-sm font-bold text-[#111827] dark:text-white truncate">
+                        <span className="text-sm font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">
                           {conv.title}
                         </span>
                         {preview.time && (
-                          <span className="text-[11px] text-[#9CA3AF] shrink-0">{preview.time}</span>
+                          <span className="text-[11px] text-[#4F5B69] dark:text-[#C8AE5E] shrink-0">{preview.time}</span>
                         )}
                       </div>
-                      <p className="text-xs text-[#6B7280] dark:text-slate-300 truncate mt-0.5">
+                      <p className="text-xs text-[#4F5B69] dark:text-[#D5CBB8] truncate mt-0.5">
                         {preview.text}
                       </p>
                     </div>
@@ -862,28 +862,28 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
             </div>
           </aside>
 
-          {/* Hilo de Conversación estilo WeChat */}
+          {/* Hilo de Conversación estilo La Chuspa */}
           <section
             className={`${
               mobileThreadOpen ? 'flex' : 'hidden md:flex'
-            } md:col-span-8 lg:col-span-8 flex-col bg-[#EDEDED] dark:bg-[#031824]`}
+            } md:col-span-8 lg:col-span-8 flex-col bg-[#F5F2EA] dark:bg-[#0E150F]`}
           >
             {/* Header del hilo */}
-            <div className="px-4 py-3 bg-[#EDEDED] dark:bg-[#04334B] border-b border-black/10 dark:border-white/10 flex items-center justify-between gap-3">
+            <div className="px-4 py-3 bg-[#FAF7F0] dark:bg-[#141E16] border-b border-[#E2D9C6] dark:border-[#C8AE5E]/20 flex items-center justify-between gap-3">
               <div className="flex items-center gap-2 min-w-0">
                 <button
                   type="button"
                   onClick={() => setMobileThreadOpen(false)}
                   aria-label="Volver a lista de chats"
-                  className="md:hidden min-h-[40px] min-w-[40px] -ml-2 rounded-xl flex items-center justify-center text-[#111827] dark:text-white"
+                  className="md:hidden min-h-[40px] min-w-[40px] -ml-2 rounded-xl flex items-center justify-center text-[#041E42] dark:text-[#F5F2E9]"
                 >
                   <ArrowLeft className="w-5 h-5" />
                 </button>
                 <div className="min-w-0">
-                  <h2 className="text-sm sm:text-base font-bold text-[#111827] dark:text-white truncate">
+                  <h2 className="text-sm sm:text-base font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">
                     {activeConversation?.title}
                   </h2>
-                  <p className="text-[11px] text-[#6B7280] dark:text-slate-300 truncate">
+                  <p className="text-[11px] text-[#4F5B69] dark:text-[#C8CFC4] truncate">
                     {activeConversation?.subtitle}
                   </p>
                 </div>
@@ -898,7 +898,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                         onOpenBusinessCatalog(bizId);
                       }
                     }}
-                    className="min-h-[38px] px-3 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold shrink-0 flex items-center gap-1.5"
+                    className="min-h-[38px] px-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold shrink-0 flex items-center gap-1.5"
                   >
                     <Store className="w-3.5 h-3.5" />
                     <span>Ver catálogo</span>
@@ -907,7 +907,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                 <button
                   type="button"
                   onClick={() => onNavigateOperationalView('CONCIERGE')}
-                  className="min-h-[38px] px-3 rounded-xl bg-[#04334B] dark:bg-[#F5C400] text-[#F5C400] dark:text-[#04334B] text-xs font-bold shrink-0 flex items-center gap-1.5"
+                  className="min-h-[38px] px-3 rounded-xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#F6C700] dark:text-white text-xs font-bold shrink-0 flex items-center gap-1.5"
                 >
                   <Sparkles className="w-3.5 h-3.5" />
                   <span>Disco Solar</span>
@@ -918,7 +918,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
             {/* Burbujas de mensajes */}
             <div className="flex-1 overflow-y-auto p-4 space-y-4 max-h-[60vh] md:max-h-[58vh]">
               {threadMessages.length === 0 ? (
-                <div className="text-center py-12 text-xs text-[#6B7280] dark:text-slate-300 space-y-2">
+                <div className="text-center py-12 text-xs text-[#4F5B69] dark:text-[#D5CBB8] space-y-2">
                   <p className="font-semibold">Inicia la conversación con {activeConversation?.title}</p>
                   <p>
                     {activeConvId === 'agente_chuspa'
@@ -946,12 +946,12 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                             className="w-10 h-10 rounded-xl object-cover shrink-0 border border-black/10"
                           />
                         ) : (
-                          <div className="w-10 h-10 rounded-xl bg-[#04334B] text-[#F5C400] font-bold text-xs flex items-center justify-center shrink-0">
+                          <div className="w-10 h-10 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white font-bold text-xs flex items-center justify-center shrink-0">
                             {getInitials(usuario.nombre)}
                           </div>
                         )
                       ) : (
-                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#04334B] to-[#1565F5] text-[#F5C400] font-bold text-xs flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#041E42] to-[#1D56F0] dark:from-[#18241A] dark:to-[#A6904B] text-[#F6C700] dark:text-[#F5F2E9] font-bold text-xs flex items-center justify-center shrink-0">
                           {activeConversation?.badgeText || 'LC'}
                         </div>
                       )}
@@ -961,8 +961,8 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                         <div
                           className={`rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-xs space-y-2 ${
                             isUser
-                              ? 'bg-[#95EC69] text-[#111827] rounded-tr-xs'
-                              : 'bg-white dark:bg-[#052030] text-[#111827] dark:text-slate-100 rounded-tl-xs border border-black/5 dark:border-white/10'
+                              ? 'bg-[#E7F8EE] dark:bg-[#1A3323] border border-[#16A34A]/30 text-[#041E42] dark:text-[#F5F2E9] rounded-tr-xs'
+                              : 'bg-white dark:bg-[#141E16] text-[#041E42] dark:text-[#F5F2E9] rounded-tl-xs border border-[#E2D9C6] dark:border-[#C8AE5E]/25'
                           }`}
                         >
                           {msg.meta?.producto_titulo && (
@@ -975,7 +975,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                                   className="w-11 h-11 rounded-lg object-cover shrink-0 border border-black/10"
                                 />
                               ) : (
-                                <div className="w-11 h-11 rounded-lg bg-[#04334B]/10 flex items-center justify-center shrink-0">
+                                <div className="w-11 h-11 rounded-lg bg-[#041E42]/10 dark:bg-white/10 flex items-center justify-center shrink-0">
                                   <ImageIcon className="w-4 h-4 opacity-60" />
                                 </div>
                               )}
@@ -984,7 +984,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                                   {msg.meta.producto_titulo}
                                 </p>
                                 {typeof msg.meta.producto_precio_centavos === 'number' && (
-                                  <p className="font-mono-tabular text-[11px] font-extrabold text-[#04334B] dark:text-[#F5C400]">
+                                  <p className="font-mono-tabular text-[11px] font-extrabold text-[#041E42] dark:text-[#F6C700]">
                                     {formatSoles(msg.meta.producto_precio_centavos)}
                                   </p>
                                 )}
@@ -1011,7 +1011,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                           <button
                             type="button"
                             onClick={() => onOpenConciergeQuery('paquetes turísticos a Machu Picchu', 'TURISMO')}
-                            className="w-full min-h-[40px] px-3.5 py-2 rounded-xl bg-[#04334B] hover:bg-[#064361] text-[#F5C400] text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs"
+                            className="w-full min-h-[40px] px-3.5 py-2 rounded-xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#F6C700] dark:text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs"
                           >
                             <Sparkles className="w-3.5 h-3.5" />
                             <span>Abrir Travel Compositor · Paquetes a Machu Picchu</span>
@@ -1022,7 +1022,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                         {opciones.length > 0 && (
                           <div className="space-y-2">
                             {msg.meta?.rubro_solicitado && (
-                              <p className="text-[11px] font-bold text-[#04334B] dark:text-[#F5C400]">
+                              <p className="text-[11px] font-bold text-[#041E42] dark:text-[#C8AE5E]">
                                 Sector: {msg.meta.rubro_solicitado}
                               </p>
                             )}
@@ -1030,7 +1030,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                               {opciones.slice(0, 4).map((op, idx) => (
                                 <div
                                   key={`${op.negocio_id}-${idx}`}
-                                  className="rounded-xl bg-white dark:bg-[#052030] border border-[#D8E2EC] dark:border-[#064666] p-3 text-xs space-y-2 shadow-xs"
+                                  className="rounded-xl bg-white dark:bg-[#141E16] border border-[#E2D9C6] dark:border-[#C8AE5E]/25 p-3 text-xs space-y-2 shadow-xs"
                                 >
                                   <div className="flex items-start gap-2.5">
                                     {isSafePhotoUrl(op.foto_url) && (
@@ -1043,14 +1043,14 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                                     )}
                                     <div className="min-w-0 flex-1">
                                       <div className="flex items-start justify-between gap-2">
-                                        <p className="font-bold text-[#0B2538] dark:text-white truncate">
+                                        <p className="font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">
                                           {op.titulo}
                                         </p>
-                                        <span className="font-mono-tabular font-extrabold text-[#07C160] shrink-0">
+                                        <span className="font-mono-tabular font-extrabold text-[#16A34A] dark:text-[#4ADE80] shrink-0">
                                           {op.precio_centavos > 0 ? formatSoles(op.precio_centavos) : 'Abierto'}
                                         </span>
                                       </div>
-                                      <p className="text-[11px] text-[#516478] dark:text-slate-300 truncate mt-0.5">
+                                      <p className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8] truncate mt-0.5">
                                         {op.negocio_nombre} · {op.zona || 'Cusco'} · ETA {op.eta_min} min
                                       </p>
                                     </div>
@@ -1072,14 +1072,14 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                                           });
                                         }
                                       }}
-                                      className="min-h-[34px] px-2 rounded-lg bg-[#07C160] hover:bg-[#06AD56] text-white text-[11px] font-bold"
+                                      className="min-h-[34px] px-2 rounded-lg bg-[#16A34A] hover:bg-[#15803D] text-white text-[11px] font-bold"
                                     >
                                       Chat tienda
                                     </button>
                                     <button
                                       type="button"
                                       onClick={() => onOpenConciergeQuery(msg.texto, msg.meta?.categoria)}
-                                      className="min-h-[34px] px-2 rounded-lg bg-[#04334B] hover:bg-[#064666] text-[#F5C400] text-[11px] font-bold"
+                                      className="min-h-[34px] px-2 rounded-lg bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#F6C700] dark:text-white text-[11px] font-bold"
                                     >
                                       Disco Solar
                                     </button>
@@ -1130,10 +1130,10 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
               </div>
             )}
 
-            {/* Barra de entrada estilo WeChat (Voz / Texto / Emoji / + Adjuntos) */}
-            <div className="bg-[#F7F7F7] dark:bg-[#04334B] border-t border-black/10 dark:border-white/10 p-2.5 space-y-2">
+            {/* Barra de entrada estilo La Chuspa (Voz / Texto / Emoji / + Adjuntos) */}
+            <div className="bg-[#FAF7F0] dark:bg-[#18241A] border-t border-[#E2D9C6] dark:border-[#C8AE5E]/25 p-2.5 space-y-2">
               {pendingProductMeta && activeConvId.startsWith('negocio_') && (
-                <div className="flex items-center justify-between gap-2 rounded-xl bg-white dark:bg-[#052030] border border-[#07C160]/40 px-3 py-2 text-xs">
+                <div className="flex items-center justify-between gap-2 rounded-xl bg-white dark:bg-[#141E16] border border-[#16A34A]/40 px-3 py-2 text-xs">
                   <div className="flex items-center gap-2 min-w-0">
                     {isSafePhotoUrl(pendingProductMeta.producto_foto_url) && (
                       <img
@@ -1144,10 +1144,10 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                       />
                     )}
                     <div className="min-w-0">
-                      <p className="font-bold truncate text-[#0B2538] dark:text-white">
+                      <p className="font-bold truncate text-[#041E42] dark:text-[#F5F2E9]">
                         Consultando: {pendingProductMeta.producto_titulo}
                       </p>
-                      <p className="font-mono-tabular text-[11px] font-bold text-[#07C160]">
+                      <p className="font-mono-tabular text-[11px] font-bold text-[#16A34A] dark:text-[#4ADE80]">
                         {formatSoles(pendingProductMeta.producto_precio_centavos)}
                       </p>
                     </div>
@@ -1156,7 +1156,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                     type="button"
                     onClick={() => setPendingProductMeta(null)}
                     aria-label="Quitar ficha de producto"
-                    className="p-1 text-[#6B7280] hover:text-rose-500 shrink-0"
+                    className="p-1 text-[#4F5B69] dark:text-[#D5CBB8] hover:text-rose-500 shrink-0"
                   >
                     <X className="w-4 h-4" />
                   </button>
@@ -1171,7 +1171,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                     setAttachTrayOpen(false);
                   }}
                   aria-label={voiceMode ? 'Cambiar a teclado' : 'Cambiar a voz'}
-                  className="min-h-[42px] min-w-[42px] rounded-xl flex items-center justify-center text-[#111827] dark:text-white hover:bg-black/5 shrink-0"
+                  className="min-h-[42px] min-w-[42px] rounded-xl flex items-center justify-center text-[#041E42] dark:text-[#F5F2E9] hover:bg-black/5 dark:hover:bg-white/5 shrink-0"
                 >
                   {voiceMode ? <Keyboard className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
                 </button>
@@ -1183,8 +1183,8 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                     disabled={sendingMsg}
                     className={`flex-1 min-h-[44px] rounded-xl border text-sm font-bold transition-colors ${
                       voiceRecording
-                        ? 'bg-[#07C160] text-white border-[#07C160]'
-                        : 'bg-white dark:bg-[#052030] text-[#111827] dark:text-white border-black/10 dark:border-white/15'
+                        ? 'bg-[#16A34A] text-white border-[#16A34A]'
+                        : 'bg-white dark:bg-[#141E16] text-[#041E42] dark:text-[#F5F2E9] border-[#D5CBB8] dark:border-[#C8AE5E]/30'
                     }`}
                   >
                     {voiceRecording ? 'Escuchando en Cusco... habla ahora' : 'Pulsa y habla'}
@@ -1206,13 +1206,13 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                           ? t.meWriteAgent
                           : t.meWriteMessage
                       }
-                      className="flex-1 min-h-[42px] px-3.5 rounded-xl bg-white dark:bg-[#052030] text-sm text-[#111827] dark:text-white border border-black/10 dark:border-white/10 focus:outline-none"
+                      className="flex-1 min-h-[42px] px-3.5 rounded-xl bg-white dark:bg-[#141E16] text-sm text-[#041E42] dark:text-[#F5F2E9] border border-[#D5CBB8] dark:border-[#C8AE5E]/25 focus:outline-none"
                     />
                     {composerText.trim() && (
                       <button
                         type="submit"
                         disabled={sendingMsg}
-                        className="min-h-[42px] px-3.5 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold flex items-center gap-1 shrink-0"
+                        className="min-h-[42px] px-3.5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold flex items-center gap-1 shrink-0"
                       >
                         <Send className="w-3.5 h-3.5" />
                         <span>{t.meSend}</span>
@@ -1228,7 +1228,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                     setAttachTrayOpen(false);
                   }}
                   aria-label="Calcomanías y stickers"
-                  className="min-h-[42px] min-w-[42px] rounded-xl flex items-center justify-center text-[#111827] dark:text-white hover:bg-black/5 shrink-0"
+                  className="min-h-[42px] min-w-[42px] rounded-xl flex items-center justify-center text-[#041E42] dark:text-[#F5F2E9] hover:bg-black/5 dark:hover:bg-white/5 shrink-0"
                 >
                   <Smile className="w-5 h-5" />
                 </button>
@@ -1239,7 +1239,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                     setStickerTrayOpen(false);
                   }}
                   aria-label="Adjuntos y herramientas"
-                  className="min-h-[42px] min-w-[42px] rounded-xl flex items-center justify-center text-[#111827] dark:text-white hover:bg-black/5 shrink-0"
+                  className="min-h-[42px] min-w-[42px] rounded-xl flex items-center justify-center text-[#041E42] dark:text-[#F5F2E9] hover:bg-black/5 dark:hover:bg-white/5 shrink-0"
                 >
                   <Plus className="w-5 h-5" />
                 </button>
@@ -1247,13 +1247,13 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
 
               {/* Bandeja de Calcomanías / Stickers */}
               {stickerTrayOpen && (
-                <div className="pt-2 border-t border-black/10 dark:border-white/10 grid grid-cols-2 sm:grid-cols-4 gap-2">
+                <div className="pt-2 border-t border-[#E2D9C6] dark:border-[#C8AE5E]/20 grid grid-cols-2 sm:grid-cols-4 gap-2">
                   {STICKER_PACK.map((st) => (
                     <button
                       key={st}
                       type="button"
                       onClick={() => void sendWeChatMessage(st, 'STICKER', { meta: { sticker: st } })}
-                      className="min-h-[40px] px-2.5 rounded-xl bg-white dark:bg-[#052030] border border-black/5 text-xs font-medium text-[#111827] dark:text-white hover:border-[#07C160] truncate"
+                      className="min-h-[40px] px-2.5 rounded-xl bg-white dark:bg-[#141E16] border border-[#E2D9C6] dark:border-[#C8AE5E]/20 text-xs font-medium text-[#041E42] dark:text-[#F5F2E9] hover:border-[#16A34A] truncate"
                     >
                       {st}
                     </button>
@@ -1261,9 +1261,9 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                 </div>
               )}
 
-              {/* Bandeja + estilo WeChat (Galería, Cámara, Ubicación, Favoritos, Tarjeta, Archivos, Música) */}
+              {/* Bandeja + estilo La Chuspa */}
               {attachTrayOpen && (
-                <div className="pt-3 pb-1 border-t border-black/10 dark:border-white/10 grid grid-cols-4 gap-3 text-center">
+                <div className="pt-3 pb-1 border-t border-[#E2D9C6] dark:border-[#C8AE5E]/20 grid grid-cols-4 gap-3 text-center">
                   <button
                     type="button"
                     onClick={() =>
@@ -1271,10 +1271,10 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                     }
                     className="flex flex-col items-center gap-1.5"
                   >
-                    <span className="w-12 h-12 rounded-2xl bg-white dark:bg-[#052030] flex items-center justify-center text-[#1565F5] shadow-xs">
+                    <span className="w-12 h-12 rounded-2xl bg-white dark:bg-[#141E16] border border-[#E2D9C6]/60 dark:border-[#C8AE5E]/20 flex items-center justify-center text-[#1D56F0] dark:text-[#60A5FA] shadow-xs">
                       <ImageIcon className="w-5 h-5" />
                     </span>
-                    <span className="text-[11px] text-[#4B5563] dark:text-slate-300">Galería</span>
+                    <span className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8]">Galería</span>
                   </button>
                   <button
                     type="button"
@@ -1283,20 +1283,20 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                     }
                     className="flex flex-col items-center gap-1.5"
                   >
-                    <span className="w-12 h-12 rounded-2xl bg-white dark:bg-[#052030] flex items-center justify-center text-[#04334B] dark:text-[#F5C400] shadow-xs">
+                    <span className="w-12 h-12 rounded-2xl bg-white dark:bg-[#141E16] border border-[#E2D9C6]/60 dark:border-[#C8AE5E]/20 flex items-center justify-center text-[#041E42] dark:text-[#C8AE5E] shadow-xs">
                       <Camera className="w-5 h-5" />
                     </span>
-                    <span className="text-[11px] text-[#4B5563] dark:text-slate-300">Cámara</span>
+                    <span className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8]">Cámara</span>
                   </button>
                   <button
                     type="button"
                     onClick={handleSendGpsLocation}
                     className="flex flex-col items-center gap-1.5"
                   >
-                    <span className="w-12 h-12 rounded-2xl bg-white dark:bg-[#052030] flex items-center justify-center text-[#07C160] shadow-xs">
+                    <span className="w-12 h-12 rounded-2xl bg-white dark:bg-[#141E16] border border-[#E2D9C6]/60 dark:border-[#C8AE5E]/20 flex items-center justify-center text-[#16A34A] dark:text-[#4ADE80] shadow-xs">
                       <MapPin className="w-5 h-5" />
                     </span>
-                    <span className="text-[11px] text-[#4B5563] dark:text-slate-300">Ubicación</span>
+                    <span className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8]">Ubicación</span>
                   </button>
                   <button
                     type="button"
@@ -1308,10 +1308,10 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                     }
                     className="flex flex-col items-center gap-1.5"
                   >
-                    <span className="w-12 h-12 rounded-2xl bg-white dark:bg-[#052030] flex items-center justify-center text-[#1565F5] shadow-xs">
+                    <span className="w-12 h-12 rounded-2xl bg-white dark:bg-[#141E16] border border-[#E2D9C6]/60 dark:border-[#C8AE5E]/20 flex items-center justify-center text-[#1D56F0] dark:text-[#60A5FA] shadow-xs">
                       <CreditCard className="w-5 h-5" />
                     </span>
-                    <span className="text-[11px] text-[#4B5563] dark:text-slate-300">Tarjeta</span>
+                    <span className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8]">Tarjeta</span>
                   </button>
                   <button
                     type="button"
@@ -1320,10 +1320,10 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                     }
                     className="flex flex-col items-center gap-1.5"
                   >
-                    <span className="w-12 h-12 rounded-2xl bg-white dark:bg-[#052030] flex items-center justify-center text-[#F5C400] shadow-xs">
+                    <span className="w-12 h-12 rounded-2xl bg-white dark:bg-[#141E16] border border-[#E2D9C6]/60 dark:border-[#C8AE5E]/20 flex items-center justify-center text-[#8C7330] dark:text-[#F6C700] shadow-xs">
                       <Bookmark className="w-5 h-5" />
                     </span>
-                    <span className="text-[11px] text-[#4B5563] dark:text-slate-300">Favoritos</span>
+                    <span className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8]">Favoritos</span>
                   </button>
                   <button
                     type="button"
@@ -1332,10 +1332,10 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                     }
                     className="flex flex-col items-center gap-1.5"
                   >
-                    <span className="w-12 h-12 rounded-2xl bg-white dark:bg-[#052030] flex items-center justify-center text-[#6B7280] dark:text-slate-200 shadow-xs">
+                    <span className="w-12 h-12 rounded-2xl bg-white dark:bg-[#141E16] border border-[#E2D9C6]/60 dark:border-[#C8AE5E]/20 flex items-center justify-center text-[#4F5B69] dark:text-[#D5CBB8] shadow-xs">
                       <FolderOpen className="w-5 h-5" />
                     </span>
-                    <span className="text-[11px] text-[#4B5563] dark:text-slate-300">Archivos</span>
+                    <span className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8]">Archivos</span>
                   </button>
                   <button
                     type="button"
@@ -1344,20 +1344,20 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                     }
                     className="flex flex-col items-center gap-1.5"
                   >
-                    <span className="w-12 h-12 rounded-2xl bg-white dark:bg-[#052030] flex items-center justify-center text-rose-500 shadow-xs">
+                    <span className="w-12 h-12 rounded-2xl bg-white dark:bg-[#141E16] border border-[#E2D9C6]/60 dark:border-[#C8AE5E]/20 flex items-center justify-center text-rose-500 shadow-xs">
                       <Music className="w-5 h-5" />
                     </span>
-                    <span className="text-[11px] text-[#4B5563] dark:text-slate-300">Música</span>
+                    <span className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8]">Música</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => onNavigateOperationalView('SEGUIMIENTO')}
                     className="flex flex-col items-center gap-1.5"
                   >
-                    <span className="w-12 h-12 rounded-2xl bg-white dark:bg-[#052030] flex items-center justify-center text-[#07C160] shadow-xs">
+                    <span className="w-12 h-12 rounded-2xl bg-white dark:bg-[#141E16] border border-[#E2D9C6]/60 dark:border-[#C8AE5E]/20 flex items-center justify-center text-[#16A34A] dark:text-[#4ADE80] shadow-xs">
                       <Wallet className="w-5 h-5" />
                     </span>
-                    <span className="text-[11px] text-[#4B5563] dark:text-slate-300">Pagos</span>
+                    <span className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8]">Pagos</span>
                   </button>
                 </div>
               )}
@@ -1374,34 +1374,34 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
   if (activeTab === 'CONTACTOS') {
     return (
       <div className="max-w-4xl mx-auto pb-20 space-y-4">
-        <div className="rounded-3xl border border-[#D8E2EC] dark:border-[#064666] bg-white dark:bg-[#052030] overflow-hidden shadow-sm">
-          <div className="px-5 py-3.5 bg-[#EDEDED] dark:bg-[#04334B] border-b border-black/5 dark:border-white/10 flex items-center justify-between">
-            <h1 className="text-base font-bold text-[#111827] dark:text-white">{t.navContacts}</h1>
+        <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] overflow-hidden shadow-sm">
+          <div className="px-5 py-3.5 bg-[#FAF7F0] dark:bg-[#0E150F] border-b border-[#E2D9C6] dark:border-[#C8AE5E]/20 flex items-center justify-between">
+            <h1 className="text-base font-bold text-[#041E42] dark:text-[#F5F2E9]">{t.navContacts}</h1>
             <button
               type="button"
               onClick={() => setContactUtilityModal('Agregar contacto / negocio por código o WhatsApp')}
               aria-label="Agregar contacto"
-              className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-[#111827] dark:text-white hover:bg-black/5"
+              className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-[#041E42] dark:text-[#F5F2E9] hover:bg-black/5 dark:hover:bg-white/5"
             >
               <UserPlus className="w-5 h-5" />
             </button>
           </div>
 
-          <div className="p-3 bg-[#EDEDED] dark:bg-[#032334] border-b border-black/5 dark:border-white/10">
-            <div className="flex items-center gap-2 px-3 rounded-xl bg-white dark:bg-[#052030]">
+          <div className="p-3 bg-[#F5F2EA] dark:bg-[#18241A] border-b border-[#E2D9C6] dark:border-[#C8AE5E]/20">
+            <div className="flex items-center gap-2 px-3 rounded-xl bg-white dark:bg-[#141E16] border border-[#E2D9C6]/70 dark:border-[#C8AE5E]/20">
               <Search className="w-4 h-4 text-[#9CA3AF]" />
               <input
                 type="text"
                 value={contactSearch}
                 onChange={(e) => setContactSearch(e.target.value)}
                 placeholder="Buscar negocio, taxista, oficio o contacto..."
-                className="w-full min-h-[40px] bg-transparent text-xs text-[#111827] dark:text-white focus:outline-none"
+                className="w-full min-h-[40px] bg-transparent text-xs text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#7B8694] focus:outline-none"
               />
             </div>
           </div>
 
-          {/* Accesos rápidos estilo WeChat */}
-          <div className="divide-y divide-[#F3F4F6] dark:divide-white/5">
+          {/* Accesos rápidos */}
+          <div className="divide-y divide-[#F5F2EA] dark:divide-white/5">
             {[
               {
                 label: 'Nuevos amigos',
@@ -1412,19 +1412,19 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
               {
                 label: 'Chat de grupo',
                 icon: <Users className="w-5 h-5 text-white" />,
-                bg: 'bg-[#07C160]',
+                bg: 'bg-[#16A34A]',
                 onClick: () => onNavigateOperationalView('CONCIERGE'),
               },
               {
                 label: 'Etiquetas de rubros',
                 icon: <Tag className="w-5 h-5 text-white" />,
-                bg: 'bg-[#2782D7]',
+                bg: 'bg-[#1D56F0]',
                 onClick: () => setContactUtilityModal('Taxis VIP, Boticas 24h, Restaurantes, Hoteles y Oficios.'),
               },
               {
                 label: 'Equipo La Chuspa',
-                icon: <ShieldCheck className="w-5 h-5 text-[#04334B]" />,
-                bg: 'bg-[#F5C400]',
+                icon: <ShieldCheck className="w-5 h-5 text-[#041E42]" />,
+                bg: 'bg-[#F6C700]',
                 onClick: () => {
                   setActiveConvId('equipo_chuspa');
                   setMobileThreadOpen(true);
@@ -1436,12 +1436,12 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                 key={item.label}
                 type="button"
                 onClick={item.onClick}
-                className="w-full min-h-[56px] px-4 flex items-center gap-3.5 text-left hover:bg-[#F9FAFB] dark:hover:bg-white/5"
+                className="w-full min-h-[56px] px-4 flex items-center gap-3.5 text-left hover:bg-[#FAF7F0] dark:hover:bg-white/5"
               >
                 <span className={`w-10 h-10 rounded-xl ${item.bg} flex items-center justify-center shrink-0`}>
                   {item.icon}
                 </span>
-                <span className="text-sm font-semibold text-[#111827] dark:text-white flex-1">
+                <span className="text-sm font-semibold text-[#041E42] dark:text-[#F5F2E9] flex-1">
                   {item.label}
                 </span>
                 <ChevronRight className="w-4 h-4 text-[#9CA3AF]" />
@@ -1452,28 +1452,28 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
           {/* Directorio alfabético */}
           {groupedContacts.map(([letter, items]) => (
             <div key={letter}>
-              <div className="px-4 py-1.5 bg-[#F3F4F6] dark:bg-[#031B29] text-xs font-bold text-[#6B7280] dark:text-slate-300">
+              <div className="px-4 py-1.5 bg-[#F5F2EA] dark:bg-[#18241A] text-xs font-bold text-[#4F5B69] dark:text-[#C8AE5E]">
                 {letter}
               </div>
-              <div className="divide-y divide-[#F3F4F6] dark:divide-white/5">
+              <div className="divide-y divide-[#F5F2EA] dark:divide-white/5">
                 {items.map((biz) => (
                   <div
                     key={biz.id}
-                    className="w-full min-h-[58px] px-4 flex items-center justify-between gap-3 hover:bg-[#F9FAFB] dark:hover:bg-white/5"
+                    className="w-full min-h-[58px] px-4 flex items-center justify-between gap-3 hover:bg-[#FAF7F0] dark:hover:bg-white/5"
                   >
                     <button
                       type="button"
                       onClick={() => onOpenConciergeQuery(biz.nombre, biz.rubro)}
                       className="flex-1 flex items-center gap-3.5 text-left min-w-0 py-2"
                     >
-                      <span className="w-10 h-10 rounded-xl bg-[#04334B] text-[#F5C400] font-bold text-xs flex items-center justify-center shrink-0">
+                      <span className="w-10 h-10 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white font-bold text-xs flex items-center justify-center shrink-0">
                         {getInitials(biz.nombre)}
                       </span>
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-semibold text-[#111827] dark:text-white truncate">
+                        <p className="text-sm font-semibold text-[#041E42] dark:text-[#F5F2E9] truncate">
                           {biz.nombre}
                         </p>
-                        <p className="text-[11px] text-[#6B7280] dark:text-slate-300 truncate">
+                        <p className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8] truncate">
                           {biz.oficio_especifico || biz.tipo_negocio || RUBRO_LABELS[biz.rubro]} · {biz.zona}
                         </p>
                       </div>
@@ -1485,7 +1485,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                         setMobileThreadOpen(true);
                         onRequestChatsTab?.();
                       }}
-                      className="min-h-[34px] px-3 rounded-xl bg-[#07C160] hover:bg-[#06AD56] text-white text-xs font-bold inline-flex items-center gap-1 shrink-0"
+                      className="min-h-[34px] px-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold inline-flex items-center gap-1 shrink-0"
                     >
                       <MessageCircle className="w-3.5 h-3.5" />
                       <span>Chatear</span>
@@ -1499,15 +1499,15 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
 
         {contactUtilityModal && (
           <div className="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
-            <div className="w-full max-w-sm rounded-3xl bg-white dark:bg-[#052030] p-6 space-y-4 shadow-xl">
-              <h3 className="text-base font-bold text-[#111827] dark:text-white">Contactos La Chuspa</h3>
-              <p className="text-xs text-[#4B5563] dark:text-slate-300 leading-relaxed">
+            <div className="w-full max-w-sm rounded-3xl bg-white dark:bg-[#141E16] border border-[#E2D9C6] dark:border-[#C8AE5E]/25 p-6 space-y-4 shadow-xl">
+              <h3 className="text-base font-bold text-[#041E42] dark:text-[#F5F2E9]">Contactos La Chuspa</h3>
+              <p className="text-xs text-[#4F5B69] dark:text-[#D5CBB8] leading-relaxed">
                 {contactUtilityModal}
               </p>
               <button
                 type="button"
                 onClick={() => setContactUtilityModal(null)}
-                className="w-full min-h-[44px] rounded-xl bg-[#07C160] text-white text-xs font-bold"
+                className="w-full min-h-[44px] rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold"
               >
                 Entendido
               </button>
@@ -1527,7 +1527,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
         id: 'MOMENTOS' as const,
         label: 'Momentos de Cusco',
         desc: 'Novedades en vivo de comercios, tours y ofertas del día',
-        icon: <Compass className="w-5 h-5 text-[#1565F5]" />,
+        icon: <Compass className="w-5 h-5 text-[#1D56F0] dark:text-[#60A5FA]" />,
         onClick: () => setDiscoverModal('MOMENTOS'),
       },
       {
@@ -1541,45 +1541,45 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
         id: 'ESCANEAR' as const,
         label: 'Escanear QR La Chuspa',
         desc: 'Escanea o ingresa un código de comercio, orden o taxi',
-        icon: <ScanLine className="w-5 h-5 text-[#2782D7]" />,
+        icon: <ScanLine className="w-5 h-5 text-[#1D56F0] dark:text-[#60A5FA]" />,
         onClick: () => setDiscoverModal('ESCANEAR'),
       },
       {
         id: 'BUSCAR' as const,
         label: 'Buscar con Disco Solar',
         desc: 'Abre el Concierge de voz y búsqueda inteligente',
-        icon: <Search className="w-5 h-5 text-[#F5C400]" />,
+        icon: <Search className="w-5 h-5 text-[#8C7330] dark:text-[#F6C700]" />,
         onClick: () => onNavigateOperationalView('CONCIERGE'),
       },
       {
         id: 'CERCANOS' as const,
         label: 'Negocios y unidades cercanas',
         desc: `${directorio.length} comercios activos alrededor de tu zona`,
-        icon: <MapPin className="w-5 h-5 text-[#07C160]" />,
+        icon: <MapPin className="w-5 h-5 text-[#16A34A] dark:text-[#4ADE80]" />,
         onClick: () => setDiscoverModal('CERCANOS'),
       },
     ];
 
     return (
       <div className="max-w-4xl mx-auto pb-20 space-y-4">
-        <div className="rounded-3xl border border-[#D8E2EC] dark:border-[#064666] bg-white dark:bg-[#052030] overflow-hidden shadow-sm">
-          <div className="px-5 py-3.5 bg-[#EDEDED] dark:bg-[#04334B] border-b border-black/5 dark:border-white/10">
-            <h1 className="text-base font-bold text-[#111827] dark:text-white">{t.navDiscover}</h1>
+        <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] overflow-hidden shadow-sm">
+          <div className="px-5 py-3.5 bg-[#FAF7F0] dark:bg-[#0E150F] border-b border-[#E2D9C6] dark:border-[#C8AE5E]/20">
+            <h1 className="text-base font-bold text-[#041E42] dark:text-[#F5F2E9]">{t.navDiscover}</h1>
           </div>
-          <div className="divide-y divide-[#F3F4F6] dark:divide-white/5">
+          <div className="divide-y divide-[#F5F2EA] dark:divide-white/5">
             {discoverItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={item.onClick}
-                className="w-full min-h-[64px] px-5 py-3 flex items-center gap-4 text-left hover:bg-[#F9FAFB] dark:hover:bg-white/5"
+                className="w-full min-h-[64px] px-5 py-3 flex items-center gap-4 text-left hover:bg-[#FAF7F0] dark:hover:bg-white/5"
               >
-                <span className="w-10 h-10 rounded-xl bg-[#F3F4F6] dark:bg-[#031B29] flex items-center justify-center shrink-0">
+                <span className="w-10 h-10 rounded-xl bg-[#F5F2EA] dark:bg-[#18241A] flex items-center justify-center shrink-0">
                   {item.icon}
                 </span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-[#111827] dark:text-white">{item.label}</p>
-                  <p className="text-xs text-[#6B7280] dark:text-slate-300 truncate">{item.desc}</p>
+                  <p className="text-sm font-semibold text-[#041E42] dark:text-[#F5F2E9]">{item.label}</p>
+                  <p className="text-xs text-[#4F5B69] dark:text-[#D5CBB8] truncate">{item.desc}</p>
                 </div>
                 <ChevronRight className="w-4 h-4 text-[#9CA3AF]" />
               </button>
@@ -1589,8 +1589,8 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
 
         {discoverModal && (
           <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#052030] text-[#111827] dark:text-white overflow-hidden shadow-2xl border border-black/10">
-              <div className="px-5 py-4 border-b border-black/10 dark:border-white/10 flex items-center justify-between">
+            <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#141E16] text-[#041E42] dark:text-[#F5F2E9] overflow-hidden shadow-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25">
+              <div className="px-5 py-4 border-b border-[#E2D9C6] dark:border-[#C8AE5E]/20 flex items-center justify-between">
                 <h3 className="text-base font-bold">
                   {discoverModal === 'MOMENTOS'
                     ? 'Momentos en Cusco'
@@ -1603,7 +1603,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                 <button
                   type="button"
                   onClick={() => setDiscoverModal(null)}
-                  className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#6B7280]"
+                  className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#4F5B69] dark:text-[#D5CBB8]"
                 >
                   <X className="w-5 h-5" />
                 </button>
@@ -1611,7 +1611,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
               <div className="p-5 max-h-[65vh] overflow-y-auto space-y-3">
                 {discoverModal === 'ESCANEAR' ? (
                   <div className="space-y-4 text-center">
-                    <div className="w-36 h-36 mx-auto rounded-2xl border-2 border-dashed border-[#07C160] flex flex-col items-center justify-center gap-2 text-[#07C160] bg-[#07C160]/5">
+                    <div className="w-36 h-36 mx-auto rounded-2xl border-2 border-dashed border-[#16A34A] flex flex-col items-center justify-center gap-2 text-[#16A34A] dark:text-[#4ADE80] bg-[#16A34A]/5">
                       <QrCode className="w-12 h-12" />
                       <span className="text-xs font-semibold">Escáner activo</span>
                     </div>
@@ -1620,7 +1620,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                       value={qrScanInput}
                       onChange={(e) => setQrScanInput(e.target.value)}
                       placeholder="Ingresa código de comercio o orden (ej. ORD-...)"
-                      className="w-full min-h-[44px] px-4 rounded-xl border border-[#D8E2EC] dark:border-white/15 bg-transparent text-sm"
+                      className="w-full min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-transparent text-sm"
                     />
                     <button
                       type="button"
@@ -1629,7 +1629,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                         setDiscoverModal(null);
                         onOpenConciergeQuery(q);
                       }}
-                      className="w-full min-h-[46px] rounded-xl bg-[#07C160] text-white text-sm font-bold"
+                      className="w-full min-h-[46px] rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-bold"
                     >
                       Buscar código en La Chuspa
                     </button>
@@ -1638,11 +1638,11 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                   directorio.slice(0, 8).map((n) => (
                     <div
                       key={n.id}
-                      className="rounded-2xl border border-[#E5E7EB] dark:border-white/10 p-3.5 flex items-center justify-between gap-3"
+                      className="rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/20 p-3.5 flex items-center justify-between gap-3"
                     >
                       <div className="min-w-0">
                         <p className="text-sm font-bold truncate">{n.nombre}</p>
-                        <p className="text-xs text-[#6B7280] dark:text-slate-300 truncate">
+                        <p className="text-xs text-[#4F5B69] dark:text-[#D5CBB8] truncate">
                           {n.oficio_especifico || n.tipo_negocio || RUBRO_LABELS[n.rubro]} · {n.zona}
                         </p>
                       </div>
@@ -1652,7 +1652,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                           setDiscoverModal(null);
                           onOpenConciergeQuery(n.nombre, n.rubro);
                         }}
-                        className="min-h-[38px] px-3 rounded-xl bg-[#04334B] text-[#F5C400] text-xs font-bold shrink-0"
+                        className="min-h-[38px] px-3 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white text-xs font-bold shrink-0"
                       >
                         Abrir
                       </button>
@@ -1674,8 +1674,8 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
     <div className="max-w-4xl mx-auto pb-20 space-y-4">
       {meSubview === 'ROOT' && (
         <>
-          {/* Cabecera Perfil estilo WeChat */}
-          <div className="rounded-3xl border border-[#D8E2EC] dark:border-[#064666] bg-white dark:bg-[#052030] p-6 shadow-sm">
+          {/* Cabecera Perfil estilo La Chuspa */}
+          <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] p-6 shadow-sm">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-4 min-w-0">
                 {isSafeImageUrl(usuario.avatar_url) ? (
@@ -1685,21 +1685,21 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                     className="w-16 h-16 rounded-2xl object-cover shrink-0 border border-black/10"
                   />
                 ) : (
-                  <div className="w-16 h-16 rounded-2xl bg-[#04334B] text-[#F5C400] text-xl font-bold flex items-center justify-center shrink-0">
+                  <div className="w-16 h-16 rounded-2xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white text-xl font-bold flex items-center justify-center shrink-0">
                     {getInitials(usuario.nombre)}
                   </div>
                 )}
                 <div className="min-w-0 space-y-1">
                   <div className="flex items-center gap-2">
-                    <h1 className="text-lg sm:text-xl font-bold text-[#111827] dark:text-white truncate">
+                    <h1 className="text-lg sm:text-xl font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">
                       {usuario.nombre}
                     </h1>
-                    <BadgeCheck className="w-4 h-4 text-[#07C160] shrink-0" />
+                    <BadgeCheck className="w-4 h-4 text-[#16A34A] dark:text-[#4ADE80] shrink-0" />
                   </div>
-                  <p className="text-xs text-[#6B7280] dark:text-slate-300 font-mono-tabular truncate">
+                  <p className="text-xs text-[#4F5B69] dark:text-[#C8AE5E] font-mono-tabular truncate">
                     ID La Chuspa: {usuario.wechat_id}
                   </p>
-                  <p className="text-xs text-[#516478] dark:text-slate-300 truncate">
+                  <p className="text-xs text-[#4F5B69] dark:text-[#D5CBB8] truncate">
                     {usuario.documento_tipo} {usuario.documento_numero} · {usuario.whatsapp}
                   </p>
                 </div>
@@ -1709,7 +1709,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                 <button
                   type="button"
                   onClick={() => setEditingStatus((v) => !v)}
-                  className="min-h-[38px] px-3 rounded-full border border-[#D8E2EC] dark:border-white/15 text-xs font-semibold text-[#516478] dark:text-slate-200 flex items-center gap-1.5"
+                  className="min-h-[38px] px-3 rounded-full border border-[#D5CBB8] dark:border-[#C8AE5E]/30 text-xs font-semibold text-[#4F5B69] dark:text-[#D5CBB8] flex items-center gap-1.5"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>{usuario.estado_texto ? usuario.estado_texto : 'Estado'}</span>
@@ -1718,7 +1718,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                   type="button"
                   onClick={() => setMeSubview('QR')}
                   aria-label="Código QR personal"
-                  className="min-h-[40px] min-w-[40px] rounded-xl border border-[#D8E2EC] dark:border-white/15 flex items-center justify-center text-[#111827] dark:text-white"
+                  className="min-h-[40px] min-w-[40px] rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 flex items-center justify-center text-[#041E42] dark:text-[#F5F2E9]"
                 >
                   <QrCode className="w-5 h-5" />
                 </button>
@@ -1732,7 +1732,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                   setEditingStatus(false);
                   void saveProfilePatch({ estado_texto: statusInput });
                 }}
-                className="mt-4 pt-4 border-t border-black/5 dark:border-white/10 flex items-center gap-2"
+                className="mt-4 pt-4 border-t border-[#E2D9C6] dark:border-[#C8AE5E]/20 flex items-center gap-2"
               >
                 <input
                   type="text"
@@ -1740,11 +1740,11 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                   value={statusInput}
                   onChange={(e) => setStatusInput(e.target.value)}
                   placeholder="Ej: Visitando Machu Picchu, disponible por WhatsApp"
-                  className="flex-1 min-h-[40px] px-3 rounded-xl border border-[#D8E2EC] dark:border-white/15 bg-transparent text-xs"
+                  className="flex-1 min-h-[40px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-transparent text-xs"
                 />
                 <button
                   type="submit"
-                  className="min-h-[40px] px-4 rounded-xl bg-[#07C160] text-white text-xs font-bold"
+                  className="min-h-[40px] px-4 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold"
                 >
                   Guardar estado
                 </button>
@@ -1753,14 +1753,14 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
           </div>
 
           {/* Lista de opciones de Yo */}
-          <div className="rounded-3xl border border-[#D8E2EC] dark:border-[#064666] bg-white dark:bg-[#052030] overflow-hidden shadow-sm divide-y divide-[#F3F4F6] dark:divide-white/5">
+          <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] overflow-hidden shadow-sm divide-y divide-[#F5F2EA] dark:divide-white/5">
             <button
               type="button"
               onClick={() => onNavigateOperationalView('SEGUIMIENTO')}
-              className="w-full min-h-[58px] px-5 flex items-center gap-3.5 text-left hover:bg-[#F9FAFB] dark:hover:bg-white/5"
+              className="w-full min-h-[58px] px-5 flex items-center gap-3.5 text-left hover:bg-[#FAF7F0] dark:hover:bg-white/5"
             >
-              <Wallet className="w-5 h-5 text-[#07C160] shrink-0" />
-              <span className="flex-1 text-sm font-semibold text-[#111827] dark:text-white">
+              <Wallet className="w-5 h-5 text-[#16A34A] dark:text-[#4ADE80] shrink-0" />
+              <span className="flex-1 text-sm font-semibold text-[#041E42] dark:text-[#F5F2E9]">
                 {t.mePaymentsTracking}
               </span>
               <ChevronRight className="w-4 h-4 text-[#9CA3AF]" />
@@ -1768,10 +1768,10 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
             <button
               type="button"
               onClick={() => setMeSubview('FAVORITES')}
-              className="w-full min-h-[58px] px-5 flex items-center gap-3.5 text-left hover:bg-[#F9FAFB] dark:hover:bg-white/5"
+              className="w-full min-h-[58px] px-5 flex items-center gap-3.5 text-left hover:bg-[#FAF7F0] dark:hover:bg-white/5"
             >
-              <Bookmark className="w-5 h-5 text-[#FA9D3B] shrink-0" />
-              <span className="flex-1 text-sm font-semibold text-[#111827] dark:text-white">
+              <Bookmark className="w-5 h-5 text-[#8C7330] dark:text-[#F6C700] shrink-0" />
+              <span className="flex-1 text-sm font-semibold text-[#041E42] dark:text-[#F5F2E9]">
                 {t.meFavoritesReceipts}
               </span>
               <ChevronRight className="w-4 h-4 text-[#9CA3AF]" />
@@ -1779,10 +1779,10 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
             <button
               type="button"
               onClick={() => setDiscoverModal('MOMENTOS')}
-              className="w-full min-h-[58px] px-5 flex items-center gap-3.5 text-left hover:bg-[#F9FAFB] dark:hover:bg-white/5"
+              className="w-full min-h-[58px] px-5 flex items-center gap-3.5 text-left hover:bg-[#FAF7F0] dark:hover:bg-white/5"
             >
-              <ImageIcon className="w-5 h-5 text-[#1565F5] shrink-0" />
-              <span className="flex-1 text-sm font-semibold text-[#111827] dark:text-white">
+              <ImageIcon className="w-5 h-5 text-[#1D56F0] dark:text-[#60A5FA] shrink-0" />
+              <span className="flex-1 text-sm font-semibold text-[#041E42] dark:text-[#F5F2E9]">
                 {t.meMyPosts}
               </span>
               <ChevronRight className="w-4 h-4 text-[#9CA3AF]" />
@@ -1793,14 +1793,14 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                 setLangSearch('');
                 setLangModalOpen(true);
               }}
-              className="w-full min-h-[58px] px-5 flex items-center gap-3.5 text-left hover:bg-[#F9FAFB] dark:hover:bg-white/5"
+              className="w-full min-h-[58px] px-5 flex items-center gap-3.5 text-left hover:bg-[#FAF7F0] dark:hover:bg-white/5"
             >
-              <Globe2 className="w-5 h-5 text-[#07C160] shrink-0" />
+              <Globe2 className="w-5 h-5 text-[#16A34A] dark:text-[#4ADE80] shrink-0" />
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-[#111827] dark:text-white">
+                <p className="text-sm font-semibold text-[#041E42] dark:text-[#F5F2E9]">
                   {t.meLanguageItem}
                 </p>
-                <p className="text-xs text-[#6B7280] dark:text-slate-300 truncate">
+                <p className="text-xs text-[#4F5B69] dark:text-[#D5CBB8] truncate">
                   {usuario.idioma || 'Español (Perú)'}
                 </p>
               </div>
@@ -1809,10 +1809,10 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
             <button
               type="button"
               onClick={() => setMeSubview('SETTINGS')}
-              className="w-full min-h-[58px] px-5 flex items-center gap-3.5 text-left hover:bg-[#F9FAFB] dark:hover:bg-white/5"
+              className="w-full min-h-[58px] px-5 flex items-center gap-3.5 text-left hover:bg-[#FAF7F0] dark:hover:bg-white/5"
             >
-              <Settings className="w-5 h-5 text-[#2782D7] shrink-0" />
-              <span className="flex-1 text-sm font-semibold text-[#111827] dark:text-white">
+              <Settings className="w-5 h-5 text-[#1D56F0] dark:text-[#C8AE5E] shrink-0" />
+              <span className="flex-1 text-sm font-semibold text-[#041E42] dark:text-[#F5F2E9]">
                 {t.meSettingsItem}
               </span>
               <ChevronRight className="w-4 h-4 text-[#9CA3AF]" />
@@ -1821,23 +1821,23 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
         </>
       )}
 
-      {/* Sub-vista CONFIGURACIÓN (idéntica a las capturas de WeChat Configuración) */}
+      {/* Sub-vista CONFIGURACIÓN */}
       {meSubview === 'SETTINGS' && (
-        <div className="rounded-3xl border border-[#D8E2EC] dark:border-[#064666] bg-white dark:bg-[#052030] overflow-hidden shadow-sm">
-          <div className="px-4 py-3 bg-[#EDEDED] dark:bg-[#04334B] border-b border-black/5 dark:border-white/10 flex items-center gap-2">
+        <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] overflow-hidden shadow-sm">
+          <div className="px-4 py-3 bg-[#FAF7F0] dark:bg-[#0E150F] border-b border-[#E2D9C6] dark:border-[#C8AE5E]/20 flex items-center gap-2">
             <button
               type="button"
               onClick={() => setMeSubview('ROOT')}
-              className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-[#111827] dark:text-white"
+              className="min-h-[40px] min-w-[40px] rounded-xl flex items-center justify-center text-[#041E42] dark:text-[#F5F2E9]"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <h2 className="text-base font-bold text-[#111827] dark:text-white">{t.meSettingsTitle}</h2>
+            <h2 className="text-base font-bold text-[#041E42] dark:text-[#F5F2E9]">{t.meSettingsTitle}</h2>
           </div>
 
-          <div className="p-3 bg-[#EDEDED] dark:bg-[#032334] border-b border-black/5 dark:border-white/10">
-            <div className="flex items-center gap-2 px-3 rounded-xl bg-white dark:bg-[#052030]">
-              <Search className="w-4 h-4 text-[#9CA3AF]" />
+          <div className="p-3 bg-[#F5F2EA] dark:bg-[#18241A] border-b border-[#E2D9C6] dark:border-[#C8AE5E]/20">
+            <div className="flex items-center gap-2 px-3 rounded-xl bg-white dark:bg-[#141E16] border border-[#E2D9C6]/70 dark:border-[#C8AE5E]/20">
+              <Search className="w-4 h-4 text-[#4F5B69] dark:text-[#C8AE5E]" />
               <input
                 type="text"
                 value={settingsSearch}
@@ -1854,20 +1854,20 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
             </div>
           )}
 
-          <div className="divide-y divide-[#F3F4F6] dark:divide-white/5">
+          <div className="divide-y divide-[#F5F2EA] dark:divide-white/5">
             {settingsEntries.map((item) => (
               <button
                 key={item.id}
                 type="button"
                 onClick={item.action}
-                className="w-full min-h-[60px] px-5 py-2.5 flex items-center gap-3.5 text-left hover:bg-[#F9FAFB] dark:hover:bg-white/5"
+                className="w-full min-h-[60px] px-5 py-2.5 flex items-center gap-3.5 text-left hover:bg-[#FAF7F0] dark:hover:bg-white/5"
               >
-                <span className="w-9 h-9 rounded-xl bg-[#F3F4F6] dark:bg-[#031B29] flex items-center justify-center shrink-0">
+                <span className="w-9 h-9 rounded-xl bg-[#F5F2EA] dark:bg-[#18241A] flex items-center justify-center shrink-0">
                   {item.icon}
                 </span>
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-[#111827] dark:text-white">{item.label}</p>
-                  <p className="text-xs text-[#6B7280] dark:text-slate-300 truncate">{item.desc}</p>
+                  <p className="text-sm font-semibold text-[#041E42] dark:text-[#F5F2E9]">{item.label}</p>
+                  <p className="text-xs text-[#4F5B69] dark:text-[#D5CBB8] truncate">{item.desc}</p>
                 </div>
                 <ChevronRight className="w-4 h-4 text-[#9CA3AF]" />
               </button>
@@ -1875,18 +1875,18 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
           </div>
 
           {/* Botones finales: Cambiar de cuenta y Cerrar sesión */}
-          <div className="p-4 space-y-2.5 bg-[#F9FAFB] dark:bg-[#031B29] border-t border-black/5 dark:border-white/10">
+          <div className="p-4 space-y-2.5 bg-[#FAF7F0] dark:bg-[#0E150F] border-t border-[#E2D9C6] dark:border-[#C8AE5E]/20">
             <button
               type="button"
               onClick={onSwitchAccount}
-              className="w-full min-h-[48px] rounded-xl bg-white dark:bg-[#052030] border border-[#E5E7EB] dark:border-white/10 text-sm font-semibold text-[#111827] dark:text-white hover:bg-black/5"
+              className="w-full min-h-[48px] rounded-xl bg-white dark:bg-[#141E16] border border-[#D5CBB8] dark:border-[#C8AE5E]/25 text-sm font-semibold text-[#041E42] dark:text-[#F5F2E9] hover:bg-black/5 dark:hover:bg-white/5"
             >
               {t.meSwitchAccount}
             </button>
             <button
               type="button"
               onClick={onLogout}
-              className="w-full min-h-[48px] rounded-xl bg-white dark:bg-[#052030] border border-rose-200 dark:border-rose-700/40 text-sm font-bold text-rose-600 dark:text-rose-400 flex items-center justify-center gap-2 hover:bg-rose-50 dark:hover:bg-rose-950/30"
+              className="w-full min-h-[48px] rounded-xl bg-white dark:bg-[#141E16] border border-rose-200 dark:border-rose-700/40 text-sm font-bold text-rose-600 dark:text-rose-400 flex items-center justify-center gap-2 hover:bg-rose-50 dark:hover:bg-rose-950/30"
             >
               <LogOut className="w-4 h-4" />
               <span>{t.meLogout}</span>
@@ -1897,7 +1897,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
 
       {/* Sub-vista EDITAR PERFIL */}
       {meSubview === 'EDIT_PROFILE' && (
-        <div className="rounded-3xl border border-[#D8E2EC] dark:border-[#064666] bg-white dark:bg-[#052030] p-6 space-y-5 shadow-sm">
+        <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] p-6 space-y-5 shadow-sm">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -1906,7 +1906,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <h2 className="text-base font-bold">{t.mePersonalData}</h2>
+            <h2 className="text-base font-bold text-[#041E42] dark:text-[#F5F2E9]">{t.mePersonalData}</h2>
           </div>
 
           <form
@@ -1928,7 +1928,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                 required
                 value={editNombre}
                 onChange={(e) => setEditNombre(e.target.value)}
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D8E2EC] dark:border-white/15 bg-transparent text-sm"
+                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-transparent text-sm"
               />
             </div>
             <div>
@@ -1938,7 +1938,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                 value={editEstado}
                 onChange={(e) => setEditEstado(e.target.value)}
                 placeholder="Ej: De viaje por Cusco"
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D8E2EC] dark:border-white/15 bg-transparent text-sm"
+                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-transparent text-sm"
               />
             </div>
             <div>
@@ -1948,7 +1948,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                 value={editAvatar}
                 onChange={(e) => setEditAvatar(e.target.value)}
                 placeholder="https://..."
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D8E2EC] dark:border-white/15 bg-transparent text-sm"
+                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-transparent text-sm"
               />
             </div>
             <div>
@@ -1961,7 +1961,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                   onLanguageChange?.(nextLang);
                   void saveProfilePatch({ idioma: nextLang });
                 }}
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D8E2EC] dark:border-white/15 bg-white dark:bg-[#031622] text-sm"
+                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-white dark:bg-[#0E150F] text-sm"
               >
                 {LANGUAGES_LIST.filter((l) => l.id !== 'auto').map((l) => (
                   <option key={l.id} value={l.label}>
@@ -1970,11 +1970,11 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                 ))}
               </select>
             </div>
-            {profileMsg && <p className="text-xs text-[#07C160] font-semibold">{profileMsg}</p>}
+            {profileMsg && <p className="text-xs text-[#16A34A] dark:text-[#4ADE80] font-semibold">{profileMsg}</p>}
             <button
               type="submit"
               disabled={profileSaving}
-              className="w-full min-h-[46px] rounded-xl bg-[#07C160] text-white text-sm font-bold disabled:opacity-60"
+              className="w-full min-h-[46px] rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-sm font-bold disabled:opacity-60"
             >
               {profileSaving ? '...' : t.meSaveProfile}
             </button>
@@ -1984,7 +1984,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
 
       {/* Sub-vista SEGURIDAD DE LA CUENTA */}
       {meSubview === 'SECURITY' && (
-        <div className="rounded-3xl border border-[#D8E2EC] dark:border-[#064666] bg-white dark:bg-[#052030] p-6 space-y-5 shadow-sm">
+        <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] p-6 space-y-5 shadow-sm">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -1993,29 +1993,29 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <h2 className="text-base font-bold">Seguridad de la cuenta</h2>
+            <h2 className="text-base font-bold text-[#041E42] dark:text-[#F5F2E9]">Seguridad de la cuenta</h2>
           </div>
 
-          <div className="rounded-2xl bg-[#F7FAFC] dark:bg-[#031B29] p-4 space-y-2 text-xs">
+          <div className="rounded-2xl bg-[#FAF7F0] dark:bg-[#18241A] p-4 space-y-2 text-xs">
             <div className="flex justify-between">
-              <span className="text-[#6B7280] dark:text-slate-300">Documento sincronizado</span>
+              <span className="text-[#4F5B69] dark:text-[#D5CBB8]">Documento sincronizado</span>
               <span className="font-mono-tabular font-bold">
                 {usuario.documento_tipo} · {usuario.documento_numero}
               </span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#6B7280] dark:text-slate-300">WhatsApp validado</span>
-              <span className="font-mono-tabular font-bold text-[#07C160]">{usuario.whatsapp}</span>
+              <span className="text-[#4F5B69] dark:text-[#D5CBB8]">WhatsApp validado</span>
+              <span className="font-mono-tabular font-bold text-[#16A34A] dark:text-[#4ADE80]">{usuario.whatsapp}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-[#6B7280] dark:text-slate-300">ID La Chuspa</span>
+              <span className="text-[#4F5B69] dark:text-[#D5CBB8]">ID La Chuspa</span>
               <span className="font-mono-tabular">{usuario.wechat_id}</span>
             </div>
           </div>
 
           <form onSubmit={handleChangePassword} className="space-y-3.5">
             <h3 className="text-sm font-bold flex items-center gap-1.5">
-              <KeyRound className="w-4 h-4 text-[#07C160]" />
+              <KeyRound className="w-4 h-4 text-[#16A34A] dark:text-[#4ADE80]" />
               <span>Cambiar contraseña</span>
             </h3>
             <input
@@ -2024,7 +2024,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
               value={currPass}
               onChange={(e) => setCurrPass(e.target.value)}
               placeholder="Contraseña actual"
-              className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D8E2EC] dark:border-white/15 bg-transparent text-sm"
+              className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-transparent text-sm"
             />
             <input
               type="password"
@@ -2033,7 +2033,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
               value={newPass}
               onChange={(e) => setNewPass(e.target.value)}
               placeholder="Nueva contraseña (mín. 6 caracteres)"
-              className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D8E2EC] dark:border-white/15 bg-transparent text-sm"
+              className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-transparent text-sm"
             />
             <input
               type="password"
@@ -2042,13 +2042,13 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
               value={confirmPass}
               onChange={(e) => setConfirmPass(e.target.value)}
               placeholder="Confirmar nueva contraseña"
-              className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D8E2EC] dark:border-white/15 bg-transparent text-sm"
+              className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-transparent text-sm"
             />
-            {passMsg && <p className="text-xs font-semibold text-[#1565F5]">{passMsg}</p>}
+            {passMsg && <p className="text-xs font-semibold text-[#1D56F0] dark:text-[#60A5FA]">{passMsg}</p>}
             <button
               type="submit"
               disabled={passSaving}
-              className="w-full min-h-[46px] rounded-xl bg-[#04334B] text-[#F5C400] text-sm font-bold disabled:opacity-60"
+              className="w-full min-h-[46px] rounded-xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#F6C700] dark:text-white text-sm font-bold disabled:opacity-60"
             >
               {passSaving ? 'Actualizando...' : 'Actualizar contraseña'}
             </button>
@@ -2058,7 +2058,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
 
       {/* Sub-vista QR PERSONAL */}
       {meSubview === 'QR' && (
-        <div className="rounded-3xl border border-[#D8E2EC] dark:border-[#064666] bg-white dark:bg-[#052030] p-6 text-center space-y-4 shadow-sm">
+        <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] p-6 text-center space-y-4 shadow-sm">
           <div className="flex items-center gap-2 text-left">
             <button
               type="button"
@@ -2067,15 +2067,15 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <h2 className="text-base font-bold">Mi código QR La Chuspa</h2>
+            <h2 className="text-base font-bold text-[#041E42] dark:text-[#F5F2E9]">Mi código QR La Chuspa</h2>
           </div>
-          <div className="w-44 h-44 mx-auto rounded-2xl border-2 border-[#04334B] dark:border-[#F5C400] p-4 flex flex-col items-center justify-center gap-2 bg-[#F7FAFC] dark:bg-[#031B29]">
-            <QrCode className="w-24 h-24 text-[#04334B] dark:text-[#F5C400]" />
+          <div className="w-44 h-44 mx-auto rounded-2xl border-2 border-[#041E42] dark:border-[#C8AE5E] p-4 flex flex-col items-center justify-center gap-2 bg-[#FAF7F0] dark:bg-[#18241A]">
+            <QrCode className="w-24 h-24 text-[#041E42] dark:text-[#C8AE5E]" />
             <span className="text-[11px] font-mono-tabular font-bold truncate max-w-full">
               {usuario.wechat_id}
             </span>
           </div>
-          <p className="text-xs text-[#6B7280] dark:text-slate-300">
+          <p className="text-xs text-[#4F5B69] dark:text-[#D5CBB8]">
             Muestra este código en comercios o taxis asociados para asociar tu identidad {usuario.documento_tipo}{' '}
             {usuario.documento_numero}.
           </p>
@@ -2084,7 +2084,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
 
       {/* Sub-vista FAVORITOS / ACERCA */}
       {(meSubview === 'FAVORITES' || meSubview === 'ABOUT') && (
-        <div className="rounded-3xl border border-[#D8E2EC] dark:border-[#064666] bg-white dark:bg-[#052030] p-6 space-y-4 shadow-sm">
+        <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] p-6 space-y-4 shadow-sm">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -2093,13 +2093,13 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <h2 className="text-base font-bold">
+            <h2 className="text-base font-bold text-[#041E42] dark:text-[#F5F2E9]">
               {meSubview === 'ABOUT' ? 'Acerca de La Chuspa' : 'Favoritos y Comprobantes'}
             </h2>
           </div>
           {meSubview === 'ABOUT' ? (
-            <div className="text-xs text-[#4B5563] dark:text-slate-300 space-y-2 leading-relaxed">
-              <p className="font-bold text-sm text-[#04334B] dark:text-[#F5C400]">
+            <div className="text-xs text-[#4F5B69] dark:text-[#D5CBB8] space-y-2 leading-relaxed">
+              <p className="font-bold text-sm text-[#041E42] dark:text-[#C8AE5E]">
                 La Chuspa Cusco · Plataforma Multinegocio &amp; Concierge Digital
               </p>
               <p>
@@ -2107,7 +2107,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
               </p>
             </div>
           ) : (
-            <div className="text-xs text-[#4B5563] dark:text-slate-300 space-y-3">
+            <div className="text-xs text-[#4F5B69] dark:text-[#D5CBB8] space-y-3">
               <p>
                 Tus pedidos recientes y comprobantes electrónicos quedan vinculados a tu documento{' '}
                 <strong>
@@ -2118,7 +2118,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
               <button
                 type="button"
                 onClick={() => onNavigateOperationalView('SEGUIMIENTO')}
-                className="min-h-[42px] px-4 rounded-xl bg-[#04334B] text-[#F5C400] text-xs font-bold"
+                className="min-h-[42px] px-4 rounded-xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#F6C700] dark:text-white text-xs font-bold"
               >
                 Ir a Seguimiento y Comprobantes
               </button>
@@ -2135,40 +2135,40 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
           aria-label={t.authLangModalTitle}
           className="fixed inset-0 z-[1250] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="w-full max-w-md bg-white text-[#1C252C] rounded-3xl overflow-hidden shadow-2xl border border-[#E6DFD3]">
-            <div className="px-4 py-3 border-b border-[#E6DFD3] bg-[#FDFBF7] flex items-center justify-between">
+          <div className="w-full max-w-md bg-white dark:bg-[#141E16] text-[#041E42] dark:text-[#F5F2E9] rounded-3xl overflow-hidden shadow-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/30">
+            <div className="px-4 py-3 border-b border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-[#FAF7F0] dark:bg-[#0E150F] flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => setLangModalOpen(false)}
-                className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#5A6570]"
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center text-[#4F5B69] dark:text-[#D5CBB8]"
               >
                 <X className="w-5 h-5" />
               </button>
               <div className="text-center">
-                <h3 className="text-base font-bold text-[#04334B]">{t.authLangModalTitle}</h3>
-                <p className="text-[11px] text-[#5A6570]">{t.meLanguageDesc}</p>
+                <h3 className="text-base font-bold text-[#041E42] dark:text-[#C8AE5E]">{t.authLangModalTitle}</h3>
+                <p className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8]">{t.meLanguageDesc}</p>
               </div>
               <button
                 type="button"
                 onClick={() => setLangModalOpen(false)}
-                className="min-h-[36px] px-3 rounded-xl bg-[#07C160] text-white text-xs font-bold"
+                className="min-h-[36px] px-3 rounded-xl bg-[#16A34A] text-white text-xs font-bold"
               >
                 {t.close}
               </button>
             </div>
-            <div className="p-3 border-b border-[#EFECE6] bg-[#FAF8F5]">
-              <div className="flex items-center gap-2 px-3 rounded-xl bg-white border border-[#D5CBB8]">
-                <Search className="w-4 h-4 text-[#8A949E] shrink-0" />
+            <div className="p-3 border-b border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-[#FAF7F0] dark:bg-[#18241A]">
+              <div className="flex items-center gap-2 px-3 rounded-xl bg-white dark:bg-[#141E16] border border-[#D5CBB8] dark:border-[#C8AE5E]/25">
+                <Search className="w-4 h-4 text-[#4F5B69] dark:text-[#C8AE5E] shrink-0" />
                 <input
                   type="text"
                   value={langSearch}
                   onChange={(e) => setLangSearch(e.target.value)}
                   placeholder={t.authLangSearchPlaceholder}
-                  className="w-full min-w-0 min-h-[40px] bg-transparent text-sm text-[#1C252C] focus:outline-none"
+                  className="w-full min-w-0 min-h-[40px] bg-transparent text-sm text-[#041E42] dark:text-[#F5F2E9] focus:outline-none"
                 />
               </div>
             </div>
-            <div className="max-h-[60vh] overflow-y-auto divide-y divide-[#EFECE6]">
+            <div className="max-h-[60vh] overflow-y-auto divide-y divide-[#E2D9C6]/60 dark:divide-white/5">
               {filteredWorldLanguages.map((lang) => {
                 const active =
                   (usuario.idioma || 'Español (Perú)') === lang.label ||
@@ -2183,22 +2183,22 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                       void saveProfilePatch({ idioma: lang.label });
                       setLangModalOpen(false);
                     }}
-                    className="w-full min-h-[50px] px-4 flex items-center justify-between gap-3 text-left text-sm hover:bg-[#FAF8F5]"
+                    className="w-full min-h-[50px] px-4 flex items-center justify-between gap-3 text-left text-sm hover:bg-[#FAF7F0] dark:hover:bg-white/5"
                   >
                     <div className="flex items-center gap-2.5 min-w-0">
                       <span className="text-lg shrink-0">{lang.flag}</span>
                       <div className="min-w-0">
-                        <p className="font-medium text-[#1C252C] truncate">{lang.name}</p>
-                        <p className="text-[11px] text-[#5A6570] truncate">
+                        <p className="font-medium text-[#041E42] dark:text-[#F5F2E9] truncate">{lang.name}</p>
+                        <p className="text-[11px] text-[#4F5B69] dark:text-[#D5CBB8] truncate">
                           {lang.countryName} · {lang.countryIso}
                         </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
-                      <span className="font-mono-tabular text-xs font-semibold text-[#04334B] bg-[#FAF8F5] border border-[#E6DFD3] px-2 py-0.5 rounded-md">
+                      <span className="font-mono-tabular text-xs font-semibold text-[#041E42] dark:text-[#C8AE5E] bg-[#FAF7F0] dark:bg-[#18241A] border border-[#E2D9C6] dark:border-[#C8AE5E]/25 px-2 py-0.5 rounded-md">
                         {lang.dialCode}
                       </span>
-                      {active && <Check className="w-4 h-4 text-[#07C160]" />}
+                      {active && <Check className="w-4 h-4 text-[#16A34A] dark:text-[#4ADE80]" />}
                     </div>
                   </button>
                 );
