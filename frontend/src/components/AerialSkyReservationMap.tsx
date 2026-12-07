@@ -1,4 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   AdvancedMarker,
   APIProvider,
@@ -11,16 +13,22 @@ import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import {
   AlertCircle,
+  ArrowLeft,
+  BedDouble,
   Bus,
   Calendar,
   CarFront,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Clock,
   Compass,
   Crosshair,
   Hotel,
   Layers,
   MapPin,
+  Maximize2,
+  Minimize2,
   Navigation,
   Radar,
   SlidersHorizontal,
@@ -28,6 +36,12 @@ import {
   Truck,
   X,
 } from 'lucide-react';
+import { resolveHotelRoomPhotos } from '../lib/hotelCatalogMedia.ts';
+import {
+  playArcadeMenuConfirm,
+  playArcadeMenuWhoosh,
+  playPokemonMapEnter,
+} from '../lib/notificationSounds.ts';
 import {
   AERIAL_DATE_OPTIONS,
   AERIAL_RADIUS_OPTIONS_KM,
@@ -35,14 +49,17 @@ import {
   AERIAL_TYPE_FILTER_LABELS,
   filterAndSortReservableUnits,
   findNearbyAvailableAlternatives,
+  ROOM_TYPE_FILTER_LABELS,
   type AerialTypeFilter,
   type FilteredReservableRow,
+  type RoomTypeFilter,
 } from '../lib/reservableUnits.ts';
 import type {
   ReservableDateKey,
   ReservableShiftKey,
   ReservableUnit,
   ReservableUnitType,
+  RoomItem,
 } from '../types.ts';
 
 const MAPS_API_KEY = String(
@@ -57,20 +74,30 @@ export interface AerialSkyReservationMapProps {
   onRequestGps?: () => void;
   typeFilter: AerialTypeFilter;
   onChangeTypeFilter: (next: AerialTypeFilter) => void;
+  roomFilter?: RoomTypeFilter;
+  onChangeRoomFilter?: (next: RoomTypeFilter) => void;
   radiusKm: number;
   onChangeRadiusKm: (km: number) => void;
   dateFilter: ReservableDateKey;
   onChangeDateFilter: (next: ReservableDateKey) => void;
   shiftFilter: ReservableShiftKey;
   onChangeShiftFilter: (next: ReservableShiftKey) => void;
-  onOpenUnitModal: (unit: ReservableUnit) => void;
+  onOpenUnitModal: (unit: ReservableUnit, preselectedRoomId?: string | null) => void;
   embedded?: boolean;
+  fullScreenDefault?: boolean;
+  onExitFullScreen?: () => void;
+  onSwitchToView?: (target: 'FLIPCARD' | 'BENTO_MAP') => void;
+  onOpenRoller?: () => void;
+  onOpenCoverFlow?: () => void;
 }
 
-function formatUnitPinPrice(unit: ReservableUnit): string {
+function formatUnitPinPrice(unit: ReservableUnit, roomFilter: RoomTypeFilter = 'all'): string {
   if (!unit.isAvailable) return 'Sin cupo';
   if (unit.priceFrom <= 0) return 'Ver carta';
-  return `S/ ${unit.priceFrom}`;
+  if (unit.type === 'hotel' && roomFilter !== 'all') {
+    return `${roomFilter} S/ ${Math.round(unit.priceFrom)}`;
+  }
+  return `S/ ${Math.round(unit.priceFrom)}`;
 }
 
 function formatUnitTablePrice(unit: ReservableUnit): string {
@@ -129,7 +156,7 @@ function zoomForRadiusKm(radiusKm: number): number {
   if (radiusKm <= 1) return 15;
   if (radiusKm <= 3) return 14;
   if (radiusKm <= 5) return 13;
-  if (radiusKm <= 10) return 12;
+  if (radiusKm <= 10) return 12.5;
   return 11;
 }
 
@@ -139,6 +166,7 @@ const GoogleAerialScene: React.FC<{
   userLng: number;
   radiusKm: number;
   selectedId: string | null;
+  roomFilter: RoomTypeFilter;
   skyTilt: boolean;
   satelliteLayer: boolean;
   onSelectUnit: (unit: ReservableUnit) => void;
@@ -148,6 +176,7 @@ const GoogleAerialScene: React.FC<{
   userLng,
   radiusKm,
   selectedId,
+  roomFilter,
   skyTilt,
   satelliteLayer,
   onSelectUnit,
@@ -201,7 +230,7 @@ const GoogleAerialScene: React.FC<{
     if (!map) return;
     map.setTilt(skyTilt ? 45 : 0);
     map.setHeading(skyTilt ? 18 : 0);
-    map.setZoom(zoomForRadiusKm(radiusKm));
+    map.setZoom(Math.round(zoomForRadiusKm(radiusKm)));
     map.panTo({ lat: userLat, lng: userLng });
   }, [map, skyTilt, radiusKm, userLat, userLng]);
 
@@ -216,13 +245,13 @@ const GoogleAerialScene: React.FC<{
   return (
     <GoogleMap
       defaultCenter={{ lat: userLat, lng: userLng }}
-      defaultZoom={zoomForRadiusKm(radiusKm)}
+      defaultZoom={Math.round(zoomForRadiusKm(radiusKm))}
       mapId="DEMO_MAP_ID"
       mapTypeId={satelliteLayer ? 'hybrid' : 'roadmap'}
       tilt={skyTilt ? 45 : 0}
       heading={skyTilt ? 18 : 0}
       gestureHandling="greedy"
-      disableDefaultUI={false}
+      disableDefaultUI={true}
       style={{ width: '100%', height: '100%' }}
     >
       <AdvancedMarker position={{ lat: userLat, lng: userLng }} title="Tu ubicación GPS">
@@ -260,7 +289,7 @@ const GoogleAerialScene: React.FC<{
               )}
               <UnitTypeIcon type={unit.type} className="w-3.5 h-3.5 relative z-10 shrink-0" />
               <span className="relative z-10 font-mono-tabular whitespace-nowrap">
-                {formatUnitPinPrice(unit)}
+                {formatUnitPinPrice(unit, roomFilter)}
               </span>
             </button>
           </AdvancedMarker>
@@ -276,8 +305,10 @@ const LeafletAerialScene: React.FC<{
   userLng: number;
   radiusKm: number;
   selectedId: string | null;
+  roomFilter: RoomTypeFilter;
   skyTilt: boolean;
   satelliteLayer: boolean;
+  zoomDeltaSignal: number;
   onSelectUnit: (unit: ReservableUnit) => void;
 }> = ({
   units,
@@ -285,8 +316,10 @@ const LeafletAerialScene: React.FC<{
   userLng,
   radiusKm,
   selectedId,
+  roomFilter,
   skyTilt,
   satelliteLayer,
+  zoomDeltaSignal,
   onSelectUnit,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -296,6 +329,7 @@ const LeafletAerialScene: React.FC<{
   const circleRef = useRef<L.Circle | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
   const onSelectRef = useRef(onSelectUnit);
+  const prevZoomSignalRef = useRef(0);
 
   useEffect(() => {
     onSelectRef.current = onSelectUnit;
@@ -309,10 +343,21 @@ const LeafletAerialScene: React.FC<{
       zoomControl: false,
       attributionControl: false,
     });
-    L.control.zoom({ position: 'bottomright' }).addTo(map);
     layerGroupRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
+
+    const ro =
+      typeof ResizeObserver !== 'undefined'
+        ? new ResizeObserver(() => {
+            map.invalidateSize({ animate: false });
+          })
+        : null;
+    if (ro && containerRef.current) {
+      ro.observe(containerRef.current);
+    }
+
     return () => {
+      ro?.disconnect();
       map.remove();
       mapRef.current = null;
       tileLayerRef.current = null;
@@ -321,6 +366,15 @@ const LeafletAerialScene: React.FC<{
       layerGroupRef.current = null;
     };
   }, []);
+
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map || zoomDeltaSignal === prevZoomSignalRef.current) return;
+    const diff = zoomDeltaSignal - prevZoomSignalRef.current;
+    prevZoomSignalRef.current = zoomDeltaSignal;
+    if (diff > 0) map.zoomIn();
+    else if (diff < 0) map.zoomOut();
+  }, [zoomDeltaSignal]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -386,7 +440,6 @@ const LeafletAerialScene: React.FC<{
     if (!group) return;
     group.clearLayers();
 
-    // Marcador GPS Usuario
     const userIcon = L.divIcon({
       className: 'cusco-leaflet-pin',
       iconSize: [34, 34],
@@ -400,7 +453,6 @@ const LeafletAerialScene: React.FC<{
     });
     L.marker([userLat, userLng], { icon: userIcon, zIndexOffset: 900 }).addTo(group);
 
-    // Marcadores de Unidades / Hoteles / Servicios
     units.forEach(({ unit }) => {
       const isSelected = selectedId === unit.id;
       const bg = !unit.isAvailable ? '#E11D48' : isSelected ? '#F6C700' : '#16A34A';
@@ -409,11 +461,11 @@ const LeafletAerialScene: React.FC<{
       const pulseHtml = unit.isAvailable
         ? `<span style="position:absolute;inset:-5px;border-radius:16px;background:rgba(22,163,74,0.36);animation:chuspa-pulse-ring 2.1s infinite;pointer-events:none;"></span>`
         : '';
-      const shortPrice = formatUnitPinPrice(unit);
+      const shortPrice = formatUnitPinPrice(unit, roomFilter);
       const pinIcon = L.divIcon({
         className: 'cusco-leaflet-pin',
-        iconSize: [122, 42],
-        iconAnchor: [61, 21],
+        iconSize: [128, 42],
+        iconAnchor: [64, 21],
         html: `
           <div style="position:relative;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:14px;background:${bg};color:${fg};border:2px solid ${border};box-shadow:0 10px 22px rgba(4,30,66,0.36);font-family:var(--font-sans);font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;transform:${isSelected ? 'scale(1.09)' : 'scale(1)'};">
             ${pulseHtml}
@@ -428,7 +480,7 @@ const LeafletAerialScene: React.FC<{
       }).addTo(group);
       marker.on('click', () => onSelectRef.current(unit));
     });
-  }, [units, userLat, userLng, selectedId]);
+  }, [units, userLat, userLng, selectedId, roomFilter]);
 
   return (
     <div
@@ -443,7 +495,7 @@ const LeafletAerialScene: React.FC<{
         style={
           skyTilt
             ? {
-                transform: 'rotateX(22deg) scale(1.16)',
+                transform: 'rotateX(20deg) scale(1.14)',
                 transformOrigin: '50% 60%',
               }
             : { transform: 'none' }
@@ -489,6 +541,8 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
   onRequestGps,
   typeFilter,
   onChangeTypeFilter,
+  roomFilter = 'all',
+  onChangeRoomFilter,
   radiusKm,
   onChangeRadiusKm,
   dateFilter,
@@ -497,11 +551,25 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
   onChangeShiftFilter,
   onOpenUnitModal,
   embedded = false,
+  fullScreenDefault = true,
+  onExitFullScreen,
+  onSwitchToView,
+  onOpenRoller,
+  onOpenCoverFlow,
 }) => {
+  const [isFullScreen, setIsFullScreen] = useState(fullScreenDefault);
   const [skyTilt, setSkyTilt] = useState(true);
   const [satelliteLayer, setSatelliteLayer] = useState(true);
   const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
-  const [mobileControlsOpen, setMobileControlsOpen] = useState(false);
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [dockExpanded, setDockExpanded] = useState(false);
+  const [zoomSignal, setZoomSignal] = useState(0);
+
+  useEffect(() => {
+    if (isFullScreen) {
+      playPokemonMapEnter();
+    }
+  }, [isFullScreen]);
 
   const filteredRows = useMemo(
     () =>
@@ -513,8 +581,9 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
         typeFilter,
         dateFilter,
         shiftFilter,
+        roomFilter,
       }),
-    [units, userLat, userLng, radiusKm, typeFilter, dateFilter, shiftFilter]
+    [units, userLat, userLng, radiusKm, typeFilter, dateFilter, shiftFilter, roomFilter]
   );
 
   const selectedRow = useMemo(
@@ -524,23 +593,101 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
 
   const nearbyAlternatives = useMemo(() => {
     if (!selectedRow || selectedRow.unit.isAvailable) return [];
-    return findNearbyAvailableAlternatives(selectedRow.unit, units, Math.max(radiusKm, 25));
-  }, [selectedRow, units, radiusKm]);
+    return findNearbyAvailableAlternatives(
+      selectedRow.unit,
+      units,
+      Math.max(radiusKm, 25),
+      roomFilter
+    );
+  }, [selectedRow, units, radiusKm, roomFilter]);
 
-  const availableCount = useMemo(
-    () => filteredRows.filter((r) => r.unit.isAvailable).length,
+  const availableRows = useMemo(
+    () => filteredRows.filter((r) => r.effectiveAvailable),
     [filteredRows]
   );
 
+  // Lista comparativa desglosada: si es búsqueda de hoteles / habitaciones (ej. "Doble"), muestra exactamente las habitaciones que coinciden por hotel
+  interface ComparativeRoomRow {
+    key: string;
+    unit: ReservableUnit;
+    room?: RoomItem;
+    distanceKm: number;
+    price: number;
+    title: string;
+    subtitle: string;
+    badgeText: string;
+    thumbUrl?: string;
+  }
+
+  const comparativeGreenItems = useMemo<ComparativeRoomRow[]>(() => {
+    const isHotelOrRoomSearch = typeFilter === 'hotel' || roomFilter !== 'all';
+    const items: ComparativeRoomRow[] = [];
+
+    for (const row of availableRows) {
+      if (isHotelOrRoomSearch && row.unit.type === 'hotel' && row.unit.rooms) {
+        const roomsPool =
+          roomFilter !== 'all'
+            ? row.unit.rooms.filter(
+                (r) => r.roomType === roomFilter && r.status === 'available'
+              )
+            : row.unit.rooms.filter((r) => r.status === 'available');
+
+        for (const rm of roomsPool) {
+          const thumb = resolveHotelRoomPhotos(rm, row.unit.zone)[0]?.url;
+          items.push({
+            key: `${row.unit.id}-${rm.id}`,
+            unit: row.unit,
+            room: rm,
+            distanceKm: row.distanceKm,
+            price: rm.price,
+            title: rm.label,
+            subtitle: `${row.unit.businessName || row.unit.name} · ${rm.bedSummary || rm.roomType || 'Hab.'}`,
+            badgeText: `${row.distanceKm.toFixed(1)} km · ${(rm.amenities || []).slice(0, 2).join(' · ')}`,
+            thumbUrl: thumb,
+          });
+        }
+      } else {
+        items.push({
+          key: row.unit.id,
+          unit: row.unit,
+          distanceKm: row.distanceKm,
+          price: row.effectivePriceFrom,
+          title: row.unit.name,
+          subtitle: `${unitTypeBadgeLabel(row.unit.type)} · ${row.remainingUnitsLabel}`,
+          badgeText: `${row.distanceKm.toFixed(1)} km · ${row.unit.zone || 'Cusco'}`,
+        });
+      }
+    }
+
+    if (isHotelOrRoomSearch) {
+      items.sort((a, b) => a.price - b.price || a.distanceKm - b.distanceKm);
+    }
+    return items;
+  }, [availableRows, typeFilter, roomFilter]);
+
   const handlePinSelect = (unit: ReservableUnit) => {
+    playArcadeMenuConfirm();
     setSelectedUnitId(unit.id);
     if (unit.isAvailable) {
-      onOpenUnitModal(unit);
+      onOpenUnitModal(unit, null);
     }
   };
 
-  const mapContent = (
-    <div className="relative h-[430px] sm:h-[500px] rounded-2xl overflow-hidden border border-[#C8AE5E]/40 dark:border-[#C8AE5E]/35 shadow-xl bg-[#0E150F]">
+  const handleExitFullScreen = () => {
+    playArcadeMenuWhoosh();
+    setIsFullScreen(false);
+    onExitFullScreen?.();
+  };
+
+  const renderMapViewport = (fullMode: boolean) => (
+    <div
+      className={
+        fullMode
+          ? 'fixed inset-0 z-[1050] w-screen h-[100dvh] bg-[#0E150F] overflow-hidden poke-map-iris'
+          : 'relative h-[430px] sm:h-[520px] rounded-2xl overflow-hidden border border-[#C8AE5E]/40 dark:border-[#C8AE5E]/35 shadow-xl bg-[#0E150F]'
+      }
+    >
+      {/* Mapa Base Google / Leaflet */}
       {MAPS_API_KEY ? (
         <APIProvider apiKey={MAPS_API_KEY}>
           <GoogleApiWrapper apiKey={MAPS_API_KEY}>
@@ -552,6 +699,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                   userLng={userLng}
                   radiusKm={radiusKm}
                   selectedId={selectedUnitId}
+                  roomFilter={roomFilter}
                   skyTilt={skyTilt}
                   satelliteLayer={satelliteLayer}
                   onSelectUnit={handlePinSelect}
@@ -563,8 +711,10 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                   userLng={userLng}
                   radiusKm={radiusKm}
                   selectedId={selectedUnitId}
+                  roomFilter={roomFilter}
                   skyTilt={skyTilt}
                   satelliteLayer={satelliteLayer}
+                  zoomDeltaSignal={zoomSignal}
                   onSelectUnit={handlePinSelect}
                 />
               )
@@ -578,104 +728,470 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
           userLng={userLng}
           radiusKm={radiusKm}
           selectedId={selectedUnitId}
+          roomFilter={roomFilter}
           skyTilt={skyTilt}
           satelliteLayer={satelliteLayer}
+          zoomDeltaSignal={zoomSignal}
           onSelectUnit={handlePinSelect}
         />
       )}
 
-      {/* HUD Superior Izquierdo */}
-      <div className="pointer-events-none absolute top-3 left-3 z-[420] flex flex-wrap items-center gap-1.5 max-w-[75%]">
-        <div className="px-3 py-1.5 rounded-xl bg-[#041E42]/90 dark:bg-[#0E150F]/92 border border-[#F6C700]/45 text-[#FAF7F0] text-[11px] font-bold flex items-center gap-1.5 shadow-lg backdrop-blur-md">
-          <Radar className="w-3.5 h-3.5 text-[#F6C700] shrink-0" />
-          <span>Sky View · Radio {radiusKm} km</span>
-          <span className="text-[#F6C700] font-mono-tabular">
-            · {availableCount}/{filteredRows.length} disp.
-          </span>
+      {/* Onda Radar Pokémon de Apertura */}
+      {fullMode && (
+        <span
+          aria-hidden="true"
+          className="pointer-events-none fixed left-1/2 top-1/2 w-[55vmax] h-[55vmax] rounded-full border-2 border-[#4ADE80]/65 bg-emerald-400/10 poke-radar-wave z-[410]"
+        />
+      )}
+
+      {/* ================================================================== */}
+      {/* HUD SUPERIOR TÁCTICO NO SUPERPUESTO (Street Fighter Arcade Bar)    */}
+      {/* ================================================================== */}
+      <div className="pointer-events-none fixed sm:absolute top-0 inset-x-0 z-[430] p-2.5 sm:p-4 flex items-start justify-between gap-2">
+        {/* Columna Izquierda: Volver / Estado Radar / Chips rápidos */}
+        <div className="pointer-events-auto flex flex-col items-start gap-1.5 max-w-[calc(100%-122px)] sm:max-w-[70%] sf-fly-left">
+          <div className="flex flex-wrap items-center gap-1.5">
+            {fullMode ? (
+              <button
+                type="button"
+                onClick={handleExitFullScreen}
+                className="min-h-[40px] px-3 rounded-xl bg-[#041E42]/92 hover:bg-[#0A2B5C] border border-[#F6C700]/75 text-[#F6C700] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-lg backdrop-blur-md sf-arcade-btn"
+              >
+                <ArrowLeft className="w-4 h-4 shrink-0" />
+                <span>Volver</span>
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  playPokemonMapEnter();
+                  setIsFullScreen(true);
+                }}
+                className="min-h-[40px] px-3 rounded-xl bg-[#041E42]/92 border border-[#F6C700]/75 text-[#F6C700] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-lg backdrop-blur-md sf-arcade-btn"
+              >
+                <Maximize2 className="w-3.5 h-3.5 shrink-0" />
+                <span>Pantalla Completa</span>
+              </button>
+            )}
+
+            <div className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#0E150F]/88 border border-[#4ADE80]/55 text-[#FAF7F0] text-[11px] font-bold flex items-center gap-1.5 shadow-lg backdrop-blur-md">
+              <Radar className="w-3.5 h-3.5 text-[#4ADE80] shrink-0" />
+              <span className="truncate">
+                {roomFilter !== 'all'
+                  ? `${roomFilter} · ${radiusKm} km`
+                  : `Radio ${radiusKm} km`}
+              </span>
+              <span className="px-1.5 py-0.5 rounded-md bg-[#16A34A] text-white font-mono-tabular text-[10px] font-black shrink-0">
+                {availableRows.length} disp.
+              </span>
+            </div>
+          </div>
+
+          {/* Cambiadores rápidos Street Fighter (Flipcard / Bento) en desktop/tablet */}
+          {fullMode && (onSwitchToView || onOpenRoller || onOpenCoverFlow) && (
+            <div className="hidden md:flex flex-wrap items-center gap-1.5">
+              {onSwitchToView && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playArcadeMenuWhoosh();
+                      setIsFullScreen(false);
+                      onSwitchToView('FLIPCARD');
+                    }}
+                    className="min-h-[34px] px-3 rounded-lg bg-[#041E42]/85 hover:bg-[#0A2B5C] border border-white/20 text-white text-[11px] font-bold shadow backdrop-blur-md sf-arcade-btn"
+                  >
+                    Dynamic Flipcard
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playArcadeMenuWhoosh();
+                      setIsFullScreen(false);
+                      onSwitchToView('BENTO_MAP');
+                    }}
+                    className="min-h-[34px] px-3 rounded-lg bg-[#041E42]/85 hover:bg-[#0A2B5C] border border-white/20 text-white text-[11px] font-bold shadow backdrop-blur-md sf-arcade-btn"
+                  >
+                    Bento + Mapa
+                  </button>
+                </>
+              )}
+              {onOpenRoller && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playArcadeMenuWhoosh();
+                    setIsFullScreen(false);
+                    onOpenRoller();
+                  }}
+                  className="min-h-[34px] px-3 rounded-lg bg-[#041E42]/85 hover:bg-[#0A2B5C] border border-white/20 text-white text-[11px] font-bold shadow backdrop-blur-md sf-arcade-btn"
+                >
+                  Rollo
+                </button>
+              )}
+              {onOpenCoverFlow && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    playArcadeMenuWhoosh();
+                    setIsFullScreen(false);
+                    onOpenCoverFlow();
+                  }}
+                  className="min-h-[34px] px-3 rounded-lg bg-[#041E42]/85 hover:bg-[#0A2B5C] border border-white/20 text-white text-[11px] font-bold shadow backdrop-blur-md sf-arcade-btn"
+                >
+                  Cover Flow 3D
+                </button>
+              )}
+            </div>
+          )}
+        </div>
+
+        {/* Columna Derecha: Rail de Herramientas (Cero superposición en móvil) */}
+        <div className="pointer-events-auto flex flex-col items-end gap-1.5 shrink-0 sf-fly-right">
+          <button
+            type="button"
+            onClick={() => {
+              playArcadeMenuConfirm();
+              setFiltersOpen((v) => !v);
+            }}
+            className="min-h-[40px] px-3 rounded-xl bg-[#F6C700] hover:bg-[#E4B800] border border-[#041E42]/30 text-[#041E42] text-[11px] font-black flex items-center gap-1.5 shadow-lg sf-arcade-btn"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
+            <span>Filtros · {radiusKm} km</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playArcadeMenuConfirm();
+              setSkyTilt((v) => !v);
+            }}
+            className={`min-h-[36px] px-2.5 rounded-xl border text-[11px] font-extrabold flex items-center gap-1.5 shadow-md backdrop-blur-md sf-arcade-btn ${
+              skyTilt
+                ? 'bg-[#041E42]/92 border-[#F6C700]/60 text-[#F6C700]'
+                : 'bg-white/95 border-[#E2D9C6] text-[#041E42]'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5 shrink-0" />
+            <span>{skyTilt ? 'Sky 45°' : '2D'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              playArcadeMenuConfirm();
+              setSatelliteLayer((v) => !v);
+            }}
+            className="min-h-[36px] px-2.5 rounded-xl bg-white/95 dark:bg-[#141E16]/95 border border-[#E2D9C6] dark:border-[#C8AE5E]/30 text-[#041E42] dark:text-[#F5F2E9] text-[11px] font-bold flex items-center gap-1.5 shadow-md backdrop-blur-md sf-arcade-btn"
+          >
+            <Layers className="w-3.5 h-3.5 text-[#8C7330] dark:text-[#C8AE5E] shrink-0" />
+            <span>{satelliteLayer ? 'Satélite' : 'Mapa'}</span>
+          </button>
+
+          {onRequestGps && (
+            <button
+              type="button"
+              onClick={() => {
+                playArcadeMenuConfirm();
+                onRequestGps();
+              }}
+              className={`min-h-[36px] px-2.5 rounded-xl border text-[11px] font-bold flex items-center gap-1.5 shadow-md backdrop-blur-md sf-arcade-btn ${
+                gpsLive
+                  ? 'bg-[#1D56F0] border-[#93C5FD] text-white'
+                  : 'bg-white/95 dark:bg-[#141E16]/95 border-[#E2D9C6] dark:border-[#C8AE5E]/30 text-[#041E42] dark:text-[#F5F2E9]'
+              }`}
+            >
+              <Crosshair className="w-3.5 h-3.5 shrink-0" />
+              <span>{gpsLive ? 'GPS Vivo' : 'Mi GPS'}</span>
+            </button>
+          )}
+
+          {!MAPS_API_KEY && (
+            <div className="flex items-center gap-1 bg-white/95 dark:bg-[#141E16]/95 rounded-xl border border-[#E2D9C6] dark:border-[#C8AE5E]/30 p-0.5 shadow-md">
+              <button
+                type="button"
+                aria-label="Acercar mapa"
+                onClick={() => setZoomSignal((z) => z + 1)}
+                className="w-8 h-8 rounded-lg flex items-center justify-center font-black text-sm text-[#041E42] dark:text-[#F5F2E9] hover:bg-black/5"
+              >
+                +
+              </button>
+              <button
+                type="button"
+                aria-label="Alejar mapa"
+                onClick={() => setZoomSignal((z) => z - 1)}
+                className="w-8 h-8 rounded-lg flex items-center justify-center font-black text-sm text-[#041E42] dark:text-[#F5F2E9] hover:bg-black/5"
+              >
+                −
+              </button>
+            </div>
+          )}
+
+          {fullMode && (
+            <button
+              type="button"
+              aria-label="Minimizar mapa"
+              onClick={handleExitFullScreen}
+              className="min-h-[34px] px-2.5 rounded-xl bg-black/65 hover:bg-black/85 border border-white/25 text-white text-[10px] font-bold flex items-center gap-1 backdrop-blur-md"
+            >
+              <Minimize2 className="w-3 h-3" />
+              <span>Vista Normal</span>
+            </button>
+          )}
         </div>
       </div>
 
-      {/* Controles Flotantes Superior Derecho */}
-      <div className="absolute top-3 right-3 z-[420] flex flex-col gap-1.5">
-        <button
-          type="button"
-          onClick={() => setSkyTilt((v) => !v)}
-          className={`min-h-[38px] px-3 rounded-xl border text-[11px] font-extrabold flex items-center gap-1.5 shadow-lg backdrop-blur-md transition-colors ${
-            skyTilt
-              ? 'bg-[#041E42]/92 border-[#F6C700]/60 text-[#F6C700]'
-              : 'bg-white/95 dark:bg-[#141E16]/95 border-[#E2D9C6] dark:border-[#C8AE5E]/30 text-[#041E42] dark:text-[#F5F2E9]'
-          }`}
-        >
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>{skyTilt ? 'Sky 45°' : 'Cenital 2D'}</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setSatelliteLayer((v) => !v)}
-          className="min-h-[38px] px-3 rounded-xl bg-white/95 dark:bg-[#141E16]/95 border border-[#E2D9C6] dark:border-[#C8AE5E]/30 text-[#041E42] dark:text-[#F5F2E9] text-[11px] font-bold flex items-center gap-1.5 shadow-lg backdrop-blur-md"
-        >
-          <Layers className="w-3.5 h-3.5 text-[#8C7330] dark:text-[#C8AE5E]" />
-          <span>{satelliteLayer ? 'Satélite' : 'Vector'}</span>
-        </button>
-
-        {onRequestGps && (
-          <button
-            type="button"
-            onClick={onRequestGps}
-            className={`min-h-[38px] px-3 rounded-xl border text-[11px] font-bold flex items-center gap-1.5 shadow-lg backdrop-blur-md ${
-              gpsLive
-                ? 'bg-[#1D56F0] border-[#93C5FD] text-white'
-                : 'bg-white/95 dark:bg-[#141E16]/95 border-[#E2D9C6] dark:border-[#C8AE5E]/30 text-[#041E42] dark:text-[#F5F2E9]'
-            }`}
+      {/* ================================================================== */}
+      {/* CAJÓN DE FILTROS FLY-IN ESTILO STREET FIGHTER                      */}
+      {/* ================================================================== */}
+      <AnimatePresence>
+        {filtersOpen && (
+          <motion.div
+            initial={{ opacity: 0, x: -48, skewX: -4 }}
+            animate={{ opacity: 1, x: 0, skewX: 0 }}
+            exit={{ opacity: 0, x: -48, skewX: -4 }}
+            transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+            className="fixed sm:absolute top-16 left-2.5 right-2.5 sm:right-auto sm:w-[360px] z-[460] max-h-[65dvh] overflow-y-auto rounded-2xl bg-[#0E150F]/95 border-2 border-[#F6C700]/65 text-[#FAF7F0] p-4 shadow-2xl backdrop-blur-xl space-y-4"
           >
-            <Crosshair className="w-3.5 h-3.5" />
-            <span>{gpsLive ? 'GPS Vivo' : 'Mi GPS'}</span>
-          </button>
+            <div className="flex items-center justify-between border-b border-white/12 pb-2">
+              <span className="text-xs font-black uppercase tracking-wider text-[#F6C700] flex items-center gap-1.5">
+                <SlidersHorizontal className="w-3.5 h-3.5" /> Radar Táctico · Filtros
+              </span>
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(false)}
+                className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center text-white"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Radio en km */}
+            <div className="space-y-1.5">
+              <span className="text-[10px] uppercase tracking-wider font-bold text-[#C8AE5E]">
+                Radio de búsqueda ({radiusKm} km)
+              </span>
+              <div className="grid grid-cols-5 gap-1.5">
+                {AERIAL_RADIUS_OPTIONS_KM.map((km) => (
+                  <button
+                    key={km}
+                    type="button"
+                    onClick={() => {
+                      playArcadeMenuConfirm();
+                      onChangeRadiusKm(km);
+                    }}
+                    className={`min-h-[38px] rounded-xl font-mono-tabular text-xs font-extrabold border ${
+                      radiusKm === km
+                        ? 'bg-[#F6C700] border-[#F6C700] text-[#041E42]'
+                        : 'bg-white/8 border-white/15 text-white hover:border-[#F6C700]/60'
+                    }`}
+                  >
+                    {km}km
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Tipo de Recurso */}
+            <div className="space-y-1.5">
+              <span className="text-[10px] uppercase tracking-wider font-bold text-[#C8AE5E]">
+                Categoría
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {(Object.keys(AERIAL_TYPE_FILTER_LABELS) as AerialTypeFilter[]).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => {
+                      playArcadeMenuConfirm();
+                      onChangeTypeFilter(key);
+                    }}
+                    className={`min-h-[36px] px-3 rounded-xl border text-xs font-bold ${
+                      typeFilter === key
+                        ? 'bg-[#16A34A] border-[#4ADE80] text-white'
+                        : 'bg-white/8 border-white/15 text-white/90'
+                    }`}
+                  >
+                    {AERIAL_TYPE_FILTER_LABELS[key]}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Tipo de Habitación cuando hay hoteles */}
+            {(typeFilter === 'hotel' || typeFilter === 'all') && onChangeRoomFilter && (
+              <div className="space-y-1.5">
+                <span className="text-[10px] uppercase tracking-wider font-bold text-[#C8AE5E]">
+                  Tipo de Habitación (Hoteles)
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {(Object.keys(ROOM_TYPE_FILTER_LABELS) as RoomTypeFilter[]).map((rk) => (
+                    <button
+                      key={rk}
+                      type="button"
+                      onClick={() => {
+                        playArcadeMenuConfirm();
+                        onChangeRoomFilter(rk);
+                        if (rk !== 'all') onChangeTypeFilter('hotel');
+                      }}
+                      className={`min-h-[36px] px-3 rounded-xl border text-xs font-bold ${
+                        roomFilter === rk
+                          ? 'bg-[#F6C700] border-[#F6C700] text-[#041E42]'
+                          : 'bg-white/8 border-white/15 text-white/90'
+                      }`}
+                    >
+                      {ROOM_TYPE_FILTER_LABELS[rk]}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Fecha */}
+            <div className="space-y-1.5">
+              <span className="text-[10px] uppercase tracking-wider font-bold text-[#C8AE5E]">
+                Fecha
+              </span>
+              <div className="grid grid-cols-3 gap-1.5">
+                {AERIAL_DATE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => {
+                      playArcadeMenuConfirm();
+                      onChangeDateFilter(opt.key);
+                    }}
+                    className={`min-h-[36px] rounded-xl border text-xs font-bold ${
+                      dateFilter === opt.key
+                        ? 'bg-[#F6C700] border-[#F6C700] text-[#041E42]'
+                        : 'bg-white/8 border-white/15 text-white/90'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Turno */}
+            <div className="space-y-1.5">
+              <span className="text-[10px] uppercase tracking-wider font-bold text-[#C8AE5E]">
+                Turno
+              </span>
+              <div className="flex flex-wrap gap-1.5">
+                {AERIAL_SHIFT_OPTIONS.map((sh) => (
+                  <button
+                    key={sh.key}
+                    type="button"
+                    onClick={() => {
+                      playArcadeMenuConfirm();
+                      onChangeShiftFilter(sh.key);
+                    }}
+                    className={`min-h-[34px] px-2.5 rounded-lg border text-[11px] font-bold ${
+                      shiftFilter === sh.key
+                        ? 'bg-[#F6C700] border-[#F6C700] text-[#041E42]'
+                        : 'bg-white/8 border-white/15 text-white/90'
+                    }`}
+                  >
+                    {sh.shortLabel}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Cambiar modo de vista desde móvil */}
+            {fullMode && (onSwitchToView || onOpenRoller || onOpenCoverFlow) && (
+              <div className="pt-2 border-t border-white/12 space-y-1.5">
+                <span className="text-[10px] uppercase tracking-wider font-bold text-[#C8AE5E]">
+                  Cambiar Vista
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {onSwitchToView && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playArcadeMenuWhoosh();
+                          setFiltersOpen(false);
+                          setIsFullScreen(false);
+                          onSwitchToView('FLIPCARD');
+                        }}
+                        className="min-h-[36px] px-3 rounded-lg bg-white/12 text-xs font-bold text-white"
+                      >
+                        Dynamic Flipcard
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          playArcadeMenuWhoosh();
+                          setFiltersOpen(false);
+                          setIsFullScreen(false);
+                          onSwitchToView('BENTO_MAP');
+                        }}
+                        className="min-h-[36px] px-3 rounded-lg bg-white/12 text-xs font-bold text-white"
+                      >
+                        Bento + Mapa
+                      </button>
+                    </>
+                  )}
+                  {onOpenRoller && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playArcadeMenuWhoosh();
+                        setFiltersOpen(false);
+                        setIsFullScreen(false);
+                        onOpenRoller();
+                      }}
+                      className="min-h-[36px] px-3 rounded-lg bg-white/12 text-xs font-bold text-white"
+                    >
+                      Rollo de Categorías
+                    </button>
+                  )}
+                  {onOpenCoverFlow && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        playArcadeMenuWhoosh();
+                        setFiltersOpen(false);
+                        setIsFullScreen(false);
+                        onOpenCoverFlow();
+                      }}
+                      className="min-h-[36px] px-3 rounded-lg bg-white/12 text-xs font-bold text-white"
+                    >
+                      Cover Flow 3D
+                    </button>
+                  )}
+                </div>
+              </div>
+            )}
+          </motion.div>
         )}
+      </AnimatePresence>
 
-        <button
-          type="button"
-          onClick={() => setMobileControlsOpen((v) => !v)}
-          className="lg:hidden min-h-[38px] px-3 rounded-xl bg-[#F6C700] border border-[#D9B000] text-[#041E42] text-[11px] font-extrabold flex items-center gap-1.5 shadow-lg"
-        >
-          <SlidersHorizontal className="w-3.5 h-3.5" />
-          <span>Filtros · {radiusKm} km</span>
-        </button>
-      </div>
-
-      {/* Leyenda inferior izquierda */}
-      <div className="hidden sm:flex absolute bottom-3 left-3 z-[420] items-center gap-3 rounded-xl bg-white/95 dark:bg-[#141E16]/95 border border-[#E2D9C6] dark:border-[#C8AE5E]/30 px-3 py-2 text-[11px] font-bold shadow-lg backdrop-blur-md">
-        <span className="flex items-center gap-1.5 text-[#15803D] dark:text-[#4ADE80]">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#16A34A] animate-pulse" /> Disponible
-        </span>
-        <span className="flex items-center gap-1.5 text-[#E11D48] dark:text-[#FB7185]">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#E11D48]" /> Sin cupo
-        </span>
-      </div>
-
-      {/* Tarjeta flotante cuando el cliente toca un Pin NO disponible (Rojo) */}
-      {selectedRow && !selectedRow.unit.isAvailable && (
-        <div className="absolute bottom-3 left-3 right-3 sm:left-auto sm:right-3 sm:max-w-sm z-[430] rounded-2xl bg-white/97 dark:bg-[#141E16]/97 border-2 border-[#E11D48] p-4 shadow-2xl space-y-3 backdrop-blur-md">
+      {/* ================================================================== */}
+      {/* AVISO FLOTANTE PIN ROJO (SIN CUPO) + ALTERNATIVAS VERDES            */}
+      {/* ================================================================== */}
+      {selectedRow && !selectedRow.effectiveAvailable && (
+        <div className="absolute bottom-[196px] sm:bottom-[210px] left-2.5 right-2.5 sm:left-auto sm:right-3 sm:max-w-sm z-[445] rounded-2xl bg-white/97 dark:bg-[#141E16]/97 border-2 border-[#E11D48] p-3.5 shadow-2xl space-y-2.5 backdrop-blur-md">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-[#E11D48] dark:text-[#FB7185] text-[11px] font-extrabold uppercase tracking-wider">
                 <AlertCircle className="w-4 h-4 shrink-0" />
-                <span>Unidad sin disponibilidad</span>
+                <span>Sin disponibilidad</span>
               </div>
-              <p className="font-display text-base font-bold text-[#041E42] dark:text-[#F5F2E9] truncate mt-0.5">
+              <p className="font-display text-sm font-bold text-[#041E42] dark:text-[#F5F2E9] truncate mt-0.5">
                 {selectedRow.unit.name}
               </p>
-              <p className="text-xs text-[#4F5B69] dark:text-[#C8CFC4] mt-0.5">
-                {selectedRow.unit.unavailableReason ||
-                  'Cupos completados para el turno seleccionado.'}
+              <p className="text-[11px] text-[#4F5B69] dark:text-[#C8CFC4] mt-0.5">
+                {selectedRow.unit.unavailableReason || 'Cupos completados para el filtro actual.'}
               </p>
             </div>
             <button
               type="button"
               onClick={() => setSelectedUnitId(null)}
               aria-label="Cerrar aviso"
-              className="min-h-[36px] min-w-[36px] rounded-lg border border-[#E2D9C6] dark:border-white/15 flex items-center justify-center text-[#4F5B69] dark:text-[#C8CFC4]"
+              className="min-h-[34px] min-w-[34px] rounded-lg border border-[#E2D9C6] dark:border-white/15 flex items-center justify-center text-[#4F5B69] dark:text-[#C8CFC4]"
             >
               <X className="w-4 h-4" />
             </button>
@@ -683,49 +1199,222 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
 
           {nearbyAlternatives.length > 0 && (
             <div className="space-y-1.5 pt-2 border-t border-[#E2D9C6] dark:border-[#C8AE5E]/20">
-              <p className="text-[11px] font-extrabold uppercase tracking-wider text-[#15803D] dark:text-[#4ADE80]">
-                Alternativas cercanas disponibles:
+              <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#15803D] dark:text-[#4ADE80]">
+                Alternativas verdes cercanas:
               </p>
-              <div className="space-y-1.5">
-                {nearbyAlternatives.map((alt) => (
-                  <button
-                    key={alt.unit.id}
-                    type="button"
-                    onClick={() => {
-                      setSelectedUnitId(alt.unit.id);
-                      if (alt.distanceKm > radiusKm) {
-                        const nextR =
-                          AERIAL_RADIUS_OPTIONS_KM.find((r) => r >= alt.distanceKm) || 25;
-                        onChangeRadiusKm(nextR);
-                      }
-                      onOpenUnitModal(alt.unit);
-                    }}
-                    className="w-full min-h-[44px] px-3 py-2 rounded-xl border border-emerald-300 dark:border-emerald-500/35 bg-emerald-50/80 dark:bg-emerald-950/35 hover:bg-emerald-100 dark:hover:bg-emerald-900/45 flex items-center justify-between gap-2 text-left transition-colors"
-                  >
-                    <div className="min-w-0">
-                      <p className="text-xs font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">
-                        {alt.unit.name}
-                      </p>
-                      <p className="text-[11px] text-[#4F5B69] dark:text-[#C8CFC4] font-mono-tabular">
-                        {alt.distanceKm.toFixed(1)} km · {alt.remainingUnitsLabel}
-                      </p>
-                    </div>
-                    <span className="px-2.5 py-1 rounded-lg bg-[#16A34A] text-white text-[11px] font-extrabold font-mono-tabular shrink-0">
-                      {formatUnitPinPrice(alt.unit)}
-                    </span>
-                  </button>
-                ))}
-              </div>
+              {nearbyAlternatives.slice(0, 2).map((alt) => (
+                <button
+                  key={alt.unit.id}
+                  type="button"
+                  onClick={() => {
+                    playArcadeMenuConfirm();
+                    setSelectedUnitId(alt.unit.id);
+                    if (alt.distanceKm > radiusKm) {
+                      const nextR =
+                        AERIAL_RADIUS_OPTIONS_KM.find((r) => r >= alt.distanceKm) || 25;
+                      onChangeRadiusKm(nextR);
+                    }
+                    onOpenUnitModal(alt.unit, null);
+                  }}
+                  className="w-full min-h-[40px] px-2.5 py-1.5 rounded-xl border border-emerald-300 dark:border-emerald-500/35 bg-emerald-50/85 dark:bg-emerald-950/35 flex items-center justify-between gap-2 text-left"
+                >
+                  <div className="min-w-0">
+                    <p className="text-xs font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">
+                      {alt.unit.name}
+                    </p>
+                    <p className="text-[10px] text-[#4F5B69] dark:text-[#C8CFC4] font-mono-tabular">
+                      {alt.distanceKm.toFixed(1)} km · {alt.remainingUnitsLabel}
+                    </p>
+                  </div>
+                  <span className="px-2 py-1 rounded-lg bg-[#16A34A] text-white text-[11px] font-extrabold font-mono-tabular shrink-0">
+                    {formatUnitPinPrice(alt.unit, roomFilter)}
+                  </span>
+                </button>
+              ))}
             </div>
           )}
         </div>
       )}
+
+      {/* ================================================================== */}
+      {/* DOCK INFERIOR COMPARATIVO DE PRECIOS (OPCIONES EN VERDE)           */}
+      {/* ================================================================== */}
+      {fullMode && (
+        <motion.div
+          initial={{ y: 40, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ type: 'spring', stiffness: 300, damping: 28, delay: 0.08 }}
+          className="fixed bottom-0 inset-x-0 z-[450] rounded-t-3xl bg-white/97 dark:bg-[#0E150F]/96 border-t-2 border-[#16A34A]/70 shadow-[0_-18px_45px_-12px_rgba(4,30,66,0.55)] backdrop-blur-xl flex flex-col"
+          style={{
+            maxHeight: dockExpanded ? '56dvh' : '192px',
+          }}
+        >
+          {/* Barra Superior del Dock (Tocar para expandir / contraer) */}
+          <button
+            type="button"
+            onClick={() => {
+              playArcadeMenuWhoosh();
+              setDockExpanded((v) => !v);
+            }}
+            className="w-full px-4 pt-2.5 pb-2 flex items-center justify-between gap-2 text-left border-b border-[#E2D9C6] dark:border-[#C8AE5E]/20 shrink-0"
+          >
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-2.5 h-2.5 rounded-full bg-[#16A34A] animate-pulse shrink-0" />
+              <div className="min-w-0">
+                <p className="text-xs sm:text-sm font-extrabold text-[#041E42] dark:text-[#F5F2E9] truncate">
+                  {roomFilter !== 'all'
+                    ? `Habitaciones ${roomFilter} disponibles (${comparativeGreenItems.length}) · ${radiusKm} km`
+                    : typeFilter === 'hotel'
+                    ? `Hoteles & Habitaciones disponibles (${comparativeGreenItems.length}) · ${radiusKm} km`
+                    : `Comparativa de precios disponibles (${comparativeGreenItems.length}) · ${radiusKm} km`}
+                </p>
+                <p className="text-[10px] text-[#4F5B69] dark:text-[#C8CFC4] truncate">
+                  {typeFilter === 'hotel' || roomFilter !== 'all'
+                    ? 'Estilo Booking · Toca una habitación para ver galería de fotos y servicios'
+                    : 'Pines verdes ordenados por cercanía · Toca para abrir croquis y reservar'}
+                </p>
+              </div>
+            </div>
+            <span className="min-h-[32px] px-2.5 rounded-lg bg-[#FAF7F0] dark:bg-[#1B271D] border border-[#D5CBB8] dark:border-white/15 text-[11px] font-bold text-[#041E42] dark:text-[#F6C700] inline-flex items-center gap-1 shrink-0">
+              {dockExpanded ? (
+                <>
+                  <span>Ocultar</span>
+                  <ChevronDown className="w-3.5 h-3.5" />
+                </>
+              ) : (
+                <>
+                  <span>Ver lista</span>
+                  <ChevronUp className="w-3.5 h-3.5" />
+                </>
+              )}
+            </span>
+          </button>
+
+          {/* Chips rápidos de habitación cuando es búsqueda de hotel */}
+          {(typeFilter === 'hotel' || roomFilter !== 'all') && onChangeRoomFilter && (
+            <div className="px-3.5 py-1.5 flex items-center gap-1.5 overflow-x-auto border-b border-[#EFE9DA] dark:border-white/10 shrink-0">
+              {(Object.keys(ROOM_TYPE_FILTER_LABELS) as RoomTypeFilter[]).map((rk) => (
+                <button
+                  key={`dock-rm-${rk}`}
+                  type="button"
+                  onClick={() => {
+                    playArcadeMenuConfirm();
+                    onChangeRoomFilter(rk);
+                  }}
+                  className={`min-h-[30px] px-2.5 rounded-lg text-[11px] font-extrabold whitespace-nowrap shrink-0 border ${
+                    roomFilter === rk
+                      ? 'bg-[#003580] border-[#003580] text-white dark:bg-[#F6C700] dark:border-[#F6C700] dark:text-[#041E42]'
+                      : 'bg-[#FAF7F0] dark:bg-[#1B271D] border-[#D5CBB8] dark:border-white/15 text-[#041E42] dark:text-[#F5F2E9]'
+                  }`}
+                >
+                  {ROOM_TYPE_FILTER_LABELS[rk]}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Lista Horizontal / Vertical Comparativa de Precios Verdes */}
+          <div className="flex-1 overflow-y-auto px-3 py-2.5 space-y-2">
+            {comparativeGreenItems.length === 0 ? (
+              <div className="py-3 text-center space-y-2">
+                <p className="text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]">
+                  No hay opciones disponibles en {radiusKm} km para este filtro.
+                </p>
+                {radiusKm < 25 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      playArcadeMenuConfirm();
+                      onChangeRadiusKm(25);
+                    }}
+                    className="min-h-[36px] px-4 rounded-xl bg-[#F6C700] text-[#041E42] text-xs font-extrabold"
+                  >
+                    Ampliar radar a 25 km
+                  </button>
+                )}
+              </div>
+            ) : (
+              <div
+                className={
+                  dockExpanded
+                    ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2'
+                    : 'flex items-stretch gap-2.5 overflow-x-auto pb-1'
+                }
+              >
+                {comparativeGreenItems.map((item) => (
+                  <div
+                    key={item.key}
+                    onClick={() => {
+                      playArcadeMenuConfirm();
+                      setSelectedUnitId(item.unit.id);
+                      onOpenUnitModal(item.unit, item.room?.id || null);
+                    }}
+                    role="button"
+                    tabIndex={0}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedUnitId(item.unit.id);
+                        onOpenUnitModal(item.unit, item.room?.id || null);
+                      }
+                    }}
+                    className={`${
+                      dockExpanded ? 'w-full' : 'min-w-[272px] sm:min-w-[300px] max-w-[320px] shrink-0'
+                    } rounded-2xl border border-emerald-400/60 dark:border-emerald-500/40 bg-[#F7FDF9] dark:bg-[#142018] hover:border-[#16A34A] p-2.5 flex items-center gap-2.5 cursor-pointer transition-all shadow-xs sf-arcade-btn`}
+                  >
+                    {item.thumbUrl ? (
+                      <img
+                        src={item.thumbUrl}
+                        alt={item.title}
+                        className="w-14 h-14 rounded-xl object-cover shrink-0 border border-[#D5CBB8]"
+                      />
+                    ) : (
+                      <span className="w-11 h-11 rounded-xl bg-[#16A34A] text-white flex items-center justify-center shrink-0">
+                        {item.room ? (
+                          <BedDouble className="w-5 h-5" />
+                        ) : (
+                          <UnitTypeIcon type={item.unit.type} className="w-5 h-5" />
+                        )}
+                      </span>
+                    )}
+
+                    <div className="min-w-0 flex-1">
+                      <p className="text-xs font-extrabold text-[#041E42] dark:text-[#F5F2E9] truncate">
+                        {item.title}
+                      </p>
+                      <p className="text-[11px] font-semibold text-[#15803D] dark:text-[#4ADE80] truncate">
+                        {item.subtitle}
+                      </p>
+                      <p className="text-[10px] text-[#4F5B69] dark:text-[#B9C4BA] truncate font-mono-tabular">
+                        {item.badgeText}
+                      </p>
+                    </div>
+
+                    <div className="text-right shrink-0 flex flex-col items-end gap-1">
+                      <span className="font-mono-tabular text-xs sm:text-sm font-black text-[#041E42] dark:text-[#F6C700]">
+                        {item.price > 0 ? `S/ ${item.price.toFixed(0)}` : 'Ver'}
+                      </span>
+                      <span className="px-2 py-1 rounded-lg bg-[#16A34A] text-white text-[10px] font-extrabold whitespace-nowrap">
+                        {item.room ? 'Ver catálogo' : 'Reservar'}
+                      </span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </motion.div>
+      )}
     </div>
   );
 
+  // Cuando está en Pantalla Completa Edge-to-Edge, renderizamos con Portal directo en body para ocultar el menú superior y barra Gemini
+  if (isFullScreen && typeof document !== 'undefined') {
+    return createPortal(renderMapViewport(true), document.body);
+  }
+
   return (
     <section className="space-y-5">
-      {/* Cabecera Táctica Luxury Andino */}
       <div className="rounded-3xl chuspa-paper-card p-5 sm:p-6 space-y-4">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
           {!embedded ? (
@@ -737,14 +1426,14 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                 Mapa Aéreo Sky View &amp; Reserva Visual
               </h2>
               <p className="text-xs sm:text-sm text-[#4F5B69] dark:text-[#C8CFC4]">
-                Toca cualquier pin verde pulsante (Sprinter, H1, Staria, Bus, Hotel o Tour) para abrir su croquis de asientos, habitaciones o turnos y reservar al instante.
+                Toca cualquier pin verde pulsante o abre el mapa en pantalla completa.
               </p>
             </div>
           ) : (
             <div className="flex items-center gap-2 text-xs font-bold text-[#8C7330] dark:text-[#C8AE5E]">
               <Radar className="w-4 h-4 text-[#16A34A] shrink-0" />
               <span>
-                Toca cualquier pin verde pulsante en el radar Sky View para ver y reservar al instante
+                Toca Pantalla Completa o cualquier pin verde pulsante para ver y reservar al instante
               </span>
             </div>
           )}
@@ -756,7 +1445,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                   key={key}
                   type="button"
                   onClick={() => onChangeTypeFilter(key)}
-                  className={`min-h-[42px] px-3.5 rounded-xl border text-xs font-extrabold transition-all whitespace-nowrap ${
+                  className={`min-h-[42px] px-3.5 rounded-xl border text-xs font-extrabold transition-all whitespace-nowrap sf-arcade-btn ${
                     active
                       ? 'bg-[#041E42] border-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:border-[#C8AE5E] dark:text-white shadow-sm'
                       : 'bg-[#FAF7F0] dark:bg-[#1B271D] border-[#E2D9C6] dark:border-white/15 text-[#041E42] dark:text-[#F5F2E9] hover:border-[#C8AE5E]'
@@ -769,15 +1458,8 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
           </div>
         </div>
 
-        {/* Cuerpo Principal: Panel Lateral de Control (Radio / Fecha / Turno) + Mapa Sky View */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
-          {/* Control Lateral (visible siempre en desktop, toggle en móvil) */}
-          <aside
-            className={`${
-              mobileControlsOpen ? 'block' : 'hidden lg:block'
-            } lg:col-span-3 rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#141E16] p-4 space-y-5`}
-          >
-            {/* Control de Radio en km */}
+          <aside className="hidden lg:block lg:col-span-3 rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#141E16] p-4 space-y-5">
             <div className="space-y-2.5">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] uppercase tracking-wider font-extrabold text-[#8C7330] dark:text-[#C8AE5E] flex items-center gap-1.5">
@@ -788,16 +1470,16 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                   {radiusKm} km
                 </span>
               </div>
-              <div className="grid grid-cols-3 sm:grid-cols-5 lg:grid-cols-3 gap-1.5">
+              <div className="grid grid-cols-3 gap-1.5">
                 {AERIAL_RADIUS_OPTIONS_KM.map((km) => (
                   <button
                     key={km}
                     type="button"
                     onClick={() => onChangeRadiusKm(km)}
-                    className={`min-h-[42px] rounded-xl border font-mono-tabular text-xs font-extrabold transition-all ${
+                    className={`min-h-[40px] rounded-xl border font-mono-tabular text-xs font-extrabold ${
                       radiusKm === km
-                        ? 'bg-[#F6C700] border-[#D9B000] text-[#041E42] shadow-xs'
-                        : 'bg-white dark:bg-[#1B271D] border-[#D5CBB8] dark:border-white/15 text-[#4F5B69] dark:text-[#D5D1C5] hover:border-[#041E42]'
+                        ? 'bg-[#F6C700] border-[#D9B000] text-[#041E42]'
+                        : 'bg-white dark:bg-[#1B271D] border-[#D5CBB8] dark:border-white/15 text-[#4F5B69] dark:text-[#D5D1C5]'
                     }`}
                   >
                     {km} km
@@ -806,11 +1488,10 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
               </div>
             </div>
 
-            {/* Selector de Fecha */}
             <div className="space-y-2">
               <span className="text-[11px] uppercase tracking-wider font-extrabold text-[#8C7330] dark:text-[#C8AE5E] flex items-center gap-1.5">
                 <Calendar className="w-3.5 h-3.5" />
-                Fecha de viaje / estadía
+                Fecha
               </span>
               <div className="grid grid-cols-3 gap-1.5">
                 {AERIAL_DATE_OPTIONS.map((opt) => (
@@ -818,7 +1499,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                     key={opt.key}
                     type="button"
                     onClick={() => onChangeDateFilter(opt.key)}
-                    className={`min-h-[42px] px-2 rounded-xl border text-xs font-bold transition-all ${
+                    className={`min-h-[40px] px-2 rounded-xl border text-xs font-bold ${
                       dateFilter === opt.key
                         ? 'bg-[#041E42] border-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:border-[#C8AE5E] dark:text-white'
                         : 'bg-white dark:bg-[#1B271D] border-[#D5CBB8] dark:border-white/15 text-[#4F5B69] dark:text-[#D5D1C5]'
@@ -830,11 +1511,10 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
               </div>
             </div>
 
-            {/* Selector de Turno / Horario */}
             <div className="space-y-2">
               <span className="text-[11px] uppercase tracking-wider font-extrabold text-[#8C7330] dark:text-[#C8AE5E] flex items-center gap-1.5">
                 <Clock className="w-3.5 h-3.5" />
-                Turno de salida
+                Turno
               </span>
               <div className="space-y-1.5">
                 {AERIAL_SHIFT_OPTIONS.map((sh) => (
@@ -842,10 +1522,10 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                     key={sh.key}
                     type="button"
                     onClick={() => onChangeShiftFilter(sh.key)}
-                    className={`w-full min-h-[40px] px-3 rounded-xl border text-left text-xs font-bold flex items-center justify-between transition-all ${
+                    className={`w-full min-h-[38px] px-3 rounded-xl border text-left text-xs font-bold flex items-center justify-between ${
                       shiftFilter === sh.key
                         ? 'bg-[#041E42] border-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:border-[#C8AE5E] dark:text-white'
-                        : 'bg-white dark:bg-[#1B271D] border-[#D5CBB8] dark:border-white/15 text-[#4F5B69] dark:text-[#D5D1C5] hover:border-[#C8AE5E]'
+                        : 'bg-white dark:bg-[#1B271D] border-[#D5CBB8] dark:border-white/15 text-[#4F5B69] dark:text-[#D5D1C5]'
                     }`}
                   >
                     <span>{sh.label}</span>
@@ -856,224 +1536,72 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
             </div>
           </aside>
 
-          {/* Viewport Mapa Aéreo */}
-          <div className="lg:col-span-9">{mapContent}</div>
+          <div className="lg:col-span-9">{renderMapViewport(false)}</div>
         </div>
 
-        {/* Tabla / Lista Comparativa Inferior sincronizada con el radio actual */}
+        {/* Lista comparativa inferior en modo normal */}
         <div className="space-y-3 pt-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h3 className="font-display text-lg sm:text-xl font-bold text-[#041E42] dark:text-[#F5F2E9]">
-                Recursos sincronizados dentro de {radiusKm} km ({filteredRows.length})
-              </h3>
-              <p className="text-xs text-[#4F5B69] dark:text-[#C8CFC4]">
-                Ordenados por disponibilidad y cercanía · Haz clic en una fila para enfocar el pin en el mapa aéreo.
-              </p>
-            </div>
+            <h3 className="font-display text-lg sm:text-xl font-bold text-[#041E42] dark:text-[#F5F2E9]">
+              Opciones disponibles en {radiusKm} km ({comparativeGreenItems.length})
+            </h3>
             {radiusKm < 25 && (
               <button
                 type="button"
                 onClick={() => onChangeRadiusKm(25)}
-                className="min-h-[38px] px-3 rounded-xl border border-[#C8AE5E]/50 text-xs font-bold text-[#8C7330] dark:text-[#C8AE5E] hover:bg-[#FAF7F0] dark:hover:bg-[#1B271D]"
+                className="min-h-[38px] px-3 rounded-xl border border-[#C8AE5E]/50 text-xs font-bold text-[#8C7330] dark:text-[#C8AE5E]"
               >
-                Ampliar a 25 km (Valle Sagrado)
+                Ampliar a 25 km
               </button>
             )}
           </div>
 
-          {filteredRows.length === 0 ? (
-            <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#141E16] p-6 text-center space-y-2.5">
-              <p className="text-sm font-bold text-[#041E42] dark:text-[#F5F2E9]">
-                No hay unidades en {radiusKm} km con los filtros seleccionados.
-              </p>
-              <button
-                type="button"
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            {comparativeGreenItems.map((item) => (
+              <div
+                key={`inline-${item.key}`}
                 onClick={() => {
-                  onChangeTypeFilter('all');
-                  onChangeShiftFilter('all');
-                  onChangeRadiusKm(25);
+                  setSelectedUnitId(item.unit.id);
+                  onOpenUnitModal(item.unit, item.room?.id || null);
                 }}
-                className="min-h-[44px] px-4 rounded-xl bg-[#F6C700] text-[#041E42] text-xs font-extrabold chuspa-tactile-btn"
+                className="rounded-2xl border border-emerald-400/50 bg-[#F7FDF9] dark:bg-[#142018] p-3.5 flex items-center justify-between gap-3 cursor-pointer hover:border-[#16A34A] sf-arcade-btn"
               >
-                Ver todos en radio 25 km
-              </button>
-            </div>
-          ) : (
-            <>
-              {/* Vista Tabla Escritorio */}
-              <div className="hidden md:block overflow-x-auto glass-table-wrap">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="border-b border-[#E2D9C6] dark:border-[#C8AE5E]/20 text-[11px] uppercase tracking-wider text-[#8C7330] dark:text-[#C8AE5E]">
-                      <th className="py-3 px-4 font-extrabold">Unidad / Recurso</th>
-                      <th className="py-3 px-4 font-extrabold">Tipo &amp; Capacidad</th>
-                      <th className="py-3 px-4 font-extrabold">Distancia</th>
-                      <th className="py-3 px-4 font-extrabold">Tarifa Ref.</th>
-                      <th className="py-3 px-4 font-extrabold">Estado</th>
-                      <th className="py-3 px-4 font-extrabold text-right">Acción</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#EFE9DA] dark:divide-white/10 text-xs">
-                    {filteredRows.map(({ unit, distanceKm, remainingUnitsLabel }) => {
-                      const isSel = selectedUnitId === unit.id;
-                      return (
-                        <tr
-                          key={unit.id}
-                          onClick={() => setSelectedUnitId(unit.id)}
-                          className={`cursor-pointer transition-colors ${
-                            isSel
-                              ? 'bg-[#FFFDF2] dark:bg-[#1F2D21]'
-                              : 'hover:bg-[#FAF7F0] dark:hover:bg-[#1B271D]'
-                          }`}
-                        >
-                          <td className="py-3 px-4">
-                            <div className="flex items-center gap-2.5">
-                              <span
-                                className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${
-                                  unit.isAvailable
-                                    ? 'bg-emerald-500/15 text-[#15803D] dark:text-[#4ADE80]'
-                                    : 'bg-rose-500/15 text-[#E11D48] dark:text-[#FB7185]'
-                                }`}
-                              >
-                                <UnitTypeIcon type={unit.type} className="w-4 h-4" />
-                              </span>
-                              <div className="min-w-0">
-                                <p className="font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">
-                                  {unit.name}
-                                </p>
-                                <p className="text-[11px] text-[#4F5B69] dark:text-[#B9C4BA] truncate">
-                                  {unit.businessName || 'La Chuspa Cusco'} · {unit.zone || 'Cusco'}
-                                </p>
-                              </div>
-                            </div>
-                          </td>
-                          <td className="py-3 px-4">
-                            <p className="font-semibold text-[#041E42] dark:text-[#F5F2E9]">
-                              {unitTypeBadgeLabel(unit.type)}
-                            </p>
-                            <p className="font-mono-tabular text-[11px] text-[#4F5B69] dark:text-[#B9C4BA]">
-                              {remainingUnitsLabel}
-                            </p>
-                          </td>
-                          <td className="py-3 px-4 font-mono-tabular font-bold text-[#041E42] dark:text-[#F5F2E9]">
-                            {distanceKm.toFixed(1)} km
-                          </td>
-                          <td className="py-3 px-4 font-mono-tabular font-black text-[#041E42] dark:text-[#F6C700]">
-                            {formatUnitTablePrice(unit)}
-                          </td>
-                          <td className="py-3 px-4">
-                            {unit.isAvailable ? (
-                              <span className="glass-badge glass-badge-success">
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                                Disponible
-                              </span>
-                            ) : (
-                              <span className="glass-badge glass-badge-danger">
-                                <AlertCircle className="w-3.5 h-3.5" />
-                                Sin cupo
-                              </span>
-                            )}
-                          </td>
-                          <td className="py-3 px-4 text-right">
-                            <button
-                              type="button"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                setSelectedUnitId(unit.id);
-                                if (unit.isAvailable) {
-                                  onOpenUnitModal(unit);
-                                }
-                              }}
-                              className={`min-h-[40px] px-4 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 chuspa-tactile-btn ${
-                                unit.isAvailable
-                                  ? 'bg-[#F6C700] hover:bg-[#E4B800] border border-[#D9B000] text-[#041E42]'
-                                  : 'bg-rose-50 dark:bg-rose-950/40 border border-rose-300 dark:border-rose-500/40 text-[#E11D48] dark:text-[#FB7185]'
-                              }`}
-                            >
-                              <Navigation className="w-3.5 h-3.5" />
-                              <span>{unit.isAvailable ? 'Ver / Reservar' : 'Ver motivo'}</span>
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              {/* Vista Tarjetas Móvil */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 md:hidden">
-                {filteredRows.map(({ unit, distanceKm, remainingUnitsLabel }) => (
-                  <div
-                    key={unit.id}
-                    onClick={() => setSelectedUnitId(unit.id)}
-                    className={`rounded-2xl border p-4 space-y-3 transition-all ${
-                      selectedUnitId === unit.id
-                        ? 'border-[#041E42] dark:border-[#C8AE5E] bg-[#FFFDF2] dark:bg-[#1F2D21]'
-                        : 'border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#141E16]'
-                    }`}
-                  >
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span
-                          className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
-                            unit.isAvailable
-                              ? 'bg-emerald-500/15 text-[#15803D] dark:text-[#4ADE80]'
-                              : 'bg-rose-500/15 text-[#E11D48] dark:text-[#FB7185]'
-                          }`}
-                        >
-                          <UnitTypeIcon type={unit.type} className="w-5 h-5" />
-                        </span>
-                        <div className="min-w-0">
-                          <p className="text-sm font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">
-                            {unit.name}
-                          </p>
-                          <p className="text-[11px] text-[#4F5B69] dark:text-[#B9C4BA] truncate">
-                            {unitTypeBadgeLabel(unit.type)} · {remainingUnitsLabel}
-                          </p>
-                        </div>
-                      </div>
-                      {unit.isAvailable ? (
-                        <span className="glass-badge glass-badge-success shrink-0">Disponible</span>
-                      ) : (
-                        <span className="glass-badge glass-badge-danger shrink-0">Sin cupo</span>
-                      )}
-                    </div>
-
-                    <div className="flex items-center justify-between pt-2 border-t border-[#E2D9C6] dark:border-white/10">
-                      <div className="flex items-center gap-3 text-xs font-mono-tabular">
-                        <span className="text-[#4F5B69] dark:text-[#C8CFC4] flex items-center gap-1">
-                          <MapPin className="w-3.5 h-3.5" />
-                          {distanceKm.toFixed(1)} km
-                        </span>
-                        <span className="font-black text-[#041E42] dark:text-[#F6C700]">
-                          {formatUnitTablePrice(unit)}
-                        </span>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setSelectedUnitId(unit.id);
-                          if (unit.isAvailable) {
-                            onOpenUnitModal(unit);
-                          }
-                        }}
-                        className={`min-h-[44px] px-4 rounded-xl text-xs font-extrabold chuspa-tactile-btn ${
-                          unit.isAvailable
-                            ? 'bg-[#F6C700] border border-[#D9B000] text-[#041E42]'
-                            : 'bg-rose-50 dark:bg-rose-950/40 border border-rose-300 text-[#E11D48]'
-                        }`}
-                      >
-                        {unit.isAvailable ? 'Ver / Reservar' : 'Alternativas'}
-                      </button>
-                    </div>
+                <div className="flex items-center gap-3 min-w-0">
+                  {item.thumbUrl ? (
+                    <img
+                      src={item.thumbUrl}
+                      alt={item.title}
+                      className="w-14 h-14 rounded-xl object-cover shrink-0 border border-[#D5CBB8]"
+                    />
+                  ) : (
+                    <span className="w-10 h-10 rounded-xl bg-[#16A34A] text-white flex items-center justify-center shrink-0">
+                      <UnitTypeIcon type={item.unit.type} className="w-5 h-5" />
+                    </span>
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-sm font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">
+                      {item.title}
+                    </p>
+                    <p className="text-[11px] text-[#15803D] dark:text-[#4ADE80] truncate">
+                      {item.subtitle}
+                    </p>
+                    <p className="text-[11px] text-[#4F5B69] dark:text-[#B9C4BA] font-mono-tabular truncate">
+                      {item.badgeText}
+                    </p>
                   </div>
-                ))}
+                </div>
+                <div className="text-right shrink-0 space-y-1">
+                  <p className="font-mono-tabular text-sm font-black text-[#041E42] dark:text-[#F6C700]">
+                    {item.price > 0 ? `S/ ${item.price.toFixed(0)}` : formatUnitTablePrice(item.unit)}
+                  </p>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#16A34A] text-white text-[11px] font-extrabold">
+                    <Navigation className="w-3 h-3" />
+                    {item.room ? 'Ver catálogo' : 'Reservar'}
+                  </span>
+                </div>
               </div>
-            </>
-          )}
+            ))}
+          </div>
         </div>
       </div>
     </section>

@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
   BadgeCheck,
@@ -36,6 +37,10 @@ import {
   isValidPeruvianRuc,
   type PeruDocumentLookupResult,
 } from '../lib/peruDocs.ts';
+import {
+  playArcadeMenuConfirm,
+  playArcadeMenuWhoosh,
+} from '../lib/notificationSounds.ts';
 import type { UserAccount } from '../types.ts';
 
 interface WeChatAuthFlowProps {
@@ -628,7 +633,12 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
 
           {/* Centro / Pie Hero adaptable a Desktop 1440px y Móvil */}
           <main className="relative z-10 max-w-6xl w-full mx-auto px-5 pb-8 pt-10 lg:pb-14 flex flex-col lg:flex-row lg:items-end justify-between gap-10">
-            <div className="max-w-xl space-y-3">
+            <motion.div
+              initial={{ opacity: 0, x: -40, skewX: -3 }}
+              animate={{ opacity: 1, x: 0, skewX: 0 }}
+              transition={{ type: 'spring', stiffness: 250, damping: 24 }}
+              className="max-w-xl space-y-3"
+            >
               <p className="text-xs uppercase tracking-[0.2em] text-[#C8AE5E] font-semibold">
                 {t.authSuperAppTag}
               </p>
@@ -638,29 +648,36 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
               <p className="text-sm sm:text-base text-[#E6E0D0] leading-relaxed max-w-lg">
                 {t.authHeroSubtitle}
               </p>
-            </div>
+            </motion.div>
 
             {/* Tarjeta de botones Iniciar / Registrarse */}
-            <div className="w-full max-w-md space-y-4">
+            <motion.div
+              initial={{ opacity: 0, x: 40, skewX: 3 }}
+              animate={{ opacity: 1, x: 0, skewX: 0 }}
+              transition={{ type: 'spring', stiffness: 250, damping: 24, delay: 0.06 }}
+              className="w-full max-w-md space-y-4"
+            >
               <div className="grid grid-cols-2 gap-3.5">
                 <button
                   type="button"
                   onClick={() => {
+                    playArcadeMenuConfirm();
                     setLoginError(null);
                     setLoginBanner(null);
                     setScreen('LOGIN');
                   }}
-                  className="min-h-[52px] rounded-xl bg-[#A6904B] hover:bg-[#917C3D] text-white text-base font-bold shadow-lg border border-[#C8AE5E]/40 transition-colors"
+                  className="min-h-[52px] rounded-xl bg-[#A6904B] hover:bg-[#917C3D] text-white text-base font-bold shadow-lg border border-[#C8AE5E]/40 transition-colors sf-arcade-btn"
                 >
                   {t.authBtnLogin}
                 </button>
                 <button
                   type="button"
                   onClick={() => {
+                    playArcadeMenuConfirm();
                     setRegError(null);
                     setScreen('REGISTER');
                   }}
-                  className="min-h-[52px] rounded-xl bg-[#FAF7F0] hover:bg-white text-[#041E42] text-base font-bold shadow-lg transition-colors"
+                  className="min-h-[52px] rounded-xl bg-[#FAF7F0] hover:bg-white text-[#041E42] text-base font-bold shadow-lg transition-colors sf-arcade-btn"
                 >
                   {t.authBtnRegister}
                 </button>
@@ -670,30 +687,39 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
               <div className="rounded-2xl bg-[#041E42]/88 backdrop-blur-md border border-[#C8AE5E]/30 grid grid-cols-3 divide-x divide-white/12">
                 <button
                   type="button"
-                  onClick={() => onSwitchOperationalView('NEGOCIO')}
-                  className="min-h-[52px] px-2 py-2 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-[#E6E0D0] hover:text-[#F6C700] transition-colors"
+                  onClick={() => {
+                    playArcadeMenuWhoosh();
+                    onSwitchOperationalView('NEGOCIO');
+                  }}
+                  className="min-h-[52px] px-2 py-2 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-[#E6E0D0] hover:text-[#F6C700] transition-colors sf-arcade-btn"
                 >
                   <Briefcase className="w-4 h-4 text-[#93C5FD]" />
                   <span>{t.authOpBusiness}</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => onSwitchOperationalView('CENTRAL_SOS')}
-                  className="min-h-[52px] px-2 py-2 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-rose-300 hover:text-rose-200 transition-colors"
+                  onClick={() => {
+                    playArcadeMenuWhoosh();
+                    onSwitchOperationalView('CENTRAL_SOS');
+                  }}
+                  className="min-h-[52px] px-2 py-2 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-rose-300 hover:text-rose-200 transition-colors sf-arcade-btn"
                 >
                   <Siren className="w-4 h-4 text-rose-400" />
                   <span>{t.authOpSos}</span>
                 </button>
                 <button
                   type="button"
-                  onClick={() => onSwitchOperationalView('ADMIN')}
-                  className="min-h-[52px] px-2 py-2 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-[#E6E0D0] hover:text-[#F6C700] transition-colors"
+                  onClick={() => {
+                    playArcadeMenuWhoosh();
+                    onSwitchOperationalView('ADMIN');
+                  }}
+                  className="min-h-[52px] px-2 py-2 flex flex-col items-center justify-center gap-1 text-[11px] font-semibold text-[#E6E0D0] hover:text-[#F6C700] transition-colors sf-arcade-btn"
                 >
                   <Shield className="w-4 h-4 text-[#F6C700]" />
                   <span>{t.authOpAdmin}</span>
                 </button>
               </div>
-            </div>
+            </motion.div>
           </main>
         </div>
       ) : (
@@ -704,6 +730,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
             <button
               type="button"
               onClick={() => {
+                playArcadeMenuWhoosh();
                 if (screen === 'VERIFY_WHATSAPP') {
                   setScreen('REGISTER');
                 } else {
@@ -711,7 +738,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                 }
               }}
               aria-label={t.back}
-              className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center text-white rounded-xl hover:bg-white/10"
+              className="min-h-[44px] min-w-[44px] -ml-2 flex items-center justify-center text-white rounded-xl hover:bg-white/10 sf-arcade-btn"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
@@ -777,10 +804,16 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
               </aside>
 
               {/* Área principal del formulario enmarcado ocupando todo el ancho y alto disponible */}
-              <section className="lg:col-span-7 min-w-0 w-full bg-[#FAF7F0] flex flex-col justify-between p-4 sm:p-8 lg:p-12">
+              <section className="lg:col-span-7 min-w-0 w-full bg-[#FAF7F0] flex flex-col justify-between p-4 sm:p-8 lg:p-12 overflow-hidden">
+                <AnimatePresence mode="wait">
                 {/* ==================== CASO 1: REGISTRARSE ==================== */}
                 {screen === 'REGISTER' && (
-                  <form
+                  <motion.form
+                    key="auth-register"
+                    initial={{ opacity: 0, x: 42, skewX: -2 }}
+                    animate={{ opacity: 1, x: 0, skewX: 0 }}
+                    exit={{ opacity: 0, x: -42, skewX: 2 }}
+                    transition={{ type: 'spring', stiffness: 280, damping: 26 }}
                     onSubmit={handleRegisterSubmit}
                     className="flex-1 flex flex-col justify-between gap-5 min-w-0 w-full max-w-xl mx-auto"
                   >
@@ -1058,12 +1091,17 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                         </button>
                       </div>
                     </div>
-                  </form>
+                  </motion.form>
                 )}
 
                 {/* ==================== VALIDAR CÓDIGO WHATSAPP ==================== */}
                 {screen === 'VERIFY_WHATSAPP' && (
-                  <form
+                  <motion.form
+                    key="auth-verify"
+                    initial={{ opacity: 0, x: 42, skewX: -2 }}
+                    animate={{ opacity: 1, x: 0, skewX: 0 }}
+                    exit={{ opacity: 0, x: -42, skewX: 2 }}
+                    transition={{ type: 'spring', stiffness: 280, damping: 26 }}
                     onSubmit={handleVerifyOtpSubmit}
                     className="flex-1 flex flex-col justify-between gap-5 min-w-0 w-full max-w-xl mx-auto"
                   >
@@ -1156,12 +1194,17 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                     >
                       {otpLoading ? t.authValidatingOtp : t.authVerifySubmit}
                     </button>
-                  </form>
+                  </motion.form>
                 )}
 
                 {/* ==================== CASO 2: INICIAR SESIÓN (ENMARCADO A TODA PANTALLA) ==================== */}
                 {screen === 'LOGIN' && (
-                  <form
+                  <motion.form
+                    key="auth-login"
+                    initial={{ opacity: 0, x: 42, skewX: -2 }}
+                    animate={{ opacity: 1, x: 0, skewX: 0 }}
+                    exit={{ opacity: 0, x: -42, skewX: 2 }}
+                    transition={{ type: 'spring', stiffness: 280, damping: 26 }}
                     onSubmit={handleLoginSubmit}
                     className="flex-1 flex flex-col justify-between gap-6 min-w-0 w-full max-w-xl mx-auto"
                   >
@@ -1309,8 +1352,9 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                         </button>
                       </div>
                     </div>
-                  </form>
+                  </motion.form>
                 )}
+                </AnimatePresence>
               </section>
             </div>
           </div>

@@ -614,6 +614,11 @@ export interface SeatItem {
   zone?: 'copilot' | 'window' | 'aisle' | 'rear';
 }
 
+export interface RoomPhotoItem {
+  url: string;
+  caption: string;
+}
+
 export interface RoomItem {
   id: string;
   label: string;
@@ -623,6 +628,13 @@ export interface RoomItem {
   capacityGuests?: number;
   floorLabel?: string;
   amenities?: string[];
+  sizeM2?: number;
+  bedSummary?: string;
+  viewLabel?: string;
+  breakfastIncluded?: boolean;
+  freeCancellation?: boolean;
+  description?: string;
+  photos?: RoomPhotoItem[];
 }
 
 export interface ServiceSlotItem {

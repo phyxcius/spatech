@@ -14,6 +14,15 @@ import {
 import { haversineKm } from './cuscoMarkets.ts';
 
 export type AerialTypeFilter = 'all' | 'sprinter_van' | 'bus' | 'hotel' | 'service';
+export type RoomTypeFilter = 'all' | 'Estándar' | 'Doble' | 'Matrimonial' | 'Suite';
+
+export const ROOM_TYPE_FILTER_LABELS: Record<RoomTypeFilter, string> = {
+  all: 'Todas',
+  Doble: 'Hab. Doble',
+  Matrimonial: 'Matrimonial',
+  Suite: 'Suite VIP',
+  Estándar: 'Estándar',
+};
 
 export interface SeatRouteSeedLike {
   id: number;
@@ -118,6 +127,12 @@ export function generateRoomsForHotel(
     factor: number;
     capacityGuests: number;
     floorLabel: string;
+    sizeM2: number;
+    bedSummary: string;
+    viewLabel: string;
+    breakfastIncluded: boolean;
+    freeCancellation: boolean;
+    description: string;
     amenities: string[];
   }> = [
     {
@@ -127,7 +142,14 @@ export function generateRoomsForHotel(
       factor: 1,
       capacityGuests: 2,
       floorLabel: 'Piso 1',
-      amenities: ['Wi-Fi', 'Oxígeno O2', 'Desayuno'],
+      sizeM2: 24,
+      bedSummary: '1 cama Queen ortopédica',
+      viewLabel: 'Vista al patio colonial de piedra',
+      breakfastIncluded: true,
+      freeCancellation: true,
+      description:
+        'Habitación acogedora con muro inca original, calefacción radiante, aislamiento acústico y baño privado en mármol travertino.',
+      amenities: ['Wi-Fi Fibra', 'Oxígeno O2', 'Desayuno Buffet', 'Calefacción', 'TV 43"'],
     },
     {
       id: 'room-102',
@@ -136,7 +158,14 @@ export function generateRoomsForHotel(
       factor: 1.18,
       capacityGuests: 2,
       floorLabel: 'Piso 1',
-      amenities: ['2 Camas', 'Calefacción', 'Desayuno'],
+      sizeM2: 30,
+      bedSummary: '2 camas individuales / Twin confort',
+      viewLabel: 'Vista a casonas de San Blas',
+      breakfastIncluded: true,
+      freeCancellation: true,
+      description:
+        'Ideal para viajeros o amigos: dos amplias camas twin con edredones de pluma, escritorio de madera andina, ducha lluvia y desayuno buffet.',
+      amenities: ['2 Camas Twin', 'Calefacción', 'Desayuno Buffet', 'Baño Privado', 'Wi-Fi Alta Velocidad', 'Mate de Coca 24h'],
     },
     {
       id: 'room-201',
@@ -145,16 +174,30 @@ export function generateRoomsForHotel(
       factor: 1.32,
       capacityGuests: 2,
       floorLabel: 'Piso 2',
-      amenities: ['Cama King', 'Vista Ciudad', 'Mate de Coca'],
+      sizeM2: 32,
+      bedSummary: '1 cama King Size imperial',
+      viewLabel: 'Balcón hacia tejados de Cusco',
+      breakfastIncluded: true,
+      freeCancellation: true,
+      description:
+        'Suite matrimonial luminosa con balcón de madera tallada, iluminación cálida andina, cafetera espresso y amenities orgánicos.',
+      amenities: ['Cama King', 'Balcón Privado', 'Desayuno Buffet', 'Mate de Coca', 'Caja Fuerte'],
     },
     {
       id: 'room-202',
-      label: 'Hab. 202 · Doble Familiar Vista Montaña',
+      label: 'Hab. 202 · Doble Superior Vista Montaña',
       roomType: 'Doble',
-      factor: 1.45,
+      factor: 1.42,
       capacityGuests: 4,
       floorLabel: 'Piso 2',
-      amenities: ['2 Queen', 'Late Check-out', 'Desayuno'],
+      sizeM2: 36,
+      bedSummary: '2 camas dobles / Queen amplias',
+      viewLabel: 'Vista panorámica a los Andes',
+      breakfastIncluded: true,
+      freeCancellation: true,
+      description:
+        'Habitación doble superior con ventanales hacia los cerros tutelares, tina relajante, sistema de enriquecimiento de oxígeno O2 y late check-out.',
+      amenities: ['2 Camas Queen', 'Sistema Oxígeno O2', 'Late Check-out', 'Desayuno Buffet', 'Tina + Ducha'],
     },
     {
       id: 'room-301',
@@ -163,7 +206,14 @@ export function generateRoomsForHotel(
       factor: 1.85,
       capacityGuests: 3,
       floorLabel: 'Piso 3',
-      amenities: ['Jacuzzi', 'Terraza Privada', 'Transfer VIP'],
+      sizeM2: 48,
+      bedSummary: '1 cama King + sofá cama lounge',
+      viewLabel: 'Terraza privada 180° Cusco',
+      breakfastIncluded: true,
+      freeCancellation: true,
+      description:
+        'Nuestra suite insignia de lujo andino: sala de estar independiente, tina hidromasaje, climatización inteligente y traslado VIP incluido.',
+      amenities: ['Jacuzzi', 'Terraza Privada', 'Transfer VIP', 'Desayuno a la Hab.', 'Oxígeno O2'],
     },
   ];
   return catalog.map((room) => ({
@@ -172,6 +222,12 @@ export function generateRoomsForHotel(
     roomType: room.roomType,
     capacityGuests: room.capacityGuests,
     floorLabel: room.floorLabel,
+    sizeM2: room.sizeM2,
+    bedSummary: room.bedSummary,
+    viewLabel: room.viewLabel,
+    breakfastIncluded: room.breakfastIncluded,
+    freeCancellation: room.freeCancellation,
+    description: room.description,
     amenities: room.amenities,
     status: occupiedSet.has(room.id) ? 'occupied' : 'available',
     price: Number((baseNightPriceSoles * room.factor).toFixed(2)),
@@ -368,8 +424,8 @@ export function buildSeedReservableUnits(): ReservableUnit[] {
       type: 'hotel',
       model: 'Hotel 5★ Oxigenado · Centro Histórico',
       zone: 'Plaza Nazarenas 223 · Cusco',
-      lat: -13.5149,
-      lng: -71.9768,
+      lat: -13.5143,
+      lng: -71.9762,
       isAvailable: true,
       capacity: 14,
       priceFrom: 320,
@@ -380,6 +436,48 @@ export function buildSeedReservableUnits(): ReservableUnit[] {
       rubro: 'HOTEL',
       lastUpdated: now,
       rooms: generateRoomsForHotel(320, ['room-202']),
+    },
+    {
+      id: 'unit-hotel-sanblas-6b',
+      businessId: '15',
+      businessName: 'Casona San Blas Mirador',
+      name: 'Hotel Boutique San Blas Mirador',
+      type: 'hotel',
+      model: 'Hotel 4★ · Barrio Artesanal San Blas',
+      zone: 'Cuesta San Blas 412 · Cusco',
+      lat: -13.5129,
+      lng: -71.9721,
+      isAvailable: true,
+      capacity: 12,
+      priceFrom: 185,
+      shift: 'tarde',
+      shiftLabel: 'Check-in 13:00 · Desayuno Incluido',
+      availableDates: ['today', 'tomorrow', 'in_2_days'],
+      rating: 4.91,
+      rubro: 'HOTEL',
+      lastUpdated: now,
+      rooms: generateRoomsForHotel(185, []),
+    },
+    {
+      id: 'unit-hotel-el-sol-6c',
+      businessId: '16',
+      businessName: 'Imperial Qorikancha Suites',
+      name: 'Hotel Imperial El Sol Cusco',
+      type: 'hotel',
+      model: 'Hotel 4★ Superior · Av. El Sol',
+      zone: 'Av. El Sol 490 · Cusco',
+      lat: -13.5215,
+      lng: -71.9718,
+      isAvailable: true,
+      capacity: 16,
+      priceFrom: 215,
+      shift: 'tarde',
+      shiftLabel: 'Check-in 14:00 · Cancelación Gratis',
+      availableDates: ['today', 'tomorrow', 'in_2_days'],
+      rating: 4.89,
+      rubro: 'HOTEL',
+      lastUpdated: now,
+      rooms: generateRoomsForHotel(215, ['room-101']),
     },
     {
       id: 'unit-hotel-valle-7',
@@ -593,6 +691,18 @@ export interface FilteredReservableRow {
   unit: ReservableUnit;
   distanceKm: number;
   remainingUnitsLabel: string;
+  matchingRooms: RoomItem[];
+  effectivePriceFrom: number;
+  effectiveAvailable: boolean;
+}
+
+export function getMatchingRoomsForUnit(
+  unit: ReservableUnit,
+  roomFilter: RoomTypeFilter = 'all'
+): RoomItem[] {
+  const rooms = unit.rooms || [];
+  if (roomFilter === 'all') return rooms;
+  return rooms.filter((r) => r.roomType === roomFilter);
 }
 
 export function filterAndSortReservableUnits(params: {
@@ -603,19 +713,44 @@ export function filterAndSortReservableUnits(params: {
   typeFilter: AerialTypeFilter;
   dateFilter: ReservableDateKey;
   shiftFilter: ReservableShiftKey;
+  roomFilter?: RoomTypeFilter;
 }): FilteredReservableRow[] {
+  const roomFilter = params.roomFilter || 'all';
   return params.units
     .filter((u) => unitMatchesTypeFilter(u, params.typeFilter))
     .filter((u) => unitMatchesShiftAndDate(u, params.dateFilter, params.shiftFilter))
     .map((unit) => {
-      const distanceKm = Number(Math.max(0.1, haversineKm(params.userLat, params.userLng, unit.lat, unit.lng)).toFixed(2));
+      const distanceKm = Number(
+        Math.max(0.1, haversineKm(params.userLat, params.userLng, unit.lat, unit.lng)).toFixed(2)
+      );
       let remainingUnitsLabel = `${unit.capacity} cap.`;
+      let matchingRooms: RoomItem[] = [];
+      let effectivePriceFrom = unit.priceFrom;
+      let effectiveAvailable = unit.isAvailable;
+
       if (unit.seats && unit.seats.length > 0) {
         const free = unit.seats.filter((s) => s.status === 'available').length;
         remainingUnitsLabel = `${free}/${unit.capacity} asientos`;
       } else if (unit.rooms && unit.rooms.length > 0) {
-        const free = unit.rooms.filter((r) => r.status === 'available').length;
-        remainingUnitsLabel = `${free}/${unit.rooms.length} hab.`;
+        matchingRooms = getMatchingRoomsForUnit(unit, roomFilter);
+        const availRooms = matchingRooms.filter((r) => r.status === 'available');
+        if (roomFilter !== 'all') {
+          effectiveAvailable = unit.isAvailable && availRooms.length > 0;
+          if (availRooms.length > 0) {
+            effectivePriceFrom = Math.min(...availRooms.map((r) => r.price));
+            remainingUnitsLabel = `${availRooms.length} hab. ${roomFilter} libres`;
+          } else {
+            effectivePriceFrom =
+              matchingRooms.length > 0 ? Math.min(...matchingRooms.map((r) => r.price)) : unit.priceFrom;
+            remainingUnitsLabel = `Sin ${roomFilter} disp.`;
+          }
+        } else {
+          const free = unit.rooms.filter((r) => r.status === 'available').length;
+          remainingUnitsLabel = `${free}/${unit.rooms.length} hab.`;
+          if (availRooms.length > 0) {
+            effectivePriceFrom = Math.min(...availRooms.map((r) => r.price));
+          }
+        }
       } else if (unit.serviceSlots && unit.serviceSlots.length > 0) {
         const free = unit.serviceSlots.filter((s) => s.status === 'available').length;
         remainingUnitsLabel = `${free} turnos libres`;
@@ -637,11 +772,37 @@ export function filterAndSortReservableUnits(params: {
             : 'Cerrado';
         }
       }
-      return { unit, distanceKm, remainingUnitsLabel };
+
+      const normalizedUnit: ReservableUnit =
+        effectivePriceFrom !== unit.priceFrom || effectiveAvailable !== unit.isAvailable
+          ? {
+              ...unit,
+              priceFrom: effectivePriceFrom,
+              isAvailable: effectiveAvailable,
+              unavailableReason:
+                !effectiveAvailable && roomFilter !== 'all' && unit.type === 'hotel'
+                  ? `No quedan habitaciones tipo ${roomFilter} disponibles hoy en este hotel.`
+                  : unit.unavailableReason,
+            }
+          : unit;
+
+      return {
+        unit: normalizedUnit,
+        distanceKm,
+        remainingUnitsLabel,
+        matchingRooms,
+        effectivePriceFrom,
+        effectiveAvailable,
+      };
     })
     .filter((row) => row.distanceKm <= params.radiusKm)
     .sort((a, b) => {
-      if (a.unit.isAvailable !== b.unit.isAvailable) return a.unit.isAvailable ? -1 : 1;
+      if (a.effectiveAvailable !== b.effectiveAvailable) return a.effectiveAvailable ? -1 : 1;
+      if (roomFilter !== 'all') {
+        if (a.effectivePriceFrom !== b.effectivePriceFrom) {
+          return a.effectivePriceFrom - b.effectivePriceFrom;
+        }
+      }
       return a.distanceKm - b.distanceKm;
     });
 }
@@ -649,7 +810,8 @@ export function filterAndSortReservableUnits(params: {
 export function findNearbyAvailableAlternatives(
   target: ReservableUnit,
   allUnits: ReservableUnit[],
-  maxRadiusKm = 25
+  maxRadiusKm = 25,
+  roomFilter: RoomTypeFilter = 'all'
 ): FilteredReservableRow[] {
   const isTransport = target.type === 'sprinter' || target.type === 'van' || target.type === 'bus';
   return allUnits
@@ -658,28 +820,57 @@ export function findNearbyAvailableAlternatives(
       if (isTransport) return u.type === 'sprinter' || u.type === 'van' || u.type === 'bus';
       return u.type === target.type;
     })
-    .map((unit) => ({
-      unit,
-      distanceKm: Number(Math.max(0.1, haversineKm(target.lat, target.lng, unit.lat, unit.lng)).toFixed(2)),
-      remainingUnitsLabel:
-        unit.seats
+    .map((unit) => {
+      const matchingRooms = unit.rooms ? getMatchingRoomsForUnit(unit, roomFilter) : [];
+      const availRooms = matchingRooms.filter((r) => r.status === 'available');
+      const effectiveAvailable =
+        unit.type === 'hotel' && roomFilter !== 'all' ? availRooms.length > 0 : unit.isAvailable;
+      const effectivePriceFrom =
+        availRooms.length > 0 ? Math.min(...availRooms.map((r) => r.price)) : unit.priceFrom;
+      return {
+        unit: { ...unit, priceFrom: effectivePriceFrom, isAvailable: effectiveAvailable },
+        distanceKm: Number(
+          Math.max(0.1, haversineKm(target.lat, target.lng, unit.lat, unit.lng)).toFixed(2)
+        ),
+        remainingUnitsLabel: unit.seats
           ? `${unit.seats.filter((s) => s.status === 'available').length} libres`
           : unit.rooms
-          ? `${unit.rooms.filter((r) => r.status === 'available').length} hab. libres`
+          ? roomFilter !== 'all'
+            ? `${availRooms.length} ${roomFilter} libres`
+            : `${unit.rooms.filter((r) => r.status === 'available').length} hab. libres`
           : unit.sourceOption?.es_negocio
           ? `${unit.sourceOption.total_productos || 'Varios'} opciones`
           : `${unit.capacity} cupos`,
-    }))
-    .filter((row) => row.distanceKm <= maxRadiusKm)
+        matchingRooms,
+        effectivePriceFrom,
+        effectiveAvailable,
+      };
+    })
+    .filter((row) => row.effectiveAvailable && row.distanceKm <= maxRadiusKm)
     .sort((a, b) => a.distanceKm - b.distanceKm)
     .slice(0, 3);
 }
 
+export function inferRoomTypeFilterFromQuery(query: string): RoomTypeFilter {
+  const q = query
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+  if (/\b(doble|dobles|dos\s*camas|2\s*camas|twin)\b/.test(q)) return 'Doble';
+  if (/\b(matrimonial|king|pareja|queen)\b/.test(q)) return 'Matrimonial';
+  if (/\b(suite|suites|jacuzzi|presidencial|panoramica|lujo)\b/.test(q)) return 'Suite';
+  if (/\b(estandar|simple|individual|sencilla)\b/.test(q)) return 'Estándar';
+  return 'all';
+}
+
 export function inferAerialTypeFilterFromQuery(query: string): AerialTypeFilter {
-  const q = query.toLowerCase();
+  const q = query
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
   if (/\b(bus|omnibus|autobus|2 pisos)\b/.test(q)) return 'bus';
   if (/\b(sprinter|staria|h1|minivan|van|combi|furgon|butaca|butacas)\b/.test(q)) return 'sprinter_van';
-  if (/\b(hotel|hostal|suite|suites|habitacion|hospedaje|lodge)\b/.test(q)) return 'hotel';
+  if (/\b(hotel|hoteles|hostal|suite|suites|habitacion|habitaciones|hospedaje|lodge|cama\s*doble|doble|matrimonial)\b/.test(q)) return 'hotel';
   if (/\b(spa|tour|vinicunca|servicio|guia)\b/.test(q)) return 'service';
   return 'all';
 }

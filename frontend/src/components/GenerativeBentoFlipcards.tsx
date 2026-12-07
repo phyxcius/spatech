@@ -39,6 +39,10 @@ import {
 } from '../types.ts';
 import { CuscoGeoMap, type GeoMapPin } from './CuscoGeoMap.tsx';
 import { DynamicRubroFields } from './DynamicRubroFields.tsx';
+import {
+  playArcadeMenuConfirm,
+  playArcadeMenuWhoosh,
+} from '../lib/notificationSounds.ts';
 
 export interface GenerativeBentoFlipcardsProps {
   title: string;
@@ -73,6 +77,11 @@ export interface GenerativeBentoFlipcardsProps {
   onToggleCoverFlow?: () => void;
   extraNavPanel?: React.ReactNode;
   aerialMapNode?: React.ReactNode;
+  renderAerialMap?: (controls: {
+    onSwitchToView: (target: 'FLIPCARD' | 'BENTO_MAP') => void;
+    onOpenRoller?: () => void;
+    onOpenCoverFlow?: () => void;
+  }) => React.ReactNode;
   defaultViewMode?: 'AERIAL_SKY' | 'FLIPCARD' | 'BENTO_MAP';
 }
 
@@ -125,8 +134,11 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
   onToggleCoverFlow,
   extraNavPanel,
   aerialMapNode,
+  renderAerialMap,
   defaultViewMode,
 }) => {
+  const hasAerialMap = Boolean(renderAerialMap || aerialMapNode);
+
   const plan = useMemo(
     () =>
       buildGenerativeUiPlan({
@@ -139,7 +151,7 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
   );
 
   const [viewMode, setViewMode] = useState<'AERIAL_SKY' | 'BENTO_MAP' | 'FLIPCARD'>(() =>
-    defaultViewMode ?? (aerialMapNode ? 'AERIAL_SKY' : featuredMode ? 'FLIPCARD' : plan.defaultView)
+    defaultViewMode ?? (hasAerialMap ? 'AERIAL_SKY' : featuredMode ? 'FLIPCARD' : plan.defaultView)
   );
   const [selectedLetter, setSelectedLetter] = useState<AlphabetLetter>('TODAS');
   const [selectedAlphaCat, setSelectedAlphaCat] = useState<AlphabetCategoryItem | null>(null);
@@ -154,7 +166,7 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
   // Adapta el modo visual automáticamente cuando cambia la intención de búsqueda de la IA
   useEffect(() => {
     setViewMode(
-      defaultViewMode ?? (aerialMapNode ? 'AERIAL_SKY' : featuredMode ? 'FLIPCARD' : plan.defaultView)
+      defaultViewMode ?? (hasAerialMap ? 'AERIAL_SKY' : featuredMode ? 'FLIPCARD' : plan.defaultView)
     );
     setDetailEntryKey(null);
     setShowRouteMap(false);
@@ -169,7 +181,7 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
     plan.defaultView,
     query,
     activeCategory,
-    Boolean(aerialMapNode),
+    hasAerialMap,
   ]);
 
   const alphabetCategories = useMemo(
@@ -448,12 +460,15 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
         </div>
 
         {/* Selector de Navegación: Mapa Aéreo Sky View & Reserva Visual · Dynamic Flipcard · Bento + Mapa · Rollo de Categorías · Cover Flow 3D */}
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {aerialMapNode && (
+        <div className="flex flex-wrap items-center gap-2 shrink-0 sf-fly-right">
+          {hasAerialMap && (
             <button
               type="button"
-              onClick={() => setViewMode('AERIAL_SKY')}
-              className={`min-h-[42px] px-3.5 rounded-xl border text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+              onClick={() => {
+                playArcadeMenuConfirm();
+                setViewMode('AERIAL_SKY');
+              }}
+              className={`min-h-[42px] px-3.5 rounded-xl border text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors sf-arcade-btn ${
                 viewMode === 'AERIAL_SKY'
                   ? 'bg-[#041E42] dark:bg-[#A6904B] border-[#041E42] dark:border-[#C8AE5E] text-[#F6C700] dark:text-white shadow-xs'
                   : 'bg-[#FAF7F0] dark:bg-[#141E16] border-[#D5CBB8] dark:border-[#C8AE5E]/25 text-[#041E42] dark:text-[#F5F2E9] hover:border-[#041E42] dark:hover:border-[#C8AE5E]'
@@ -465,8 +480,11 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
           )}
           <button
             type="button"
-            onClick={() => setViewMode('FLIPCARD')}
-            className={`min-h-[42px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+            onClick={() => {
+              playArcadeMenuWhoosh();
+              setViewMode('FLIPCARD');
+            }}
+            className={`min-h-[42px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors sf-arcade-btn ${
               viewMode === 'FLIPCARD'
                 ? 'bg-[#041E42] dark:bg-[#A6904B] border-[#041E42] dark:border-[#C8AE5E] text-[#F6C700] dark:text-white shadow-xs'
                 : 'bg-[#FAF7F0] dark:bg-[#141E16] border-[#D5CBB8] dark:border-[#C8AE5E]/25 text-[#041E42] dark:text-[#F5F2E9] hover:border-[#041E42] dark:hover:border-[#C8AE5E]'
@@ -477,8 +495,11 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
           </button>
           <button
             type="button"
-            onClick={() => setViewMode('BENTO_MAP')}
-            className={`min-h-[42px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+            onClick={() => {
+              playArcadeMenuWhoosh();
+              setViewMode('BENTO_MAP');
+            }}
+            className={`min-h-[42px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors sf-arcade-btn ${
               viewMode === 'BENTO_MAP'
                 ? 'bg-[#041E42] dark:bg-[#A6904B] border-[#041E42] dark:border-[#C8AE5E] text-[#F6C700] dark:text-white shadow-xs'
                 : 'bg-[#FAF7F0] dark:bg-[#141E16] border-[#D5CBB8] dark:border-[#C8AE5E]/25 text-[#041E42] dark:text-[#F5F2E9] hover:border-[#041E42] dark:hover:border-[#C8AE5E]'
@@ -490,8 +511,11 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
           {onToggleRoller && (
             <button
               type="button"
-              onClick={onToggleRoller}
-              className={`min-h-[42px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+              onClick={() => {
+                playArcadeMenuConfirm();
+                onToggleRoller();
+              }}
+              className={`min-h-[42px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors sf-arcade-btn ${
                 showRoller
                   ? 'bg-[#041E42] dark:bg-[#A6904B] border-[#041E42] dark:border-[#C8AE5E] text-[#F6C700] dark:text-white shadow-xs'
                   : 'bg-[#FAF7F0] dark:bg-[#141E16] border-[#D5CBB8] dark:border-[#C8AE5E]/25 text-[#041E42] dark:text-[#F5F2E9] hover:border-[#041E42] dark:hover:border-[#C8AE5E]'
@@ -504,8 +528,11 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
           {onToggleCoverFlow && (
             <button
               type="button"
-              onClick={onToggleCoverFlow}
-              className={`min-h-[42px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+              onClick={() => {
+                playArcadeMenuConfirm();
+                onToggleCoverFlow();
+              }}
+              className={`min-h-[42px] px-3.5 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors sf-arcade-btn ${
                 showCoverFlow
                   ? 'bg-[#041E42] dark:bg-[#A6904B] border-[#041E42] dark:border-[#C8AE5E] text-[#F6C700] dark:text-white shadow-xs'
                   : 'bg-[#FAF7F0] dark:bg-[#141E16] border-[#D5CBB8] dark:border-[#C8AE5E]/25 text-[#041E42] dark:text-[#F5F2E9] hover:border-[#041E42] dark:hover:border-[#C8AE5E]'
@@ -519,22 +546,51 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
       </div>
 
       {/* Paneles desplegables de navegación (Rollo de Categorías / Cover Flow 3D) */}
-      {extraNavPanel}
+      <AnimatePresence>
+        {extraNavPanel && (
+          <motion.div
+            key="extra-nav-panel"
+            initial={{ opacity: 0, y: -16, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -16, scale: 0.98 }}
+            transition={{ duration: 0.22 }}
+          >
+            {extraNavPanel}
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* ================================================================== */}
       {/* VISTA 0: MAPA AÉREO SKY VIEW & RESERVA VISUAL (POR DEFECTO)        */}
       {/* ================================================================== */}
-      {viewMode === 'AERIAL_SKY' && aerialMapNode ? (
-        <>{aerialMapNode}</>
+      {viewMode === 'AERIAL_SKY' && hasAerialMap ? (
+        <>
+          {renderAerialMap
+            ? renderAerialMap({
+                onSwitchToView: (target) => setViewMode(target),
+                onOpenRoller: onToggleRoller,
+                onOpenCoverFlow: onToggleCoverFlow,
+              })
+            : aerialMapNode}
+        </>
       ) : viewMode === 'FLIPCARD' ? (
-        <div className="glass-card-elevated rounded-3xl overflow-hidden">
+        <motion.div
+          key="view-flipcard"
+          initial={{ opacity: 0, x: -32, skewX: -2 }}
+          animate={{ opacity: 1, x: 0, skewX: 0 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+          className="glass-card-elevated rounded-3xl overflow-hidden"
+        >
           {/* Franja Superior Dynamic Views: Flipcard ▾ | Inicio | Search */}
           <div className="bg-[#041E42]/95 dark:bg-[#0E150F]/95 backdrop-blur-md border-b border-[#C8AE5E]/25 text-white px-3.5 py-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                onClick={() => setViewMode(aerialMapNode ? 'AERIAL_SKY' : 'BENTO_MAP')}
-                className="min-h-[36px] px-2.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-bold text-[#F6C700] dark:text-[#C8AE5E] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+                onClick={() => {
+                  playArcadeMenuWhoosh();
+                  setViewMode(hasAerialMap ? 'AERIAL_SKY' : 'BENTO_MAP');
+                }}
+                className="min-h-[36px] px-2.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-bold text-[#F6C700] dark:text-[#C8AE5E] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 sf-arcade-btn"
               >
                 <span>Flipcard</span>
                 <span aria-hidden="true">▾</span>
@@ -862,12 +918,18 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
             </motion.div>
             )}
           </div>
-        </div>
+        </motion.div>
       ) : (
         /* ================================================================== */
         /* VISTA B: UI GENERATIVA (TARJETAS BENTO ADAPTABLES + MAPA GPS)      */
         /* ================================================================== */
-        <div className="space-y-5">
+        <motion.div
+          key="view-bento-map"
+          initial={{ opacity: 0, x: 32, skewX: 2 }}
+          animate={{ opacity: 1, x: 0, skewX: 0 }}
+          transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+          className="space-y-5"
+        >
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
             {/* Tarjeta Bento de Mapa GPS (se agranda a col-span-8 si pide cercanía/mapa) */}
             <div className={plan.mapSpanClass}>
@@ -1137,7 +1199,7 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
               </table>
             </div>
           )}
-        </div>
+        </motion.div>
       )}
 
       {/* ================================================================== */}

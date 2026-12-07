@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   BadgeCheck,
   Briefcase,
@@ -41,6 +42,8 @@ import {
 import { LanguageProvider, useI18n } from './lib/i18n.tsx';
 import {
   isNotificationSoundEnabled,
+  playArcadeMenuConfirm,
+  playArcadeMenuWhoosh,
   setNotificationSoundEnabled,
   subscribeNotificationSoundToggle,
   unlockNotificationAudio,
@@ -965,8 +968,11 @@ function AppContent({
             {userSession && (
               <button
                 type="button"
-                onClick={() => setCenterMenuOpen((v) => !v)}
-                className="min-h-[40px] sm:min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-[#F6C700] hover:bg-[#E4B800] border border-[#D9B000] text-[#041E42] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] dark:border-[#C8AE5E] dark:text-white text-xs font-extrabold whitespace-nowrap shrink-0 flex items-center gap-1.5 shadow-xs chuspa-tactile-btn"
+                onClick={() => {
+                  playArcadeMenuWhoosh();
+                  setCenterMenuOpen((v) => !v);
+                }}
+                className="min-h-[40px] sm:min-h-[42px] px-3 sm:px-3.5 rounded-xl bg-[#F6C700] hover:bg-[#E4B800] border border-[#D9B000] text-[#041E42] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] dark:border-[#C8AE5E] dark:text-white text-xs font-extrabold whitespace-nowrap shrink-0 flex items-center gap-1.5 shadow-xs chuspa-tactile-btn sf-arcade-btn"
               >
                 <Grid className="w-4 h-4" />
                 <span>{t.btnCenter}</span>
@@ -1151,13 +1157,16 @@ function AppContent({
             </p>
           </div>
 
-          <nav className="flex flex-col gap-1">
+          <nav className="flex flex-col gap-1 sf-fly-left">
             {sidebarNavItems.map((item) => (
               <button
                 key={item.id}
                 type="button"
-                onClick={item.onClick}
-                className={`min-h-[42px] w-full px-3 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 transition-all whitespace-nowrap ${
+                onClick={() => {
+                  playArcadeMenuConfirm();
+                  item.onClick();
+                }}
+                className={`min-h-[42px] w-full px-3 rounded-xl text-xs font-semibold flex items-center justify-between gap-2 transition-all whitespace-nowrap sf-arcade-btn ${
                   item.active
                     ? 'bg-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:text-white shadow-xs'
                     : 'text-[#041E42]/80 dark:text-[#F5F2E9]/85 hover:bg-[#041E42]/6 dark:hover:bg-white/10'
@@ -1260,60 +1269,83 @@ function AppContent({
         </main>
       </div>
 
-      {/* Popover / Sheet del Menú Center Button (Liquid Glass) */}
-      {centerMenuOpen && userSession && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Menú Central La Chuspa"
-          className="fixed inset-0 z-[1200] bg-slate-950/40 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-6"
-        >
-          <div className="w-full max-w-lg rounded-3xl glass-spotlight text-[#041E42] dark:text-[#F5F2E9] overflow-hidden">
-            <div className="px-5 py-4 flex items-center justify-between border-b border-[#041E42]/10 dark:border-[#C8AE5E]/20">
-              <div>
-                <h2 className="font-display text-xl font-bold text-[#041E42] dark:text-[#C8AE5E]">
-                  {t.centerHubTitle}
-                </h2>
-                <p className="text-xs text-slate-600 dark:text-[#C8CFC4]">
-                  {t.centerHubSubtitle}
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCenterMenuOpen(false)}
-                aria-label="Cerrar menú central"
-                className="min-h-[44px] min-w-[44px] rounded-xl glass-card-interactive flex items-center justify-center text-slate-900 dark:text-slate-100"
-              >
-                <X className="w-5 h-5" />
-              </button>
-            </div>
-            <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
-              {centerHubModules.map((mod) => (
+      {/* Popover / Sheet del Menú Center Button (Street Fighter Fly-In Liquid Glass) */}
+      <AnimatePresence>
+        {centerMenuOpen && userSession && (
+          <motion.div
+            key="center-hub-backdrop"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.18 }}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Menú Central La Chuspa"
+            className="fixed inset-0 z-[1200] bg-slate-950/45 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-6"
+          >
+            <motion.div
+              key="center-hub-panel"
+              initial={{ opacity: 0, x: 56, y: 24, skewX: -3, scale: 0.94 }}
+              animate={{ opacity: 1, x: 0, y: 0, skewX: 0, scale: 1 }}
+              exit={{ opacity: 0, x: -56, y: 24, skewX: 3, scale: 0.94 }}
+              transition={{ type: 'spring', stiffness: 310, damping: 26 }}
+              className="w-full max-w-lg rounded-3xl glass-spotlight text-[#041E42] dark:text-[#F5F2E9] overflow-hidden"
+            >
+              <div className="px-5 py-4 flex items-center justify-between border-b border-[#041E42]/10 dark:border-[#C8AE5E]/20">
+                <div>
+                  <h2 className="font-display text-xl font-bold text-[#041E42] dark:text-[#C8AE5E]">
+                    {t.centerHubTitle}
+                  </h2>
+                  <p className="text-xs text-slate-600 dark:text-[#C8CFC4]">
+                    {t.centerHubSubtitle}
+                  </p>
+                </div>
                 <button
-                  key={mod.id}
                   type="button"
-                  onClick={mod.onClick}
-                  className="p-3.5 rounded-2xl glass-card-interactive text-left flex items-start gap-3"
+                  onClick={() => {
+                    playArcadeMenuWhoosh();
+                    setCenterMenuOpen(false);
+                  }}
+                  aria-label="Cerrar menú central"
+                  className="min-h-[44px] min-w-[44px] rounded-xl glass-card-interactive flex items-center justify-center text-slate-900 dark:text-slate-100 sf-arcade-btn"
                 >
-                  <span
-                    className={`w-10 h-10 rounded-xl ${mod.accent} flex items-center justify-center shrink-0 shadow-xs`}
-                  >
-                    {mod.icon}
-                  </span>
-                  <div className="min-w-0">
-                    <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
-                      {mod.label}
-                    </p>
-                    <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug mt-0.5">
-                      {mod.desc}
-                    </p>
-                  </div>
+                  <X className="w-5 h-5" />
                 </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+              </div>
+              <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                {centerHubModules.map((mod, idx) => (
+                  <motion.button
+                    key={mod.id}
+                    type="button"
+                    initial={{ opacity: 0, x: idx % 2 === 0 ? -24 : 24 }}
+                    animate={{ opacity: 1, x: 0 }}
+                    transition={{ type: 'spring', stiffness: 300, damping: 24, delay: idx * 0.03 }}
+                    onClick={() => {
+                      playArcadeMenuConfirm();
+                      mod.onClick();
+                    }}
+                    className="p-3.5 rounded-2xl glass-card-interactive text-left flex items-start gap-3 sf-arcade-btn"
+                  >
+                    <span
+                      className={`w-10 h-10 rounded-xl ${mod.accent} flex items-center justify-center shrink-0 shadow-xs`}
+                    >
+                      {mod.icon}
+                    </span>
+                    <div className="min-w-0">
+                      <p className="text-sm font-bold text-slate-900 dark:text-white truncate">
+                        {mod.label}
+                      </p>
+                      <p className="text-xs text-slate-600 dark:text-slate-300 leading-snug mt-0.5">
+                        {mod.desc}
+                      </p>
+                    </div>
+                  </motion.button>
+                ))}
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

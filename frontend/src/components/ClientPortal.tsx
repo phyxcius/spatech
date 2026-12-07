@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   ArrowLeft,
   ArrowLeftRight,
@@ -37,6 +38,10 @@ import { useI18n } from '../lib/i18n.tsx';
 import { isSafePhotoUrl } from '../lib/imageUpload.ts';
 import { emitCenterNotification } from '../lib/notifications.ts';
 import {
+  playArcadeMenuConfirm,
+  playArcadeMenuWhoosh,
+} from '../lib/notificationSounds.ts';
+import {
   formatPeruLookupError,
   isValidForeignDoc,
   type PeruDocumentLookupResult,
@@ -63,9 +68,11 @@ import {
   buildSeedReservableUnits,
   conciergeOpcionesToReservableUnits,
   inferAerialTypeFilterFromQuery,
+  inferRoomTypeFilterFromQuery,
   mergeDirectoryAndRoutesIntoReservables,
   reservableUnitsToConciergeOpciones,
   type AerialTypeFilter,
+  type RoomTypeFilter,
 } from '../lib/reservableUnits.ts';
 import { AerialSkyReservationMap } from './AerialSkyReservationMap.tsx';
 import { ReservableResourceModal } from './ReservableResourceModal.tsx';
@@ -319,11 +326,13 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     buildSeedReservableUnits()
   );
   const [aerialTypeFilter, setAerialTypeFilter] = useState<AerialTypeFilter>('all');
+  const [aerialRoomFilter, setAerialRoomFilter] = useState<RoomTypeFilter>('all');
   const [aerialRadiusKm, setAerialRadiusKm] = useState<number>(10);
   const [aerialDateFilter, setAerialDateFilter] = useState<ReservableDateKey>('today');
   const [aerialShiftFilter, setAerialShiftFilter] = useState<ReservableShiftKey>('all');
   const [aerialFleetSearchActive, setAerialFleetSearchActive] = useState(false);
   const [activeReservableUnit, setActiveReservableUnit] = useState<ReservableUnit | null>(null);
+  const [preselectedRoomId, setPreselectedRoomId] = useState<string | null>(null);
 
   // SOS modal + persistencia en vivo de auxilio activo
   const { t } = useI18n();
@@ -774,8 +783,19 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       }
     }
 
+    const inferredType = inferAerialTypeFilterFromQuery(q);
+    const inferredRoom = inferRoomTypeFilterFromQuery(q);
     setAerialFleetSearchActive(false);
-    setAerialTypeFilter('all');
+    setAerialRoomFilter(inferredRoom);
+    setAerialTypeFilter(
+      !forcedCat && (inferredType !== 'all' || inferredRoom !== 'all')
+        ? inferredRoom !== 'all'
+          ? 'hotel'
+          : inferredType
+        : forcedCat === 'HOTEL'
+        ? 'hotel'
+        : 'all'
+    );
     setAerialShiftFilter('all');
     setAerialDateFilter('today');
     const needsRegionalRadius =
@@ -1020,7 +1040,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       });
       const returnedCat = res.categoria || effectiveRubro;
       const returnedOficio = res.oficio_normalizado || null;
-      const safeOpciones = (Array.isArray(res?.opciones) ? res.opciones : []).filter(
+      let safeOpciones = (Array.isArray(res?.opciones) ? res.opciones : []).filter(
         (op) =>
           op.tipo !== 'TAXI' &&
           (op.categoria === returnedCat ||
@@ -1029,6 +1049,15 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           op.rubro_estado !== 'NO_ESPECIFICADO' &&
           op.rubro_estado !== 'OTRO_RUBRO'
       );
+
+      if (returnedCat === 'HOTEL' || inferredRoom !== 'all') {
+        setAerialTypeFilter('hotel');
+        if (safeOpciones.length === 0) {
+          const hotelUnits = aerialUnits.filter((u) => u.type === 'hotel');
+          safeOpciones = reservableUnitsToConciergeOpciones(hotelUnits, directorio);
+        }
+      }
+
       const unspecifiedList = Array.isArray(res?.registros_rubro_no_especificado)
         ? res.registros_rubro_no_especificado
         : [];
@@ -1066,15 +1095,23 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       const ms = Math.max(1, Math.round(performance.now() - t0));
       setLastResponseMs(ms);
       const top = safeOpciones[0];
+      const hotelRoomSummary =
+        (returnedCat === 'HOTEL' || inferredRoom !== 'all') && inferredRoom !== 'all'
+          ? `Mapa Aéreo Sky View listo con hoteles que tienen habitación ${inferredRoom} disponible dentro de ${needsRegionalRadius ? 25 : 10} km.`
+          : null;
       const richVoice =
-        nextModo === 'NEGOCIOS' || !top
+        hotelRoomSummary ||
+        (nextModo === 'NEGOCIOS' || !top
           ? res.respuesta_voz
-          : `${res.respuesta_voz} Mejor opción: ${top.titulo} en ${top.negocio_nombre} por ${formatSoles(top.precio_centavos)}.`;
+          : `${res.respuesta_voz} Mejor opción: ${top.titulo} en ${top.negocio_nombre} por ${formatSoles(top.precio_centavos)}.`);
       setReplyText(richVoice);
       if (!silent) {
         emitCenterNotification({
           id: `concierge-cat-${Date.now()}`,
-          title: `La Chuspa · ${RUBRO_LABELS[returnedCat]}`,
+          title:
+            inferredRoom !== 'all'
+              ? `Hoteles · Habitación ${inferredRoom} en Cusco`
+              : `La Chuspa · ${RUBRO_LABELS[returnedCat]}`,
           subtitle:
             nextModo === 'NEGOCIOS'
               ? `${safeOpciones.length} establecimientos disponibles en Cusco`
@@ -1089,7 +1126,20 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         notifyDocumentAlertIfNeeded(RUBRO_LABELS[returnedCat]);
       }
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'No se pudo consultar el catálogo');
+      if (effectiveRubro === 'HOTEL' || inferredRoom !== 'all') {
+        const hotelUnits = aerialUnits.filter((u) => u.type === 'hotel');
+        const fallbackOpts = reservableUnitsToConciergeOpciones(hotelUnits, directorio);
+        setAerialTypeFilter('hotel');
+        setOpciones(fallbackOpts);
+        setModoResultado('NEGOCIOS');
+        setReplyText(
+          inferredRoom !== 'all'
+            ? `Mostrando hoteles con habitación ${inferredRoom} disponible en el Mapa Aéreo Sky View.`
+            : 'Mostrando hoteles disponibles en Cusco en el Mapa Aéreo Sky View.'
+        );
+      } else {
+        setErrorMsg(err instanceof Error ? err.message : 'No se pudo consultar el catálogo');
+      }
     } finally {
       setLoading(false);
     }
@@ -1590,12 +1640,15 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   }, [directorio, allServicios]);
 
   function handleResetHome() {
+    playArcadeMenuWhoosh();
     setSubTab('CONCIERGE');
     setConciergeMode('SPHERE_IDLE');
     setSphereExpanded(false);
     setGeminiInputText('');
     setShowCatalogPriceTable(false);
     setSelectedBusinessDrawer(null);
+    setAerialRoomFilter('all');
+    setPreselectedRoomId(null);
     setLastTranscript(null);
     setQuery('');
     setSelectedRubro(null);
@@ -1628,7 +1681,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     }
   }
 
-  function openReservableOrOption(unit: ReservableUnit) {
+  function openReservableOrOption(unit: ReservableUnit, roomId?: string | null) {
+    playArcadeMenuConfirm();
+    setPreselectedRoomId(roomId ?? null);
     if (
       (unit.seats && unit.seats.length > 0) ||
       (unit.rooms && unit.rooms.length > 0) ||
@@ -1899,12 +1954,12 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       {/* BARRA COMPACTA DE SOLICITUD ACTIVA (SIN DISCO SOLAR NI CAJA INICIAL) */}
       {/* ==================================================================== */}
       {(subTab !== 'CONCIERGE' || conciergeMode !== 'SPHERE_IDLE') && (
-        <div className="glass-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="glass-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 sf-fly-left">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <button
               type="button"
               onClick={handleResetHome}
-              className="min-h-[40px] px-3 rounded-xl glass-card-interactive text-xs font-bold text-[#041E42] dark:text-[#F5F2E9] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
+              className="min-h-[40px] px-3 rounded-xl glass-card-interactive text-xs font-bold text-[#041E42] dark:text-[#F5F2E9] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 sf-arcade-btn"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Inicio</span>
@@ -1924,8 +1979,11 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={handleSpherePress}
-              className="min-h-[40px] px-3.5 rounded-xl bg-[#F6C700] hover:bg-[#E4B800] border border-[#D9B000] text-[#041E42] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] dark:border-[#C8AE5E]/50 dark:text-white text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 chuspa-tactile-btn"
+              onClick={() => {
+                playArcadeMenuConfirm();
+                handleSpherePress();
+              }}
+              className="min-h-[40px] px-3.5 rounded-xl bg-[#F6C700] hover:bg-[#E4B800] border border-[#D9B000] text-[#041E42] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] dark:border-[#C8AE5E]/50 dark:text-white text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 chuspa-tactile-btn sf-arcade-btn"
             >
               <Mic className="w-3.5 h-3.5" />
               <span>Hablar / Otro pedido</span>
@@ -1934,7 +1992,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               type="button"
               onClick={() => speakSpanish(replyText)}
               aria-label="Escuchar respuesta"
-              className="min-h-[40px] min-w-[40px] rounded-xl glass-card-interactive text-[#041E42] dark:text-[#C8AE5E] flex items-center justify-center"
+              className="min-h-[40px] min-w-[40px] rounded-xl glass-card-interactive text-[#041E42] dark:text-[#C8AE5E] flex items-center justify-center sf-arcade-btn"
             >
               <Volume2 className="w-4 h-4" />
             </button>
@@ -1952,7 +2010,11 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       {/* MODO 0 (BIENVENIDA AL ENTRAR CON DNI O RUC): LUXURY ANDINO CUSCO     */}
       {/* ==================================================================== */}
       {subTab === 'CONCIERGE' && conciergeMode === 'SPHERE_IDLE' && (
-        <section
+        <motion.section
+          key="client-home-idle"
+          initial={{ opacity: 0, y: 24, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ type: 'spring', stiffness: 250, damping: 24 }}
           aria-label="Bienvenida La Chuspa"
           className="py-6 sm:py-12 flex items-center justify-center"
         >
@@ -1976,7 +2038,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             </div>
 
             {isDocValid && docVerificado && (
-              <div className="inline-flex items-center gap-2 glass-badge glass-badge-success px-3.5 py-1.5 text-xs">
+              <div className="inline-flex items-center gap-2 glass-badge glass-badge-success px-3.5 py-1.5 text-xs sf-fly-left">
                 <BadgeCheck className="w-4 h-4 shrink-0" />
                 <span>
                   Bienvenido/a, {docVerificado.nombre_completo || clienteNombre} · {docVerificado.tipo}{' '}
@@ -1998,14 +2060,15 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   Usa el botón Gemini abajo para hablar al instante.
                 </span>
               </p>
-              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2 sf-fly-right">
                 <button
                   type="button"
                   onClick={() => {
+                    playArcadeMenuConfirm();
                     setQuery('Mapa Aéreo · Sprinter, Van, Bus & Hoteles');
                     void handleSearch('mapa aereo sprinter van bus hoteles');
                   }}
-                  className="min-h-[44px] px-5 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white text-xs font-extrabold inline-flex items-center gap-2 shadow-sm chuspa-tactile-btn"
+                  className="min-h-[44px] px-5 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white text-xs font-extrabold inline-flex items-center gap-2 shadow-sm chuspa-tactile-btn sf-arcade-btn"
                 >
                   <MapPin className="w-4 h-4" />
                   <span>Mapa Aéreo · Sprinter, Van &amp; Hoteles</span>
@@ -2013,19 +2076,20 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 <button
                   type="button"
                   onClick={() => {
+                    playArcadeMenuWhoosh();
                     setAerialTypeFilter('all');
                     setShowCoverFlow((v) => !v);
                   }}
-                  className="min-h-[44px] px-4 rounded-xl border border-[#C8AE5E]/55 bg-white/80 dark:bg-[#1B271D] text-[#041E42] dark:text-[#F5F2E9] text-xs font-bold inline-flex items-center gap-1.5"
+                  className="min-h-[44px] px-4 rounded-xl border border-[#C8AE5E]/55 bg-white/80 dark:bg-[#1B271D] text-[#041E42] dark:text-[#F5F2E9] text-xs font-bold inline-flex items-center gap-1.5 sf-arcade-btn"
                 >
                   <Sparkles className="w-4 h-4 text-[#8C7330] dark:text-[#C8AE5E]" />
                   <span>Explorar Servicios</span>
                 </button>
               </div>
             </div>
-            {navPanelsNode}
+            <AnimatePresence>{navPanelsNode}</AnimatePresence>
           </div>
-        </section>
+        </motion.section>
       )}
 
       {/* ==================================================================== */}
@@ -2100,9 +2164,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 showCoverFlow={showCoverFlow}
                 onToggleCoverFlow={handleToggleCoverFlow}
                 extraNavPanel={navPanelsNode}
-                aerialMapNode={
+                renderAerialMap={({ onSwitchToView, onOpenRoller, onOpenCoverFlow }) => (
                   <AerialSkyReservationMap
                     embedded
+                    fullScreenDefault
                     units={taxiAerialUnits}
                     userLat={coords.lat}
                     userLng={coords.lng}
@@ -2110,6 +2175,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                     onRequestGps={requestGps}
                     typeFilter={aerialTypeFilter}
                     onChangeTypeFilter={setAerialTypeFilter}
+                    roomFilter={aerialRoomFilter}
+                    onChangeRoomFilter={setAerialRoomFilter}
                     radiusKm={aerialRadiusKm}
                     onChangeRadiusKm={setAerialRadiusKm}
                     dateFilter={aerialDateFilter}
@@ -2117,8 +2184,11 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                     shiftFilter={aerialShiftFilter}
                     onChangeShiftFilter={setAerialShiftFilter}
                     onOpenUnitModal={openReservableOrOption}
+                    onSwitchToView={onSwitchToView}
+                    onOpenRoller={onOpenRoller}
+                    onOpenCoverFlow={onOpenCoverFlow}
                   />
-                }
+                )}
               />
             )}
 
@@ -2298,16 +2368,25 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               : opciones.filter(
                   (op) => op.tipo !== 'TAXI' && op.categoria === activeCategory
                 );
+            const conciergeUnits = conciergeOpcionesToReservableUnits({
+              opciones: visibleCatalogOpciones,
+              directorio,
+              servicios: allServicios,
+              baseUnits: aerialUnits,
+              userLat: coords.lat,
+              userLng: coords.lng,
+            });
+            const hotelSeedUnits = aerialUnits.filter((u) => u.type === 'hotel');
             const catalogAerialUnits = aerialFleetSearchActive
               ? aerialUnits
-              : conciergeOpcionesToReservableUnits({
-                  opciones: visibleCatalogOpciones,
-                  directorio,
-                  servicios: allServicios,
-                  baseUnits: aerialUnits,
-                  userLat: coords.lat,
-                  userLng: coords.lng,
-                });
+              : activeCategory === 'HOTEL' || aerialTypeFilter === 'hotel' || aerialRoomFilter !== 'all'
+              ? [
+                  ...conciergeUnits,
+                  ...hotelSeedUnits.filter(
+                    (hu) => !conciergeUnits.some((cu) => cu.id === hu.id || cu.businessId === hu.businessId)
+                  ),
+                ]
+              : conciergeUnits;
 
             return (
               <GenerativeBentoFlipcards
@@ -2344,9 +2423,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 showCoverFlow={showCoverFlow}
                 onToggleCoverFlow={handleToggleCoverFlow}
                 extraNavPanel={navPanelsNode}
-                aerialMapNode={
+                renderAerialMap={({ onSwitchToView, onOpenRoller, onOpenCoverFlow }) => (
                   <AerialSkyReservationMap
                     embedded
+                    fullScreenDefault
                     units={catalogAerialUnits}
                     userLat={coords.lat}
                     userLng={coords.lng}
@@ -2354,6 +2434,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                     onRequestGps={requestGps}
                     typeFilter={aerialTypeFilter}
                     onChangeTypeFilter={setAerialTypeFilter}
+                    roomFilter={aerialRoomFilter}
+                    onChangeRoomFilter={setAerialRoomFilter}
                     radiusKm={aerialRadiusKm}
                     onChangeRadiusKm={setAerialRadiusKm}
                     dateFilter={aerialDateFilter}
@@ -2361,8 +2443,11 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                     shiftFilter={aerialShiftFilter}
                     onChangeShiftFilter={setAerialShiftFilter}
                     onOpenUnitModal={openReservableOrOption}
+                    onSwitchToView={onSwitchToView}
+                    onOpenRoller={onOpenRoller}
+                    onOpenCoverFlow={onOpenCoverFlow}
                   />
-                }
+                )}
               />
             );
           })()}
@@ -2708,6 +2793,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
           {butacasViewMode === 'AERIAL' ? (
             <AerialSkyReservationMap
+              fullScreenDefault
               units={aerialUnits}
               userLat={coords.lat}
               userLng={coords.lng}
@@ -2715,13 +2801,15 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               onRequestGps={requestGps}
               typeFilter={aerialTypeFilter}
               onChangeTypeFilter={setAerialTypeFilter}
+              roomFilter={aerialRoomFilter}
+              onChangeRoomFilter={setAerialRoomFilter}
               radiusKm={aerialRadiusKm}
               onChangeRadiusKm={setAerialRadiusKm}
               dateFilter={aerialDateFilter}
               onChangeDateFilter={setAerialDateFilter}
               shiftFilter={aerialShiftFilter}
               onChangeShiftFilter={setAerialShiftFilter}
-              onOpenUnitModal={(u) => setActiveReservableUnit(u)}
+              onOpenUnitModal={openReservableOrOption}
             />
           ) : (() => {
         const vinicuncaRoute: SeatRoute = {
@@ -3814,6 +3902,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
       <ReservableResourceModal
         unit={activeReservableUnit}
+        initialRoomFilter={aerialRoomFilter}
+        preselectedRoomId={preselectedRoomId}
         dateLabel={
           AERIAL_DATE_OPTIONS.find((d) => d.key === aerialDateFilter)?.label || 'Hoy'
         }
@@ -3825,7 +3915,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         defaultPhone={clienteTelefono}
         directorio={directorio}
         speakReplies={speakReplies}
-        onClose={() => setActiveReservableUnit(null)}
+        onClose={() => {
+          setActiveReservableUnit(null);
+          setPreselectedRoomId(null);
+        }}
         onRequestIdentityGate={onRequestIdentityGate}
         onUnitUpdated={(updated) => {
           setReservablesBase((prev) => {

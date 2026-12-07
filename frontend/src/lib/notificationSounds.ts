@@ -190,3 +190,63 @@ export function playNotificationExitSound(): void {
     // Ignore autoplay errors
   }
 }
+
+/**
+ * Efecto arcade tipo Street Fighter al volar / cambiar de menú
+ */
+export function playArcadeMenuWhoosh(): void {
+  if (!soundEnabled) return;
+  try {
+    const ctx = getOrCreateAudioContext();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sawtooth';
+    const now = ctx.currentTime;
+    osc.frequency.setValueAtTime(220, now);
+    osc.frequency.exponentialRampToValueAtTime(640, now + 0.09);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.exponentialRampToValueAtTime(0.06, now + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.11);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.12);
+  } catch {
+    // Ignore autoplay errors
+  }
+}
+
+/**
+ * Efecto arcade tipo Street Fighter al seleccionar una opción o botón de menú
+ */
+export function playArcadeMenuConfirm(): void {
+  if (!soundEnabled) return;
+  try {
+    const ctx = getOrCreateAudioContext();
+    if (!ctx) return;
+    scheduleTone(ctx, 523.25, 0.0, 0.07, 0.09, 'square');
+    scheduleTone(ctx, 783.99, 0.045, 0.09, 0.09, 'triangle');
+    scheduleTone(ctx, 1046.5, 0.09, 0.14, 0.1, 'sine');
+  } catch {
+    // Ignore autoplay errors
+  }
+}
+
+/**
+ * Efecto radar / apertura de mapa tipo Pokémon al desplegar el Mapa Aéreo Sky View
+ */
+export function playPokemonMapEnter(): void {
+  if (!soundEnabled) return;
+  try {
+    const ctx = getOrCreateAudioContext();
+    if (!ctx) return;
+    scheduleTone(ctx, 659.25, 0.0, 0.09, 0.085, 'square');
+    scheduleTone(ctx, 830.61, 0.06, 0.09, 0.085, 'square');
+    scheduleTone(ctx, 987.77, 0.12, 0.1, 0.09, 'triangle');
+    scheduleTone(ctx, 1318.51, 0.18, 0.24, 0.11, 'sine');
+  } catch {
+    // Ignore autoplay errors
+  }
+}
+

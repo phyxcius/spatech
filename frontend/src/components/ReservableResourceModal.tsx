@@ -1,27 +1,40 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { motion } from 'motion/react';
 import {
   BadgeCheck,
   BedDouble,
   Bus,
   Calendar,
+  Camera,
   CarFront,
   Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Compass,
+  Eye,
   Hotel,
   Lock,
+  MapPin,
+  Maximize2,
   Minus,
   Plus,
   ShieldCheck,
   Sparkles,
+  Star,
   Truck,
   Users,
+  Utensils,
+  Wifi,
   X,
 } from 'lucide-react';
 import { apiFetch } from '../lib/api.ts';
+import { resolveHotelRoomPhotos } from '../lib/hotelCatalogMedia.ts';
 import { isValidApprovalCode, isValidPeruYapePhone } from '../lib/mercadopago.ts';
 import { emitCenterNotification } from '../lib/notifications.ts';
+import { playArcadeMenuConfirm } from '../lib/notificationSounds.ts';
+import { ROOM_TYPE_FILTER_LABELS, type RoomTypeFilter } from '../lib/reservableUnits.ts';
 import {
   formatSoles,
   type DirectorioNegocio,
@@ -40,6 +53,8 @@ import {
 
 export interface ReservableResourceModalProps {
   unit: ReservableUnit | null;
+  initialRoomFilter?: RoomTypeFilter;
+  preselectedRoomId?: string | null;
   dateLabel: string;
   shiftLabel: string;
   customerDoc: SharedCustomerDoc | null;
@@ -57,6 +72,8 @@ const METODOS: MetodoPago[] = ['Yape', 'Plin', 'TAPP', 'Tarjeta', 'Efectivo'];
 
 export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = ({
   unit,
+  initialRoomFilter = 'all',
+  preselectedRoomId = null,
   dateLabel,
   shiftLabel,
   customerDoc,
@@ -73,6 +90,11 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
   const [fullVehicleMode, setFullVehicleMode] = useState(false);
   const [nights, setNights] = useState(1);
   const [guests, setGuests] = useState(2);
+
+  // Booking.com hotel catalog state
+  const [roomFilter, setRoomFilter] = useState<RoomTypeFilter>(initialRoomFilter);
+  const [inspectedRoomId, setInspectedRoomId] = useState<string | null>(null);
+  const [photoIndex, setPhotoIndex] = useState(0);
 
   const [clienteNombre, setClienteNombre] = useState(customerDoc?.nombre || defaultName || '');
   const [clienteTelefono, setClienteTelefono] = useState(
@@ -95,13 +117,35 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
   } | null>(null);
 
   useEffect(() => {
-    setSelectedIds([]);
+    setRoomFilter(initialRoomFilter);
     setFullVehicleMode(false);
     setNights(1);
     setGuests(2);
     setErrorMsg(null);
     setConfirmedReceipt(null);
-  }, [unit?.id]);
+    setPhotoIndex(0);
+
+    if (unit?.type === 'hotel' && unit.rooms && unit.rooms.length > 0) {
+      const targetRooms =
+        initialRoomFilter !== 'all'
+          ? unit.rooms.filter((r) => r.roomType === initialRoomFilter)
+          : unit.rooms;
+      const firstAvail =
+        (preselectedRoomId && unit.rooms.find((r) => r.id === preselectedRoomId && r.status === 'available')) ||
+        targetRooms.find((r) => r.status === 'available') ||
+        targetRooms[0] ||
+        unit.rooms[0];
+      setInspectedRoomId(firstAvail?.id || null);
+      if (preselectedRoomId && firstAvail && firstAvail.id === preselectedRoomId && firstAvail.status === 'available') {
+        setSelectedIds([firstAvail.id]);
+      } else {
+        setSelectedIds([]);
+      }
+    } else {
+      setInspectedRoomId(null);
+      setSelectedIds([]);
+    }
+  }, [unit?.id, initialRoomFilter, preselectedRoomId]);
 
   useEffect(() => {
     if (customerDoc?.nombre) setClienteNombre(customerDoc.nombre);
@@ -146,12 +190,30 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
   const slots = unit.serviceSlots || [];
   const anySeatOccupied = seats.some((s) => s.status === 'occupied');
 
+  const visibleRooms =
+    roomFilter === 'all' ? rooms : rooms.filter((r) => r.roomType === roomFilter);
+
+  const inspectedRoom =
+    rooms.find((r) => r.id === inspectedRoomId) || visibleRooms[0] || rooms[0] || null;
+  const inspectedPhotos = inspectedRoom
+    ? resolveHotelRoomPhotos(inspectedRoom, unit.zone)
+    : [];
+  const activePhoto =
+    inspectedPhotos[photoIndex % Math.max(1, inspectedPhotos.length)] || inspectedPhotos[0];
+
   const toggleItemId = (id: string, multi: boolean) => {
+    playArcadeMenuConfirm();
     setFullVehicleMode(false);
     setSelectedIds((prev) => {
       if (prev.includes(id)) return prev.filter((x) => x !== id);
       return multi ? [...prev, id] : [id];
     });
+  };
+
+  const selectInspectedRoomForGallery = (room: RoomItem) => {
+    playArcadeMenuConfirm();
+    setInspectedRoomId(room.id);
+    setPhotoIndex(0);
   };
 
   const subtotalSoles = (() => {
@@ -306,7 +368,7 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
         disabled={isOcc}
         onClick={() => toggleItemId(seat.id, true)}
         title={`${seat.label} · S/ ${seat.price}`}
-        className={`min-h-[48px] px-1.5 py-1.5 rounded-xl border text-center transition-all flex flex-col items-center justify-center gap-0.5 ${
+        className={`min-h-[48px] px-1.5 py-1.5 rounded-xl border text-center transition-all flex flex-col items-center justify-center gap-0.5 sf-arcade-btn ${
           isOcc
             ? 'bg-[#ECE6DA] dark:bg-[#1E2820] border-[#D5CBB8] dark:border-white/10 text-[#7B8694] cursor-not-allowed'
             : fullVehicleMode || isSel
@@ -330,7 +392,6 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
     const bodySeats = seats.slice(1);
     const isBus = unit.type === 'bus';
 
-    // Para Sprinter/Van >= 11 asientos, reservamos los últimos 4 para la fila trasera corrida
     const hasRearBench = !isBus && seats.length >= 11;
     const middleSeats = hasRearBench ? bodySeats.slice(0, bodySeats.length - 4) : bodySeats;
     const rearBenchSeats = hasRearBench ? bodySeats.slice(bodySeats.length - 4) : [];
@@ -356,10 +417,11 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
             type="button"
             disabled={anySeatOccupied}
             onClick={() => {
+              playArcadeMenuConfirm();
               setSelectedIds([]);
               setFullVehicleMode((v) => !v);
             }}
-            className={`min-h-[42px] px-3.5 rounded-xl border text-xs font-extrabold transition-all ${
+            className={`min-h-[42px] px-3.5 rounded-xl border text-xs font-extrabold transition-all sf-arcade-btn ${
               anySeatOccupied
                 ? 'opacity-50 cursor-not-allowed bg-white/50 dark:bg-white/5 border-[#D5CBB8] dark:border-white/10 text-[#7B8694]'
                 : fullVehicleMode
@@ -375,7 +437,6 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
           </button>
         </div>
 
-        {/* Leyenda de estados */}
         <div className="flex flex-wrap items-center gap-3 text-[11px] font-bold">
           <span className="flex items-center gap-1.5 text-[#15803D] dark:text-[#4ADE80]">
             <span className="w-3 h-3 rounded-sm bg-emerald-100 border border-emerald-500" /> Libre
@@ -388,9 +449,7 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
           </span>
         </div>
 
-        {/* Diagrama de cabina */}
         <div className="max-w-sm mx-auto rounded-3xl border-2 border-[#D5CBB8] dark:border-[#C8AE5E]/35 bg-white dark:bg-[#141E16] p-4 space-y-2.5 shadow-inner">
-          {/* Fila Frontal: Chofer + Copiloto */}
           <div className="grid grid-cols-4 gap-2 pb-2.5 border-b border-dashed border-[#D5CBB8] dark:border-white/15">
             <div className="col-span-2 min-h-[48px] rounded-xl bg-[#EFE9DA] dark:bg-[#1F2D21] border border-[#D5CBB8] dark:border-white/15 flex items-center justify-center text-[11px] font-extrabold text-[#4F5B69] dark:text-[#C8CFC4]">
               Chofer / Guía
@@ -401,7 +460,6 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
             {seat1 && renderSeatButton(seat1)}
           </div>
 
-          {/* Filas centrales */}
           {rows.map((row, rIdx) =>
             isBus ? (
               <div key={rIdx} className="grid grid-cols-5 gap-1.5 items-center">
@@ -423,7 +481,6 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
             )
           )}
 
-          {/* Fila trasera */}
           {rearBenchSeats.length > 0 && (
             <div className="grid grid-cols-4 gap-2 pt-2.5 border-t border-dashed border-[#D5CBB8] dark:border-white/15">
               {rearBenchSeats.map((s) => renderSeatButton(s))}
@@ -434,95 +491,367 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
     );
   };
 
-  const renderHotelRooms = () => (
-    <div className="rounded-3xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-[#FAF7F0] dark:bg-[#0E150F] p-4 sm:p-5 space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <span className="text-[11px] uppercase tracking-wider font-extrabold text-[#8C7330] dark:text-[#C8AE5E]">
-            Selector Visual de Habitaciones
-          </span>
-          <p className="text-xs text-[#4F5B69] dark:text-[#C8CFC4]">
-            Elige una o más habitaciones disponibles para tu estadía.
-          </p>
-        </div>
-        <div className="flex items-center gap-2 bg-white dark:bg-[#141E16] border border-[#D5CBB8] dark:border-white/15 rounded-xl px-3 py-1.5">
-          <span className="text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]">Noches:</span>
-          <button
-            type="button"
-            onClick={() => setNights((n) => Math.max(1, n - 1))}
-            className="w-8 h-8 rounded-lg bg-[#FAF7F0] dark:bg-[#1F2D21] flex items-center justify-center"
-            aria-label="Menos noches"
-          >
-            <Minus className="w-3.5 h-3.5" />
-          </button>
-          <span className="font-mono-tabular text-sm font-black w-5 text-center">{nights}</span>
-          <button
-            type="button"
-            onClick={() => setNights((n) => Math.min(14, n + 1))}
-            className="w-8 h-8 rounded-lg bg-[#FAF7F0] dark:bg-[#1F2D21] flex items-center justify-center"
-            aria-label="Más noches"
-          >
-            <Plus className="w-3.5 h-3.5" />
-          </button>
-        </div>
-      </div>
+  const renderBookingHotelCatalog = () => {
+    const score = ((unit.rating || 4.9) * 2).toFixed(1);
+    const inspectedOcc = inspectedRoom?.status === 'occupied';
+    const inspectedSelected = inspectedRoom ? selectedIds.includes(inspectedRoom.id) : false;
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-        {rooms.map((room: RoomItem) => {
-          const isOcc = room.status === 'occupied';
-          const isSel = selectedIds.includes(room.id);
-          return (
-            <button
-              key={room.id}
-              type="button"
-              disabled={isOcc}
-              onClick={() => toggleItemId(room.id, true)}
-              className={`min-h-[96px] p-3.5 rounded-2xl border text-left transition-all flex flex-col justify-between gap-2 ${
-                isOcc
-                  ? 'bg-[#ECE6DA] dark:bg-[#1E2820] border-[#D5CBB8] dark:border-white/10 opacity-60 cursor-not-allowed'
-                  : isSel
-                  ? 'bg-[#FFFDF2] dark:bg-[#1F2D21] border-[#041E42] dark:border-[#F6C700] ring-2 ring-[#F6C700]/70'
-                  : 'bg-white dark:bg-[#141E16] border-[#E2D9C6] dark:border-[#C8AE5E]/25 hover:border-[#C8AE5E]'
-              }`}
-            >
-              <div className="flex items-start justify-between gap-2">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-1.5">
-                    <BedDouble className="w-4 h-4 text-[#8C7330] dark:text-[#C8AE5E] shrink-0" />
-                    <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#8C7330] dark:text-[#C8AE5E]">
-                      {room.roomType || 'Suite'} · {room.floorLabel || 'Cusco'}
-                    </span>
-                  </div>
-                  <p className="text-xs font-bold text-[#041E42] dark:text-[#F5F2E9] mt-1">
-                    {room.label}
-                  </p>
-                </div>
-                <span className="font-mono-tabular text-sm font-black text-[#041E42] dark:text-[#F6C700] shrink-0">
-                  S/ {room.price}/n
-                </span>
+    return (
+      <div className="space-y-4">
+        {/* Franja estilo Booking.com: Puntaje + Destacados del Hotel + Noches */}
+        <div className="rounded-2xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-[#FAF7F0] dark:bg-[#0E150F] p-3.5 sm:p-4 space-y-3">
+          <div className="flex flex-wrap items-center justify-between gap-2.5">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="px-2.5 py-1.5 rounded-xl rounded-bl-sm bg-[#003580] text-white font-mono-tabular text-sm font-black shrink-0 shadow-xs">
+                {score}
               </div>
-              <div className="flex items-center justify-between gap-2 text-[11px]">
-                <span className="text-[#4F5B69] dark:text-[#B9C4BA] truncate">
-                  Hasta {room.capacityGuests || 2} huésp. · {(room.amenities || []).slice(0, 2).join(', ')}
-                </span>
-                <span
-                  className={`font-extrabold shrink-0 ${
-                    isOcc
-                      ? 'text-[#E11D48]'
-                      : isSel
-                      ? 'text-[#041E42] dark:text-[#F6C700]'
-                      : 'text-[#15803D] dark:text-[#4ADE80]'
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold text-[#041E42] dark:text-[#F5F2E9] flex items-center gap-1">
+                  <span>Fantástico ·</span>
+                  <span className="text-[#8C7330] dark:text-[#F6C700] inline-flex items-center gap-0.5">
+                    <Star className="w-3.5 h-3.5 fill-current" />
+                    {(unit.rating || 4.9).toFixed(1)}
+                  </span>
+                </p>
+                <p className="text-[11px] text-[#4F5B69] dark:text-[#C8CFC4] truncate flex items-center gap-1">
+                  <MapPin className="w-3 h-3 shrink-0" />
+                  {unit.zone || 'Cusco Centro'}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 bg-white dark:bg-[#141E16] border border-[#D5CBB8] dark:border-white/15 rounded-xl px-2.5 py-1">
+              <span className="text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]">Noches:</span>
+              <button
+                type="button"
+                onClick={() => setNights((n) => Math.max(1, n - 1))}
+                className="w-8 h-8 rounded-lg bg-[#FAF7F0] dark:bg-[#1F2D21] flex items-center justify-center"
+                aria-label="Menos noches"
+              >
+                <Minus className="w-3.5 h-3.5" />
+              </button>
+              <span className="font-mono-tabular text-sm font-black w-5 text-center">{nights}</span>
+              <button
+                type="button"
+                onClick={() => setNights((n) => Math.min(14, n + 1))}
+                className="w-8 h-8 rounded-lg bg-[#FAF7F0] dark:bg-[#1F2D21] flex items-center justify-center"
+                aria-label="Más noches"
+              >
+                <Plus className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          {/* Filtros de Tipo de Habitación (Doble, Matrimonial, Suite, Estándar) */}
+          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+            {(Object.keys(ROOM_TYPE_FILTER_LABELS) as RoomTypeFilter[]).map((key) => {
+              const active = roomFilter === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => {
+                    playArcadeMenuConfirm();
+                    setRoomFilter(key);
+                    const nextList =
+                      key === 'all' ? rooms : rooms.filter((r) => r.roomType === key);
+                    if (nextList.length > 0 && !nextList.some((r) => r.id === inspectedRoomId)) {
+                      setInspectedRoomId(nextList[0].id);
+                      setPhotoIndex(0);
+                    }
+                  }}
+                  className={`min-h-[36px] px-3 rounded-xl border text-[11px] font-extrabold transition-all sf-arcade-btn ${
+                    active
+                      ? 'bg-[#003580] border-[#003580] text-white dark:bg-[#A6904B] dark:border-[#C8AE5E]'
+                      : 'bg-white dark:bg-[#1B271D] border-[#D5CBB8] dark:border-white/15 text-[#041E42] dark:text-[#F5F2E9]'
                   }`}
                 >
-                  {isOcc ? 'Ocupada' : isSel ? '✓ Elegida' : 'Libre'}
+                  {ROOM_TYPE_FILTER_LABELS[key]}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Showcase Catálogo Visual de la Habitación Activa (Estilo Booking.com con Fotos + Servicios) */}
+        {inspectedRoom && (
+          <div className="rounded-3xl border border-[#C8AE5E]/45 bg-white dark:bg-[#101812] overflow-hidden shadow-md">
+            {/* Galería Multi-Foto */}
+            <div className="relative aspect-[16/9] sm:aspect-[16/8] bg-[#0E150F] overflow-hidden">
+              {activePhoto && (
+                <img
+                  src={activePhoto.url}
+                  alt={`${inspectedRoom.label} - ${activePhoto.caption}`}
+                  className="w-full h-full object-cover"
+                />
+              )}
+              <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-black/85 via-black/35 to-transparent" />
+
+              <div className="absolute top-2.5 left-2.5 flex flex-wrap items-center gap-1.5">
+                <span className="px-2.5 py-1 rounded-lg bg-[#003580]/92 text-white text-[10px] font-extrabold uppercase tracking-wider shadow">
+                  Catálogo · {inspectedRoom.roomType || 'Habitación'}
+                </span>
+                <span className="px-2.5 py-1 rounded-lg bg-black/65 backdrop-blur-sm text-white text-[10px] font-bold flex items-center gap-1">
+                  <Camera className="w-3 h-3 text-[#F6C700]" />
+                  {photoIndex + 1}/{inspectedPhotos.length}
                 </span>
               </div>
-            </button>
-          );
-        })}
+
+              {inspectedPhotos.length > 1 && (
+                <>
+                  <button
+                    type="button"
+                    aria-label="Foto anterior de la habitación"
+                    onClick={() =>
+                      setPhotoIndex(
+                        (i) => (i - 1 + inspectedPhotos.length) % inspectedPhotos.length
+                      )
+                    }
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 hover:bg-black/85 text-white flex items-center justify-center border border-white/25"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  <button
+                    type="button"
+                    aria-label="Siguiente foto de la habitación"
+                    onClick={() =>
+                      setPhotoIndex((i) => (i + 1) % inspectedPhotos.length)
+                    }
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/60 hover:bg-black/85 text-white flex items-center justify-center border border-white/25"
+                  >
+                    <ChevronRight className="w-5 h-5" />
+                  </button>
+                </>
+              )}
+
+              <div className="absolute bottom-2.5 left-3 right-3 flex items-end justify-between gap-2 text-white">
+                <div className="min-w-0">
+                  <p className="text-xs sm:text-sm font-extrabold truncate">
+                    {inspectedRoom.label}
+                  </p>
+                  <p className="text-[11px] text-white/85 truncate">
+                    {activePhoto?.caption}
+                  </p>
+                </div>
+                <span className="px-2.5 py-1 rounded-xl bg-[#F6C700] text-[#041E42] font-mono-tabular text-xs font-black shrink-0">
+                  S/ {inspectedRoom.price.toFixed(0)}/noche
+                </span>
+              </div>
+            </div>
+
+            {/* Tira de Miniaturas */}
+            {inspectedPhotos.length > 1 && (
+              <div className="flex items-center gap-2 px-3.5 py-2.5 bg-[#FAF7F0] dark:bg-[#141E16] border-b border-[#E2D9C6] dark:border-white/10 overflow-x-auto">
+                {inspectedPhotos.map((ph, idx) => (
+                  <button
+                    key={`${inspectedRoom.id}-thumb-${idx}`}
+                    type="button"
+                    onClick={() => setPhotoIndex(idx)}
+                    className={`relative w-16 h-11 rounded-lg overflow-hidden border-2 shrink-0 transition-all ${
+                      photoIndex === idx
+                        ? 'border-[#003580] dark:border-[#F6C700] scale-105 shadow'
+                        : 'border-transparent opacity-70 hover:opacity-100'
+                    }`}
+                  >
+                    <img src={ph.url} alt={ph.caption} className="w-full h-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            )}
+
+            {/* Especificaciones & Servicios Estilo Booking.com */}
+            <div className="p-4 space-y-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[11px]">
+                <div className="rounded-xl bg-[#FAF7F0] dark:bg-[#18241A] px-2.5 py-2 flex items-center gap-1.5 font-bold text-[#041E42] dark:text-[#F5F2E9]">
+                  <Maximize2 className="w-3.5 h-3.5 text-[#003580] dark:text-[#C8AE5E] shrink-0" />
+                  <span className="font-mono-tabular">{inspectedRoom.sizeM2 || 28} m²</span>
+                </div>
+                <div className="rounded-xl bg-[#FAF7F0] dark:bg-[#18241A] px-2.5 py-2 flex items-center gap-1.5 font-bold text-[#041E42] dark:text-[#F5F2E9]">
+                  <BedDouble className="w-3.5 h-3.5 text-[#003580] dark:text-[#C8AE5E] shrink-0" />
+                  <span className="truncate">{inspectedRoom.bedSummary || 'Camas confort'}</span>
+                </div>
+                <div className="rounded-xl bg-[#FAF7F0] dark:bg-[#18241A] px-2.5 py-2 flex items-center gap-1.5 font-bold text-[#041E42] dark:text-[#F5F2E9]">
+                  <Eye className="w-3.5 h-3.5 text-[#003580] dark:text-[#C8AE5E] shrink-0" />
+                  <span className="truncate">{inspectedRoom.viewLabel || 'Vista Cusco'}</span>
+                </div>
+                <div className="rounded-xl bg-[#FAF7F0] dark:bg-[#18241A] px-2.5 py-2 flex items-center gap-1.5 font-bold text-[#041E42] dark:text-[#F5F2E9]">
+                  <Users className="w-3.5 h-3.5 text-[#003580] dark:text-[#C8AE5E] shrink-0" />
+                  <span>Máx. {inspectedRoom.capacityGuests || 2} huésp.</span>
+                </div>
+              </div>
+
+              {inspectedRoom.description && (
+                <p className="text-xs text-[#4F5B69] dark:text-[#C8CFC4] leading-relaxed">
+                  {inspectedRoom.description}
+                </p>
+              )}
+
+              {/* Beneficios Verdes Verificados Booking */}
+              <div className="flex flex-wrap gap-2 text-[11px] font-bold">
+                {inspectedRoom.breakfastIncluded !== false && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300/70 dark:border-emerald-500/35 text-[#15803D] dark:text-[#4ADE80]">
+                    <Utensils className="w-3 h-3" /> Desayuno andino incluido
+                  </span>
+                )}
+                {inspectedRoom.freeCancellation !== false && (
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-300/70 dark:border-emerald-500/35 text-[#15803D] dark:text-[#4ADE80]">
+                    <CheckCircle2 className="w-3 h-3" /> Cancelación gratis
+                  </span>
+                )}
+                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/40 border border-sky-300/70 dark:border-sky-500/35 text-[#0369A1] dark:text-[#38BDF8]">
+                  <Wifi className="w-3 h-3" /> Wi-Fi Fibra Gratis
+                </span>
+              </div>
+
+              {/* Servicios Completos de la Habitación */}
+              <div className="flex flex-wrap gap-1.5">
+                {(inspectedRoom.amenities || []).map((am) => (
+                  <span
+                    key={am}
+                    className="px-2.5 py-1 rounded-lg bg-[#FAF7F0] dark:bg-[#1B271D] border border-[#E2D9C6] dark:border-white/10 text-[11px] font-semibold text-[#041E42] dark:text-[#F5F2E9]"
+                  >
+                    ✓ {am}
+                  </span>
+                ))}
+              </div>
+
+              <div className="pt-2 border-t border-[#E2D9C6] dark:border-white/10 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <p className="text-[11px] text-[#4F5B69] dark:text-[#B9C4BA]">
+                    Total por {nights} {nights === 1 ? 'noche' : 'noches'} (impuestos incl.)
+                  </p>
+                  <p className="font-mono-tabular text-base font-black text-[#041E42] dark:text-[#F6C700]">
+                    S/ {(inspectedRoom.price * nights).toFixed(2)}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  disabled={inspectedOcc}
+                  onClick={() => toggleItemId(inspectedRoom.id, true)}
+                  className={`min-h-[44px] px-4 rounded-xl text-xs font-extrabold flex items-center gap-1.5 sf-arcade-btn ${
+                    inspectedOcc
+                      ? 'bg-[#ECE6DA] text-[#7B8694] cursor-not-allowed'
+                      : inspectedSelected
+                      ? 'bg-[#16A34A] text-white shadow'
+                      : 'bg-[#003580] hover:bg-[#00224F] text-white dark:bg-[#F6C700] dark:text-[#041E42]'
+                  }`}
+                >
+                  {inspectedOcc ? (
+                    <>
+                      <Lock className="w-3.5 h-3.5" /> Habitación ocupada
+                    </>
+                  ) : inspectedSelected ? (
+                    <>
+                      <Check className="w-3.5 h-3.5" /> Habitación elegida
+                    </>
+                  ) : (
+                    <>Elegir esta habitación</>
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Lista Comparativa de Opciones de Habitación del Hotel */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between">
+            <span className="text-[11px] uppercase tracking-wider font-extrabold text-[#8C7330] dark:text-[#C8AE5E]">
+              {roomFilter === 'all'
+                ? `Todas las habitaciones (${visibleRooms.length})`
+                : `Habitaciones ${roomFilter} en este hotel (${visibleRooms.length})`}
+            </span>
+            {roomFilter !== 'all' && (
+              <button
+                type="button"
+                onClick={() => setRoomFilter('all')}
+                className="text-[11px] font-bold text-[#003580] dark:text-[#F6C700] underline"
+              >
+                Ver todas
+              </button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            {visibleRooms.map((room: RoomItem) => {
+              const isOcc = room.status === 'occupied';
+              const isSel = selectedIds.includes(room.id);
+              const isInspect = inspectedRoom?.id === room.id;
+              const thumb = resolveHotelRoomPhotos(room, unit.zone)[0]?.url;
+
+              return (
+                <div
+                  key={room.id}
+                  onClick={() => selectInspectedRoomForGallery(room)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                      e.preventDefault();
+                      selectInspectedRoomForGallery(room);
+                    }
+                  }}
+                  className={`rounded-2xl border p-2.5 text-left transition-all cursor-pointer flex gap-2.5 ${
+                    isOcc
+                      ? 'bg-[#ECE6DA]/65 dark:bg-[#1E2820]/65 border-[#D5CBB8] dark:border-white/10 opacity-70'
+                      : isSel
+                      ? 'bg-[#FFFDF2] dark:bg-[#1F2D21] border-[#16A34A] ring-2 ring-[#16A34A]/45'
+                      : isInspect
+                      ? 'bg-white dark:bg-[#18241A] border-[#003580] dark:border-[#F6C700]'
+                      : 'bg-white dark:bg-[#141E16] border-[#E2D9C6] dark:border-[#C8AE5E]/25 hover:border-[#003580]'
+                  }`}
+                >
+                  {thumb && (
+                    <img
+                      src={thumb}
+                      alt={room.label}
+                      className="w-16 h-16 rounded-xl object-cover shrink-0 border border-[#E2D9C6]"
+                    />
+                  )}
+                  <div className="min-w-0 flex-1 flex flex-col justify-between gap-1">
+                    <div className="flex items-start justify-between gap-1.5">
+                      <p className="text-xs font-extrabold text-[#041E42] dark:text-[#F5F2E9] line-clamp-2 leading-tight">
+                        {room.label}
+                      </p>
+                      <span className="font-mono-tabular text-xs font-black text-[#003580] dark:text-[#F6C700] shrink-0">
+                        S/ {room.price}
+                      </span>
+                    </div>
+                    <p className="text-[10px] text-[#4F5B69] dark:text-[#B9C4BA] truncate">
+                      {room.sizeM2 || 28} m² · {room.bedSummary || `${room.capacityGuests || 2} huésp.`}
+                    </p>
+                    <div className="flex items-center justify-between gap-1 pt-0.5">
+                      <span className="text-[10px] font-bold text-[#003580] dark:text-[#C8AE5E]">
+                        {isInspect ? '● Viendo fotos' : 'Ver fotos y serv.'}
+                      </span>
+                      <button
+                        type="button"
+                        disabled={isOcc}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          selectInspectedRoomForGallery(room);
+                          toggleItemId(room.id, true);
+                        }}
+                        className={`px-2.5 py-1 rounded-lg text-[10px] font-extrabold ${
+                          isOcc
+                            ? 'bg-rose-100 text-[#E11D48] cursor-not-allowed'
+                            : isSel
+                            ? 'bg-[#16A34A] text-white'
+                            : 'bg-[#F6C700] text-[#041E42]'
+                        }`}
+                      >
+                        {isOcc ? 'Ocupada' : isSel ? '✓ Elegida' : 'Reservar'}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   const renderServiceSlots = () => (
     <div className="rounded-3xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-[#FAF7F0] dark:bg-[#0E150F] p-4 sm:p-5 space-y-4">
@@ -569,7 +898,7 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
               type="button"
               disabled={isOcc}
               onClick={() => toggleItemId(slot.id, false)}
-              className={`min-h-[82px] p-3.5 rounded-2xl border text-left transition-all flex flex-col justify-between gap-1.5 ${
+              className={`min-h-[82px] p-3.5 rounded-2xl border text-left transition-all flex flex-col justify-between gap-1.5 sf-arcade-btn ${
                 isOcc
                   ? 'bg-[#ECE6DA] dark:bg-[#1E2820] border-[#D5CBB8] dark:border-white/10 opacity-60 cursor-not-allowed'
                   : isSel
@@ -619,9 +948,14 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
       role="dialog"
       aria-modal="true"
       aria-label={`Reserva visual ${unit.name}`}
-      className="fixed inset-0 z-[1200] bg-[#041E42]/65 dark:bg-black/75 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-[1200] bg-[#041E42]/70 dark:bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto"
     >
-      <div className="w-full sm:max-w-4xl max-h-[94vh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#141E16] border border-[#C8AE5E]/45 shadow-2xl p-5 sm:p-7 space-y-5">
+      <motion.div
+        initial={{ opacity: 0, y: 28, scale: 0.96 }}
+        animate={{ opacity: 1, y: 0, scale: 1 }}
+        transition={{ type: 'spring', stiffness: 320, damping: 26 }}
+        className="w-full sm:max-w-5xl max-h-[95dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#141E16] border border-[#C8AE5E]/45 shadow-2xl p-4 sm:p-6 space-y-5"
+      >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#E2D9C6] dark:border-[#C8AE5E]/20">
           <div className="flex items-center gap-3 min-w-0">
@@ -646,7 +980,7 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
                   <Calendar className="w-3 h-3" /> {dateLabel}
                 </span>
               </div>
-              <h3 className="font-display text-xl sm:text-2xl font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">
+              <h3 className="font-display text-lg sm:text-2xl font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">
                 {unit.name}
               </h3>
             </div>
@@ -711,13 +1045,13 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
             </div>
           </div>
         ) : (
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-            {/* Selector Visual (Cabina / Habitaciones / Turnos) */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+            {/* Selector Visual (Cabina / Catálogo Booking Hotel / Turnos) */}
             <div className="lg:col-span-7">
               {isVehicle
                 ? renderVehicleCroquis()
                 : unit.type === 'hotel'
-                ? renderHotelRooms()
+                ? renderBookingHotelCatalog()
                 : renderServiceSlots()}
             </div>
 
@@ -731,7 +1065,11 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
                   {fullVehicleMode
                     ? `Vehículo completo privado (${unit.capacity} asientos)`
                     : selectedIds.length > 0
-                    ? `${selectedIds.length} selección(es) listas`
+                    ? unit.type === 'hotel'
+                      ? `${selectedIds.length} habitación(es) · ${nights} ${nights === 1 ? 'noche' : 'noches'}`
+                      : `${selectedIds.length} selección(es) listas`
+                    : unit.type === 'hotel'
+                    ? 'Elige una habitación en el catálogo'
                     : 'Elige en el selector visual de la izquierda'}
                 </p>
                 <div className="flex items-baseline justify-between pt-1">
@@ -742,7 +1080,6 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
                 </div>
               </div>
 
-              {/* Estado DNI / RUC */}
               <div
                 className={`rounded-2xl border p-3 text-xs flex items-center justify-between gap-2 ${
                   isDocValid && customerDoc
@@ -788,7 +1125,6 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
                 />
               </div>
 
-              {/* Métodos de Pago */}
               <div className="space-y-2">
                 <span className="text-[11px] uppercase tracking-wider font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                   Método de Pago
@@ -838,7 +1174,7 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
               <button
                 type="submit"
                 disabled={submitting || !hasSelection}
-                className="w-full min-h-[50px] rounded-xl bg-[#F6C700] hover:bg-[#E4B800] border border-[#D9B000] text-[#041E42] text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 chuspa-tactile-btn disabled:opacity-45 disabled:cursor-not-allowed"
+                className="w-full min-h-[50px] rounded-xl bg-[#F6C700] hover:bg-[#E4B800] border border-[#D9B000] text-[#041E42] text-xs font-extrabold uppercase tracking-wider flex items-center justify-center gap-2 chuspa-tactile-btn disabled:opacity-45 disabled:cursor-not-allowed sf-arcade-btn"
               >
                 <ShieldCheck className="w-4 h-4" />
                 <span>
@@ -846,13 +1182,15 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
                     ? 'Sincronizando Reserva...'
                     : hasSelection
                     ? `Confirmar Reserva · S/ ${subtotalSoles.toFixed(2)}`
+                    : unit.type === 'hotel'
+                    ? 'Selecciona una habitación para reservar'
                     : 'Selecciona en el croquis para reservar'}
                 </span>
               </button>
             </form>
           </div>
         )}
-      </div>
+      </motion.div>
     </div>
   );
 };

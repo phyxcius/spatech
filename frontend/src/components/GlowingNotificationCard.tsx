@@ -103,7 +103,7 @@ export const GlowingNotificationCardHost: React.FC = () => {
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-3 left-1/2 -translate-x-1/2 z-[150] w-[calc(100%-1.5rem)] max-w-md pointer-events-none"
+          className="fixed top-3 left-1/2 -translate-x-1/2 z-[1350] w-[calc(100%-1.5rem)] max-w-md pointer-events-none"
         >
           <div className="pointer-events-auto rounded-[26px] border border-[#D8D0BE] dark:border-[#C8AE5E]/28 bg-white/95 dark:bg-[#141E16]/96 backdrop-blur-md shadow-[0_14px_38px_-10px_rgba(4,30,66,0.42)] px-3.5 py-2.5 animate-in fade-in slide-in-from-top-3 duration-200">
             <div className="flex items-center gap-3">

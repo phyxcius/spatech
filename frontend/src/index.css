@@ -726,3 +726,109 @@
     inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
+/* ========================================================================= */
+/* ESTÉTICA VIDEOJUEGO: MENÚS STREET FIGHTER + REVELADO MAPA POKÉMON         */
+/* ========================================================================= */
+@keyframes sfFlyInLeft {
+  0% {
+    opacity: 0;
+    transform: translate3d(-44px, 6px, 0) skewX(-10deg) scale(0.94);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(4px, 0, 0) skewX(-2deg) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) skewX(0deg) scale(1);
+  }
+}
+
+@keyframes sfFlyInRight {
+  0% {
+    opacity: 0;
+    transform: translate3d(44px, -4px, 0) skewX(10deg) scale(0.94);
+  }
+  70% {
+    opacity: 1;
+    transform: translate3d(-4px, 0, 0) skewX(2deg) scale(1.01);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) skewX(0deg) scale(1);
+  }
+}
+
+@keyframes pokemonMapIrisReveal {
+  0% {
+    opacity: 0.25;
+    clip-path: circle(8% at 50% 50%);
+    transform: scale(1.04);
+  }
+  65% {
+    opacity: 1;
+    clip-path: circle(82% at 50% 50%);
+    transform: scale(1.005);
+  }
+  100% {
+    opacity: 1;
+    clip-path: circle(150% at 50% 50%);
+    transform: scale(1);
+  }
+}
+
+@keyframes pokemonRadarSweep {
+  0% {
+    transform: translate(-50%, -50%) scale(0.18);
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.4);
+    opacity: 0;
+  }
+}
+
+.sf-fly-left {
+  animation: sfFlyInLeft 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sf-fly-right {
+  animation: sfFlyInRight 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.sf-arcade-btn {
+  position: relative;
+  transition: transform 150ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 150ms ease, filter 150ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .sf-arcade-btn:hover:not(:disabled) {
+    transform: translate3d(2px, -2px, 0) scale(1.02);
+    box-shadow: 0 8px 20px -6px rgba(246, 199, 0, 0.45);
+  }
+}
+
+.sf-arcade-btn:active:not(:disabled) {
+  transform: translate3d(0, 1px, 0) scale(0.97);
+}
+
+.poke-map-iris {
+  animation: pokemonMapIrisReveal 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.poke-radar-wave {
+  animation: pokemonRadarSweep 950ms cubic-bezier(0.16, 1, 0.3, 1) 1 forwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sf-fly-left,
+  .sf-fly-right,
+  .poke-map-iris,
+  .poke-radar-wave {
+    animation: none;
+    clip-path: none;
+    transform: none;
+  }
+}
+
+
