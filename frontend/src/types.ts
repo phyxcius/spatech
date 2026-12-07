@@ -600,3 +600,67 @@ export interface BusinessChatThread {
 
 export type MainWeChatTab = 'CHATS' | 'CONTACTOS' | 'CENTER_HUB' | 'DESCUBRIR' | 'YO';
 
+export type ReservableUnitType = 'sprinter' | 'van' | 'bus' | 'hotel' | 'service';
+export type ReservableItemStatus = 'available' | 'occupied' | 'selected';
+export type ReservableShiftKey = 'all' | 'madrugada' | 'manana' | 'tarde' | 'noche';
+export type ReservableDateKey = 'today' | 'tomorrow' | 'in_2_days';
+
+export interface SeatItem {
+  id: string;
+  label: string;
+  status: ReservableItemStatus;
+  price: number;
+  seatNumber?: number;
+  zone?: 'copilot' | 'window' | 'aisle' | 'rear';
+}
+
+export interface RoomItem {
+  id: string;
+  label: string;
+  status: ReservableItemStatus;
+  price: number;
+  roomType?: 'Estándar' | 'Doble' | 'Matrimonial' | 'Suite';
+  capacityGuests?: number;
+  floorLabel?: string;
+  amenities?: string[];
+}
+
+export interface ServiceSlotItem {
+  id: string;
+  label: string;
+  status: ReservableItemStatus;
+  price: number;
+  timeWindow?: string;
+  spotsRemaining?: number;
+  shift?: Exclude<ReservableShiftKey, 'all'>;
+}
+
+export interface ReservableUnit {
+  id: string;
+  businessId: string;
+  name: string;
+  type: ReservableUnitType;
+  lat: number;
+  lng: number;
+  isAvailable: boolean;
+  capacity: number;
+  priceFrom: number;
+  lastUpdated: string;
+  businessName?: string;
+  model?: string;
+  plate?: string;
+  zone?: string;
+  shift?: Exclude<ReservableShiftKey, 'all'>;
+  shiftLabel?: string;
+  availableDates?: ReservableDateKey[];
+  unavailableReason?: string;
+  rating?: number;
+  photoUrl?: string | null;
+  fullVehiclePrice?: number;
+  sourceRouteId?: number;
+  sourceServiceId?: number;
+  rubro?: Rubro;
+  seats?: SeatItem[];
+  rooms?: RoomItem[];
+  serviceSlots?: ServiceSlotItem[];
+}

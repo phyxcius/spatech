@@ -7,11 +7,16 @@ import {
   type MetodoPago,
   type OficioNormalizado,
   type PedidoPublico,
+  type ReservableUnit,
   type Rubro,
   type TappIntegrationPreset,
   type TappProveedorAcceso,
   type TappTipoId,
 } from '../types.ts';
+import {
+  buildSeedReservableUnits,
+  mergeDirectoryAndRoutesIntoReservables,
+} from './reservableUnits.ts';
 import { buildClientFallbackPanelForRubro } from './aiPanelBuilder.ts';
 import {
   buildUniversalOficioClientFallback,
@@ -383,6 +388,7 @@ interface RtdbSnapshot {
   servicios?: Record<string, RtdbServicio> | RtdbServicio[];
   divisas?: Record<string, RtdbDivisa> | RtdbDivisa[];
   butacas?: Record<string, RtdbButaca> | RtdbButaca[];
+  reservables?: Record<string, ReservableUnit> | ReservableUnit[];
   pedidos?: Record<string, RtdbPedido>;
   emergencias?: Record<string, {
     id: number;
@@ -982,6 +988,7 @@ async function buildInitialSeed(): Promise<RtdbSnapshot> {
       FARMACIA: { rubro: 'FARMACIA', porcentaje_plataforma: 3, porcentaje_referido: 0 },
       CASA_CAMBIO: { rubro: 'CASA_CAMBIO', porcentaje_plataforma: 3, porcentaje_referido: 0 },
     },
+    reservables: Object.fromEntries(buildSeedReservableUnits().map((u) => [u.id, u])),
   };
 }
 
@@ -2289,6 +2296,257 @@ export async function handleFirebaseRtdbRequest<T>(
       codigo_ruta: route.codigo_ruta,
       asiento_numero: seatNum,
       cliente_pin: String(Math.floor(1000 + Math.random() * 9000)),
+    } as T;
+  }
+
+  if (cleanPath === '/api/public/reservables' && method === 'GET') {
+    let baseList = toArray(snap.reservables);
+    if (baseList.length === 0) {
+      baseList = buildSeedReservableUnits();
+      const seedRecord = Object.fromEntries(baseList.map((u) => [u.id, u]));
+      void rtdbFetch('reservables', 'PATCH', seedRecord).catch(() => {});
+    }
+    const merged = mergeDirectoryAndRoutesIntoReservables({
+      baseUnits: baseList,
+      directorio: toArray(snap.negocios) as unknown as import('../types.ts').DirectorioNegocio[],
+      servicios: toArray(snap.servicios) as unknown as import('../types.ts').ServicioCatalogo[],
+      rutasButacas: toArray(snap.butacas).map((r) => ({
+        ...r,
+        asientos_ocupados: Array.isArray(r.asientos_ocupados) ? r.asientos_ocupados : [],
+      })),
+    });
+    return { units: merged } as T;
+  }
+
+  if (cleanPath === '/api/public/reservables/reservar' && method === 'POST') {
+    const rawNum = String(payload.cliente_documento_numero || '').trim();
+    const rawDigits = rawNum.replace(/\D/g, '');
+    const reqTipo = String(
+      payload.cliente_documento_tipo ||
+        (rawDigits.length === 11 ? 'RUC' : /^\d{8}$/.test(rawDigits) ? 'DNI' : 'EXTRANJERO')
+    ).toUpperCase();
+    const docTipo: 'DNI' | 'RUC' | 'EXTRANJERO' =
+      reqTipo === 'RUC' && /^(10|15|16|17|20)\d{9}$/.test(rawDigits)
+        ? 'RUC'
+        : reqTipo === 'DNI' && /^\d{8}$/.test(rawDigits)
+          ? 'DNI'
+          : reqTipo === 'EXTRANJERO' && /^[A-Z0-9-]{6,20}$/i.test(rawNum)
+            ? 'EXTRANJERO'
+            : (() => {
+                throw new Error(
+                  'Es obligatorio validar DNI (8 dígitos), RUC (11 dígitos) o Pasaporte/CE antes de confirmar tu reserva.'
+                );
+              })();
+    const cleanDocNum = docTipo === 'EXTRANJERO' ? rawNum.toUpperCase() : rawDigits;
+
+    let baseList = toArray(snap.reservables);
+    if (baseList.length === 0) {
+      baseList = buildSeedReservableUnits();
+    }
+    const merged = mergeDirectoryAndRoutesIntoReservables({
+      baseUnits: baseList,
+      directorio: toArray(snap.negocios) as unknown as import('../types.ts').DirectorioNegocio[],
+      servicios: toArray(snap.servicios) as unknown as import('../types.ts').ServicioCatalogo[],
+      rutasButacas: toArray(snap.butacas).map((r) => ({
+        ...r,
+        asientos_ocupados: Array.isArray(r.asientos_ocupados) ? r.asientos_ocupados : [],
+      })),
+    });
+    const unitId = String(payload.unit_id || '').trim();
+    const unit = merged.find((u) => u.id === unitId);
+    if (!unit) {
+      throw new Error('Recurso reservable no encontrado.');
+    }
+
+    const bookingMode = String(payload.booking_mode || 'seats');
+    const selectedIds = Array.isArray(payload.selected_item_ids)
+      ? payload.selected_item_ids.map((x) => String(x))
+      : [];
+    const nights = Math.max(1, Math.min(30, Number(payload.nights || 1) || 1));
+    const guests = Math.max(1, Math.min(20, Number(payload.guests || 1) || 1));
+    const dateLabel = String(payload.date_label || 'Hoy');
+    const shiftLabel = String(payload.shift_label || unit.shiftLabel || 'Turno elegido');
+
+    let updatedUnit: ReservableUnit = { ...unit, lastUpdated: new Date().toISOString() };
+    let totalSoles = 0;
+    const reservedLabels: string[] = [];
+
+    if (unit.type === 'sprinter' || unit.type === 'van' || unit.type === 'bus') {
+      const currentSeats = Array.isArray(unit.seats) ? [...unit.seats] : [];
+      if (bookingMode === 'full_vehicle') {
+        const hasOccupied = currentSeats.some((s) => s.status === 'occupied');
+        if (hasOccupied) {
+          throw new Error(
+            'Esta unidad ya tiene asientos individuales reservados. Elige asientos libres o busca otra unidad privada.'
+          );
+        }
+        updatedUnit.seats = currentSeats.map((s) => ({ ...s, status: 'occupied' }));
+        updatedUnit.isAvailable = false;
+        updatedUnit.unavailableReason = 'Vehículo reservado completo (servicio privado).';
+        totalSoles =
+          unit.fullVehiclePrice ||
+          Number(currentSeats.reduce((acc, s) => acc + s.price, 0).toFixed(2));
+        reservedLabels.push(`Vehículo completo (${unit.capacity} asientos)`);
+      } else {
+        if (selectedIds.length === 0) {
+          throw new Error('Selecciona al menos una butaca libre en el croquis.');
+        }
+        const selectedSet = new Set(selectedIds);
+        updatedUnit.seats = currentSeats.map((s) => {
+          if (!selectedSet.has(s.id)) return s;
+          if (s.status === 'occupied') {
+            throw new Error(`El ${s.label} ya fue reservado hace unos segundos.`);
+          }
+          totalSoles += s.price;
+          reservedLabels.push(s.label);
+          return { ...s, status: 'occupied' };
+        });
+        const remainingFree = updatedUnit.seats.filter((s) => s.status === 'available').length;
+        if (remainingFree === 0) {
+          updatedUnit.isAvailable = false;
+          updatedUnit.unavailableReason = 'Sin cupo · Últimos asientos completados.';
+        }
+      }
+      if (unit.sourceRouteId) {
+        const occNums = (updatedUnit.seats || [])
+          .filter((s) => s.status === 'occupied' && typeof s.seatNumber === 'number')
+          .map((s) => s.seatNumber as number);
+        await rtdbFetch(`butacas/${unit.sourceRouteId}/asientos_ocupados`, 'PUT', occNums);
+      }
+    } else if (unit.type === 'hotel') {
+      const currentRooms = Array.isArray(unit.rooms) ? [...unit.rooms] : [];
+      if (selectedIds.length === 0) {
+        throw new Error('Selecciona al menos una habitación disponible.');
+      }
+      const selectedSet = new Set(selectedIds);
+      updatedUnit.rooms = currentRooms.map((r) => {
+        if (!selectedSet.has(r.id)) return r;
+        if (r.status === 'occupied') {
+          throw new Error(`La ${r.label} ya fue reservada.`);
+        }
+        totalSoles += r.price * nights;
+        reservedLabels.push(`${r.label} (${nights} noche${nights > 1 ? 's' : ''})`);
+        return { ...r, status: 'occupied' };
+      });
+      if (updatedUnit.rooms.every((r) => r.status === 'occupied')) {
+        updatedUnit.isAvailable = false;
+        updatedUnit.unavailableReason = 'Sin habitaciones disponibles para la fecha seleccionada.';
+      }
+    } else {
+      const currentSlots = Array.isArray(unit.serviceSlots) ? [...unit.serviceSlots] : [];
+      if (selectedIds.length === 0) {
+        throw new Error('Selecciona un turno disponible.');
+      }
+      const selectedSet = new Set(selectedIds);
+      updatedUnit.serviceSlots = currentSlots.map((sl) => {
+        if (!selectedSet.has(sl.id)) return sl;
+        if (sl.status === 'occupied' || (sl.spotsRemaining !== undefined && sl.spotsRemaining < guests)) {
+          throw new Error(`El turno ${sl.label} no cuenta con suficientes cupos.`);
+        }
+        totalSoles += sl.price * guests;
+        reservedLabels.push(`${sl.label} · ${guests} pers.`);
+        const nextSpots = Math.max(0, (sl.spotsRemaining ?? 6) - guests);
+        return {
+          ...sl,
+          spotsRemaining: nextSpots,
+          status: nextSpots === 0 ? 'occupied' : 'available',
+        };
+      });
+      if (updatedUnit.serviceSlots.every((sl) => sl.status === 'occupied')) {
+        updatedUnit.isAvailable = false;
+        updatedUnit.unavailableReason = 'Todos los turnos están completos.';
+      }
+    }
+
+    await rtdbFetch(`reservables/${updatedUnit.id}`, 'PUT', updatedUnit);
+
+    const bizIdNum = Number(unit.businessId) || 1;
+    const biz = toArray(snap.negocios).find((n) => Number(n.id) === bizIdNum);
+    const codigo = `CH-${Math.floor(1000 + Math.random() * 9000)}`;
+    const pin = String(Math.floor(1000 + Math.random() * 9000));
+    const tel = String(payload.cliente_telefono || '+51984000000');
+    const hashed = await hashPinBrowser(pin, `ord-${codigo}`);
+    const montoCentavos = Math.max(100, Math.round(totalSoles * 100));
+    const comPlat = Math.round(montoCentavos * 0.03);
+    const metodoRes = (payload.metodo_pago as MetodoPago) || 'Yape';
+    const pagoPhoneRes = typeof payload.pago_telefono === 'string' ? payload.pago_telefono.trim() : '';
+    const pagoOtpRes =
+      typeof payload.pago_codigo_aprobacion === 'string'
+        ? payload.pago_codigo_aprobacion.trim()
+        : '';
+
+    const inferredRubro: Rubro =
+      unit.rubro ||
+      (unit.type === 'hotel'
+        ? 'HOTEL'
+        : unit.type === 'service'
+        ? 'TURISMO'
+        : 'TRANSPORTE');
+
+    const pedido: RtdbPedido = {
+      id: Date.now(),
+      codigo,
+      negocio_id: bizIdNum,
+      referido_negocio_id: null,
+      negocio_nombre: unit.businessName || biz?.nombre || unit.name,
+      negocio_zona: unit.zone || biz?.zona || 'Cusco, Perú',
+      emisor_ruc: biz?.documento_numero || '20601234565',
+      emisor_razon_social: biz?.razon_social || unit.businessName || unit.name,
+      emisor_direccion: biz?.zona || unit.zone || 'Cusco, Perú',
+      categoria: inferredRubro,
+      item_nombre: `${unit.name} · ${reservedLabels.join(', ')}`,
+      transcripcion: `Reserva Mapa Aéreo (${dateLabel} · ${shiftLabel}): ${unit.name} [${reservedLabels.join(' + ')}]`,
+      monto_centavos: montoCentavos,
+      metodo_pago: metodoRes,
+      pago_gateway:
+        metodoRes === 'Yape'
+          ? 'YAPE_PASARELA'
+          : metodoRes === 'Plin'
+          ? 'PLIN_CODIGO'
+          : metodoRes === 'TAPP'
+          ? 'TAPP_BCRP'
+          : metodoRes === 'Tarjeta'
+          ? 'TARJETA_TRANSFERENCIA'
+          : 'EFECTIVO',
+      pago_referencia:
+        metodoRes === 'TAPP'
+          ? 'TAPP-SOLICITUD'
+          : pagoOtpRes
+          ? `${metodoRes.toUpperCase()}-${pagoPhoneRes.slice(-4) || '0000'}-OK`
+          : null,
+      pago_estado:
+        metodoRes === 'Tarjeta'
+          ? 'TRANSFERENCIA_CONFIRMADA'
+          : metodoRes === 'TAPP'
+          ? 'PENDIENTE_AUTORIZACION'
+          : pagoOtpRes
+          ? 'CODIGO_AUTORIZADO'
+          : 'PENDIENTE',
+      estado: 'PENDIENTE_CONFIRMACION',
+      created_at: new Date().toISOString(),
+      cliente_nombre: String(payload.cliente_nombre || 'Huésped La Chuspa'),
+      cliente_telefono_masked: tel.length > 4 ? `***${tel.slice(-4)}` : tel,
+      cliente_documento_tipo: docTipo,
+      cliente_documento_numero: cleanDocNum,
+      cliente_documento_verificado: payload.cliente_documento_verificado ? 1 : 0,
+      cliente_direccion_fiscal: payload.cliente_direccion_fiscal || null,
+      comprobante_tipo: docTipo === 'RUC' ? 'FACTURA' : 'BOLETA',
+      fecha_hora_reserva: `${dateLabel} · ${shiftLabel}`,
+      pin_salt: hashed.salt,
+      pin_hash: hashed.hash,
+      intentos_pin: 0,
+      pin_bloqueado: 0,
+      comision_plataforma_centavos: comPlat,
+      comision_referido_centavos: 0,
+      comision_retenida_centavos: 0,
+    };
+
+    await rtdbFetch(`pedidos/${codigo}`, 'PUT', pedido);
+    return {
+      pedido,
+      cliente_pin: pin,
+      unit: updatedUnit,
+      reserved_labels: reservedLabels,
     } as T;
   }
 

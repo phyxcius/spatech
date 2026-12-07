@@ -622,6 +622,14 @@ function AppContent({
       },
     },
     {
+      id: 'CONCIERGE',
+      label: 'Mapa Aéreo · Reservas',
+      desc: 'Sprinter, H1, Staria, Bus, Hoteles y Tours en mapa Sky View',
+      icon: <MapPin className="w-5 h-5 text-[#041E42]" />,
+      accent: 'bg-[#F6C700]',
+      onClick: () => handleOpenConciergeQuery('mapa aereo reservas'),
+    },
+    {
       id: 'SEGUIMIENTO',
       label: t.navTracking,
       desc: 'Rutas en vivo, códigos PIN y comprobantes SUNAT',
@@ -732,6 +740,13 @@ function AppContent({
           },
         ]
       : []),
+    {
+      id: 'sb-aerial-map',
+      label: 'Mapa Aéreo · Reservas',
+      icon: <MapPin className="w-4 h-4 shrink-0" />,
+      active: false,
+      onClick: () => handleOpenConciergeQuery('mapa aereo reservas'),
+    },
     {
       id: 'sb-tracking',
       label: t.navTracking,

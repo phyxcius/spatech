@@ -50,10 +50,23 @@ import {
   type MetodoPago,
   type OficioNormalizado,
   type PedidoPublico,
+  type ReservableDateKey,
+  type ReservableShiftKey,
+  type ReservableUnit,
   type Rubro,
   type ServicioCatalogo,
   type SharedCustomerDoc,
 } from '../types.ts';
+import {
+  AERIAL_DATE_OPTIONS,
+  AERIAL_SHIFT_OPTIONS,
+  buildSeedReservableUnits,
+  inferAerialTypeFilterFromQuery,
+  mergeDirectoryAndRoutesIntoReservables,
+  type AerialTypeFilter,
+} from '../lib/reservableUnits.ts';
+import { AerialSkyReservationMap } from './AerialSkyReservationMap.tsx';
+import { ReservableResourceModal } from './ReservableResourceModal.tsx';
 import {
   EmergencyDispatchCenter,
   readPersistedActiveSosTicket,
@@ -287,7 +300,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     moneda: string;
   } | null>(null);
 
-  // Butacas state
+  // Butacas & Mapa Aéreo Sky View state
   const [rutasButacas, setRutasButacas] = useState<SeatRoute[]>([]);
   const [selectedSeatRoute, setSelectedSeatRoute] = useState<SeatRoute | null>(null);
   const [selectedSeatNum, setSelectedSeatNum] = useState<number | null>(null);
@@ -299,6 +312,15 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     cliente_pin: string;
     nota?: string;
   } | null>(null);
+  const [butacasViewMode, setButacasViewMode] = useState<'AERIAL' | 'VINICUNCA'>('AERIAL');
+  const [reservablesBase, setReservablesBase] = useState<ReservableUnit[]>(() =>
+    buildSeedReservableUnits()
+  );
+  const [aerialTypeFilter, setAerialTypeFilter] = useState<AerialTypeFilter>('all');
+  const [aerialRadiusKm, setAerialRadiusKm] = useState<number>(10);
+  const [aerialDateFilter, setAerialDateFilter] = useState<ReservableDateKey>('today');
+  const [aerialShiftFilter, setAerialShiftFilter] = useState<ReservableShiftKey>('all');
+  const [activeReservableUnit, setActiveReservableUnit] = useState<ReservableUnit | null>(null);
 
   // SOS modal + persistencia en vivo de auxilio activo
   const { t } = useI18n();
@@ -540,7 +562,41 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         }
       })
       .catch(() => {});
+
+    const fetchReservablesAndRoutes = () => {
+      apiFetch<{ units?: ReservableUnit[] }>('/api/public/reservables')
+        .then((res) => {
+          if (Array.isArray(res?.units) && res.units.length > 0) {
+            setReservablesBase(res.units);
+          }
+        })
+        .catch(() => {});
+      apiFetch<{ rutas?: SeatRoute[] }>('/api/public/butacas')
+        .then((res) => {
+          const rutas = Array.isArray(res?.rutas) ? res.rutas : [];
+          setRutasButacas(rutas);
+        })
+        .catch(() => {});
+    };
+    fetchReservablesAndRoutes();
+    const unsubReservables = subscribeFirebaseRtdbPath('reservables', fetchReservablesAndRoutes);
+    const unsubButacas = subscribeFirebaseRtdbPath('butacas', fetchReservablesAndRoutes);
+    return () => {
+      unsubReservables();
+      unsubButacas();
+    };
   }, []);
+
+  const aerialUnits = useMemo(
+    () =>
+      mergeDirectoryAndRoutesIntoReservables({
+        baseUnits: reservablesBase,
+        directorio,
+        servicios: allServicios,
+        rutasButacas,
+      }),
+    [reservablesBase, directorio, allServicios, rutasButacas]
+  );
 
   useEffect(() => {
     const unsub1 = subscribeSpeechCadence((ev) => {
@@ -713,6 +769,37 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       } catch {
         // ignore
       }
+    }
+
+    if (
+      !forcedCat &&
+      /\b(sprinter|staria|h1|minivan|butaca|butacas|asientos|mapa\s*aereo|sky\s*view|vehiculo\s*completo|bus\s*turistico|bus\s*panoramico|reservar\s*bus|reservar\s*van|reservar\s*sprinter|mapa\s*reservas)\b/i.test(
+        q
+      )
+    ) {
+      const inferredFilter = inferAerialTypeFilterFromQuery(q);
+      setAerialTypeFilter(inferredFilter);
+      setSubTab('BUTACAS');
+      setButacasViewMode('AERIAL');
+      setLastTranscript(q);
+      const ms = Math.max(1, Math.round(performance.now() - t0));
+      setLastResponseMs(ms);
+      const msg =
+        'Mostrando Mapa Aéreo Sky View con unidades Sprinter, H1, Staria, Bus, Hoteles y Servicios listos para elegir asiento o habitación.';
+      setReplyText(msg);
+      if (!silent) {
+        emitCenterNotification({
+          id: `concierge-aerial-${Date.now()}`,
+          title: 'Mapa Aéreo Sky View · Reservas',
+          subtitle: 'Pines en tiempo real y croquis interactivo',
+          detail: msg,
+          tone: 'ai',
+          responseMs: ms,
+          speakText: speakReplies && isDocValid ? msg : undefined,
+        });
+        notifyDocumentAlertIfNeeded('Reserva Mapa Aéreo');
+      }
+      return;
     }
 
     // 1. Detectar intención estricta: Taxi, Market, Divisas o Categoría de Negocio
@@ -1585,13 +1672,16 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     },
     {
       id: 'sw-butacas',
-      eyebrow: 'Rutas & Tours',
-      title: 'Butacas VIP',
-      subtitle: 'Vinicunca y rutas Cusco',
+      eyebrow: 'Mapa Aéreo Sky View',
+      title: 'Sprinter, Van & Hoteles',
+      subtitle: 'Croquis de asientos y reservas',
       metric: 'Desde S/ 45',
       active: subTab === 'BUTACAS',
       icon: <Ticket className="w-4 h-4" />,
-      onClick: () => setSubTab('BUTACAS'),
+      onClick: () => {
+        setButacasViewMode('AERIAL');
+        setSubTab('BUTACAS');
+      },
     },
     {
       id: 'sw-divisas',
@@ -1848,7 +1938,33 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   Usa el botón Gemini abajo para hablar al instante.
                 </span>
               </p>
+              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAerialTypeFilter('all');
+                    setButacasViewMode('AERIAL');
+                    setSubTab('BUTACAS');
+                  }}
+                  className="min-h-[44px] px-5 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white text-xs font-extrabold inline-flex items-center gap-2 shadow-sm chuspa-tactile-btn"
+                >
+                  <MapPin className="w-4 h-4" />
+                  <span>Mapa Aéreo · Sprinter, Van &amp; Hoteles</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAerialTypeFilter('all');
+                    setShowCoverFlow((v) => !v);
+                  }}
+                  className="min-h-[44px] px-4 rounded-xl border border-[#C8AE5E]/55 bg-white/80 dark:bg-[#1B271D] text-[#041E42] dark:text-[#F5F2E9] text-xs font-bold inline-flex items-center gap-1.5"
+                >
+                  <Sparkles className="w-4 h-4 text-[#8C7330] dark:text-[#C8AE5E]" />
+                  <span>Explorar Servicios</span>
+                </button>
+              </div>
             </div>
+            {navPanelsNode}
           </div>
         </section>
       )}
@@ -2026,6 +2142,17 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   }`}
                 >
                   Agencias y Guías Conectados en Mapa ({opciones.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAerialTypeFilter('all');
+                    setButacasViewMode('AERIAL');
+                    setSubTab('BUTACAS');
+                  }}
+                  className="min-h-[40px] px-4 rounded-xl text-xs font-extrabold transition-all bg-[#F6C700] hover:bg-[#E4B800] text-[#041E42] border border-[#D9B000] shadow-xs"
+                >
+                  Mapa Aéreo · Sprinter, Van &amp; Hoteles
                 </button>
               </div>
               <span className="text-[11px] font-semibold text-[#8C7330] dark:text-[#C8AE5E] px-2">
@@ -2424,8 +2551,57 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         </section>
       )}
 
-      {/* SUBVISTA: BUTACAS INTERPROVINCIALES & VAN TURÍSTICA VINICUNCA */}
-      {subTab === 'BUTACAS' && (() => {
+      {/* SUBVISTA: MAPA AÉREO SKY VIEW + BUTACAS INTERPROVINCIALES */}
+      {subTab === 'BUTACAS' && (
+        <div className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#141E16] p-2">
+            <div className="inline-flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setButacasViewMode('AERIAL')}
+                className={`min-h-[42px] px-4 rounded-xl text-xs font-extrabold transition-all ${
+                  butacasViewMode === 'AERIAL'
+                    ? 'bg-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:text-white shadow-xs'
+                    : 'bg-white dark:bg-[#1B271D] text-[#4F5B69] dark:text-[#D5D1C5] border border-[#D5CBB8] dark:border-white/15 hover:border-[#041E42]'
+                }`}
+              >
+                Mapa Aéreo Sky View · Sprinter, Van, Bus &amp; Hoteles ({aerialUnits.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setButacasViewMode('VINICUNCA')}
+                className={`min-h-[42px] px-4 rounded-xl text-xs font-extrabold transition-all ${
+                  butacasViewMode === 'VINICUNCA'
+                    ? 'bg-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:text-white shadow-xs'
+                    : 'bg-white dark:bg-[#1B271D] text-[#4F5B69] dark:text-[#D5D1C5] border border-[#D5CBB8] dark:border-white/15 hover:border-[#041E42]'
+                }`}
+              >
+                Butacas Rápidas · Vinicunca &amp; Rutas ({rutasButacas.length + 1})
+              </button>
+            </div>
+            <span className="text-[11px] font-semibold text-[#8C7330] dark:text-[#C8AE5E] px-2">
+              Sincronizado con Firebase RTDB
+            </span>
+          </div>
+
+          {butacasViewMode === 'AERIAL' ? (
+            <AerialSkyReservationMap
+              units={aerialUnits}
+              userLat={coords.lat}
+              userLng={coords.lng}
+              gpsLive={gpsStatus === 'live'}
+              onRequestGps={requestGps}
+              typeFilter={aerialTypeFilter}
+              onChangeTypeFilter={setAerialTypeFilter}
+              radiusKm={aerialRadiusKm}
+              onChangeRadiusKm={setAerialRadiusKm}
+              dateFilter={aerialDateFilter}
+              onChangeDateFilter={setAerialDateFilter}
+              shiftFilter={aerialShiftFilter}
+              onChangeShiftFilter={setAerialShiftFilter}
+              onOpenUnitModal={(u) => setActiveReservableUnit(u)}
+            />
+          ) : (() => {
         const vinicuncaRoute: SeatRoute = {
           id: 999,
           negocio_id: 3,
@@ -2807,6 +2983,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           </section>
         );
       })()}
+        </div>
+      )}
 
       {subTab === 'BODEGA' && (
         <BodegaMinimarketModule
@@ -3511,6 +3689,33 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           </div>
         )}
       </div>
+
+      <ReservableResourceModal
+        unit={activeReservableUnit}
+        dateLabel={
+          AERIAL_DATE_OPTIONS.find((d) => d.key === aerialDateFilter)?.label || 'Hoy'
+        }
+        shiftLabel={
+          AERIAL_SHIFT_OPTIONS.find((s) => s.key === aerialShiftFilter)?.label || 'Turno elegido'
+        }
+        customerDoc={sharedCustomerDoc}
+        defaultName={clienteNombre}
+        defaultPhone={clienteTelefono}
+        directorio={directorio}
+        speakReplies={speakReplies}
+        onClose={() => setActiveReservableUnit(null)}
+        onRequestIdentityGate={onRequestIdentityGate}
+        onUnitUpdated={(updated) => {
+          setReservablesBase((prev) => {
+            const exists = prev.some((u) => u.id === updated.id);
+            return exists
+              ? prev.map((u) => (u.id === updated.id ? updated : u))
+              : [updated, ...prev];
+          });
+          setActiveReservableUnit(updated);
+        }}
+        onOrderCreated={onOrderCreated}
+      />
     </div>
   );
 };

@@ -37,6 +37,11 @@ import {
   CUSCO_IDEAS_SEED,
   splitTravelCompositorByProvider,
 } from './travelCompositor.ts';
+import {
+  listReservablesFromDb,
+  saveReservableToDb,
+  type ReservableUnit,
+} from './reservables.ts';
 
 function safeParseJson<T>(raw: unknown): T | null {
   if (typeof raw !== 'string' || !raw.trim()) return null;
@@ -2796,6 +2801,239 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
       } catch {
         throw new HttpError(409, `El asiento #${asiento_numero} ya está reservado`);
       }
+    } catch (err) {
+      next(err);
+    }
+  });
+
+  app.get('/api/public/reservables', publicLimiter, (_req, res) => {
+    const units = listReservablesFromDb(db);
+    res.json({ units });
+  });
+
+  app.post('/api/public/reservables/reservar', publicLimiter, (req, res, next) => {
+    try {
+      const body = req.body || {};
+      const { docTipo, docNum, docVerif, docDireccionFiscal, comprobanteTipo } =
+        parseClienteDocumentoInput(body);
+
+      const clienteNombre = String(body.cliente_nombre || '').trim();
+      const clienteTelefono = String(body.cliente_telefono || '').trim();
+      if (clienteNombre.length < 2) {
+        throw new HttpError(400, 'Nombre del titular obligatorio');
+      }
+      if (clienteTelefono.length < 6) {
+        throw new HttpError(400, 'Teléfono WhatsApp obligatorio');
+      }
+      const metodoPago = (body.metodo_pago || 'Yape') as MetodoPago;
+      if (!METODOS_PAGO.includes(metodoPago)) {
+        throw new HttpError(400, 'Método de pago inválido');
+      }
+
+      const unitId = String(body.unit_id || '').trim();
+      const units = listReservablesFromDb(db);
+      const unit = units.find((u) => u.id === unitId);
+      if (!unit) {
+        throw new HttpError(404, 'Recurso reservable no encontrado');
+      }
+
+      const bookingMode = String(body.booking_mode || 'seats');
+      const selectedIds = Array.isArray(body.selected_item_ids)
+        ? body.selected_item_ids.map((x: unknown) => String(x))
+        : [];
+      const nights = Math.max(1, Math.min(30, Number(body.nights || 1) || 1));
+      const guests = Math.max(1, Math.min(20, Number(body.guests || 1) || 1));
+      const dateLabel = String(body.date_label || 'Hoy');
+      const shiftLabel = String(body.shift_label || unit.shiftLabel || 'Turno elegido');
+
+      const updatedUnit: ReservableUnit = {
+        ...unit,
+        lastUpdated: new Date().toISOString(),
+      };
+      let totalSoles = 0;
+      const reservedLabels: string[] = [];
+
+      if (unit.type === 'sprinter' || unit.type === 'van' || unit.type === 'bus') {
+        const currentSeats = Array.isArray(unit.seats) ? [...unit.seats] : [];
+        if (bookingMode === 'full_vehicle') {
+          if (currentSeats.some((s) => s.status === 'occupied')) {
+            throw new HttpError(
+              409,
+              'Esta unidad ya tiene asientos reservados. Elige asientos libres o busca otra unidad privada.'
+            );
+          }
+          updatedUnit.seats = currentSeats.map((s) => ({ ...s, status: 'occupied' }));
+          updatedUnit.isAvailable = false;
+          updatedUnit.unavailableReason = 'Vehículo reservado completo (servicio privado).';
+          totalSoles =
+            unit.fullVehiclePrice ||
+            Number(currentSeats.reduce((acc, s) => acc + s.price, 0).toFixed(2));
+          reservedLabels.push(`Vehículo completo (${unit.capacity} asientos)`);
+        } else {
+          if (selectedIds.length === 0) {
+            throw new HttpError(400, 'Selecciona al menos un asiento libre.');
+          }
+          const selSet = new Set(selectedIds);
+          updatedUnit.seats = currentSeats.map((s) => {
+            if (!selSet.has(s.id)) return s;
+            if (s.status === 'occupied') {
+              throw new HttpError(409, `El ${s.label} ya fue reservado.`);
+            }
+            totalSoles += s.price;
+            reservedLabels.push(s.label);
+            return { ...s, status: 'occupied' };
+          });
+          if (updatedUnit.seats.filter((s) => s.status === 'available').length === 0) {
+            updatedUnit.isAvailable = false;
+            updatedUnit.unavailableReason = 'Sin cupo · Últimos asientos completados.';
+          }
+        }
+      } else if (unit.type === 'hotel') {
+        const currentRooms = Array.isArray(unit.rooms) ? [...unit.rooms] : [];
+        if (selectedIds.length === 0) {
+          throw new HttpError(400, 'Selecciona al menos una habitación disponible.');
+        }
+        const selSet = new Set(selectedIds);
+        updatedUnit.rooms = currentRooms.map((r) => {
+          if (!selSet.has(r.id)) return r;
+          if (r.status === 'occupied') {
+            throw new HttpError(409, `La ${r.label} ya fue reservada.`);
+          }
+          totalSoles += r.price * nights;
+          reservedLabels.push(`${r.label} (${nights} noche${nights > 1 ? 's' : ''})`);
+          return { ...r, status: 'occupied' };
+        });
+        if (updatedUnit.rooms.every((r) => r.status === 'occupied')) {
+          updatedUnit.isAvailable = false;
+          updatedUnit.unavailableReason = 'Sin habitaciones disponibles para la fecha.';
+        }
+      } else {
+        const currentSlots = Array.isArray(unit.serviceSlots) ? [...unit.serviceSlots] : [];
+        if (selectedIds.length === 0) {
+          throw new HttpError(400, 'Selecciona un turno disponible.');
+        }
+        const selSet = new Set(selectedIds);
+        updatedUnit.serviceSlots = currentSlots.map((sl) => {
+          if (!selSet.has(sl.id)) return sl;
+          if (sl.status === 'occupied' || (sl.spotsRemaining !== undefined && sl.spotsRemaining < guests)) {
+            throw new HttpError(409, `El turno ${sl.label} no cuenta con suficientes cupos.`);
+          }
+          totalSoles += sl.price * guests;
+          reservedLabels.push(`${sl.label} · ${guests} pers.`);
+          const nextSpots = Math.max(0, (sl.spotsRemaining ?? 6) - guests);
+          return {
+            ...sl,
+            spotsRemaining: nextSpots,
+            status: nextSpots === 0 ? 'occupied' : 'available',
+          };
+        });
+        if (updatedUnit.serviceSlots.every((sl) => sl.status === 'occupied')) {
+          updatedUnit.isAvailable = false;
+          updatedUnit.unavailableReason = 'Todos los turnos están completos.';
+        }
+      }
+
+      saveReservableToDb(db, updatedUnit);
+
+      const bizIdNum = Number(unit.businessId) || 1;
+      const negocio =
+        (db.prepare('SELECT * FROM negocios WHERE id = ? AND activo = 1').get(bizIdNum) as unknown as
+          | NegocioRow
+          | undefined) ||
+        (db.prepare('SELECT * FROM negocios WHERE activo = 1 LIMIT 1').get() as unknown as NegocioRow);
+      const inferredRubro: Rubro =
+        unit.rubro ||
+        (unit.type === 'hotel' ? 'HOTEL' : unit.type === 'service' ? 'TURISMO' : 'TRANSPORTE');
+      const montoCentavos = Math.max(100, Math.round(totalSoles * 100));
+      const pin = generateOrderPin();
+      const { hash, salt } = hashPin(pin);
+      const codigo = generateCode('CH');
+      const pagoPhone = typeof body.pago_telefono === 'string' ? body.pago_telefono.trim() : '';
+      const pagoOtp =
+        typeof body.pago_codigo_aprobacion === 'string' ? body.pago_codigo_aprobacion.trim() : '';
+
+      const pagoGateway =
+        metodoPago === 'Yape'
+          ? 'YAPE_PASARELA'
+          : metodoPago === 'Plin'
+            ? 'PLIN_CODIGO'
+            : metodoPago === 'TAPP'
+              ? 'TAPP_BCRP'
+              : metodoPago === 'Tarjeta'
+                ? 'TARJETA_TRANSFERENCIA'
+                : 'EFECTIVO';
+      const pagoEstado =
+        metodoPago === 'Tarjeta'
+          ? 'TRANSFERENCIA_CONFIRMADA'
+          : metodoPago === 'TAPP'
+            ? 'PENDIENTE_AUTORIZACION'
+            : pagoOtp
+              ? 'CODIGO_AUTORIZADO'
+              : 'PENDIENTE';
+      const pagoRef =
+        metodoPago === 'TAPP'
+          ? 'TAPP-SOLICITUD'
+          : pagoOtp
+            ? `${metodoPago.toUpperCase()}-${pagoPhone.slice(-4) || '0000'}-OK`
+            : null;
+
+      const insertRes = db
+        .prepare(`
+          INSERT INTO pedidos_ordenes (
+            codigo, negocio_id, referido_negocio_id, promotor_codigo, categoria,
+            servicio_id, unidad_id, item_nombre, transcripcion, monto_centavos,
+            metodo_pago, estado, cliente_nombre, cliente_telefono,
+            cliente_documento_tipo, cliente_documento_numero, cliente_documento_verificado,
+            cliente_direccion_fiscal, comprobante_tipo,
+            pago_gateway, pago_referencia, pago_estado,
+            eta_min, fecha_hora_reserva, pin_hash, pin_salt, pin_cifrado, expires_at
+          )
+          VALUES (?, ?, NULL, NULL, ?, NULL, NULL, ?, ?, ?, ?, 'PENDIENTE_CONFIRMACION', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 15, ?, ?, ?, NULL, datetime('now', '+2 hours'))
+        `)
+        .run(
+          codigo,
+          negocio.id,
+          inferredRubro,
+          `${unit.name} · ${reservedLabels.join(', ')}`,
+          `Reserva Mapa Aéreo (${dateLabel} · ${shiftLabel}): ${unit.name} [${reservedLabels.join(' + ')}]`,
+          montoCentavos,
+          metodoPago,
+          clienteNombre,
+          clienteTelefono,
+          docTipo,
+          docNum,
+          docVerif,
+          docDireccionFiscal,
+          comprobanteTipo,
+          pagoGateway,
+          pagoRef,
+          pagoEstado,
+          `${dateLabel} · ${shiftLabel}`,
+          hash,
+          salt
+        );
+
+      logWhatsAppNotification(
+        db,
+        clienteTelefono,
+        'reserva_mapa_aereo',
+        codigo,
+        `Reserva ${codigo} confirmada (${unit.name} · ${reservedLabels.join(', ')}). PIN de abordaje/check-in: ${pin}.`
+      );
+
+      const created = db
+        .prepare('SELECT * FROM pedidos_ordenes WHERE id = ?')
+        .get(Number(insertRes.lastInsertRowid)) as unknown as PedidoRow;
+
+      void syncOrderPinToFirebaseRtdb(codigo, pin);
+      void syncSnapshotToFirebaseRtdb(db);
+
+      res.status(201).json({
+        pedido: sanitizeOrderPublic(created),
+        cliente_pin: pin,
+        unit: updatedUnit,
+        reserved_labels: reservedLabels,
+      });
     } catch (err) {
       next(err);
     }
