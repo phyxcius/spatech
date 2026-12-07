@@ -1561,7 +1561,7 @@ export async function generateAiBusinessPanelConfig(params: {
   if (!apiKey || apiKey === 'MY_GEMINI_API_KEY') {
     throw new HttpError(
       503,
-      'El servicio Gemini AI no está configurado en el servidor (GEMINI_API_KEY requerida).'
+      'El servicio inteligente de La Chuspa no está configurado en el servidor.'
     );
   }
 
@@ -1711,7 +1711,7 @@ export async function generateAiBusinessPanelConfig(params: {
   } catch (err) {
     throw new HttpError(
       502,
-      `No se pudo generar el panel con Gemini AI: ${err instanceof Error ? err.message : 'error de red'}`
+      `No se pudo generar el panel en La Chuspa: ${err instanceof Error ? err.message : 'error de red'}`
     );
   }
 
@@ -1719,7 +1719,7 @@ export async function generateAiBusinessPanelConfig(params: {
   try {
     parsed = JSON.parse(rawText || '{}') as Record<string, any>;
   } catch {
-    throw new HttpError(502, 'La respuesta de Gemini AI no tuvo formato JSON válido.');
+    throw new HttpError(502, 'La respuesta de La Chuspa no tuvo formato JSON válido.');
   }
 
   const inferred = inferMacroAndRubroFromText(rubroUsuario);

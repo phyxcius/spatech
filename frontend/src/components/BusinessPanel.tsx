@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import {
   BarChart3,
   BadgeCheck,
+  BedDouble,
   Bell,
   BellRing,
   Calendar,
@@ -25,6 +26,7 @@ import {
   Navigation,
   Pencil,
   Phone,
+  Plane,
   Plus,
   Power,
   Printer,
@@ -275,7 +277,10 @@ const RUBRO_PANEL_THEME: Record<
 const DEMO_ACCESS_GUIDE: Array<{ codigo: string; rubro: string; pin: string; nota: string }> = [
   { codigo: 'NEG-TX-01', rubro: 'Transporte VIP', pin: '2468', nota: 'Con saldo y unidades' },
   { codigo: 'NEG-TX-02', rubro: 'Transporte', pin: '1357', nota: 'Saldo S/ 0.00 (prueba 402)' },
-  { codigo: 'NEG-TU-01', rubro: 'Turismo', pin: '3691', nota: 'Guías Machu Picchu' },
+  { codigo: 'NEG-RC-01', rubro: 'Alquiler Autos 4x4', pin: '4321', nota: 'Andes Rent a Car CUZ' },
+  { codigo: 'NEG-TU-01', rubro: 'Turismo & Atracciones', pin: '3691', nota: 'Guías Machu Picchu' },
+  { codigo: 'NEG-VU-01', rubro: 'Vuelos & Paquetes', pin: '8520', nota: 'Cusco Sky & Paquetes' },
+  { codigo: 'NEG-HO-01', rubro: 'Hotel (Booking)', pin: '9513', nota: 'Palacio Nazarenas · Suites' },
   { codigo: 'NEG-RE-01', rubro: 'Restaurante', pin: '5792', nota: 'Alta cocina cusqueña' },
   { codigo: 'NEG-FA-01', rubro: 'Farmacia', pin: '7531', nota: 'Botica 24h Soroche' },
   { codigo: 'NEG-CC-01', rubro: 'Casa de Cambio', pin: '7419', nota: 'Tasas USD / EUR' },
@@ -412,6 +417,28 @@ export const BusinessPanel: React.FC = () => {
   const [newServFotoLoading, setNewServFotoLoading] = useState(false);
   const [newServFotoError, setNewServFotoError] = useState<string | null>(null);
   const [updatingServFotoId, setUpdatingServFotoId] = useState<number | null>(null);
+
+  // Panel Especializado por Categoría (Hotel Booking / Agencia Atracciones & Vuelos / Alquiler de Autos 4x4)
+  const [catHotelRoomType, setCatHotelRoomType] = useState<'Habitación Doble' | 'Suite Matrimonial' | 'Suite Familiar' | 'Suite Claustro'>('Habitación Doble');
+  const [catHotelBeds, setCatHotelBeds] = useState('2 Camas / 2 Huéspedes');
+  const [catHotelBreakfast, setCatHotelBreakfast] = useState(true);
+  const [catHotelFreeCancel, setCatHotelFreeCancel] = useState(true);
+  const [catHotelOxygen, setCatHotelOxygen] = useState(true);
+  const [catHotelPrice, setCatHotelPrice] = useState('420');
+  const [catTourMode, setCatTourMode] = useState<'ATRACCION' | 'VUELO'>('ATRACCION');
+  const [catTourTitle, setCatTourTitle] = useState('Machu Picchu & Valle Sagrado');
+  const [catTourDays, setCatTourDays] = useState('2');
+  const [catTourItinerary, setCatTourItinerary] = useState('Día 1: Valle Sagrado y tren · Día 2: Ciudadela Machu Picchu con guía oficial');
+  const [catTourFlightRoute, setCatTourFlightRoute] = useState('LIM → CUZ');
+  const [catTourAirline, setCatTourAirline] = useState('LATAM Airlines');
+  const [catTourCabin, setCatTourCabin] = useState('Económica + Equipaje');
+  const [catTourPrice, setCatTourPrice] = useState('480');
+  const [catFleetMode, setCatFleetMode] = useState<'RENT_A_CAR' | 'TRASLADO'>('RENT_A_CAR');
+  const [catFleetModel, setCatFleetModel] = useState('Toyota Hilux 4x4 Automática');
+  const [catFleetTransmission, setCatFleetTransmission] = useState('Automática · 4x4');
+  const [catFleetPickup, setCatFleetPickup] = useState('Aeropuerto Cusco (CUZ)');
+  const [catFleetPrice, setCatFleetPrice] = useState('290');
+  const [catSaving, setCatSaving] = useState(false);
 
   // Chat sincronizado Cliente <-> Negocio + Notificaciones estilo WhatsApp
   const [chatThreads, setChatThreads] = useState<BusinessChatThread[]>([]);
@@ -1687,6 +1714,106 @@ export const BusinessPanel: React.FC = () => {
     }
   }
 
+  async function handleQuickPublishCategoryOffer(e: React.FormEvent) {
+    e.preventDefault();
+    if (!session || catSaving) return;
+    setCatSaving(true);
+    setActionMsg(null);
+    try {
+      let nombre = '';
+      let descripcion = '';
+      let priceNum = 100;
+      let unidad = 'Unidad';
+      let duracionMin = 60;
+      const atributos: Record<string, string> = {};
+
+      if (session.rubro === 'HOTEL') {
+        nombre = `${catHotelRoomType} · ${catHotelBeds}`;
+        const extras = [
+          catHotelBreakfast ? 'Desayuno incluido' : null,
+          catHotelFreeCancel ? 'Cancelación gratis' : null,
+          catHotelOxygen ? 'Habitación oxigenada' : null,
+        ].filter(Boolean);
+        descripcion = `Reserva tipo Booking en Cusco${extras.length ? ` · ${extras.join(' · ')}` : ''}.`;
+        priceNum = Math.max(10, Number(catHotelPrice) || 420);
+        unidad = 'Noche';
+        duracionMin = 1440;
+        atributos.tipo_habitacion = catHotelRoomType;
+        atributos.capacidad = catHotelBeds;
+        atributos.desayuno = catHotelBreakfast ? 'Incluido' : 'Opcional';
+        atributos.cancelacion = catHotelFreeCancel ? 'Gratis' : 'Flexible';
+      } else if (session.rubro === 'TURISMO') {
+        if (catTourMode === 'VUELO') {
+          nombre = `Vuelo ${catTourFlightRoute} · ${catTourAirline}`;
+          descripcion = `Cabina ${catTourCabin} con selección de asiento y cobertura de viaje Cusco.`;
+          priceNum = Math.max(10, Number(catTourPrice) || 360);
+          unidad = 'Boleto';
+          duracionMin = 85;
+          atributos.tipo_servicio = 'Vuelo Comercial';
+          atributos.ruta = catTourFlightRoute;
+          atributos.aerolinea = catTourAirline;
+          atributos.cabina = catTourCabin;
+        } else {
+          const daysCount = Math.max(1, Math.min(10, Number(catTourDays) || 1));
+          nombre = `${catTourTitle.trim() || 'Tour Cusco'} (${daysCount} ${daysCount === 1 ? 'Día' : 'Días'})`;
+          descripcion = catTourItinerary.trim() || `Itinerario guiado de ${daysCount} día(s) por Cusco y Machu Picchu.`;
+          priceNum = Math.max(10, Number(catTourPrice) || 480);
+          unidad = daysCount > 1 ? `Paquete ${daysCount}D` : 'Persona';
+          duracionMin = daysCount * 480;
+          atributos.tipo_servicio = 'Atracción & Paquete';
+          atributos.duracion_dias = `${daysCount} día(s)`;
+          atributos.itinerario = descripcion.slice(0, 140);
+        }
+      } else {
+        if (catFleetMode === 'RENT_A_CAR') {
+          nombre = `${catFleetModel.trim() || 'SUV 4x4'} (Alquiler Diario)`;
+          descripcion = `${catFleetTransmission} · Recojo en ${catFleetPickup} · Seguro todo riesgo incluido.`;
+          priceNum = Math.max(10, Number(catFleetPrice) || 290);
+          unidad = 'Día';
+          duracionMin = 1440;
+          atributos.modalidad = 'Alquiler de Auto';
+          atributos.transmision = catFleetTransmission;
+          atributos.punto_recojo = catFleetPickup;
+        } else {
+          nombre = `Traslado Privado · ${catFleetPickup} (${catFleetModel})`;
+          descripcion = `Recojo puntual con letrero personalizado, monitoreo de vuelo y chofer bilingüe.`;
+          priceNum = Math.max(10, Number(catFleetPrice) || 120);
+          unidad = 'Traslado';
+          duracionMin = 60;
+          atributos.modalidad = 'Traslado VIP';
+          atributos.vehiculo = catFleetModel;
+          atributos.punto_recojo = catFleetPickup;
+        }
+      }
+
+      await apiFetch(`/api/negocio/${session.negocioId}/servicios`, {
+        method: 'POST',
+        body: {
+          nombre,
+          descripcion,
+          precio_centavos: Math.round(priceNum * 100),
+          unidad_medida: unidad,
+          atributos,
+          stock: 12,
+          duracion_min: duracionMin,
+        },
+        token: session.token,
+      });
+      setActionMsg({
+        type: 'ok',
+        text: `Publicado en catálogo y buscador La Chuspa: ${nombre} (${formatSoles(Math.round(priceNum * 100))}).`,
+      });
+      await loadWorkspace(true);
+    } catch (err) {
+      setActionMsg({
+        type: 'err',
+        text: err instanceof Error ? err.message : 'No se pudo publicar la tarifa de categoría',
+      });
+    } finally {
+      setCatSaving(false);
+    }
+  }
+
   async function handleDeleteServiceFromMgmt(servicioId: number) {
     if (!session) return;
     try {
@@ -1793,15 +1920,18 @@ export const BusinessPanel: React.FC = () => {
   const rollerBusinesses: BusinessRollerItem[] = (() => {
     const map = new Map<string, BusinessRollerItem>();
     for (const d of DEMO_ACCESS_GUIDE) {
-      const rubro: Rubro = d.codigo.startsWith('NEG-TX')
-        ? 'TRANSPORTE'
-        : d.codigo.startsWith('NEG-TU')
-        ? 'TURISMO'
-        : d.codigo.startsWith('NEG-RE')
-        ? 'RESTAURANTE'
-        : d.codigo.startsWith('NEG-FA')
-        ? 'FARMACIA'
-        : 'CASA_CAMBIO';
+      const rubro: Rubro =
+        d.codigo.startsWith('NEG-TX') || d.codigo.startsWith('NEG-RC')
+          ? 'TRANSPORTE'
+          : d.codigo.startsWith('NEG-TU') || d.codigo.startsWith('NEG-VU')
+          ? 'TURISMO'
+          : d.codigo.startsWith('NEG-HO')
+          ? 'HOTEL'
+          : d.codigo.startsWith('NEG-RE')
+          ? 'RESTAURANTE'
+          : d.codigo.startsWith('NEG-FA')
+          ? 'FARMACIA'
+          : 'CASA_CAMBIO';
       map.set(d.codigo, {
         codigo: d.codigo,
         nombre: d.nota,
@@ -4052,9 +4182,348 @@ export const BusinessPanel: React.FC = () => {
           <div className="space-y-6">
             {panelIa && <AiDynamicToolsBar panelIa={panelIa} />}
 
+            {/* Panel de Control Especializado por Categoría (Hoteles Booking / Agencias & Vuelos / Rent a Car & Traslados) */}
+            {(session.rubro === 'HOTEL' || session.rubro === 'TURISMO' || session.rubro === 'TRANSPORTE') && (
+              <form
+                onSubmit={(e) => void handleQuickPublishCategoryOffer(e)}
+                className="chuspa-paper-card p-5 sm:p-6 space-y-4 border-2 border-[#C8AE5E]/45"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5">
+                    <span className="w-10 h-10 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] flex items-center justify-center shrink-0">
+                      {session.rubro === 'HOTEL' ? (
+                        <BedDouble className="w-5 h-5" />
+                      ) : session.rubro === 'TURISMO' ? (
+                        catTourMode === 'VUELO' ? <Plane className="w-5 h-5" /> : <Compass className="w-5 h-5" />
+                      ) : (
+                        <CarFront className="w-5 h-5" />
+                      )}
+                    </span>
+                    <div>
+                      <p className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#8C7330] dark:text-[#C8AE5E]">
+                        Panel Especializado por Categoría
+                      </p>
+                      <h2 className="font-display text-xl sm:text-2xl font-bold text-[#041E42] dark:text-[#F5F2E9]">
+                        {session.rubro === 'HOTEL'
+                          ? 'Gestor de Habitaciones estilo Booking'
+                          : session.rubro === 'TURISMO'
+                          ? 'Control Agencia de Turismo · Atracciones & Vuelos'
+                          : 'Flota Alquiler de Autos 4x4 & Traslados'}
+                      </h2>
+                    </div>
+                  </div>
+                  <span className="px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 text-[11px] font-extrabold">
+                    Sincronizado con La Chuspa
+                  </span>
+                </div>
+
+                {session.rubro === 'HOTEL' && (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
+                          Tipo de Habitación
+                        </label>
+                        <select
+                          value={catHotelRoomType}
+                          onChange={(e) => setCatHotelRoomType(e.target.value as typeof catHotelRoomType)}
+                          className="w-full min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]"
+                        >
+                          <option value="Habitación Doble">Habitación Doble</option>
+                          <option value="Suite Matrimonial">Suite Matrimonial</option>
+                          <option value="Suite Familiar">Suite Familiar</option>
+                          <option value="Suite Claustro">Suite Claustro</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
+                          Camas y Capacidad
+                        </label>
+                        <input
+                          type="text"
+                          value={catHotelBeds}
+                          onChange={(e) => setCatHotelBeds(e.target.value)}
+                          className="w-full min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs text-[#041E42] dark:text-[#F5F2E9]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
+                          Tarifa por Noche (S/)
+                        </label>
+                        <input
+                          type="number"
+                          min="20"
+                          step="1"
+                          value={catHotelPrice}
+                          onChange={(e) => setCatHotelPrice(e.target.value)}
+                          className="w-full min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] font-mono-tabular text-sm font-bold text-[#041E42] dark:text-[#F5F2E9]"
+                        />
+                      </div>
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        { label: 'Desayuno incluido', val: catHotelBreakfast, set: setCatHotelBreakfast },
+                        { label: 'Cancelación gratis', val: catHotelFreeCancel, set: setCatHotelFreeCancel },
+                        { label: 'Oxígeno en habitación', val: catHotelOxygen, set: setCatHotelOxygen },
+                      ].map((t) => (
+                        <button
+                          key={t.label}
+                          type="button"
+                          onClick={() => t.set(!t.val)}
+                          className={`min-h-[38px] px-3 rounded-xl border text-xs font-bold inline-flex items-center gap-1.5 ${
+                            t.val
+                              ? 'bg-[#041E42] text-[#F6C700] border-[#041E42] dark:bg-[#A6904B] dark:text-[#0E150F]'
+                              : 'bg-[#FAF7F0] dark:bg-[#18241A] text-[#4F5B69] dark:text-[#B8B2A4] border-[#D5CBB8]'
+                          }`}
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                          <span>{t.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {session.rubro === 'TURISMO' && (
+                  <div className="space-y-3">
+                    <div className="inline-flex gap-1.5 p-1 rounded-xl bg-[#FAF7F0] dark:bg-[#18241A] border border-[#D5CBB8] dark:border-[#2E3D31]">
+                      <button
+                        type="button"
+                        onClick={() => setCatTourMode('ATRACCION')}
+                        className={`min-h-[36px] px-3 rounded-lg text-xs font-extrabold ${
+                          catTourMode === 'ATRACCION'
+                            ? 'bg-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:text-[#0E150F]'
+                            : 'text-[#4F5B69] dark:text-[#B8B2A4]'
+                        }`}
+                      >
+                        Atracciones &amp; Paquetes por Días
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCatTourMode('VUELO')}
+                        className={`min-h-[36px] px-3 rounded-lg text-xs font-extrabold ${
+                          catTourMode === 'VUELO'
+                            ? 'bg-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:text-[#0E150F]'
+                            : 'text-[#4F5B69] dark:text-[#B8B2A4]'
+                        }`}
+                      >
+                        Vuelos LIM ↔ CUZ
+                      </button>
+                    </div>
+
+                    {catTourMode === 'ATRACCION' ? (
+                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                        <div className="sm:col-span-2">
+                          <label className="block text-[11px] font-bold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
+                            Nombre del Tour o Paquete
+                          </label>
+                          <input
+                            type="text"
+                            value={catTourTitle}
+                            onChange={(e) => setCatTourTitle(e.target.value)}
+                            className="w-full min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
+                            Duración (Días)
+                          </label>
+                          <select
+                            value={catTourDays}
+                            onChange={(e) => setCatTourDays(e.target.value)}
+                            className="w-full min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]"
+                          >
+                            <option value="1">1 Día (Full Day)</option>
+                            <option value="2">2 Días / 1 Noche</option>
+                            <option value="3">3 Días / 2 Noches</option>
+                            <option value="4">4 Días / 3 Noches</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
+                            Tarifa Adulto (S/)
+                          </label>
+                          <input
+                            type="number"
+                            min="20"
+                            value={catTourPrice}
+                            onChange={(e) => setCatTourPrice(e.target.value)}
+                            className="w-full min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] font-mono-tabular text-sm font-bold text-[#041E42] dark:text-[#F5F2E9]"
+                          />
+                        </div>
+                        <div className="sm:col-span-4">
+                          <label className="block text-[11px] font-bold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
+                            Itinerario por Días (Día 1 · Día 2...)
+                          </label>
+                          <input
+                            type="text"
+                            value={catTourItinerary}
+                            onChange={(e) => setCatTourItinerary(e.target.value)}
+                            className="w-full min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs text-[#041E42] dark:text-[#F5F2E9]"
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                        <div>
+                          <label className="block text-[11px] font-bold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
+                            Ruta Aérea
+                          </label>
+                          <input
+                            type="text"
+                            value={catTourFlightRoute}
+                            onChange={(e) => setCatTourFlightRoute(e.target.value)}
+                            className="w-full min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
+                            Aerolínea
+                          </label>
+                          <select
+                            value={catTourAirline}
+                            onChange={(e) => setCatTourAirline(e.target.value)}
+                            className="w-full min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]"
+                          >
+                            <option value="LATAM Airlines">LATAM Airlines</option>
+                            <option value="SKY Airline">SKY Airline</option>
+                            <option value="JetSMART">JetSMART</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
+                            Cabina / Equipaje
+                          </label>
+                          <input
+                            type="text"
+                            value={catTourCabin}
+                            onChange={(e) => setCatTourCabin(e.target.value)}
+                            className="w-full min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs text-[#041E42] dark:text-[#F5F2E9]"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
+                            Tarifa Boleto (S/)
+                          </label>
+                          <input
+                            type="number"
+                            min="50"
+                            value={catTourPrice}
+                            onChange={(e) => setCatTourPrice(e.target.value)}
+                            className="w-full min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] font-mono-tabular text-sm font-bold text-[#041E42] dark:text-[#F5F2E9]"
+                          />
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {session.rubro === 'TRANSPORTE' && (
+                  <div className="space-y-3">
+                    <div className="inline-flex gap-1.5 p-1 rounded-xl bg-[#FAF7F0] dark:bg-[#18241A] border border-[#D5CBB8] dark:border-[#2E3D31]">
+                      <button
+                        type="button"
+                        onClick={() => setCatFleetMode('RENT_A_CAR')}
+                        className={`min-h-[36px] px-3 rounded-lg text-xs font-extrabold ${
+                          catFleetMode === 'RENT_A_CAR'
+                            ? 'bg-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:text-[#0E150F]'
+                            : 'text-[#4F5B69] dark:text-[#B8B2A4]'
+                        }`}
+                      >
+                        Alquiler de Autos 4x4 / SUV
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setCatFleetMode('TRASLADO')}
+                        className={`min-h-[36px] px-3 rounded-lg text-xs font-extrabold ${
+                          catFleetMode === 'TRASLADO'
+                            ? 'bg-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:text-[#0E150F]'
+                            : 'text-[#4F5B69] dark:text-[#B8B2A4]'
+                        }`}
+                      >
+                        Traslados Aeropuerto / Sprinter
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
+                          Vehículo / Unidad
+                        </label>
+                        <input
+                          type="text"
+                          value={catFleetModel}
+                          onChange={(e) => setCatFleetModel(e.target.value)}
+                          className="w-full min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
+                          Transmisión / Tracción
+                        </label>
+                        <select
+                          value={catFleetTransmission}
+                          onChange={(e) => setCatFleetTransmission(e.target.value)}
+                          className="w-full min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]"
+                        >
+                          <option value="Automática · 4x4">Automática · 4x4</option>
+                          <option value="Mecánica · 4x4">Mecánica · 4x4</option>
+                          <option value="Van Turística 11 pax">Van Turística 11 pax</option>
+                          <option value="Sprinter Ejecutiva 16 pax">Sprinter Ejecutiva 16 pax</option>
+                        </select>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
+                          Punto de Recojo
+                        </label>
+                        <input
+                          type="text"
+                          value={catFleetPickup}
+                          onChange={(e) => setCatFleetPickup(e.target.value)}
+                          className="w-full min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs text-[#041E42] dark:text-[#F5F2E9]"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold text-[#4F5B69] dark:text-[#B8B2A4] mb-1">
+                          {catFleetMode === 'RENT_A_CAR' ? 'Tarifa por Día (S/)' : 'Tarifa Traslado (S/)'}
+                        </label>
+                        <input
+                          type="number"
+                          min="30"
+                          value={catFleetPrice}
+                          onChange={(e) => setCatFleetPrice(e.target.value)}
+                          className="w-full min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] font-mono-tabular text-sm font-bold text-[#041E42] dark:text-[#F5F2E9]"
+                        />
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={catSaving}
+                  className={`min-h-[44px] px-5 rounded-xl text-xs font-extrabold inline-flex items-center justify-center gap-2 disabled:opacity-60 ${roleTheme.primaryBtn}`}
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>
+                    {catSaving
+                      ? 'Publicando en catálogo...'
+                      : session.rubro === 'HOTEL'
+                      ? 'Publicar Habitación al Catálogo Booking'
+                      : session.rubro === 'TURISMO'
+                      ? catTourMode === 'VUELO'
+                        ? 'Publicar Tarifa de Vuelo'
+                        : 'Publicar Atracción / Paquete por Días'
+                      : catFleetMode === 'RENT_A_CAR'
+                      ? 'Publicar Vehículo 4x4 en Alquiler'
+                      : 'Publicar Tarifa de Traslado'}
+                  </span>
+                </button>
+              </form>
+            )}
+
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               <div className="lg:col-span-5 space-y-6">
-                {session.rubro !== 'TRANSPORTE' && session.rubro !== 'CASA_CAMBIO' && (
+                {session.rubro !== 'CASA_CAMBIO' && (
                   <form
                     onSubmit={handleAddService}
                     className="chuspa-paper-card p-6 space-y-3.5"
@@ -4209,7 +4678,7 @@ export const BusinessPanel: React.FC = () => {
                   </form>
                 )}
 
-                {session.rubro !== 'TRANSPORTE' && session.rubro !== 'CASA_CAMBIO' && (
+                {session.rubro !== 'CASA_CAMBIO' && (
                   <div className="chuspa-paper-card p-5 space-y-3">
                     <h3 className="font-display text-xl font-bold text-[#041E42] dark:text-[#F5F2E9]">
                       Mi Catálogo Activo ({resumen.servicios.length})

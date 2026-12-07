@@ -13,10 +13,13 @@ import {
   ChevronLeft,
   ChevronRight,
   ChevronUp,
+  Clock,
   Compass,
   Luggage,
   MapPin,
+  Maximize2,
   Minus,
+  Mountain,
   Plane,
   PlaneLanding,
   Plus,
@@ -26,6 +29,7 @@ import {
   Ticket,
   TrainFront,
   Users,
+  Utensils,
   X,
 } from 'lucide-react';
 import { apiFetch } from '../lib/api.ts';
@@ -163,6 +167,23 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
     setTabDirection(order.indexOf(next) >= order.indexOf(activeTab) ? 1 : -1);
     playArcadeMenuConfirm();
     setActiveTab(next);
+  };
+
+  const [photoPopup, setPhotoPopup] = useState<{
+    photos: string[];
+    index: number;
+    title: string;
+  } | null>(null);
+
+  const openPhotoPopup = (photos: string[], index: number, title: string) => {
+    const clean = photos.filter(Boolean);
+    if (clean.length === 0) return;
+    playArcadeMenuConfirm();
+    setPhotoPopup({
+      photos: clean,
+      index: Math.max(0, Math.min(index, clean.length - 1)),
+      title,
+    });
   };
 
   // ============================================================================
@@ -545,7 +566,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
   );
 
   // ============================================================================
-  // STATE TAB 4: ATRACCIONES & ARMA TU PAQUETE (SIN TRAVEL COMPOSITOR)
+  // STATE TAB 4: ATRACCIONES & ARMA TU PAQUETE (NATIVO LA CHUSPA)
   // ============================================================================
   const [attrMode, setAttrMode] = useState<'ATTRACTIONS' | 'CUSTOM_PACKAGE'>(() =>
     /\b(paquete|armar|machu\s*picchu|itinerario|tren)\b/i.test(initialQuery)
@@ -556,7 +577,12 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
   const [attrCategoryFilter, setAttrCategoryFilter] = useState<string>('Todos');
   const [selectedAttraction, setSelectedAttraction] = useState<BookingAttractionItem | null>(null);
   const [attrPhotoIdx, setAttrPhotoIdx] = useState(0);
-  const [attrSelectedDateLabel, setAttrSelectedDateLabel] = useState('Mar 8 dic');
+  const [attrDateModalOpen, setAttrDateModalOpen] = useState(false);
+  const [attrDateMode, setAttrDateMode] = useState<'CALENDAR' | 'FLEXIBLE'>('CALENDAR');
+  const [attrStartDay, setAttrStartDay] = useState<number>(8);
+  const [attrFlexDelta, setAttrFlexDelta] = useState<'exact' | '1' | '2' | '3'>('1');
+  const [attrFlexMonths, setAttrFlexMonths] = useState<string[]>(['Dic 2026']);
+  const [activeItineraryDay, setActiveItineraryDay] = useState<number>(1);
   const [attrSelectedTime, setAttrSelectedTime] = useState('08:00');
   const [attrSelectedLang, setAttrSelectedLang] = useState('Español');
   const [qtyAdult, setQtyAdult] = useState(2);
@@ -564,6 +590,17 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
   const [qtyJunior, setQtyJunior] = useState(0);
   const [qtyInfant, setQtyInfant] = useState(0);
   const [openAttrFaqIdx, setOpenAttrFaqIdx] = useState<number | null>(0);
+
+  const attrDurationDays = Math.max(1, selectedAttraction?.durationDays || 1);
+  const attrEndDay = attrStartDay + attrDurationDays - 1;
+  const attrSelectedDateLabel =
+    attrDateMode === 'CALENDAR'
+      ? attrDurationDays > 1
+        ? `${attrStartDay} dic – ${attrEndDay} dic (${attrDurationDays} días)${
+            attrFlexDelta !== 'exact' ? ` · ±${attrFlexDelta}d` : ''
+          }`
+        : `${attrStartDay} dic 2026${attrFlexDelta !== 'exact' ? ` · ±${attrFlexDelta}d` : ''}`
+      : `Flexible · ${attrFlexMonths.join(', ')}`;
 
   // Custom Package Builder State
   const [pkgAdults, setPkgAdults] = useState(2);
@@ -999,12 +1036,20 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                       key={hotel.id}
                       className="rounded-3xl chuspa-paper-card overflow-hidden flex flex-col sm:flex-row border border-[#E2D9C6] dark:border-[#C8AE5E]/25 hover:border-[#F6C700] transition-all"
                     >
-                      <div className="sm:w-48 h-48 sm:h-auto relative shrink-0 overflow-hidden">
+                      <button
+                        type="button"
+                        onClick={() => openPhotoPopup(hotel.photos, 0, hotel.name)}
+                        aria-label={`Ampliar fotos de ${hotel.name}`}
+                        className="sm:w-48 h-48 sm:h-auto relative shrink-0 overflow-hidden group text-left"
+                      >
                         <img
                           src={hotel.photos[0]}
                           alt={hotel.name}
-                          className="w-full h-full object-cover"
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
+                        <span className="absolute top-2.5 right-2.5 px-2 py-1 rounded-lg bg-black/60 text-white text-[10px] font-bold inline-flex items-center gap-1 backdrop-blur-xs">
+                          <Maximize2 className="w-3 h-3" /> {hotel.photos.length}
+                        </span>
                         {hotel.discountBadge && (
                           <span className="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-lg bg-[#16A34A] text-white text-[10px] font-extrabold shadow">
                             {hotel.discountBadge}
@@ -1015,7 +1060,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                             {hotel.geniusBadge}
                           </span>
                         )}
-                      </div>
+                      </button>
 
                       <div className="p-4 flex-1 flex flex-col justify-between gap-3 min-w-0">
                         <div className="space-y-1.5">
@@ -1121,16 +1166,36 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
               </div>
 
               <div className="rounded-3xl chuspa-paper-card p-4 sm:p-6 space-y-5">
-                {/* Galería 1 / N */}
-                <div className="relative h-64 sm:h-80 rounded-2xl overflow-hidden border border-[#E2D9C6] dark:border-[#C8AE5E]/30">
+                {/* Galería 1 / N con ampliación en popup superpuesto */}
+                <div className="relative h-64 sm:h-80 rounded-2xl overflow-hidden border border-[#E2D9C6] dark:border-[#C8AE5E]/30 group">
                   <img
                     src={selectedHotel.photos[hotelGalleryIdx % selectedHotel.photos.length]}
                     alt={selectedHotel.name}
-                    className="w-full h-full object-cover"
+                    onClick={() =>
+                      openPhotoPopup(
+                        selectedHotel.photos,
+                        hotelGalleryIdx % selectedHotel.photos.length,
+                        selectedHotel.name
+                      )
+                    }
+                    className="w-full h-full object-cover cursor-zoom-in"
                   />
-                  <span className="absolute bottom-3 right-3 px-3 py-1 rounded-full bg-[#041E42]/85 text-white font-mono-tabular text-xs font-bold">
-                    {(hotelGalleryIdx % selectedHotel.photos.length) + 1} / {selectedHotel.photos.length}
-                  </span>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      openPhotoPopup(
+                        selectedHotel.photos,
+                        hotelGalleryIdx % selectedHotel.photos.length,
+                        selectedHotel.name
+                      )
+                    }
+                    className="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-[#041E42]/88 hover:bg-[#041E42] text-white font-mono-tabular text-xs font-bold inline-flex items-center gap-1.5 shadow"
+                  >
+                    <Maximize2 className="w-3.5 h-3.5 text-[#F6C700]" />
+                    <span>
+                      {(hotelGalleryIdx % selectedHotel.photos.length) + 1} / {selectedHotel.photos.length} · Ampliar
+                    </span>
+                  </button>
                   <button
                     type="button"
                     onClick={() =>
@@ -1248,11 +1313,27 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                           className="rounded-2xl border-2 border-[#E2D9C6] dark:border-[#C8AE5E]/30 bg-[#FAF7F0] dark:bg-[#141E16] p-4 flex flex-col justify-between gap-3"
                         >
                           <div className="flex gap-3">
-                            <img
-                              src={room.photo}
-                              alt={room.name}
-                              className="w-24 h-24 rounded-xl object-cover shrink-0 border border-[#D5CBB8]"
-                            />
+                            <button
+                              type="button"
+                              onClick={() =>
+                                openPhotoPopup(
+                                  [room.photo, ...selectedHotel.photos.filter((p) => p !== room.photo)],
+                                  0,
+                                  `${selectedHotel.name} · ${room.name}`
+                                )
+                              }
+                              aria-label={`Ampliar fotos de ${room.name}`}
+                              className="relative w-24 h-24 rounded-xl overflow-hidden shrink-0 border border-[#D5CBB8] group"
+                            >
+                              <img
+                                src={room.photo}
+                                alt={room.name}
+                                className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                              />
+                              <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/65 text-white text-[9px] font-bold">
+                                <Maximize2 className="w-2.5 h-2.5" />
+                              </span>
+                            </button>
                             <div className="min-w-0 flex-1 space-y-1">
                               <div className="flex items-start justify-between gap-2">
                                 <p className="text-sm font-extrabold text-[#041E42] dark:text-white leading-snug">
@@ -2129,11 +2210,32 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                       className="rounded-3xl chuspa-paper-card p-4 flex flex-col justify-between gap-3 border border-[#E2D9C6] dark:border-[#C8AE5E]/25"
                     >
                       <div className="flex gap-3">
-                        <img
-                          src={car.photo}
-                          alt={car.model}
-                          className="w-28 h-24 rounded-2xl object-cover shrink-0 border border-[#D5CBB8]"
-                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openPhotoPopup(
+                              [
+                                car.photo,
+                                ...BOOKING_CAR_RENTALS.map((c) => c.photo).filter(
+                                  (p) => p !== car.photo
+                                ),
+                              ],
+                              0,
+                              `${car.model} · ${car.supplier}`
+                            )
+                          }
+                          aria-label={`Ampliar foto de ${car.model}`}
+                          className="relative w-28 h-24 rounded-2xl overflow-hidden shrink-0 border border-[#D5CBB8] group"
+                        >
+                          <img
+                            src={car.photo}
+                            alt={car.model}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                          />
+                          <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/65 text-white text-[9px] font-bold">
+                            <Maximize2 className="w-2.5 h-2.5" />
+                          </span>
+                        </button>
                         <div className="min-w-0 flex-1 space-y-1">
                           <div className="flex items-start justify-between gap-2">
                             <div>
@@ -2259,7 +2361,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
           )}
 
           {/* ================================================================= */}
-          {/* TAB 4: ATRACCIONES & ARMA TU PAQUETE (SIN TRAVEL COMPOSITOR)       */}
+          {/* TAB 4: ATRACCIONES & ARMA TU PAQUETE (NATIVO LA CHUSPA)           */}
           {/* ================================================================= */}
           {activeTab === 'ATRACCIONES' && (
             <div className="space-y-5">
@@ -2298,7 +2400,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                   </button>
                 </div>
                 <span className="text-[11px] font-bold text-[#8C7330] dark:text-[#C8AE5E] px-2">
-                  Catálogo nativo La Chuspa · Sin sincronización externa
+                  Catálogo propio La Chuspa Cusco
                 </span>
               </div>
 
@@ -2313,7 +2415,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                           type="text"
                           value={attrSearchQuery}
                           onChange={(e) => setAttrSearchQuery(e.target.value)}
-                          placeholder="¿Adónde vas? Ej: Machu Picchu, Montaña Arcoiris, Valle Sagrado..."
+                          placeholder="¿Adónde vas? Ej: Machu Picchu, Montaña Arcoiris, Paquete 4 Días..."
                           className="w-full bg-transparent text-sm font-semibold text-[#041E42] dark:text-white placeholder:text-[#7B8694] focus:outline-none"
                         />
                       </div>
@@ -2328,22 +2430,27 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                     </div>
 
                     <div className="flex flex-wrap gap-1.5">
-                      {['Todos', 'Machu Picchu', 'Montaña & Naturaleza', 'Valle Sagrado', 'Ciudad & Cultura'].map(
-                        (cat) => (
-                          <button
-                            key={cat}
-                            type="button"
-                            onClick={() => setAttrCategoryFilter(cat)}
-                            className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${
-                              attrCategoryFilter === cat
-                                ? 'bg-[#041E42] text-[#F6C700] border-[#041E42]'
-                                : 'bg-white dark:bg-[#1B271D] text-[#4F5B69] dark:text-[#C8CFC4] border-[#D5CBB8] dark:border-white/15'
-                            }`}
-                          >
-                            {cat}
-                          </button>
-                        )
-                      )}
+                      {[
+                        'Todos',
+                        'Machu Picchu',
+                        'Paquetes por Días',
+                        'Montaña & Naturaleza',
+                        'Valle Sagrado',
+                        'Ciudad & Cultura',
+                      ].map((cat) => (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => setAttrCategoryFilter(cat)}
+                          className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${
+                            attrCategoryFilter === cat
+                              ? 'bg-[#041E42] text-[#F6C700] border-[#041E42]'
+                              : 'bg-white dark:bg-[#1B271D] text-[#4F5B69] dark:text-[#C8CFC4] border-[#D5CBB8] dark:border-white/15'
+                          }`}
+                        >
+                          {cat}
+                        </button>
+                      ))}
                     </div>
                   </div>
 
@@ -2372,17 +2479,29 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                         key={att.id}
                         className="rounded-3xl chuspa-paper-card overflow-hidden flex flex-col border border-[#E2D9C6] dark:border-[#C8AE5E]/25 hover:border-[#F6C700] transition-all"
                       >
-                        <div className="relative h-48 w-full overflow-hidden">
-                          <img src={att.photos[0]} alt={att.title} className="w-full h-full object-cover" />
+                        <button
+                          type="button"
+                          onClick={() => openPhotoPopup(att.photos, 0, att.title)}
+                          aria-label={`Ampliar fotos de ${att.title}`}
+                          className="relative h-48 w-full overflow-hidden group text-left"
+                        >
+                          <img
+                            src={att.photos[0]}
+                            alt={att.title}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
                           {att.badge && (
                             <span className="absolute top-3 left-3 px-2.5 py-1 rounded-lg bg-[#041E42]/90 text-[#F6C700] text-[10px] font-extrabold border border-[#F6C700]/40">
                               {att.badge}
                             </span>
                           )}
+                          <span className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-black/65 text-white text-[10px] font-bold inline-flex items-center gap-1 backdrop-blur-xs">
+                            <Maximize2 className="w-3 h-3 text-[#F6C700]" /> {att.photos.length} fotos
+                          </span>
                           <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-[#041E42] text-white font-mono-tabular text-xs font-black">
                             {att.score.toFixed(1).replace('.', ',')} {att.scoreLabel}
                           </span>
-                        </div>
+                        </button>
                         <div className="p-4 flex-1 flex flex-col justify-between gap-3">
                           <div className="space-y-1">
                             <p className="text-[11px] font-extrabold uppercase text-[#8C7330] dark:text-[#C8AE5E]">
@@ -2398,7 +2517,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                           <div className="flex items-end justify-between gap-2 pt-2 border-t border-[#E2D9C6] dark:border-white/10">
                             <div>
                               <span className="text-[10px] text-[#4F5B69] dark:text-[#C8CFC4] block">
-                                Desde por adulto
+                                Desde por adulto · {att.itineraryDays.length} {att.itineraryDays.length === 1 ? 'día' : 'días'}
                               </span>
                               <span className="font-mono-tabular text-xl font-black text-[#041E42] dark:text-[#F6C700]">
                                 {formatPen(att.priceAdultPen)}
@@ -2409,12 +2528,13 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                               onClick={() => {
                                 playArcadeMenuConfirm();
                                 setAttrPhotoIdx(0);
+                                setActiveItineraryDay(1);
                                 setAttrSelectedTime(att.timeSlots[0] || '08:00');
                                 setSelectedAttraction(att);
                               }}
                               className="min-h-[42px] px-4 rounded-xl bg-[#041E42] hover:bg-[#0A2D5C] dark:bg-[#A6904B] text-[#F6C700] dark:text-white text-xs font-extrabold whitespace-nowrap sf-arcade-btn"
                             >
-                              Ver catálogo y entradas
+                              Ver itinerario y entradas
                             </button>
                           </div>
                         </div>
@@ -2444,12 +2564,58 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
 
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
                       <div className="lg:col-span-7 space-y-4">
-                        <div className="relative h-64 sm:h-72 rounded-2xl overflow-hidden border border-[#E2D9C6]">
+                        <div className="relative h-64 sm:h-72 rounded-2xl overflow-hidden border border-[#E2D9C6] group">
                           <img
                             src={selectedAttraction.photos[attrPhotoIdx % selectedAttraction.photos.length]}
                             alt={selectedAttraction.title}
-                            className="w-full h-full object-cover"
+                            onClick={() =>
+                              openPhotoPopup(
+                                selectedAttraction.photos,
+                                attrPhotoIdx % selectedAttraction.photos.length,
+                                selectedAttraction.title
+                              )
+                            }
+                            className="w-full h-full object-cover cursor-zoom-in"
                           />
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setAttrPhotoIdx((i) =>
+                                i === 0 ? selectedAttraction.photos.length - 1 : i - 1
+                              )
+                            }
+                            aria-label="Foto anterior"
+                            className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/55 text-white flex items-center justify-center hover:bg-black/75"
+                          >
+                            <ChevronLeft className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setAttrPhotoIdx((i) => (i + 1) % selectedAttraction.photos.length)
+                            }
+                            aria-label="Siguiente foto"
+                            className="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/55 text-white flex items-center justify-center hover:bg-black/75"
+                          >
+                            <ChevronRight className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              openPhotoPopup(
+                                selectedAttraction.photos,
+                                attrPhotoIdx % selectedAttraction.photos.length,
+                                selectedAttraction.title
+                              )
+                            }
+                            className="absolute bottom-3 right-3 px-3 py-1.5 rounded-full bg-[#041E42]/88 hover:bg-[#041E42] text-white font-mono-tabular text-xs font-bold inline-flex items-center gap-1.5 shadow"
+                          >
+                            <Maximize2 className="w-3.5 h-3.5 text-[#F6C700]" />
+                            <span>
+                              {(attrPhotoIdx % selectedAttraction.photos.length) + 1} /{' '}
+                              {selectedAttraction.photos.length} · Ampliar carrusel
+                            </span>
+                          </button>
                           <div className="absolute bottom-3 left-3 flex gap-1.5">
                             {selectedAttraction.photos.map((_, idx) => (
                               <button
@@ -2468,7 +2634,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                           <div className="flex items-start justify-between gap-3">
                             <div>
                               <p className="text-xs font-extrabold uppercase text-[#8C7330] dark:text-[#C8AE5E]">
-                                {selectedAttraction.operatorName}
+                                {selectedAttraction.operatorName} · {selectedAttraction.durationLabel}
                               </p>
                               <h3 className="font-display text-2xl sm:text-3xl font-bold text-[#041E42] dark:text-[#F6C700]">
                                 {selectedAttraction.title}
@@ -2518,6 +2684,86 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                           </div>
                         </div>
 
+                        {/* Itinerario por Días Interactivo */}
+                        {selectedAttraction.itineraryDays.length > 0 && (() => {
+                          const currentDayObj =
+                            selectedAttraction.itineraryDays.find(
+                              (d) => d.day === activeItineraryDay
+                            ) || selectedAttraction.itineraryDays[0];
+                          return (
+                            <div className="rounded-2xl border-2 border-[#C8AE5E]/45 bg-[#FAF7F0] dark:bg-[#141E16] p-4 space-y-3">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                  <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#8C7330] dark:text-[#F6C700]">
+                                    Itinerario Detallado por Días
+                                  </span>
+                                  <h4 className="font-display text-lg font-bold text-[#041E42] dark:text-white">
+                                    Programa de {selectedAttraction.itineraryDays.length}{' '}
+                                    {selectedAttraction.itineraryDays.length === 1 ? 'día' : 'días'}
+                                  </h4>
+                                </div>
+                                <div className="flex flex-wrap gap-1.5">
+                                  {selectedAttraction.itineraryDays.map((dayItem) => (
+                                    <button
+                                      key={dayItem.day}
+                                      type="button"
+                                      onClick={() => {
+                                        playArcadeMenuConfirm();
+                                        setActiveItineraryDay(dayItem.day);
+                                      }}
+                                      className={`min-h-[34px] px-3 rounded-xl text-xs font-extrabold border transition-all sf-arcade-btn ${
+                                        currentDayObj.day === dayItem.day
+                                          ? 'bg-[#041E42] text-[#F6C700] border-[#041E42] dark:bg-[#A6904B] dark:text-white'
+                                          : 'bg-white dark:bg-[#1B271D] text-[#4F5B69] dark:text-[#C8CFC4] border-[#D5CBB8] dark:border-white/15'
+                                      }`}
+                                    >
+                                      Día {dayItem.day}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+
+                              <div className="rounded-xl bg-white dark:bg-[#1B271D] border border-[#E2D9C6] dark:border-white/10 p-3.5 space-y-3">
+                                <div className="space-y-1.5">
+                                  <p className="text-sm font-extrabold text-[#041E42] dark:text-[#F6C700]">
+                                    Día {currentDayObj.day}: {currentDayObj.title}
+                                  </p>
+                                  <div className="flex flex-wrap gap-2 text-[11px]">
+                                    {currentDayObj.altitude && (
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/12 text-sky-800 dark:text-sky-300 font-bold">
+                                        <Mountain className="w-3 h-3" /> {currentDayObj.altitude}
+                                      </span>
+                                    )}
+                                    {currentDayObj.meals && (
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-emerald-500/12 text-emerald-800 dark:text-emerald-300 font-bold">
+                                        <Utensils className="w-3 h-3" /> {currentDayObj.meals}
+                                      </span>
+                                    )}
+                                    {currentDayObj.transport && (
+                                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/12 text-amber-800 dark:text-amber-300 font-bold">
+                                        <TrainFront className="w-3 h-3" /> {currentDayObj.transport}
+                                      </span>
+                                    )}
+                                  </div>
+                                </div>
+
+                                <div className="space-y-2.5 border-l-2 border-[#F6C700] pl-3 ml-1">
+                                  {currentDayObj.schedule.map((step, sIdx) => (
+                                    <div key={`${currentDayObj.day}-${sIdx}`} className="relative space-y-0.5">
+                                      <span className="inline-flex items-center gap-1 font-mono-tabular text-[11px] font-black text-[#1D56F0] dark:text-[#F6C700]">
+                                        <Clock className="w-3 h-3" /> {step.time} · {step.activity}
+                                      </span>
+                                      <p className="text-xs text-[#4F5B69] dark:text-[#C8CFC4] leading-relaxed">
+                                        {step.detail}
+                                      </p>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })()}
+
                         {/* Valoraciones detalladas */}
                         <div className="rounded-2xl bg-[#FAF7F0] dark:bg-[#141E16] border border-[#E2D9C6] dark:border-white/10 p-4 grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
                           {[
@@ -2536,7 +2782,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                         </div>
                       </div>
 
-                      {/* Columna derecha: Selector de fecha, hora, idioma y edades */}
+                      {/* Columna derecha: Selector de fecha estilo Booking (Calendario), hora, idioma y edades */}
                       <div className="lg:col-span-5 space-y-4">
                         <div className="rounded-2xl border-2 border-[#C8AE5E]/50 bg-[#FAF7F0] dark:bg-[#141E16] p-4 space-y-4">
                           <h4 className="font-display text-xl font-bold text-[#041E42] dark:text-[#F6C700]">
@@ -2545,26 +2791,29 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
 
                           <div>
                             <span className="text-[11px] font-bold uppercase text-[#4F5B69] dark:text-[#C8CFC4] block mb-1.5">
-                              Fecha de salida
+                              Fecha de salida ({selectedAttraction.durationLabel})
                             </span>
-                            <div className="flex gap-1.5 overflow-x-auto pb-1">
-                              {['Mar 8 dic', 'Mié 9 dic', 'Jue 10 dic', 'Vie 11 dic', 'Sáb 12 dic'].map(
-                                (d) => (
-                                  <button
-                                    key={d}
-                                    type="button"
-                                    onClick={() => setAttrSelectedDateLabel(d)}
-                                    className={`px-3 py-2 rounded-xl text-xs font-bold whitespace-nowrap border ${
-                                      attrSelectedDateLabel === d
-                                        ? 'bg-[#041E42] text-[#F6C700] border-[#041E42]'
-                                        : 'bg-white dark:bg-[#1B271D] border-[#D5CBB8] dark:border-white/15'
-                                    }`}
-                                  >
-                                    {d}
-                                  </button>
-                                )
-                              )}
-                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                playArcadeMenuConfirm();
+                                setAttrDateModalOpen(true);
+                              }}
+                              className="w-full min-h-[48px] rounded-2xl border-2 border-[#D5CBB8] hover:border-[#1D56F0] dark:border-[#C8AE5E]/35 dark:hover:border-[#F6C700] bg-white dark:bg-[#1B271D] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left transition-colors"
+                            >
+                              <div className="flex items-center gap-2.5 min-w-0">
+                                <Calendar className="w-4 h-4 text-[#1D56F0] dark:text-[#F6C700] shrink-0" />
+                                <div className="min-w-0">
+                                  <span className="block text-sm font-extrabold text-[#041E42] dark:text-white truncate">
+                                    {attrSelectedDateLabel}
+                                  </span>
+                                  <span className="block text-[10px] font-semibold text-[#4F5B69] dark:text-[#C8CFC4]">
+                                    Calendario completo estilo Booking · Toca para cambiar
+                                  </span>
+                                </div>
+                              </div>
+                              <ChevronRight className="w-4 h-4 text-[#8C7330] shrink-0" />
+                            </button>
                           </div>
 
                           <div className="grid grid-cols-2 gap-3">
@@ -2742,7 +2991,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                 );
               })()}
 
-              {/* MODO 4B: ARMA TU PAQUETE A MEDIDA (CUSCO & MACHU PICCHU SIN TRAVEL COMPOSITOR) */}
+              {/* MODO 4B: ARMA TU PAQUETE A MEDIDA (CUSCO & MACHU PICCHU NATIVO LA CHUSPA) */}
               {attrMode === 'CUSTOM_PACKAGE' && (
                 <div className="space-y-5">
                   {/* Paquetes recomendados en 1 toque */}
@@ -3210,11 +3459,32 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                       }`}
                     >
                       <div className="flex gap-3">
-                        <img
-                          src={tier.photo}
-                          alt={tier.name}
-                          className="w-24 h-24 rounded-2xl object-cover shrink-0 border border-[#D5CBB8]"
-                        />
+                        <button
+                          type="button"
+                          onClick={() =>
+                            openPhotoPopup(
+                              [
+                                tier.photo,
+                                ...BOOKING_TRANSFER_TIERS.map((t) => t.photo).filter(
+                                  (p) => p !== tier.photo
+                                ),
+                              ],
+                              0,
+                              `Traslado ${tier.name}`
+                            )
+                          }
+                          aria-label={`Ampliar foto de ${tier.name}`}
+                          className="relative w-24 h-24 rounded-2xl overflow-hidden shrink-0 border border-[#D5CBB8] group"
+                        >
+                          <img
+                            src={tier.photo}
+                            alt={tier.name}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform"
+                          />
+                          <span className="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/65 text-white text-[9px] font-bold">
+                            <Maximize2 className="w-2.5 h-2.5" />
+                          </span>
+                        </button>
                         <div className="min-w-0 flex-1 space-y-1">
                           <h4 className="font-display text-xl font-bold text-[#041E42] dark:text-[#F6C700]">
                             {tier.name}
@@ -3483,6 +3753,162 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
       )}
 
       {/* ===================================================================== */}
+      {/* MODAL CALENDARIO / FECHAS FLEXIBLES PARA ATRACCIONES & TOURS          */}
+      {/* ===================================================================== */}
+      {attrDateModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Seleccionar fecha del tour o paquete"
+          className="fixed inset-0 z-[1260] bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+          <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl chuspa-paper-card p-5 space-y-4">
+            <div className="flex items-center justify-between border-b border-[#E2D9C6] dark:border-white/10 pb-3">
+              <div className="flex gap-4 text-sm font-extrabold">
+                <button
+                  type="button"
+                  onClick={() => setAttrDateMode('CALENDAR')}
+                  className={`pb-1.5 border-b-2 ${
+                    attrDateMode === 'CALENDAR'
+                      ? 'border-[#1D56F0] text-[#1D56F0] dark:border-[#F6C700] dark:text-[#F6C700]'
+                      : 'border-transparent text-[#4F5B69]'
+                  }`}
+                >
+                  Calendario
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setAttrDateMode('FLEXIBLE')}
+                  className={`pb-1.5 border-b-2 ${
+                    attrDateMode === 'FLEXIBLE'
+                      ? 'border-[#1D56F0] text-[#1D56F0] dark:border-[#F6C700] dark:text-[#F6C700]'
+                      : 'border-transparent text-[#4F5B69]'
+                  }`}
+                >
+                  Fechas flexibles
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAttrDateModalOpen(false)}
+                className="w-9 h-9 rounded-xl border border-[#D5CBB8] flex items-center justify-center"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {attrDateMode === 'CALENDAR' ? (
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-extrabold uppercase text-[#8C7330]">Diciembre de 2026</p>
+                  <span className="text-[11px] font-bold text-[#1D56F0] dark:text-[#F6C700]">
+                    {attrDurationDays > 1
+                      ? `Duración automática: ${attrDurationDays} días`
+                      : 'Tour de 1 día'}
+                  </span>
+                </div>
+                <div className="grid grid-cols-7 gap-1.5 text-center text-xs">
+                  {['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'].map((d) => (
+                    <span key={d} className="text-[10px] font-bold text-[#7B8694]">
+                      {d}
+                    </span>
+                  ))}
+                  {Array.from({ length: 24 }, (_, i) => i + 6).map((day) => {
+                    const isStart = day === attrStartDay;
+                    const isEnd = attrDurationDays > 1 && day === attrEndDay;
+                    const inSpan =
+                      attrDurationDays > 1 && day > attrStartDay && day < attrEndDay;
+                    return (
+                      <button
+                        key={day}
+                        type="button"
+                        onClick={() => setAttrStartDay(day)}
+                        className={`h-10 rounded-xl font-mono-tabular font-bold transition-colors ${
+                          isStart || isEnd
+                            ? 'bg-[#1D56F0] text-white'
+                            : inSpan
+                            ? 'bg-[#1D56F0]/18 text-[#041E42] dark:text-white'
+                            : 'hover:bg-[#FAF7F0] dark:hover:bg-white/10'
+                        }`}
+                      >
+                        {day}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div>
+                  <p className="text-xs font-bold mb-2">Flexibilidad de salida</p>
+                  <div className="flex flex-wrap gap-1.5">
+                    {(
+                      [
+                        { id: 'exact', label: 'Fecha exacta' },
+                        { id: '1', label: '± 1 día' },
+                        { id: '2', label: '± 2 días' },
+                        { id: '3', label: '± 3 días' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.id}
+                        type="button"
+                        onClick={() => setAttrFlexDelta(opt.id)}
+                        className={`px-3 py-1.5 rounded-full text-xs font-bold border ${
+                          attrFlexDelta === opt.id
+                            ? 'border-[#1D56F0] bg-[#1D56F0]/10 text-[#1D56F0] dark:border-[#F6C700] dark:text-[#F6C700]'
+                            : 'border-[#D5CBB8] dark:border-white/15'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4 text-xs">
+                <p className="font-extrabold text-sm">¿En qué mes prefieres viajar a Cusco?</p>
+                <div className="grid grid-cols-3 gap-2">
+                  {['Dic 2026', 'Ene 2027', 'Feb 2027'].map((m) => {
+                    const active = attrFlexMonths.includes(m);
+                    return (
+                      <button
+                        key={m}
+                        type="button"
+                        onClick={() =>
+                          setAttrFlexMonths((prev) =>
+                            prev.includes(m)
+                              ? prev.length > 1
+                                ? prev.filter((x) => x !== m)
+                                : prev
+                              : [...prev, m].slice(0, 3)
+                          )
+                        }
+                        className={`p-3 rounded-xl border text-center font-bold ${
+                          active
+                            ? 'border-[#1D56F0] bg-[#1D56F0]/10 text-[#1D56F0]'
+                            : 'border-[#D5CBB8] dark:border-white/15'
+                        }`}
+                      >
+                        {m}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+
+            <button
+              type="button"
+              onClick={() => setAttrDateModalOpen(false)}
+              className="w-full min-h-[46px] rounded-xl bg-[#1D56F0] hover:bg-[#1647CC] text-white text-sm font-extrabold"
+            >
+              Hecho · Confirmar fecha
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* ===================================================================== */}
       {/* MODAL UNIFICADO DE RESERVA & PAGO LA CHUSPA                           */}
       {/* ===================================================================== */}
       {checkoutItem && (
@@ -3682,6 +4108,159 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
           </div>
         </div>
       )}
+
+      {/* ===================================================================== */}
+      {/* POPUP CARRUSEL CON FOTOS SUPERPUESTAS (AMPLIACIÓN FULLSCREEN)         */}
+      {/* ===================================================================== */}
+      <AnimatePresence>
+        {photoPopup && (() => {
+          const total = photoPopup.photos.length;
+          const activeIdx = ((photoPopup.index % total) + total) % total;
+          const prevIdx = (activeIdx - 1 + total) % total;
+          const nextIdx = (activeIdx + 1) % total;
+          return (
+            <motion.div
+              key="chuspa-photo-popup"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              role="dialog"
+              aria-modal="true"
+              aria-label={`Galería de ${photoPopup.title}`}
+              onClick={() => setPhotoPopup(null)}
+              className="fixed inset-0 z-[1350] bg-slate-950/92 backdrop-blur-md flex flex-col justify-between p-4 sm:p-6 overflow-hidden"
+            >
+              {/* Barra superior */}
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="max-w-5xl w-full mx-auto flex items-center justify-between gap-3 text-white"
+              >
+                <div className="min-w-0">
+                  <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#F6C700]">
+                    Galería La Chuspa · {activeIdx + 1} / {total}
+                  </p>
+                  <h3 className="font-display text-lg sm:text-2xl font-bold truncate">
+                    {photoPopup.title}
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPhotoPopup(null)}
+                  aria-label="Cerrar galería"
+                  className="w-11 h-11 rounded-full bg-white/12 hover:bg-white/25 border border-white/25 text-white flex items-center justify-center shrink-0"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              {/* Escenario 3D de tarjetas/fotos superpuestas */}
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="relative flex-1 max-w-5xl w-full mx-auto flex items-center justify-center my-3 select-none"
+              >
+                {total > 1 && (
+                  <motion.button
+                    type="button"
+                    key={`prev-${prevIdx}`}
+                    onClick={() =>
+                      setPhotoPopup((p) => (p ? { ...p, index: prevIdx } : null))
+                    }
+                    initial={{ opacity: 0, x: -40 }}
+                    animate={{ opacity: 0.55, x: 0 }}
+                    className="hidden sm:block absolute left-2 md:left-6 w-56 md:w-72 h-52 md:h-64 rounded-2xl overflow-hidden border border-white/25 shadow-xl -rotate-6 scale-90 z-10 cursor-pointer hover:opacity-80 transition-opacity"
+                  >
+                    <img
+                      src={photoPopup.photos[prevIdx]}
+                      alt={`${photoPopup.title} previa`}
+                      className="w-full h-full object-cover"
+                    />
+                  </motion.button>
+                )}
+
+                {total > 1 && (
+                  <motion.button
+                    type="button"
+                    key={`next-${nextIdx}`}
+                    onClick={() =>
+                      setPhotoPopup((p) => (p ? { ...p, index: nextIdx } : null))
+                    }
+                    initial={{ opacity: 0, x: 40 }}
+                    animate={{ opacity: 0.55, x: 0 }}
+                    className="hidden sm:block absolute right-2 md:right-6 w-56 md:w-72 h-52 md:h-64 rounded-2xl overflow-hidden border border-white/25 shadow-xl rotate-6 scale-90 z-10 cursor-pointer hover:opacity-80 transition-opacity"
+                  >
+                    <img
+                      src={photoPopup.photos[nextIdx]}
+                      alt={`${photoPopup.title} siguiente`}
+                      className="w-full h-full object-cover"
+                    />
+                  </motion.button>
+                )}
+
+                <motion.div
+                  key={`active-${activeIdx}`}
+                  initial={{ opacity: 0, scale: 0.92, y: 12 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  transition={{ type: 'spring', stiffness: 300, damping: 26 }}
+                  className="relative z-20 w-full max-w-2xl h-[54vh] sm:h-[62vh] rounded-3xl overflow-hidden border-2 border-[#F6C700] shadow-[0_28px_70px_rgba(0,0,0,0.85)] bg-black"
+                >
+                  <img
+                    src={photoPopup.photos[activeIdx]}
+                    alt={`${photoPopup.title} ${activeIdx + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                  {total > 1 && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPhotoPopup((p) => (p ? { ...p, index: prevIdx } : null))
+                        }
+                        aria-label="Foto anterior"
+                        className="absolute left-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/65 hover:bg-black/85 text-white border border-white/25 flex items-center justify-center"
+                      >
+                        <ChevronLeft className="w-6 h-6" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setPhotoPopup((p) => (p ? { ...p, index: nextIdx } : null))
+                        }
+                        aria-label="Siguiente foto"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full bg-black/65 hover:bg-black/85 text-white border border-white/25 flex items-center justify-center"
+                      >
+                        <ChevronRight className="w-6 h-6" />
+                      </button>
+                    </>
+                  )}
+                </motion.div>
+              </div>
+
+              {/* Tira inferior de miniaturas */}
+              <div
+                onClick={(e) => e.stopPropagation()}
+                className="max-w-4xl w-full mx-auto flex items-center justify-center gap-2 overflow-x-auto pb-1 chuspa-edge-scroll"
+              >
+                {photoPopup.photos.map((url, idx) => (
+                  <button
+                    key={`${url}-${idx}`}
+                    type="button"
+                    onClick={() =>
+                      setPhotoPopup((p) => (p ? { ...p, index: idx } : null))
+                    }
+                    className={`w-16 h-12 rounded-xl overflow-hidden border-2 shrink-0 transition-all ${
+                      idx === activeIdx
+                        ? 'border-[#F6C700] scale-105 shadow-md'
+                        : 'border-white/25 opacity-60 hover:opacity-100'
+                    }`}
+                  >
+                    <img src={url} alt="" className="w-full h-full object-cover" />
+                  </button>
+                ))}
+              </div>
+            </motion.div>
+          );
+        })()}
+      </AnimatePresence>
     </section>
   );
 };

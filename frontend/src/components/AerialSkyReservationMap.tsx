@@ -1408,7 +1408,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
     </div>
   );
 
-  // Cuando está en Pantalla Completa Edge-to-Edge, renderizamos con Portal directo en body para ocultar el menú superior y barra Gemini
+  // Cuando está en Pantalla Completa Edge-to-Edge, renderizamos con Portal directo en body para ocultar el menú superior y barra La Chuspa
   if (isFullScreen && typeof document !== 'undefined') {
     return createPortal(renderMapViewport(true), document.body);
   }

@@ -1875,7 +1875,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         const orderCodigo = idx === 0 ? masterCodigo : `${masterCodigo}-P${idx + 1}`;
         const orderCategory = RUBROS.includes(targetBiz.rubro as any) ? targetBiz.rubro : 'TURISMO';
         const transcripcion = [
-          `[TRAVEL COMPOSITOR ${masterCodigo}]`,
+          `[PAQUETE LA CHUSPA ${masterCodigo}]`,
           ideaMatch ? ideaMatch.titulo : 'Paquete Cusco Personalizado',
           `Fecha: ${startDateClean}`,
           `Pasajeros: ${paxSummary}`,
@@ -1931,9 +1931,9 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           logWhatsAppNotification(
             db,
             targetBiz.telefono,
-            'travel_compositor_proveedor',
+            'la_chuspa_paquete_proveedor',
             orderCodigo,
-            `Nueva reserva pendiente Travel Compositor (${orderCodigo}): ${alloc.item_nombre} · Fecha ${startDateClean} · Cliente ${cliente_nombre.trim()} (${paxSummary}).`
+            `Nueva reserva pendiente La Chuspa (${orderCodigo}): ${alloc.item_nombre} · Fecha ${startDateClean} · Cliente ${cliente_nombre.trim()} (${paxSummary}).`
           );
         }
         void syncOrderPinToFirebaseRtdb(orderCodigo, pin);

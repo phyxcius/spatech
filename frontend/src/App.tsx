@@ -16,6 +16,7 @@ import {
   PlaneLanding,
   Shield,
   Siren,
+  Store,
   Sun,
   User,
   Users,
@@ -236,6 +237,7 @@ function AppContent({
     negocioId: number;
   } | null>(null);
   const [wechatUnreadCount, setWechatUnreadCount] = useState(0);
+  const [isStaticHome, setIsStaticHome] = useState(true);
 
   const [rtdbMode, setRtdbMode] = useState(() => isFirebaseRtdbMode());
   const [soundEnabled, setSoundEnabled] = useState(() => isNotificationSoundEnabled());
@@ -670,6 +672,22 @@ function AppContent({
     },
     {
       id: 'CONCIERGE',
+      label: 'Pedir Taxi · Mapa Sky View',
+      desc: 'Unidades verificadas en mapa aéreo en vivo',
+      icon: <CarFront className="w-5 h-5 text-[#041E42]" />,
+      accent: 'bg-[#F6C700]',
+      onClick: () => handleOpenConciergeQuery('quiero un taxi'),
+    },
+    {
+      id: 'CONCIERGE',
+      label: 'Comercios · Dynamic Flipcard',
+      desc: 'Restaurantes, boticas, hoteles y rubros variados',
+      icon: <Store className="w-5 h-5 text-white" />,
+      accent: 'bg-[#16A34A]',
+      onClick: () => handleOpenConciergeQuery('comercios:flipcard'),
+    },
+    {
+      id: 'CONCIERGE',
       label: 'Mapa Aéreo · Reservas',
       desc: 'Sprinter, H1, Staria, Bus, Hoteles y Tours en mapa Sky View',
       icon: <MapPin className="w-5 h-5 text-[#041E42]" />,
@@ -821,6 +839,20 @@ function AppContent({
       icon: <PlaneLanding className="w-4 h-4 shrink-0" />,
       active: false,
       onClick: () => handleOpenConciergeQuery('booking:traslados'),
+    },
+    {
+      id: 'sb-taxi',
+      label: 'Pedir Taxi · Mapa Sky',
+      icon: <CarFront className="w-4 h-4 shrink-0" />,
+      active: false,
+      onClick: () => handleOpenConciergeQuery('quiero un taxi'),
+    },
+    {
+      id: 'sb-comercios',
+      label: 'Comercios · Flipcard',
+      icon: <Store className="w-4 h-4 shrink-0" />,
+      active: false,
+      onClick: () => handleOpenConciergeQuery('comercios:flipcard'),
     },
     {
       id: 'sb-aerial-map',
@@ -1211,12 +1243,12 @@ function AppContent({
 
       <GlowingNotificationCardHost />
 
-      {/* Cinta de Menú Principal Turismo Cusco (Alojamiento · Vuelos · Coches · Atracciones · Traslados) */}
-      {userSession && (
-        <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-2.5">
+      {/* Cinta de Menú Rápido (oculta en la pantalla principal estática para cero recortes y cero scroll) */}
+      {userSession && !(view === 'CONCIERGE' && wechatTab === 'CENTER_HUB' && isStaticHome) && (
+        <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-2">
           <nav
-            aria-label="Menú principal turismo Cusco"
-            className="flex items-center gap-2 overflow-x-auto pb-1 chuspa-edge-scroll"
+            aria-label="Menú rápido turismo Cusco"
+            className="flex flex-wrap items-center gap-1.5 pb-0.5"
           >
             {[
               {
@@ -1233,13 +1265,13 @@ function AppContent({
               },
               {
                 id: 'top-coches',
-                label: 'Alquiler de coches',
+                label: 'Alquiler coches',
                 icon: <CarFront className="w-3.5 h-3.5" />,
                 q: 'booking:coches',
               },
               {
                 id: 'top-atracciones',
-                label: 'Atracciones & Paquetes',
+                label: 'Atracciones',
                 icon: <Compass className="w-3.5 h-3.5" />,
                 q: 'booking:atracciones',
               },
@@ -1249,6 +1281,18 @@ function AppContent({
                 icon: <PlaneLanding className="w-3.5 h-3.5" />,
                 q: 'booking:traslados',
               },
+              {
+                id: 'top-taxi',
+                label: 'Pedir Taxi',
+                icon: <CarFront className="w-3.5 h-3.5" />,
+                q: 'quiero un taxi',
+              },
+              {
+                id: 'top-comercios',
+                label: 'Comercios',
+                icon: <Store className="w-3.5 h-3.5" />,
+                q: 'comercios:flipcard',
+              },
             ].map((item) => (
               <button
                 key={item.id}
@@ -1257,7 +1301,7 @@ function AppContent({
                   playArcadeMenuConfirm();
                   handleOpenConciergeQuery(item.q);
                 }}
-                className="min-h-[38px] px-3.5 rounded-full glass-card-interactive border border-[#C8AE5E]/40 text-xs font-extrabold text-[#041E42] dark:text-[#F6C700] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 hover:border-[#F6C700] sf-arcade-btn"
+                className="min-h-[36px] px-3 rounded-full glass-card-interactive border border-[#C8AE5E]/40 text-xs font-extrabold text-[#041E42] dark:text-[#F6C700] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 hover:border-[#F6C700] sf-arcade-btn"
               >
                 {item.icon}
                 <span>{item.label}</span>
@@ -1269,8 +1313,14 @@ function AppContent({
 
       {/* Layout Principal: Sidebar Glassmorphism (Desktop) + Contenido Principal */}
       <div
-        className={`flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-4 flex items-start gap-6 ${
-          userSession ? 'pb-24' : 'pb-10'
+        className={`flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 flex items-start gap-6 ${
+          view === 'CONCIERGE' && wechatTab === 'CENTER_HUB' && isStaticHome ? 'pt-2' : 'pt-4'
+        } ${
+          userSession
+            ? view === 'CONCIERGE' && wechatTab === 'CENTER_HUB' && isStaticHome
+              ? 'pb-4'
+              : 'pb-24'
+            : 'pb-10'
         }`}
       >
         {/* Sidebar Lateral Luxury Andino (Desktop lg+) */}
@@ -1380,6 +1430,7 @@ function AppContent({
               externalPromptSignal={externalPromptSignal}
               openBusinessCatalogSignal={businessCatalogSignal}
               onOpenBusinessChat={handleOpenBusinessChat}
+              onStaticHomeChange={setIsStaticHome}
               initialCoords={
                 typeof customerDoc?.lat === 'number' && typeof customerDoc?.lng === 'number'
                   ? {

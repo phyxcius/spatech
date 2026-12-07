@@ -667,13 +667,17 @@
   .chuspa-flip-float,
   .chuspa-aistudio-border-ring,
   .chuspa-aistudio-border-halo::before,
-  .chuspa-gemini-live-orb::before {
+  .chuspa-live-voice-orb::before,
+  .chasqui-run-bounce,
+  .chasqui-leg-front,
+  .chasqui-leg-back,
+  .chasqui-wind-line {
     animation: none;
   }
 }
 
-/* Botón / Orbe luminoso estilo Gemini Live */
-@keyframes chuspa-gemini-orb-breathe {
+/* Botón / Orbe luminoso de voz La Chuspa */
+@keyframes chuspa-voice-orb-breathe {
   0%,
   100% {
     transform: translateY(0px) scale(1);
@@ -685,35 +689,35 @@
   }
 }
 
-.chuspa-gemini-live-orb {
+.chuspa-live-voice-orb {
   position: relative;
   background: radial-gradient(
-    ellipse 88% 72% at 50% 84%,
+    ellipse 92% 76% at 50% 84%,
     #93c5fd 0%,
-    #3b82f6 34%,
-    #1e3a8a 62%,
-    #070b14 96%
+    #2563eb 38%,
+    #1e3a8a 68%,
+    #041E42 98%
   );
   box-shadow:
-    0 0 24px -4px rgba(59, 130, 246, 0.72),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    0 0 28px -3px rgba(37, 99, 235, 0.78),
+    inset 0 1px 0 rgba(255, 255, 255, 0.18);
 }
 
-.chuspa-gemini-live-orb::before {
+.chuspa-live-voice-orb::before {
   content: '';
   position: absolute;
   inset: -4px;
   background: radial-gradient(
-    ellipse 75% 58% at 50% 90%,
+    ellipse 78% 60% at 50% 90%,
     rgba(147, 197, 253, 0.55) 0%,
     rgba(37, 99, 235, 0.25) 48%,
     transparent 80%
   );
   pointer-events: none;
-  animation: chuspa-gemini-orb-breathe 2.2s ease-in-out infinite;
+  animation: chuspa-voice-orb-breathe 2.2s ease-in-out infinite;
 }
 
-.chuspa-gemini-live-orb.is-active {
+.chuspa-live-voice-orb.is-active {
   background: radial-gradient(
     ellipse 95% 80% at 50% 82%,
     #dbeafe 0%,
@@ -722,8 +726,65 @@
     #090d16 98%
   );
   box-shadow:
-    0 0 32px -2px rgba(96, 165, 250, 0.9),
+    0 0 34px -2px rgba(96, 165, 250, 0.92),
     inset 0 1px 0 rgba(255, 255, 255, 0.28);
+}
+
+/* Animación del Chasqui corriendo con su Chuspa */
+@keyframes chasquiRunBounce {
+  0%, 100% {
+    transform: translateY(0px) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-4px) rotate(1.5deg);
+  }
+}
+
+@keyframes chasquiStrideFront {
+  0%, 100% {
+    transform: rotate(-18deg);
+  }
+  50% {
+    transform: rotate(22deg);
+  }
+}
+
+@keyframes chasquiStrideBack {
+  0%, 100% {
+    transform: rotate(20deg);
+  }
+  50% {
+    transform: rotate(-20deg);
+  }
+}
+
+@keyframes chasquiWindDash {
+  0% {
+    transform: translateX(8px);
+    opacity: 0;
+  }
+  40% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateX(-16px);
+    opacity: 0;
+  }
+}
+
+.chasqui-run-bounce {
+  animation: chasquiRunBounce 0.48s ease-in-out infinite;
+}
+.chasqui-leg-front {
+  transform-origin: 50% 10%;
+  animation: chasquiStrideFront 0.48s ease-in-out infinite;
+}
+.chasqui-leg-back {
+  transform-origin: 50% 10%;
+  animation: chasquiStrideBack 0.48s ease-in-out infinite;
+}
+.chasqui-wind-line {
+  animation: chasquiWindDash 0.75s linear infinite;
 }
 
 /* ========================================================================= */

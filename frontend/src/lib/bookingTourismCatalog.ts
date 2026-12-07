@@ -893,7 +893,7 @@ export interface BookingAttractionItem {
   id: string;
   negocioId: number;
   title: string;
-  category: 'Machu Picchu' | 'Montaña & Naturaleza' | 'Valle Sagrado' | 'Ciudad & Cultura';
+  category: 'Machu Picchu' | 'Montaña & Naturaleza' | 'Valle Sagrado' | 'Ciudad & Cultura' | 'Paquetes por Días';
   destination: 'Cuzco' | 'Urubamba' | 'Machu Picchu' | 'Lima';
   durationLabel: string;
   operatorName: string;
@@ -920,6 +920,15 @@ export interface BookingAttractionItem {
   };
   reviews: Array<{ name: string; score: number; date: string; comment: string }>;
   faqs: Array<{ q: string; a: string }>;
+  durationDays: number;
+  itineraryDays: Array<{
+    day: number;
+    title: string;
+    altitude?: string;
+    meals?: string;
+    transport?: string;
+    schedule: Array<{ time: string; activity: string; detail: string }>;
+  }>;
 }
 
 export const BOOKING_ATTRACTIONS_NEARBY = [
@@ -1004,6 +1013,22 @@ export const BOOKING_ATTRACTIONS_CATALOG: BookingAttractionItem[] = [
         a: 'Cada pasajero puede llevar una mochila o bolso de hasta 8 kg / 18 lb. Tu maleta grande se resguarda gratis en Cusco.',
       },
     ],
+    durationDays: 1,
+    itineraryDays: [
+      {
+        day: 1,
+        title: 'Cusco → Ollantaytambo → Machu Picchu → Retorno Cusco',
+        altitude: '2,430 m s. n. m.',
+        meals: 'Snack andino a bordo del tren',
+        transport: 'Van privada + Tren Expedition/Voyager + Bus Consettur',
+        schedule: [
+          { time: '04:30', activity: 'Recojo en hotel en Cusco', detail: 'Traslado panorámico directo hacia la estación de Ollantaytambo.' },
+          { time: '07:05', activity: 'Tren panorámico por el río Urubamba', detail: 'Vistas del valle nuboso camino a Machu Picchu Pueblo.' },
+          { time: '09:30', activity: 'Subida en bus y tour guiado en la Ciudadela', detail: 'Recorrido de 2h 30m por Terrazas, Templo del Sol e Intihuatana.' },
+          { time: '16:20', activity: 'Tren de retorno y traslado al hotel', detail: 'Llegada aproximada a Cusco a las 20:15 PM.' },
+        ],
+      },
+    ],
   },
   {
     id: 'att-vinicunca-valle-rojo',
@@ -1066,6 +1091,22 @@ export const BOOKING_ATTRACTIONS_CATALOG: BookingAttractionItem[] = [
         a: 'Casaca cortaviento, guantes, gorro, bloqueador solar, lentes UV y zapatillas de trekking con buena tracción.',
       },
     ],
+    durationDays: 1,
+    itineraryDays: [
+      {
+        day: 1,
+        title: 'Cusco → Cusipata → Vinicunca → Mirador Valle Rojo',
+        altitude: '5,036 m s. n. m.',
+        meals: 'Desayuno buffet + Almuerzo buffet andino',
+        transport: 'Sprinter VIP con oxígeno medicinal',
+        schedule: [
+          { time: '04:30', activity: 'Salida de Cusco hacia Cusipata', detail: 'Ruta sur con manta térmica y mate de coca.' },
+          { time: '06:45', activity: 'Desayuno buffet andino', detail: 'Reposición de energía antes del ascenso.' },
+          { time: '08:30', activity: 'Caminata a Montaña 7 Colores y Valle Rojo', detail: 'Ascenso guiado de 1h 30m con bastones incluidos.' },
+          { time: '13:00', activity: 'Almuerzo caliente y retorno', detail: 'Regreso a Plaza Regocijo en Cusco ~17:00 PM.' },
+        ],
+      },
+    ],
   },
   {
     id: 'att-valle-sagrado-maras',
@@ -1126,6 +1167,22 @@ export const BOOKING_ATTRACTIONS_CATALOG: BookingAttractionItem[] = [
         a: 'Sí, solo indícalo al confirmar tu reserva y el guía coordinará tu descenso cerca de la estación de tren.',
       },
     ],
+    durationDays: 1,
+    itineraryDays: [
+      {
+        day: 1,
+        title: 'Chinchero → Maras & Moray → Urubamba → Ollantaytambo',
+        altitude: '2,870 m s. n. m.',
+        meals: 'Almuerzo buffet novoandino en Urubamba',
+        transport: 'Minivan panorámica VIP',
+        schedule: [
+          { time: '07:30', activity: 'Taller textil de Chinchero', detail: 'Teñido tradicional con cochinilla y lana de alpaca.' },
+          { time: '09:45', activity: 'Andenes circulares de Moray y Salineras de Maras', detail: 'Visita a los más de 3,000 pozos de sal rosada inca.' },
+          { time: '12:45', activity: 'Almuerzo buffet en el Valle Sagrado', detail: 'Cocina cusqueña frente al río Vilcanota.' },
+          { time: '15:00', activity: 'Fortaleza de Ollantaytambo', detail: 'Posibilidad de conectar directo a tu tren a Machu Picchu.' },
+        ],
+      },
+    ],
   },
   {
     id: 'att-laguna-humantay',
@@ -1176,6 +1233,22 @@ export const BOOKING_ATTRACTIONS_CATALOG: BookingAttractionItem[] = [
         a: 'Aproximadamente a las 17:30 PM en las cercanías de la Plaza de Armas.',
       },
     ],
+    durationDays: 1,
+    itineraryDays: [
+      {
+        day: 1,
+        title: 'Cusco → Mollepata → Soraypampa → Laguna Humantay',
+        altitude: '4,200 m s. n. m.',
+        meals: 'Desayuno y Almuerzo buffet',
+        transport: 'Transporte turístico panorámico',
+        schedule: [
+          { time: '04:30', activity: 'Recojo y viaje hacia Mollepata', detail: 'Desayuno andino en ruta.' },
+          { time: '08:30', activity: 'Inicio de caminata desde Soraypampa', detail: 'Ascenso escénico con vistas del nevado Salkantay.' },
+          { time: '10:15', activity: 'Laguna Turquesa de Humantay', detail: 'Tiempo libre para fotografías y ceremonia andina.' },
+          { time: '13:30', activity: 'Almuerzo y regreso a Cusco', detail: 'Llegada estimada a las 17:30 PM.' },
+        ],
+      },
+    ],
   },
   {
     id: 'att-city-tour-4-ruinas',
@@ -1224,6 +1297,211 @@ export const BOOKING_ATTRACTIONS_CATALOG: BookingAttractionItem[] = [
       {
         q: '¿Puedo hacerlo el mismo día que llego en vuelo de la mañana?',
         a: 'Sí, el turno de las 13:30 es perfecto si aterrizas en Cusco antes del mediodía.',
+      },
+    ],
+    durationDays: 1,
+    itineraryDays: [
+      {
+        day: 1,
+        title: 'Qorikancha → Sacsayhuamán → Qenqo → Puka Pukara → Tambomachay',
+        altitude: '3,700 m s. n. m.',
+        meals: 'No incluidas (paradas panorámicas)',
+        transport: 'Bus turístico panorámico',
+        schedule: [
+          { time: '13:30', activity: 'Templo del Sol Qorikancha', detail: 'Explicación de la arquitectura antisísmica inca.' },
+          { time: '14:45', activity: 'Fortaleza megalítica de Sacsayhuamán', detail: 'Recorrido por murallas zigzagueantes y mirador.' },
+          { time: '16:15', activity: 'Qenqo, Puka Pukara y Tambomachay', detail: 'Santuario ritual y fuentes sagradas de agua.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'att-machu-valle-2d1n',
+    negocioId: 2,
+    title: 'Valle Sagrado + Machu Picchu Amanecer · Tour 2 Días / 1 Noche (Hotel + Tren)',
+    category: 'Paquetes por Días',
+    destination: 'Machu Picchu',
+    durationLabel: '2 Días / 1 Noche · Hotel 3★/4★ en Aguas Calientes',
+    operatorName: "Q'eswachaka Perú Tours · Operador Oficial Cusco",
+    score: 9.5,
+    scoreLabel: 'Excepcional',
+    reviewCount: 492,
+    badge: 'Itinerario 2 Días',
+    priceAdultPen: 1180,
+    priceYouthPen: 990,
+    priceJuniorPen: 480,
+    priceInfantPen: 0,
+    photos: [
+      BOOKING_IMAGES.machuPicchu,
+      BOOKING_IMAGES.valleSagrado,
+      BOOKING_IMAGES.hotelLobby,
+      BOOKING_IMAGES.sanBlas,
+    ],
+    reasonsToGo: [
+      'Recorre el Valle Sagrado completo el Día 1 y duerme al pie de Machu Picchu.',
+      'Ingresa en el primer turno de la mañana para disfrutar la salida del sol sin prisas.',
+      'Incluye tren Vistadome/Expedition, hotel en Aguas Calientes y guía privado.',
+    ],
+    included: [
+      'Día 1: Tour Valle Sagrado + Almuerzo buffet en Urubamba',
+      'Tren panorámico Ollantaytambo → Aguas Calientes',
+      '1 noche de hotel boutique con desayuno incluido',
+      'Día 2: Bus Consettur + Ingreso Machu Picchu + Guía oficial + Tren retorno',
+    ],
+    notIncluded: ['Boleto Turístico del Cusco (BTC)', 'Almuerzo del Día 2'],
+    accessibility: ['Ideal para familias y viajeros que prefieren ritmo descansado sin madrugar desde Cusco'],
+    languages: ['Español', 'Inglés', 'Portugués'],
+    timeSlots: ['07:30', '08:00'],
+    scoreBreakdown: {
+      calidadGuia: 9.6,
+      relacionCalidadPrecio: 9.4,
+      facilidadAcceso: 9.5,
+      valoracionGeneral: 9.5,
+    },
+    reviews: [
+      {
+        name: 'Luciana Mendoza',
+        score: 9.7,
+        date: 'Hace 2 días',
+        comment: 'Dormir en Aguas Calientes cambia totalmente la experiencia. Subimos descansados a las 6:00 AM.',
+      },
+    ],
+    faqs: [
+      {
+        q: '¿Qué pasa con nuestras maletas grandes mientras vamos a Machu Picchu?',
+        a: 'Se guardan de forma segura en tu hotel de Cusco y te llevas solo una mochila de mano para la noche en Aguas Calientes.',
+      },
+    ],
+    durationDays: 2,
+    itineraryDays: [
+      {
+        day: 1,
+        title: 'Cusco → Pisac → Urubamba → Ollantaytambo → Aguas Calientes',
+        altitude: '2,870 m → 2,040 m',
+        meals: 'Almuerzo buffet novoandino en Urubamba',
+        transport: 'Van turística + Tren panorámico',
+        schedule: [
+          { time: '07:30', activity: 'Recojo en Cusco y mirador de Taray', detail: 'Vista aérea del Valle Sagrado y mercado artesanal de Pisac.' },
+          { time: '12:30', activity: 'Almuerzo buffet en Urubamba', detail: 'Gastronomía típica del valle.' },
+          { time: '15:00', activity: 'Parque Arqueológico de Ollantaytambo', detail: 'Templo del Sol y andenes reales.' },
+          { time: '19:04', activity: 'Tren hacia Aguas Calientes & Check-in Hotel', detail: 'Recepción en estación y descanso.' },
+        ],
+      },
+      {
+        day: 2,
+        title: 'Amanecer en Machu Picchu → Aguas Calientes → Cusco',
+        altitude: '2,430 m s. n. m.',
+        meals: 'Desayuno en hotel',
+        transport: 'Bus Consettur + Tren panorámico + Traslado privado',
+        schedule: [
+          { time: '06:00', activity: 'Desayuno y bus hacia la ciudadela', detail: 'Subida escénica por el camino Hiram Bingham.' },
+          { time: '07:00', activity: 'Tour guiado Circuito Clásico (2h 30m)', detail: 'Fotografía postal, sector urbano y templos sagrados.' },
+          { time: '14:55', activity: 'Tren panorámico de retorno', detail: 'Traslado privado desde Ollantaytambo a tu hotel en Cusco.' },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'att-cusco-imperial-4d3n',
+    negocioId: 2,
+    title: 'Cusco Imperial + Valle Sagrado + Machu Picchu + Vinicunca (4 Días / 3 Noches)',
+    category: 'Paquetes por Días',
+    destination: 'Cuzco',
+    durationLabel: '4 Días / 3 Noches · Circuito Completo Cusco',
+    operatorName: "Q'eswachaka Perú Tours · Expediciones VIP",
+    score: 9.6,
+    scoreLabel: 'Excepcional',
+    reviewCount: 386,
+    badge: 'Circuito 4 Días',
+    priceAdultPen: 2150,
+    priceYouthPen: 1850,
+    priceJuniorPen: 920,
+    priceInfantPen: 0,
+    photos: [
+      BOOKING_IMAGES.machuPicchu,
+      BOOKING_IMAGES.vinicunca,
+      BOOKING_IMAGES.valleSagrado,
+      BOOKING_IMAGES.cuscoArco,
+    ],
+    reasonsToGo: [
+      'Aclimatación progresiva diseñada por especialistas cusqueños: ciudad → valle → Machu Picchu → 7 Colores.',
+      'Incluye 3 noches de hotel 4★ con desayuno, tren Vistadome, entradas y traslados aeropuerto.',
+    ],
+    included: [
+      'Traslados aeropuerto Cusco (llegada y salida)',
+      '2 noches en Cusco + 1 noche en Aguas Calientes con desayunos',
+      'City Tour + Valle Sagrado + Machu Picchu + Montaña de 7 Colores',
+      'Tren panorámico ida y vuelta + Buses + Guías oficiales',
+    ],
+    notIncluded: ['Vuelos domésticos (puedes añadirlos en pestaña Vuelos)', 'Cenas libres'],
+    accessibility: ['Apto para viajeros que buscan itinerario 100% organizado sin preocupaciones'],
+    languages: ['Español', 'Inglés'],
+    timeSlots: ['08:00', '09:00'],
+    scoreBreakdown: {
+      calidadGuia: 9.7,
+      relacionCalidadPrecio: 9.5,
+      facilidadAcceso: 9.4,
+      valoracionGeneral: 9.6,
+    },
+    reviews: [
+      {
+        name: 'Fernando & Sofía',
+        score: 9.8,
+        date: 'Hace 1 semana',
+        comment: 'El orden de los días nos ayudó a no sufrir de soroche y conocer todo Cusco en 4 días.',
+      },
+    ],
+    faqs: [
+      {
+        q: '¿Puedo personalizar los hoteles o añadir días extra?',
+        a: 'Sí, también puedes usar la pestaña "Arma tu Paquete a Medida" para elegir hotel específico, categoría de tren y vuelos.',
+      },
+    ],
+    durationDays: 4,
+    itineraryDays: [
+      {
+        day: 1,
+        title: 'Llegada a Cusco + City Tour Arqueológico (Aclimatación)',
+        altitude: '3,399 m s. n. m.',
+        meals: 'Mate de coca de bienvenida',
+        transport: 'Traslado Aeropuerto + Bus turístico',
+        schedule: [
+          { time: '10:00', activity: 'Recepción en Aeropuerto Velasco Astete', detail: 'Traslado a tu casona hotel en el Centro Histórico.' },
+          { time: '13:30', activity: 'City Tour Cusco: Qorikancha & 4 Ruinas', detail: 'Visita guiada suave a Sacsayhuamán, Qenqo y Tambomachay.' },
+        ],
+      },
+      {
+        day: 2,
+        title: 'Valle Sagrado de los Incas → Tren a Aguas Calientes',
+        altitude: '2,870 m → 2,040 m',
+        meals: 'Desayuno + Almuerzo buffet en Urubamba',
+        transport: 'Minivan VIP + Tren Vistadome',
+        schedule: [
+          { time: '07:45', activity: 'Pisac, Maras, Moray & Ollantaytambo', detail: 'Jornada completa entre terrazas agrícolas y salineras.' },
+          { time: '19:04', activity: 'Tren nocturno a Machu Picchu Pueblo', detail: 'Alojamiento en hotel boutique junto al río.' },
+        ],
+      },
+      {
+        day: 3,
+        title: 'Ciudadela Inca de Machu Picchu → Retorno a Cusco',
+        altitude: '2,430 m s. n. m.',
+        meals: 'Desayuno en hotel',
+        transport: 'Bus Consettur + Tren panorámico + Van privada',
+        schedule: [
+          { time: '07:00', activity: 'Visita guiada en Machu Picchu', detail: 'Acceso al Circuito Clásico con guía historiador.' },
+          { time: '16:20', activity: 'Retorno en tren hacia Cusco', detail: 'Noche libre en Plaza de Armas.' },
+        ],
+      },
+      {
+        day: 4,
+        title: 'Montaña de 7 Colores Vinicunca → Despedida',
+        altitude: '5,036 m s. n. m.',
+        meals: 'Desayuno + Almuerzo buffet',
+        transport: 'Sprinter VIP con oxígeno',
+        schedule: [
+          { time: '04:30', activity: 'Expedición a Vinicunca y Valle Rojo', detail: 'Ascenso con bastones y vistas panorámicas del Ausangate.' },
+          { time: '17:00', activity: 'Retorno a Cusco / Traslado final', detail: 'Fin de la experiencia imperial.' },
+        ],
       },
     ],
   },

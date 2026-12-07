@@ -12,23 +12,20 @@ import {
   MapPin,
   MessageCircle,
   Mic,
-  MicOff,
   Pill,
   Plane,
   PlaneLanding,
-  Plus,
   Send,
   ShieldAlert,
   Sparkles,
   Sprout,
+  Store,
   Ticket,
   Utensils,
-  Video,
   Volume2,
   Wrench,
   X,
 } from 'lucide-react';
-import welcomeCuscoImg from '../assets/images/cusco_arco_welcome.jpg';
 import {
   detectConciergeIntent,
   parseMarketQuery,
@@ -128,6 +125,7 @@ interface ClientPortalProps {
     negocioName: string,
     product?: { titulo: string; precioCentavos: number; fotoUrl?: string | null }
   ) => void;
+  onStaticHomeChange?: (isStaticHome: boolean) => void;
 }
 
 type ClientTab =
@@ -178,6 +176,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   externalPromptSignal = null,
   openBusinessCatalogSignal = null,
   onOpenBusinessChat,
+  onStaticHomeChange,
 }) => {
   const [subTab, setSubTab] = useState<ClientTab>(() => {
     try {
@@ -203,10 +202,16 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   const [bookingTabSeq, setBookingTabSeq] = useState(0);
   const [bookingInitialQuery, setBookingInitialQuery] = useState<string>('');
   const [conciergeMode, setConciergeMode] = useState<ConciergeMode>('SPHERE_IDLE');
+  const [catalogForceMode, setCatalogForceMode] = useState<'AERIAL_SKY' | 'FLIPCARD' | 'BENTO_MAP'>('AERIAL_SKY');
+  const [catalogViewSeq, setCatalogViewSeq] = useState(0);
   const [sphereExpanded, setSphereExpanded] = useState(false);
-  const [geminiLiveMode, setGeminiLiveMode] = useState(false);
-  const [geminiInputText, setGeminiInputText] = useState('');
+  const [liveVoiceMode, setLiveVoiceMode] = useState(false);
+  const [voiceInputText, setVoiceInputText] = useState('');
   const speechRecRef = useRef<any>(null);
+
+  useEffect(() => {
+    onStaticHomeChange?.(subTab === 'CONCIERGE' && conciergeMode === 'SPHERE_IDLE');
+  }, [subTab, conciergeMode, onStaticHomeChange]);
 
   useEffect(() => {
     try {
@@ -727,7 +732,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     if (openAssistantSignal > 0) {
       setSubTab('CONCIERGE');
       setSphereExpanded(true);
-      setGeminiLiveMode(false);
+      setLiveVoiceMode(false);
       setTimeout(() => inputRef.current?.focus(), 100);
     }
   }, [openAssistantSignal]);
@@ -743,7 +748,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     if (openVoiceSignal > 0) {
       setSubTab('CONCIERGE');
       setSphereExpanded(true);
-      setGeminiLiveMode(true);
+      setLiveVoiceMode(true);
       handleVoiceCapture();
     }
   }, [openVoiceSignal]);
@@ -815,6 +820,12 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   async function handleSearch(customQuery?: string, forcedCat?: Rubro, silent = false) {
     const t0 = performance.now();
     const q = (customQuery ?? query).trim();
+    if (/^comercios\s*:?\s*flipcard$/i.test(q)) {
+      openComerciosFlipcard();
+      return;
+    }
+    setCatalogForceMode('AERIAL_SKY');
+    setCatalogViewSeq((n) => n + 1);
     setSubTab('CONCIERGE');
     setErrorMsg(null);
 
@@ -1073,7 +1084,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     setSelectedCatalogKey(null);
     setActiveCategory(effectiveRubro);
     if (effectiveRubro === 'TURISMO') {
-      const wantsCompositor = /\b(travel\s*compositor|armar\s*paquete|itinerario|multi.?destino)\b/i.test(q);
+      const wantsCompositor = /\b(armar\s*paquete|itinerario|multi.?destino|paquetes?\s*cusco)\b/i.test(q);
       setTourismViewMode(wantsCompositor ? 'COMPOSITOR' : 'MAPA_AGENCIAS');
     }
     setConciergeMode('CATALOG');
@@ -1146,7 +1157,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       setModoResultado(nextModo);
       setActiveCategory(returnedCat);
       if (returnedCat === 'TURISMO') {
-        const wantsCompositor = /\b(travel\s*compositor|armar\s*paquete|itinerario|multi.?destino)\b/i.test(q);
+        const wantsCompositor = /\b(armar\s*paquete|itinerario|multi.?destino|paquetes?\s*cusco)\b/i.test(q);
         setTourismViewMode(wantsCompositor ? 'COMPOSITOR' : 'MAPA_AGENCIAS');
       }
       setOpciones(safeOpciones);
@@ -1221,7 +1232,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     setVoiceActive(false);
   }
 
-  function stopGeminiLive() {
+  function stopLiveVoice() {
     stopVoiceListeningOnly();
     try {
       if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
@@ -1230,13 +1241,13 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     } catch {
       // ignore speech cancel errors
     }
-    setGeminiLiveMode(false);
+    setLiveVoiceMode(false);
   }
 
   function handleSpherePress() {
     setSubTab('CONCIERGE');
     setSphereExpanded(true);
-    setGeminiLiveMode(true);
+    setLiveVoiceMode(true);
     handleVoiceCapture();
   }
 
@@ -1248,7 +1259,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
     if (!SpeechRec) {
       setReplyText(
-        'Dictado nativo no disponible en este navegador; escribe en la barra Gemini y presiona enviar.'
+        'Dictado nativo no disponible en este navegador; escribe en la barra La Chuspa y presiona enviar.'
       );
       if (speakReplies) {
         speakSpanish('Escribe lo que deseas buscar o pedir en Cusco.');
@@ -1263,7 +1274,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       rec.interimResults = false;
       rec.maxAlternatives = 1;
       setVoiceActive(true);
-      setReplyText('Escuchando con Gemini Live... di qué necesitas, por ejemplo: quiero un taxi, pizza o pollo a la brasa.');
+      setReplyText('Escuchando con La Chuspa... di qué necesitas, por ejemplo: quiero un taxi, pizza o pollo a la brasa.');
       rec.onresult = (event: any) => {
         const transcript = (event.results?.[0]?.[0]?.transcript || '').trim();
         speechRecRef.current = null;
@@ -1274,7 +1285,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           return;
         }
         setLastTranscript(transcript);
-        setGeminiInputText(transcript);
+        setVoiceInputText(transcript);
         setQuery(transcript);
         setSelectedRubro(null);
         void handleSearch(transcript);
@@ -1709,8 +1720,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     playArcadeMenuWhoosh();
     setSubTab('CONCIERGE');
     setConciergeMode('SPHERE_IDLE');
+    setCatalogForceMode('AERIAL_SKY');
     setSphereExpanded(false);
-    setGeminiInputText('');
+    setVoiceInputText('');
     setShowCatalogPriceTable(false);
     setSelectedBusinessDrawer(null);
     setAerialRoomFilter('all');
@@ -1719,9 +1731,36 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     setQuery('');
     setSelectedRubro(null);
     setReplyText(
-      'Busca cualquier cosa. Desde un taxi o pedir una pizza o pollo a la brasa. Habla o escribe con Gemini.'
+      'Busca cualquier cosa. Desde un taxi o pedir una pizza o pollo a la brasa. Habla o escribe con La Chuspa.'
     );
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function openComerciosFlipcard() {
+    playArcadeMenuConfirm();
+    setSubTab('CONCIERGE');
+    setErrorMsg(null);
+    setCatalogForceMode('FLIPCARD');
+    setCatalogViewSeq((n) => n + 1);
+    setAerialFleetSearchActive(true);
+    setActiveCategory('RESTAURANTE');
+    setModoResultado('NEGOCIOS');
+    setRubroSolicitado('Comercios y Negocios Variados en Cusco');
+    setOficioNormalizado(null);
+    setRegistrosRubroNoEspecificado([]);
+    setAlternativasOtrosRubros([]);
+    setSelectedBusinessDrawer(null);
+    setSelectedCatalogKey(null);
+    setQuery('Comercios en Cusco');
+    setLastTranscript('Comercios en Cusco');
+    const comerciosOpts =
+      featuredHomeOpciones.length > 0
+        ? featuredHomeOpciones
+        : reservableUnitsToConciergeOpciones(aerialUnits, directorio);
+    setOpciones(comerciosOpts);
+    setConciergeMode('CATALOG');
+    setReplyText('Mostrando comercios variados en Cusco en vista Dynamic Flipcard.');
+    scrollToResults();
   }
 
   function openCatalogItemOrBusiness(op: ConciergeOpcion) {
@@ -1991,7 +2030,13 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   ) : null;
 
   return (
-    <div className="space-y-6 pb-28 min-w-0 w-full overflow-x-hidden">
+    <div
+      className={`min-w-0 w-full overflow-x-hidden ${
+        subTab === 'CONCIERGE' && conciergeMode === 'SPHERE_IDLE'
+          ? 'space-y-1.5 pb-16'
+          : 'space-y-6 pb-28'
+      }`}
+    >
       {/* ==================================================================== */}
       {/* BANNER ACTIVO SOS EN TIEMPO REAL PARA EL CLIENTE QUE PIDIÓ AUXILIO   */}
       {/* ==================================================================== */}
@@ -2107,152 +2152,322 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       )}
 
       {/* ==================================================================== */}
-      {/* MODO 0 (BIENVENIDA AL ENTRAR CON DNI O RUC): LUXURY ANDINO CUSCO     */}
+      {/* MODO 0 (PANTALLA PRINCIPAL ESTÁTICA SIN SCROLL · CHASQUI LA CHUSPA)  */}
       {/* ==================================================================== */}
       {subTab === 'CONCIERGE' && conciergeMode === 'SPHERE_IDLE' && (
         <motion.section
           key="client-home-idle"
-          initial={{ opacity: 0, y: 24, scale: 0.96 }}
+          initial={{ opacity: 0, y: 14, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ type: 'spring', stiffness: 250, damping: 24 }}
-          aria-label="Bienvenida La Chuspa"
-          className="py-6 sm:py-12 flex items-center justify-center"
+          transition={{ type: 'spring', stiffness: 280, damping: 24 }}
+          aria-label="Menú Principal Estático La Chuspa"
+          className="h-[calc(100dvh-13.25rem)] sm:h-[calc(100dvh-11rem)] min-h-[430px] max-h-[760px] w-full flex flex-col justify-between gap-2 overflow-hidden py-0.5"
         >
-          <div className="w-full max-w-2xl rounded-3xl glass-spotlight p-5 sm:p-8 text-center space-y-5">
-            <div className="relative h-40 sm:h-52 w-full rounded-2xl overflow-hidden border border-[#E2D9C6] dark:border-[#C8AE5E]/30 shadow-md">
-              <img
-                src={welcomeCuscoImg}
-                alt="Cusco Imperial · La Chuspa"
-                className="w-full h-full object-cover object-center"
-              />
-              <div
-                className="absolute inset-0"
-                style={{
-                  background:
-                    'linear-gradient(180deg, rgba(14,21,15,0.08) 0%, rgba(4,30,66,0.52) 100%)',
-                }}
-              />
-              <span className="absolute bottom-3 left-3 px-3 py-1 rounded-full bg-[#041E42]/88 backdrop-blur-md border border-[#F6C700]/65 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#F6C700]">
-                Cusco · La Chuspa
-              </span>
-            </div>
-
-            {isDocValid && docVerificado && (
-              <div className="inline-flex items-center gap-2 glass-badge glass-badge-success px-3.5 py-1.5 text-xs sf-fly-left">
-                <BadgeCheck className="w-4 h-4 shrink-0" />
-                <span>
-                  Bienvenido/a, {docVerificado.nombre_completo || clienteNombre} · {docVerificado.tipo}{' '}
-                  {docVerificado.numero}
+          {/* Fila Superior Estática: 4 Pilares Turismo Booking Cusco */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2.5 shrink-0 sf-fly-left">
+            {(
+              [
+                {
+                  id: 'ALOJAMIENTO' as BookingPillarTab,
+                  label: 'Alojamiento',
+                  sub: 'Hoteles Cusco',
+                  icon: <BedDouble className="w-4 h-4" />,
+                },
+                {
+                  id: 'VUELOS' as BookingPillarTab,
+                  label: 'Vuelos',
+                  sub: 'LIM ↔ CUZ',
+                  icon: <Plane className="w-4 h-4" />,
+                },
+                {
+                  id: 'COCHES' as BookingPillarTab,
+                  label: 'Alquiler coches',
+                  sub: '4x4 & SUV',
+                  icon: <CarFront className="w-4 h-4" />,
+                },
+                {
+                  id: 'ATRACCIONES' as BookingPillarTab,
+                  label: 'Atracciones',
+                  sub: 'Machu Picchu & Paquetes',
+                  icon: <Compass className="w-4 h-4" />,
+                },
+              ] as const
+            ).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => openBookingHubTab(item.id)}
+                className="min-h-[48px] sm:min-h-[56px] px-2.5 py-2 rounded-2xl border border-[#C8AE5E]/45 bg-white/90 dark:bg-[#141E16]/92 hover:border-[#F6C700] text-left flex items-center gap-2.5 shadow-xs sf-arcade-btn"
+              >
+                <span className="w-8 h-8 rounded-xl bg-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:text-white flex items-center justify-center shrink-0">
+                  {item.icon}
                 </span>
-              </div>
-            )}
-
-            <div className="space-y-3">
-              <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8C7330] dark:text-[#C8AE5E]">
-                Asistente Gemini · Concierge Imperial del Cusco
-              </p>
-              <h1 className="font-display text-2xl sm:text-4xl font-bold text-[#041E42] dark:text-[#C8AE5E] leading-tight">
-                Busca cualquier cosa.
-              </h1>
-              <p className="text-base sm:text-lg font-medium text-[#4F5B69] dark:text-[#E6E0D0] max-w-xl mx-auto leading-relaxed">
-                Desde un taxi o pedir una pizza o pollo a la brasa.{' '}
-                <span className="font-extrabold text-[#1D56F0] dark:text-[#F6C700]">
-                  Usa el botón Gemini abajo para hablar al instante.
-                </span>
-              </p>
-              <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2 sf-fly-right">
-                <button
-                  type="button"
-                  onClick={() => {
-                    playArcadeMenuConfirm();
-                    setQuery('Mapa Aéreo · Sprinter, Van, Bus & Hoteles');
-                    void handleSearch('mapa aereo sprinter van bus hoteles');
-                  }}
-                  className="min-h-[44px] px-5 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white text-xs font-extrabold inline-flex items-center gap-2 shadow-sm chuspa-tactile-btn sf-arcade-btn"
-                >
-                  <MapPin className="w-4 h-4" />
-                  <span>Mapa Aéreo · Sprinter, Van &amp; Hoteles</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    playArcadeMenuWhoosh();
-                    setAerialTypeFilter('all');
-                    setShowCoverFlow((v) => !v);
-                  }}
-                  className="min-h-[44px] px-4 rounded-xl border border-[#C8AE5E]/55 bg-white/80 dark:bg-[#1B271D] text-[#041E42] dark:text-[#F5F2E9] text-xs font-bold inline-flex items-center gap-1.5 sf-arcade-btn"
-                >
-                  <Sparkles className="w-4 h-4 text-[#8C7330] dark:text-[#C8AE5E]" />
-                  <span>Explorar Servicios</span>
-                </button>
-              </div>
-
-              {/* Acceso directo a los 5 Pilares del Turismo Cusco (estilo Booking Luxury Andino) */}
-              <div className="pt-3 border-t border-[#E2D9C6]/70 dark:border-[#C8AE5E]/20 space-y-2.5">
-                <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#8C7330] dark:text-[#C8AE5E]">
-                  Super-App Turismo Cusco · Menú Principal
-                </p>
-                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
-                  {(
-                    [
-                      {
-                        id: 'ALOJAMIENTO' as BookingPillarTab,
-                        label: 'Alojamiento',
-                        sub: 'Hoteles & Casas',
-                        icon: <BedDouble className="w-4 h-4" />,
-                      },
-                      {
-                        id: 'VUELOS' as BookingPillarTab,
-                        label: 'Vuelos',
-                        sub: 'LIM ↔ CUZ',
-                        icon: <Plane className="w-4 h-4" />,
-                      },
-                      {
-                        id: 'COCHES' as BookingPillarTab,
-                        label: 'Alquiler coches',
-                        sub: '4x4 & SUV',
-                        icon: <CarFront className="w-4 h-4" />,
-                      },
-                      {
-                        id: 'ATRACCIONES' as BookingPillarTab,
-                        label: 'Atracciones',
-                        sub: 'Machu Picchu & Paquetes',
-                        icon: <Compass className="w-4 h-4" />,
-                      },
-                      {
-                        id: 'TRASLADOS' as BookingPillarTab,
-                        label: 'Traslados',
-                        sub: 'Aeropuerto & VIP',
-                        icon: <PlaneLanding className="w-4 h-4" />,
-                      },
-                    ] as const
-                  ).map((item, idx) => (
-                    <motion.button
-                      key={item.id}
-                      type="button"
-                      initial={{ opacity: 0, y: 12 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ type: 'spring', stiffness: 320, damping: 24, delay: idx * 0.04 }}
-                      onClick={() => openBookingHubTab(item.id)}
-                      className="min-h-[58px] p-2.5 rounded-2xl border border-[#C8AE5E]/40 bg-white/85 dark:bg-[#141E16]/90 hover:border-[#F6C700] text-left flex flex-col justify-between gap-1 shadow-xs sf-arcade-btn"
-                    >
-                      <span className="w-7 h-7 rounded-lg bg-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:text-white flex items-center justify-center">
-                        {item.icon}
-                      </span>
-                      <div className="min-w-0">
-                        <p className="text-xs font-extrabold text-[#041E42] dark:text-white truncate">
-                          {item.label}
-                        </p>
-                        <p className="text-[10px] text-[#4F5B69] dark:text-[#C8CFC4] truncate">
-                          {item.sub}
-                        </p>
-                      </div>
-                    </motion.button>
-                  ))}
+                <div className="min-w-0">
+                  <p className="text-[11px] sm:text-xs font-extrabold text-[#041E42] dark:text-white truncate leading-tight">
+                    {item.label}
+                  </p>
+                  <p className="text-[9.5px] sm:text-[10px] text-[#4F5B69] dark:text-[#C8CFC4] truncate">
+                    {item.sub}
+                  </p>
                 </div>
-              </div>
+              </button>
+            ))}
+          </div>
+
+          {/* Centro Estático: Chasqui Andino corriendo con su Chuspa */}
+          <div className="flex-1 min-h-0 flex flex-col items-center justify-center text-center relative px-2">
+            <div className="relative flex items-center justify-center w-full max-w-[260px] sm:max-w-[300px]">
+              {/* Halo Solar Andino */}
+              <div
+                aria-hidden="true"
+                className="absolute w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-gradient-to-br from-[#F6C700]/25 via-[#C8AE5E]/15 to-[#1D56F0]/15 blur-xl pointer-events-none"
+              />
+              <svg
+                viewBox="0 0 240 165"
+                className="w-48 h-32 sm:w-60 sm:h-40 relative z-10 drop-shadow-[0_12px_20px_rgba(4,30,66,0.22)]"
+                role="img"
+                aria-label="Chasqui corriendo con su Chuspa por el Cusco"
+              >
+                {/* Sol Inti de fondo */}
+                <circle cx="176" cy="40" r="20" fill="#F6C700" opacity="0.22" />
+                <circle cx="176" cy="40" r="13" fill="#F6C700" opacity="0.78" />
+                {/* Silueta Apus Cusco */}
+                <path
+                  d="M12 140 L54 88 L88 122 L134 74 L182 118 L228 92 L228 140 Z"
+                  fill="#041E42"
+                  opacity="0.12"
+                />
+                {/* Sombra bajo los pies del Chasqui */}
+                <ellipse cx="118" cy="144" rx="34" ry="5" fill="#041E42" opacity="0.2" />
+
+                {/* Líneas de velocidad / viento */}
+                <line
+                  x1="20"
+                  y1="56"
+                  x2="58"
+                  y2="56"
+                  stroke="#C8AE5E"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  className="chasqui-wind-line"
+                />
+                <line
+                  x1="12"
+                  y1="78"
+                  x2="48"
+                  y2="78"
+                  stroke="#1D56F0"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  className="chasqui-wind-line"
+                />
+                <line
+                  x1="26"
+                  y1="100"
+                  x2="62"
+                  y2="100"
+                  stroke="#F6C700"
+                  strokeWidth="2.5"
+                  strokeLinecap="round"
+                  className="chasqui-wind-line"
+                />
+
+                {/* Cuerpo del Chasqui animado */}
+                <g className="chasqui-run-bounce">
+                  {/* Pierna trasera */}
+                  <g className="chasqui-leg-back">
+                    <path
+                      d="M112 96 L94 120 L78 126"
+                      stroke="#7C2D12"
+                      strokeWidth="9"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      fill="none"
+                    />
+                    <path
+                      d="M72 126 L84 126"
+                      stroke="#F6C700"
+                      strokeWidth="4.5"
+                      strokeLinecap="round"
+                    />
+                  </g>
+
+                  {/* Pierna delantera */}
+                  <g className="chasqui-leg-front">
+                    <path
+                      d="M124 96 L144 114 L148 136"
+                      stroke="#9A3412"
+                      strokeWidth="9.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                      fill="none"
+                    />
+                    <path
+                      d="M144 137 L158 137"
+                      stroke="#F6C700"
+                      strokeWidth="4.5"
+                      strokeLinecap="round"
+                    />
+                  </g>
+
+                  {/* Unku (túnica imperial azul & oro con tocado andino) */}
+                  <path
+                    d="M104 54 L134 52 L140 98 L98 98 Z"
+                    fill="#041E42"
+                    stroke="#F6C700"
+                    strokeWidth="2"
+                  />
+                  {/* Franja dorada tocado */}
+                  <rect x="99" y="88" width="40" height="7" rx="2" fill="#F6C700" />
+                  <path d="M106 88 L113 95 L120 88 L127 95 L134 88" stroke="#B91C1C" strokeWidth="1.8" fill="none" />
+
+                  {/* Correa cruzada y LA CHUSPA tejida multicolor */}
+                  <line x1="126" y1="53" x2="96" y2="86" stroke="#F6C700" strokeWidth="4" strokeLinecap="round" />
+                  <rect
+                    x="78"
+                    y="74"
+                    width="24"
+                    height="25"
+                    rx="5"
+                    fill="#B91C1C"
+                    stroke="#F6C700"
+                    strokeWidth="2.2"
+                  />
+                  {/* Diseño rombo andino en La Chuspa */}
+                  <polygon points="90,79 97,86 90,93 83,86" fill="#F6C700" />
+                  <circle cx="90" cy="86" r="2.2" fill="#041E42" />
+
+                  {/* Brazo trasero sosteniendo la Chuspa */}
+                  <path
+                    d="M106 60 L92 75"
+                    stroke="#C26D47"
+                    strokeWidth="7.5"
+                    strokeLinecap="round"
+                  />
+                  {/* Brazo delantero impulsado con Pututu */}
+                  <path
+                    d="M132 58 L156 66 L166 56"
+                    stroke="#C26D47"
+                    strokeWidth="7.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                    fill="none"
+                  />
+                  {/* Pututu dorado */}
+                  <path d="M164 54 L177 48 L172 60 Z" fill="#F6C700" stroke="#8C7330" strokeWidth="1.2" />
+
+                  {/* Cabeza, llauto dorado y plumas */}
+                  <circle cx="122" cy="36" r="12" fill="#C26D47" />
+                  {/* Cabello */}
+                  <path d="M110 35 C110 24 133 23 133 34 L125 32 Z" fill="#1F2937" />
+                  {/* Llauto imperial */}
+                  <rect x="110" y="29" width="24" height="4.5" rx="2" fill="#F6C700" />
+                  {/* Plumas del Chasqui */}
+                  <path d="M115 28 Q106 13 114 10 Q120 18 119 28 Z" fill="#B91C1C" />
+                  <path d="M121 28 Q119 11 126 10 Q129 19 124 28 Z" fill="#F6C700" />
+                </g>
+              </svg>
             </div>
-            <AnimatePresence>{navPanelsNode}</AnimatePresence>
+
+            <div className="space-y-1 max-w-md mx-auto">
+              <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white text-[10px] font-extrabold uppercase tracking-[0.16em]">
+                <span>La Chuspa · Cusco</span>
+                {isDocValid && docVerificado && (
+                  <span className="text-emerald-300 dark:text-[#0E150F] font-bold">
+                    · {docVerificado.tipo} Verificado
+                  </span>
+                )}
+              </div>
+              <h1 className="font-display text-xl sm:text-3xl font-bold text-[#041E42] dark:text-[#C8AE5E] leading-tight">
+                Tu Chasqui del Cusco
+              </h1>
+              <p className="text-[11px] sm:text-xs text-[#4F5B69] dark:text-[#E6E0D0]">
+                Elige un módulo o pulsa <span className="font-extrabold text-[#1D56F0] dark:text-[#F6C700]">Hablar</span> abajo para pedir al instante.
+              </p>
+            </div>
+          </div>
+
+          {/* Fila Inferior Estática: Traslados · Pedir Taxi (Sky Map) · Comercios (Dynamic Flipcard) · Mapa Sky View */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2.5 shrink-0 sf-fly-right">
+            <button
+              type="button"
+              onClick={() => openBookingHubTab('TRASLADOS')}
+              className="min-h-[48px] sm:min-h-[56px] px-2.5 py-2 rounded-2xl border border-[#C8AE5E]/45 bg-white/90 dark:bg-[#141E16]/92 hover:border-[#F6C700] text-left flex items-center gap-2.5 shadow-xs sf-arcade-btn"
+            >
+              <span className="w-8 h-8 rounded-xl bg-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:text-white flex items-center justify-center shrink-0">
+                <PlaneLanding className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] sm:text-xs font-extrabold text-[#041E42] dark:text-white truncate leading-tight">
+                  Traslados
+                </p>
+                <p className="text-[9.5px] sm:text-[10px] text-[#4F5B69] dark:text-[#C8CFC4] truncate">
+                  Aeropuerto &amp; VIP
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                playArcadeMenuConfirm();
+                setQuery('quiero un taxi');
+                void handleSearch('quiero un taxi', 'TRANSPORTE');
+              }}
+              className="min-h-[48px] sm:min-h-[56px] px-2.5 py-2 rounded-2xl border-2 border-[#F6C700] bg-[#041E42] dark:bg-[#A6904B] text-left flex items-center gap-2.5 shadow-sm chuspa-tactile-btn sf-arcade-btn"
+            >
+              <span className="w-8 h-8 rounded-xl bg-[#F6C700] text-[#041E42] dark:bg-[#0E150F] dark:text-[#F6C700] flex items-center justify-center shrink-0">
+                <CarFront className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] sm:text-xs font-extrabold text-[#F6C700] dark:text-[#0E150F] truncate leading-tight">
+                  Pedir Taxi
+                </p>
+                <p className="text-[9.5px] sm:text-[10px] text-white/85 dark:text-[#0E150F]/85 truncate font-semibold">
+                  Mapa Sky View
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={openComerciosFlipcard}
+              className="min-h-[48px] sm:min-h-[56px] px-2.5 py-2 rounded-2xl border border-[#C8AE5E]/55 bg-white/90 dark:bg-[#141E16]/92 hover:border-[#F6C700] text-left flex items-center gap-2.5 shadow-xs sf-arcade-btn"
+            >
+              <span className="w-8 h-8 rounded-xl bg-[#16A34A] text-white flex items-center justify-center shrink-0">
+                <Store className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] sm:text-xs font-extrabold text-[#041E42] dark:text-white truncate leading-tight">
+                  Comercios
+                </p>
+                <p className="text-[9.5px] sm:text-[10px] text-[#4F5B69] dark:text-[#C8CFC4] truncate">
+                  Dynamic Flipcard
+                </p>
+              </div>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                playArcadeMenuConfirm();
+                setQuery('Mapa Aéreo · Sprinter, Van, Bus & Hoteles');
+                void handleSearch('mapa aereo sprinter van bus hoteles');
+              }}
+              className="min-h-[48px] sm:min-h-[56px] px-2.5 py-2 rounded-2xl border border-[#C8AE5E]/45 bg-white/90 dark:bg-[#141E16]/92 hover:border-[#F6C700] text-left flex items-center gap-2.5 shadow-xs sf-arcade-btn"
+            >
+              <span className="w-8 h-8 rounded-xl bg-[#1D56F0] text-white flex items-center justify-center shrink-0">
+                <MapPin className="w-4 h-4" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-[11px] sm:text-xs font-extrabold text-[#041E42] dark:text-white truncate leading-tight">
+                  Mapa Sky View
+                </p>
+                <p className="text-[9.5px] sm:text-[10px] text-[#4F5B69] dark:text-[#C8CFC4] truncate">
+                  Sprinter, Van &amp; Hoteles
+                </p>
+              </div>
+            </button>
           </div>
         </motion.section>
       )}
@@ -2400,7 +2615,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             <div>
               <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-[#8C7330] dark:text-[#C8AE5E]">
                 {activeCategory === 'TURISMO' && tourismViewMode === 'COMPOSITOR'
-                  ? 'Travel Compositor · La Chuspa · Turismo Cusco & Machu Picchu'
+                  ? 'La Chuspa · Turismo Cusco & Machu Picchu'
                   : `Precisión por Rubro · La Chuspa · ${rubroSolicitado || RUBRO_LABELS[activeCategory]}`}
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-semibold text-[#041E42] dark:text-[#F5F2E9]">
@@ -2563,12 +2778,21 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
             return (
               <GenerativeBentoFlipcards
-                defaultViewMode="AERIAL_SKY"
-                eyebrow="Mapa Aéreo Sky View & Reserva Visual · Explora Cusco"
+                key={`bento-${catalogViewSeq}`}
+                defaultViewMode={catalogForceMode}
+                eyebrow={
+                  catalogForceMode === 'FLIPCARD'
+                    ? 'Dynamic Flipcard · Comercios Conectados en Cusco'
+                    : 'Mapa Aéreo Sky View & Reserva Visual · Explora Cusco'
+                }
                 title={`${rubroSolicitado || RUBRO_LABELS[activeCategory]} (${visibleCatalogOpciones.length} ${
                   modoResultado === 'NEGOCIOS' ? 'negocios' : 'opciones'
                 })`}
-                subtitle="Mapa Aéreo Sky View & Reserva Visual activo por defecto. Toca un pin verde para ver o reservar al instante, o cambia a Dynamic Flipcard, Bento + Mapa, Rollo de Categorías o Cover Flow 3D."
+                subtitle={
+                  catalogForceMode === 'FLIPCARD'
+                    ? 'Tarjetas interactivas de comercios variados en Cusco. Toca una tarjeta para girarla o explorar su catálogo, o cambia al Mapa Aéreo Sky View.'
+                    : 'Mapa Aéreo Sky View & Reserva Visual activo por defecto. Toca un pin verde para ver o reservar al instante, o cambia a Dynamic Flipcard, Bento + Mapa, Rollo de Categorías o Cover Flow 3D.'
+                }
                 query={query}
                 activeCategory={activeCategory}
                 modoResultado={modoResultado}
@@ -3924,15 +4148,15 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         />
       )}
 
-      {/* Barra flotante inferior estilo Gemini (Composer + Gemini Live Voice Bar) */}
-      <div className="fixed bottom-3 inset-x-3 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-lg z-[950]">
-        {!geminiLiveMode ? (
+      {/* Barra flotante inferior de voz ampliada La Chuspa (sin +, cámara ni micro suelto) */}
+      <div className="fixed bottom-2.5 inset-x-2 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-xl z-[950]">
+        {!liveVoiceMode ? (
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              const trimmed = geminiInputText.trim();
+              const trimmed = voiceInputText.trim();
               if (!trimmed) {
-                setGeminiLiveMode(true);
+                setLiveVoiceMode(true);
                 handleVoiceCapture();
                 return;
               }
@@ -3943,32 +4167,19 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               setShowCoverFlow(false);
               void handleSearch(trimmed);
             }}
-            aria-label="Barra de agente Gemini"
-            className="w-full rounded-full bg-[#041E42]/95 dark:bg-[#141E16]/95 border border-[#C8AE5E]/35 shadow-[0_18px_46px_-12px_rgba(4,30,66,0.7)] backdrop-blur-xl px-2 py-1.5 flex items-center gap-1.5"
+            aria-label="Barra de agente La Chuspa"
+            className="w-full rounded-full bg-[#041E42]/95 dark:bg-[#141E16]/95 border border-[#C8AE5E]/40 shadow-[0_18px_46px_-12px_rgba(4,30,66,0.75)] backdrop-blur-xl px-2.5 py-1.5 flex items-center gap-2"
           >
-            <button
-              type="button"
-              onClick={() => {
-                handleResetHome();
-                setTimeout(() => inputRef.current?.focus(), 60);
-              }}
-              aria-label="Nueva consulta Gemini"
-              title="Nueva consulta"
-              className="w-10 h-10 rounded-full hover:bg-white/10 text-[#FAF7F0] flex items-center justify-center shrink-0 transition-colors"
-            >
-              <Plus className="w-5 h-5" />
-            </button>
-
             <input
               ref={inputRef}
               type="text"
-              value={geminiInputText}
-              onChange={(e) => setGeminiInputText(e.target.value)}
+              value={voiceInputText}
+              onChange={(e) => setVoiceInputText(e.target.value)}
               placeholder="Pregúntale a La Chuspa..."
-              className="flex-1 min-w-0 bg-transparent text-sm text-[#FAF7F0] placeholder:text-[#D5CBB8]/75 px-1.5 py-2 focus:outline-none"
+              className="flex-1 min-w-0 bg-transparent text-sm text-[#FAF7F0] placeholder:text-[#D5CBB8]/80 px-3 py-2 focus:outline-none"
             />
 
-            {geminiInputText.trim() ? (
+            {voiceInputText.trim() && (
               <button
                 type="submit"
                 disabled={loading}
@@ -3977,74 +4188,33 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               >
                 <Send className="w-4 h-4" />
               </button>
-            ) : (
-              <button
-                type="button"
-                onClick={() => {
-                  setGeminiLiveMode(true);
-                  handleVoiceCapture();
-                }}
-                aria-label="Dictar por voz"
-                title="Dictar por voz"
-                className="w-10 h-10 rounded-full hover:bg-white/10 text-[#FAF7F0] flex items-center justify-center shrink-0 transition-colors"
-              >
-                <Mic className="w-4.5 h-4.5" />
-              </button>
             )}
 
             <button
               type="button"
               onClick={() => {
-                setGeminiLiveMode(true);
+                setLiveVoiceMode(true);
                 handleVoiceCapture();
               }}
-              aria-label="Hablar con Gemini Live"
-              title="Hablar en vivo con Gemini"
-              className="w-10 h-10 rounded-full bg-[#1D56F0] hover:bg-[#1647CC] text-white ring-1 ring-[#C8AE5E]/50 flex items-center justify-center shrink-0 transition-transform active:scale-95"
+              aria-label="Hablar con La Chuspa"
+              title="Hablar en vivo con La Chuspa"
+              className="h-11 min-w-[122px] sm:min-w-[152px] px-4 rounded-full bg-[#1D56F0] hover:bg-[#1647CC] text-white ring-1 ring-[#60A5FA]/50 flex items-center justify-center gap-2 shrink-0 transition-transform active:scale-95 shadow-[0_6px_18px_rgba(29,86,240,0.45)]"
             >
-              <svg viewBox="0 0 24 24" className="w-5 h-5" aria-hidden="true">
+              <svg viewBox="0 0 24 24" className="w-5 h-5 shrink-0" aria-hidden="true">
                 <rect x="4.5" y="10" width="2.2" height="4" rx="1.1" fill="currentColor" />
                 <rect x="8.8" y="6" width="2.2" height="12" rx="1.1" fill="currentColor" />
                 <rect x="13.1" y="8" width="2.2" height="8" rx="1.1" fill="currentColor" />
                 <rect x="17.4" y="10" width="2.2" height="4" rx="1.1" fill="currentColor" />
               </svg>
+              <span className="text-xs font-extrabold tracking-wide">Hablar</span>
             </button>
           </form>
         ) : (
           <div
             role="region"
-            aria-label="Gemini Live · Conversación por voz"
-            className="w-full rounded-full bg-[#0E150F]/95 border border-[#C8AE5E]/35 shadow-[0_20px_54px_-10px_rgba(4,30,66,0.85)] backdrop-blur-xl px-2.5 py-2 flex items-center justify-between gap-2"
+            aria-label="La Chuspa · Conversación por voz"
+            className="w-full rounded-full bg-[#0E150F]/95 border border-[#C8AE5E]/40 shadow-[0_20px_54px_-10px_rgba(4,30,66,0.85)] backdrop-blur-xl px-2 py-1.5 flex items-center justify-between gap-2"
           >
-            <button
-              type="button"
-              onClick={() => {
-                handleResetHome();
-                setGeminiLiveMode(true);
-                handleVoiceCapture();
-              }}
-              aria-label="Reiniciar solicitud de voz"
-              title="Nueva solicitud por voz"
-              className="w-11 h-11 rounded-full bg-[#18241A] hover:bg-[#243227] border border-[#C8AE5E]/25 text-[#F5F2E9] flex items-center justify-center shrink-0 transition-colors"
-            >
-              <Plus className="w-5 h-5" />
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                setSubTab('CONCIERGE');
-                if (conciergeMode === 'SPHERE_IDLE') {
-                  void handleSearch(geminiInputText.trim() || lastTranscript || 'restaurantes en cusco');
-                }
-              }}
-              aria-label="Mostrar vista de tarjetas y mapa"
-              title="Ver tarjetas y mapa"
-              className="w-11 h-11 rounded-full bg-[#18241A] hover:bg-[#243227] border border-[#C8AE5E]/25 text-[#F5F2E9] flex items-center justify-center shrink-0 transition-colors"
-            >
-              <Video className="w-4.5 h-4.5" />
-            </button>
-
             <button
               type="button"
               onClick={() => {
@@ -4054,41 +4224,28 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   handleVoiceCapture();
                 }
               }}
-              aria-label={voiceActive ? 'Escuchando · Pulsa para pausar' : 'Pulsa para hablar con Gemini'}
-              className={`chuspa-gemini-live-orb ${
+              aria-label={voiceActive ? 'Escuchando · Pulsa para pausar' : 'Pulsa para hablar con La Chuspa'}
+              className={`chuspa-live-voice-orb ${
                 voiceActive || avatarSpeaking ? 'is-active' : ''
-              } h-11 flex-1 min-w-[100px] rounded-full border border-[#60A5FA]/40 overflow-hidden flex items-center justify-center px-3 transition-transform active:scale-[0.98]`}
+              } h-12 flex-1 min-w-[180px] rounded-full border border-[#60A5FA]/50 overflow-hidden flex items-center justify-center gap-2.5 px-5 transition-transform active:scale-[0.98]`}
             >
-              <span className="relative z-10 text-[11px] font-bold tracking-wide text-white/95 drop-shadow-sm truncate">
-                {voiceActive ? 'Escuchando...' : loading ? 'Buscando...' : 'Habla con Gemini'}
+              <svg viewBox="0 0 24 24" className="w-5 h-5 text-white shrink-0 relative z-10" aria-hidden="true">
+                <rect x="4.5" y="10" width="2.2" height="4" rx="1.1" fill="currentColor" />
+                <rect x="8.8" y="6" width="2.2" height="12" rx="1.1" fill="currentColor" />
+                <rect x="13.1" y="8" width="2.2" height="8" rx="1.1" fill="currentColor" />
+                <rect x="17.4" y="10" width="2.2" height="4" rx="1.1" fill="currentColor" />
+              </svg>
+              <span className="relative z-10 text-xs sm:text-sm font-extrabold tracking-wide text-white/95 drop-shadow-sm truncate">
+                {voiceActive ? 'Escuchando...' : loading ? 'Buscando...' : 'Habla con La Chuspa'}
               </span>
             </button>
 
             <button
               type="button"
-              onClick={() => {
-                if (voiceActive) {
-                  stopVoiceListeningOnly();
-                } else {
-                  handleVoiceCapture();
-                }
-              }}
-              aria-label={voiceActive ? 'Silenciar micrófono' : 'Activar micrófono'}
-              className={`w-11 h-11 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
-                voiceActive
-                  ? 'bg-[#1D56F0] border-[#60A5FA]/60 text-white shadow-[0_0_16px_rgba(29,86,240,0.65)]'
-                  : 'bg-[#18241A] hover:bg-[#243227] border-[#C8AE5E]/25 text-[#F5F2E9]'
-              }`}
-            >
-              {voiceActive ? <Mic className="w-4.5 h-4.5" /> : <MicOff className="w-4.5 h-4.5" />}
-            </button>
-
-            <button
-              type="button"
-              onClick={stopGeminiLive}
-              aria-label="Cerrar Gemini Live"
+              onClick={stopLiveVoice}
+              aria-label="Cerrar voz La Chuspa"
               title="Finalizar voz"
-              className="w-11 h-11 rounded-full bg-[#18241A] hover:bg-[#E11D48]/25 border border-[#C8AE5E]/25 text-[#F5F2E9] flex items-center justify-center shrink-0 transition-colors"
+              className="w-11 h-11 rounded-full bg-[#18241A] hover:bg-[#E11D48]/25 border border-[#C8AE5E]/30 text-[#F5F2E9] flex items-center justify-center shrink-0 transition-colors"
             >
               <X className="w-5 h-5" />
             </button>

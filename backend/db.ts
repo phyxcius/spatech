@@ -570,7 +570,119 @@ export function initDatabase(dbPath = path.resolve(process.cwd(), 'data', 'lachu
 
 export function seedDatabase(db: DatabaseSync): void {
   const existing = db.prepare('SELECT COUNT(*) AS count FROM negocios').get() as { count: number };
-  if (existing.count > 0) return;
+  if (existing.count > 0) {
+    // Asegurar nuevas cuentas de categoría (Alquiler de Autos 4x4 y Vuelos/Atracciones) si la BD ya estaba creada
+    const ensureBizSpecs: Array<{
+      codigo: string;
+      rubro: Rubro;
+      tipo_negocio: string;
+      nombre: string;
+      telefono: string;
+      descripcion: string;
+      lat: number;
+      lng: number;
+      zona: string;
+      saldo: number;
+      calificacion: number;
+      demoPin: string;
+      items: Array<{ nombre: string; descripcion: string; precio: number; duracion: number; stock: number }>;
+    }> = [
+      {
+        codigo: 'NEG-RC-01',
+        rubro: 'TRANSPORTE',
+        tipo_negocio: 'Alquiler de Autos / Rent a Car',
+        nombre: 'Andes Rent a Car 4x4 · Cusco',
+        telefono: '+51984880101',
+        descripcion: 'Flota 4x4, SUV y minivanes con entrega en Aeropuerto CUZ y seguro todo riesgo.',
+        lat: -13.5322,
+        lng: -71.9465,
+        zona: 'Aeropuerto Velasco Astete (CUZ)',
+        saldo: 22000,
+        calificacion: 4.92,
+        demoPin: '4321',
+        items: [
+          {
+            nombre: 'Toyota Hilux 4x4 Automática (Día)',
+            descripcion: 'Recojo en Aeropuerto CUZ, kilometraje ilimitado y seguro todo riesgo.',
+            precio: 29000,
+            duracion: 1440,
+            stock: 6,
+          },
+          {
+            nombre: 'Hyundai Staria Van VIP 11 pax + Traslado',
+            descripcion: 'Servicio aeropuerto o Valle Sagrado con chofer bilingüe certificado.',
+            precio: 24000,
+            duracion: 240,
+            stock: 5,
+          },
+        ],
+      },
+      {
+        codigo: 'NEG-VU-01',
+        rubro: 'TURISMO',
+        tipo_negocio: 'Vuelos, Atracciones & Paquetes',
+        nombre: 'Cusco Sky Flights & Paquetes',
+        telefono: '+51984880202',
+        descripcion: 'Vuelos LIM ↔ CUZ, tours por días a Machu Picchu y paquetes armados a medida.',
+        lat: -13.519,
+        lng: -71.976,
+        zona: 'Av. El Sol 520, Cusco',
+        saldo: 30000,
+        calificacion: 4.95,
+        demoPin: '8520',
+        items: [
+          {
+            nombre: 'Vuelo Directo LIM → CUZ Flex + Equipaje',
+            descripcion: 'Tarifa flexible con selección de asiento en ventana y cobertura de viaje.',
+            precio: 36500,
+            duracion: 80,
+            stock: 20,
+          },
+          {
+            nombre: 'Paquete Machu Picchu & Valle Sagrado 2D/1N',
+            descripcion: 'Incluye itinerario día por día, tren panorámico, hotel y guía oficial.',
+            precio: 145000,
+            duracion: 1440,
+            stock: 10,
+          },
+        ],
+      },
+    ];
+
+    for (const b of ensureBizSpecs) {
+      const found = db.prepare('SELECT id FROM negocios WHERE codigo = ?').get(b.codigo) as
+        | { id: number }
+        | undefined;
+      if (!found) {
+        const res = db
+          .prepare(
+            `INSERT INTO negocios (codigo, rubro, nombre, telefono, descripcion, lat, lng, zona, en_linea, activo, saldo, saldo_retenido, calificacion, horario_apertura, horario_cierre, abierto_24h, tipo_negocio)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?, 0, ?, '07:00', '22:30', 0, ?)`
+          )
+          .run(b.codigo, b.rubro, b.nombre, b.telefono, b.descripcion, b.lat, b.lng, b.zona, b.saldo, b.calificacion, b.tipo_negocio);
+        const id = Number(res.lastInsertRowid);
+        const { hash, salt } = hashPin(b.demoPin);
+        db.prepare('INSERT INTO seguridad_credenciales (negocio_id, pin_hash, pin_salt) VALUES (?, ?, ?)').run(
+          id,
+          hash,
+          salt
+        );
+        if (b.saldo > 0) {
+          db.prepare(
+            `INSERT INTO ledger_movimientos (cuenta_tipo, negocio_id, tipo, monto_centavos, retenido_delta_centavos, saldo_posterior_centavos, retenido_posterior_centavos, referencia, motivo)
+             VALUES ('NEGOCIO', ?, 'RECARGA', ?, 0, ?, 0, ?, 'Saldo inicial verificado')`
+          ).run(id, b.saldo, b.saldo, `SEED-INIT-${b.codigo}`);
+        }
+        for (const it of b.items) {
+          db.prepare(
+            `INSERT INTO servicios_catalogo (negocio_id, categoria, nombre, descripcion, precio_centavos, duracion_min, stock, disponible)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 1)`
+          ).run(id, b.rubro, it.nombre, it.descripcion, it.precio, it.duracion, it.stock);
+        }
+      }
+    }
+    return;
+  }
 
   db.exec('BEGIN;');
   try {
@@ -750,6 +862,34 @@ export function seedDatabase(db: DatabaseSync): void {
       calificacion: 4.93,
       demoPin: '7419',
     },
+    {
+      codigo: 'NEG-RC-01',
+      rubro: 'TRANSPORTE',
+      tipo_negocio: 'Alquiler de Autos / Rent a Car',
+      nombre: 'Andes Rent a Car 4x4 · Cusco',
+      telefono: '+51984880101',
+      descripcion: 'Flota 4x4, SUV y minivanes con entrega en Aeropuerto CUZ y seguro todo riesgo.',
+      lat: -13.5322,
+      lng: -71.9465,
+      zona: 'Aeropuerto Velasco Astete (CUZ)',
+      saldo: 22000,
+      calificacion: 4.92,
+      demoPin: '4321',
+    },
+    {
+      codigo: 'NEG-VU-01',
+      rubro: 'TURISMO',
+      tipo_negocio: 'Vuelos, Atracciones & Paquetes',
+      nombre: 'Cusco Sky Flights & Paquetes',
+      telefono: '+51984880202',
+      descripcion: 'Vuelos LIM ↔ CUZ, tours por días a Machu Picchu y paquetes armados a medida.',
+      lat: -13.519,
+      lng: -71.976,
+      zona: 'Av. El Sol 520, Cusco',
+      saldo: 30000,
+      calificacion: 4.95,
+      demoPin: '8520',
+    },
   ];
 
   const negocioIds: Record<string, number> = {};
@@ -810,6 +950,12 @@ export function seedDatabase(db: DatabaseSync): void {
   // Hotel
   insertItem.run(negocioIds['NEG-HO-01'], 'HOTEL', 'Suite Claustro Oxigenada (Noche VIP)', 'Habitación patrimonial enriquecida con oxígeno y desayuno andino.', 89000, 60, 6);
   insertItem.run(negocioIds['NEG-HO-01'], 'HOTEL', 'Day-Use Spa Andino & Oxigenoterapia (4h)', 'Acceso privado a piscina climatizada y recuperación de altura.', 34000, 240, 8);
+  // Alquiler de Autos 4x4 & Traslados
+  insertItem.run(negocioIds['NEG-RC-01'], 'TRANSPORTE', 'Toyota Hilux 4x4 Automática (Día)', 'Recojo en Aeropuerto CUZ, kilometraje ilimitado y seguro todo riesgo.', 29000, 1440, 6);
+  insertItem.run(negocioIds['NEG-RC-01'], 'TRANSPORTE', 'Hyundai Staria Van VIP 11 pax + Traslado', 'Servicio aeropuerto o Valle Sagrado con chofer bilingüe certificado.', 24000, 240, 5);
+  // Vuelos & Paquetes Cusco
+  insertItem.run(negocioIds['NEG-VU-01'], 'TURISMO', 'Vuelo Directo LIM → CUZ Flex + Equipaje', 'Tarifa flexible con selección de asiento en ventana y cobertura de viaje.', 36500, 80, 20);
+  insertItem.run(negocioIds['NEG-VU-01'], 'TURISMO', 'Paquete Machu Picchu & Valle Sagrado 2D/1N', 'Incluye itinerario día por día, tren panorámico, hotel y guía oficial.', 145000, 1440, 10);
 
   // Tasas de cambio
   const insertRate = db.prepare(`

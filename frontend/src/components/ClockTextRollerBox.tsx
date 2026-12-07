@@ -56,9 +56,9 @@ export const CUSCO_ROLLER_PROMPTS: RollerPromptItem[] = [
   },
   {
     id: 'cat-paquetes-travel',
-    text: 'Paquetes Turísticos · Travel Compositor Cusco',
+    text: 'Paquetes Turísticos · La Chuspa Cusco',
     categoryLabel: 'PAQUETES',
-    keywords: 'paquete paquetes turisticos travel compositor itinerario circuito multidestino cusco machu picchu humantay vinicunca',
+    keywords: 'paquete paquetes turisticos la chuspa itinerario circuito multidestino cusco machu picchu humantay vinicunca',
     rubro: 'TURISMO',
   },
   {

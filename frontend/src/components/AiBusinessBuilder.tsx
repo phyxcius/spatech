@@ -26,17 +26,17 @@ interface AiBusinessBuilderProps {
 }
 
 const PRESET_INDUSTRIES = [
+  'Agencia de Turismo & Atracciones',
+  'Hotel Boutique estilo Booking',
+  'Alquiler de Autos & 4x4',
+  'Traslados VIP Aeropuerto',
   'Sastre / Modista',
   'Gasfitero / Fontanero',
   'Pintor de Casas y Obras',
   'Albañil / Maestro de Obra',
   'Electricista Domiciliario',
-  'Carpintero / Ebanista',
   'Técnico de Celulares',
-  'Mecánico Automotriz',
-  'Estibador / Mudanza',
   'Ferretería & Materiales',
-  'Hotel Boutique',
   'Restaurante / Pollería',
 ] as const;
 
@@ -127,7 +127,7 @@ export const AiBusinessBuilder: React.FC<AiBusinessBuilderProps> = ({
         </div>
         {value && (
           <span className="text-[11px] font-bold text-[#16A34A] dark:text-[#4ADE80] shrink-0">
-            {value.generado_por === 'gemini' ? 'Gemini AI activo' : 'IA Multi-Rubro activa'}
+            {value.generado_por === 'gemini' ? 'Asistente La Chuspa activo' : 'Panel Multi-Rubro activo'}
           </span>
         )}
       </div>

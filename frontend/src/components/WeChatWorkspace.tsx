@@ -1006,7 +1006,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                           </div>
                         </div>
 
-                        {/* Acceso directo a Travel Compositor cuando la consulta es turística */}
+                        {/* Acceso directo a Paquetes La Chuspa cuando la consulta es turística */}
                         {!isUser && msg.meta?.categoria === 'TURISMO' && (
                           <button
                             type="button"
@@ -1014,7 +1014,7 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
                             className="w-full min-h-[40px] px-3.5 py-2 rounded-xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#F6C700] dark:text-white text-xs font-extrabold flex items-center justify-center gap-1.5 shadow-xs"
                           >
                             <Sparkles className="w-3.5 h-3.5" />
-                            <span>Abrir Travel Compositor · Paquetes a Machu Picchu</span>
+                            <span>Abrir La Chuspa · Paquetes a Machu Picchu</span>
                           </button>
                         )}
 

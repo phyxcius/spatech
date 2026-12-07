@@ -701,6 +701,38 @@ async function buildInitialSeed(): Promise<RtdbSnapshot> {
       calificacion: 4.93,
       demoPin: '7419',
     },
+    {
+      id: 11,
+      codigo: 'NEG-RC-01',
+      rubro: 'TRANSPORTE',
+      nombre: 'Andes Rent a Car 4x4 · Cusco',
+      descripcion: 'Flota 4x4, SUV y minivanes con entrega en Aeropuerto CUZ y seguro todo riesgo.',
+      lat: -13.5322,
+      lng: -71.9465,
+      zona: 'Aeropuerto Velasco Astete (CUZ)',
+      en_linea: 1,
+      activo: 1,
+      saldo: 22000,
+      saldo_retenido: 0,
+      calificacion: 4.92,
+      demoPin: '4321',
+    },
+    {
+      id: 12,
+      codigo: 'NEG-VU-01',
+      rubro: 'TURISMO',
+      nombre: 'Cusco Sky Flights & Paquetes',
+      descripcion: 'Vuelos LIM ↔ CUZ, tours por días a Machu Picchu y paquetes armados a medida.',
+      lat: -13.519,
+      lng: -71.976,
+      zona: 'Av. El Sol 520, Cusco',
+      en_linea: 1,
+      activo: 1,
+      saldo: 30000,
+      saldo_retenido: 0,
+      calificacion: 4.95,
+      demoPin: '8520',
+    },
   ];
 
   const negociosMap: Record<string, RtdbNegocio> = {};
@@ -931,6 +963,62 @@ async function buildInitialSeed(): Promise<RtdbSnapshot> {
         stock: 8,
         disponible: 1,
       },
+      '12': {
+        id: 12,
+        negocio_id: 11,
+        negocio_nombre: 'Andes Rent a Car 4x4 · Cusco',
+        zona: 'Aeropuerto Velasco Astete (CUZ)',
+        calificacion: 4.92,
+        categoria: 'TRANSPORTE',
+        nombre: 'Toyota Hilux 4x4 Automática (Día)',
+        descripcion: 'Recojo en Aeropuerto CUZ, kilometraje ilimitado y seguro todo riesgo.',
+        precio_centavos: 29000,
+        duracion_min: 1440,
+        stock: 6,
+        disponible: 1,
+      },
+      '13': {
+        id: 13,
+        negocio_id: 11,
+        negocio_nombre: 'Andes Rent a Car 4x4 · Cusco',
+        zona: 'Aeropuerto Velasco Astete (CUZ)',
+        calificacion: 4.92,
+        categoria: 'TRANSPORTE',
+        nombre: 'Hyundai Staria Van VIP 11 pax + Traslado',
+        descripcion: 'Servicio aeropuerto o Valle Sagrado con chofer bilingüe certificado.',
+        precio_centavos: 24000,
+        duracion_min: 240,
+        stock: 5,
+        disponible: 1,
+      },
+      '14': {
+        id: 14,
+        negocio_id: 12,
+        negocio_nombre: 'Cusco Sky Flights & Paquetes',
+        zona: 'Av. El Sol 520, Cusco',
+        calificacion: 4.95,
+        categoria: 'TURISMO',
+        nombre: 'Vuelo Directo LIM → CUZ Flex + Equipaje',
+        descripcion: 'Tarifa flexible con selección de asiento en ventana y cobertura de viaje.',
+        precio_centavos: 36500,
+        duracion_min: 80,
+        stock: 20,
+        disponible: 1,
+      },
+      '15': {
+        id: 15,
+        negocio_id: 12,
+        negocio_nombre: 'Cusco Sky Flights & Paquetes',
+        zona: 'Av. El Sol 520, Cusco',
+        calificacion: 4.95,
+        categoria: 'TURISMO',
+        nombre: 'Paquete Machu Picchu & Valle Sagrado 2D/1N',
+        descripcion: 'Incluye itinerario día por día, tren panorámico, hotel y guía oficial.',
+        precio_centavos: 145000,
+        duracion_min: 1440,
+        stock: 10,
+        disponible: 1,
+      },
     },
     divisas: {
       '1': {
@@ -996,7 +1084,38 @@ let seedPromise: Promise<RtdbSnapshot> | null = null;
 
 async function getSnapshot(): Promise<RtdbSnapshot> {
   const existing = await rtdbFetch<RtdbSnapshot | null>('', 'GET');
-  if (existing && existing.meta?.seeded && existing.negocios) {
+  if (existing && existing.meta?.seeded && existing.negocios && !Array.isArray(existing.negocios)) {
+    const existingNegocios = existing.negocios as Record<string, RtdbNegocio>;
+    const existingServicios =
+      existing.servicios && !Array.isArray(existing.servicios)
+        ? (existing.servicios as Record<string, RtdbServicio>)
+        : {};
+    if (!existingNegocios['NEG-RC-01'] || !existingNegocios['NEG-VU-01']) {
+      const freshSeed = await buildInitialSeed();
+      const freshNegocios = (freshSeed.negocios || {}) as Record<string, RtdbNegocio>;
+      const freshServicios = (freshSeed.servicios || {}) as Record<string, RtdbServicio>;
+      const patchedNegocios: Record<string, RtdbNegocio> = { ...existingNegocios };
+      const patchedServicios: Record<string, RtdbServicio> = { ...existingServicios };
+      for (const code of ['NEG-RC-01', 'NEG-VU-01']) {
+        if (!patchedNegocios[code] && freshNegocios[code]) {
+          patchedNegocios[code] = freshNegocios[code];
+        }
+      }
+      for (const sid of ['12', '13', '14', '15']) {
+        if (!patchedServicios[sid] && freshServicios[sid]) {
+          patchedServicios[sid] = freshServicios[sid];
+        }
+      }
+      await rtdbFetch('', 'PATCH', {
+        negocios: patchedNegocios,
+        servicios: patchedServicios,
+      });
+      return {
+        ...existing,
+        negocios: patchedNegocios,
+        servicios: patchedServicios,
+      };
+    }
     return existing;
   }
   if (!seedPromise) {
@@ -3251,7 +3370,7 @@ export async function handleFirebaseRtdbRequest<T>(
         emisor_direccion: targetBiz.zona || 'Cusco, Perú',
         categoria: targetBiz.rubro || 'TURISMO',
         item_nombre: grp.item,
-        transcripcion: `[TRAVEL COMPOSITOR ${masterCodigo}] Fecha: ${startDateStr} · Pasajeros: ${paxLabel} · Origen: ${String(payload.origin || 'Lima')} · ${grp.detalle}`,
+        transcripcion: `[PAQUETE LA CHUSPA ${masterCodigo}] Fecha: ${startDateStr} · Pasajeros: ${paxLabel} · Origen: ${String(payload.origin || 'Lima')} · ${grp.detalle}`,
         monto_centavos: grp.monto,
         metodo_pago: metodoTrv,
         pago_gateway:

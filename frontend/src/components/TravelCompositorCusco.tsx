@@ -860,7 +860,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
 
           <div className="absolute bottom-4 left-4 right-4 sm:left-6 sm:right-6">
             <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-[#8C7330]">
-              Travel Compositor Cusco & Machu Picchu
+              La Chuspa Viajes Cusco &amp; Machu Picchu
             </p>
             <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#041E42]">
               Arma tu paquete turístico por Cusco con perfil de altura
@@ -1858,7 +1858,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[11px] uppercase tracking-[0.16em] font-bold text-[#8C7330] dark:text-[#C8AE5E]">
-                  La Chuspa · Travel Compositor
+                  La Chuspa · Paquetes Cusco
                 </p>
                 <h3 className="font-display text-2xl font-bold text-[#041E42] dark:text-[#F5F2E9]">Un solo pago</h3>
                 <p className="text-xs text-[#4F5B69] dark:text-[#D5CBB8]">
@@ -2110,7 +2110,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
         </div>
       )}
 
-      {/* Barra fija inferior de resumen estilo Travel Compositor */}
+      {/* Barra fija inferior de resumen */}
       <div className="fixed bottom-24 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:max-w-xl z-[750]">
         <div className="rounded-2xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-white/95 dark:bg-[#141E16]/95 backdrop-blur-md px-4 py-2.5 shadow-lg flex items-center justify-between gap-3">
           <div>
