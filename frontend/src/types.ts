@@ -660,6 +660,8 @@ export interface ReservableUnit {
   sourceRouteId?: number;
   sourceServiceId?: number;
   rubro?: Rubro;
+  sourceOption?: ConciergeOpcion;
+  subtitleBadge?: string;
   seats?: SeatItem[];
   rooms?: RoomItem[];
   serviceSlots?: ServiceSlotItem[];

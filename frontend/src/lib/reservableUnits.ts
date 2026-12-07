@@ -1,13 +1,15 @@
-import type {
-  DirectorioNegocio,
-  ReservableDateKey,
-  ReservableShiftKey,
-  ReservableUnit,
-  ReservableUnitType,
-  RoomItem,
-  SeatItem,
-  ServiceSlotItem,
-  ServicioCatalogo,
+import {
+  RUBRO_LABELS,
+  type ConciergeOpcion,
+  type DirectorioNegocio,
+  type ReservableDateKey,
+  type ReservableShiftKey,
+  type ReservableUnit,
+  type ReservableUnitType,
+  type RoomItem,
+  type SeatItem,
+  type ServiceSlotItem,
+  type ServicioCatalogo,
 } from '../types.ts';
 import { haversineKm } from './cuscoMarkets.ts';
 
@@ -580,6 +582,7 @@ export function unitMatchesShiftAndDate(
   if (shiftFilter === 'all') return true;
   if (unit.shift === shiftFilter) return true;
   if (unit.type === 'hotel') return true;
+  if (unit.sourceOption) return true;
   if (unit.serviceSlots && unit.serviceSlots.some((s) => s.shift === shiftFilter && s.status === 'available')) {
     return true;
   }
@@ -616,6 +619,23 @@ export function filterAndSortReservableUnits(params: {
       } else if (unit.serviceSlots && unit.serviceSlots.length > 0) {
         const free = unit.serviceSlots.filter((s) => s.status === 'available').length;
         remainingUnitsLabel = `${free} turnos libres`;
+      } else if (unit.sourceOption) {
+        const op = unit.sourceOption;
+        if (op.tipo === 'TAXI') {
+          remainingUnitsLabel = op.placa
+            ? `${op.placa} · ${op.eta_min} min`
+            : `${op.eta_min} min aprox.`;
+        } else if (op.es_negocio) {
+          remainingUnitsLabel = op.total_productos
+            ? `${op.total_productos} prod. · ${op.horario || 'Abierto'}`
+            : op.horario || 'Establecimiento';
+        } else {
+          remainingUnitsLabel = op.unidad_medida
+            ? `Por ${op.unidad_medida}`
+            : op.abierto_ahora !== false
+            ? `${op.eta_min || 15} min`
+            : 'Cerrado';
+        }
       }
       return { unit, distanceKm, remainingUnitsLabel };
     })
@@ -646,6 +666,8 @@ export function findNearbyAvailableAlternatives(
           ? `${unit.seats.filter((s) => s.status === 'available').length} libres`
           : unit.rooms
           ? `${unit.rooms.filter((r) => r.status === 'available').length} hab. libres`
+          : unit.sourceOption?.es_negocio
+          ? `${unit.sourceOption.total_productos || 'Varios'} opciones`
           : `${unit.capacity} cupos`,
     }))
     .filter((row) => row.distanceKm <= maxRadiusKm)
@@ -660,4 +682,162 @@ export function inferAerialTypeFilterFromQuery(query: string): AerialTypeFilter 
   if (/\b(hotel|hostal|suite|suites|habitacion|hospedaje|lodge)\b/.test(q)) return 'hotel';
   if (/\b(spa|tour|vinicunca|servicio|guia)\b/.test(q)) return 'service';
   return 'all';
+}
+
+const SEARCH_PIN_OFFSETS: Array<[number, number]> = [
+  [0.0014, -0.0012],
+  [-0.0016, 0.0018],
+  [0.0022, 0.0014],
+  [-0.0012, -0.0022],
+  [0.0026, -0.0006],
+  [-0.0023, 0.0008],
+];
+
+export function conciergeOpcionesToReservableUnits(params: {
+  opciones: ConciergeOpcion[];
+  directorio: DirectorioNegocio[];
+  servicios: ServicioCatalogo[];
+  baseUnits: ReservableUnit[];
+  userLat: number;
+  userLng: number;
+}): ReservableUnit[] {
+  const now = new Date().toISOString();
+  return params.opciones.map((op, idx) => {
+    const biz = params.directorio.find((d) => d.id === op.negocio_id);
+    const matchedRichUnit = params.baseUnits.find((u) => {
+      if (String(u.businessId) !== String(op.negocio_id)) return false;
+      if (op.categoria === 'HOTEL' && u.type === 'hotel') return true;
+      if (op.categoria === 'TURISMO' && (u.type === 'service' || u.type === 'bus')) return true;
+      if (
+        op.categoria === 'TRANSPORTE' &&
+        op.tipo !== 'TAXI' &&
+        (u.type === 'sprinter' || u.type === 'van' || u.type === 'bus')
+      ) {
+        return true;
+      }
+      return false;
+    });
+
+    if (matchedRichUnit && op.tipo !== 'TAXI') {
+      return {
+        ...matchedRichUnit,
+        id: `${matchedRichUnit.id}-op-${op.servicio_id || op.unidad_id || idx}`,
+        sourceOption: op,
+      };
+    }
+
+    const [dLat, dLng] = SEARCH_PIN_OFFSETS[idx % SEARCH_PIN_OFFSETS.length];
+    const baseLat = op.lat ?? biz?.lat ?? params.userLat;
+    const baseLng = op.lng ?? biz?.lng ?? params.userLng;
+    const hasCoords = Boolean(op.lat || biz?.lat);
+    const lat = Number((baseLat + (hasCoords ? dLat * 0.12 : dLat)).toFixed(5));
+    const lng = Number((baseLng + (hasCoords ? dLng * 0.12 : dLng)).toFixed(5));
+
+    const textHint = `${op.negocio_nombre} ${op.titulo} ${op.modelo || ''} ${op.descripcion}`.toLowerCase();
+    const inferredType: ReservableUnitType =
+      op.categoria === 'HOTEL'
+        ? 'hotel'
+        : op.tipo === 'TAXI' || op.categoria === 'TRANSPORTE'
+        ? textHint.includes('bus')
+          ? 'bus'
+          : textHint.includes('sprinter')
+          ? 'sprinter'
+          : 'van'
+        : 'service';
+
+    const bizServices = params.servicios.filter(
+      (s) => s.negocio_id === op.negocio_id && (s.disponible ?? 1) === 1
+    );
+    const minServiceCentavos = bizServices.reduce(
+      (min, s) => (min === 0 || s.precio_centavos < min ? s.precio_centavos : min),
+      0
+    );
+    const effectiveCentavos = op.precio_centavos > 0 ? op.precio_centavos : minServiceCentavos;
+    const priceFrom = effectiveCentavos > 0 ? Number((effectiveCentavos / 100).toFixed(2)) : 0;
+    const isAvail = op.abierto_ahora !== false && op.disponible !== false;
+
+    const unit: ReservableUnit = {
+      id: `srch-${op.negocio_id}-${op.unidad_id || op.servicio_id || idx}`,
+      businessId: String(op.negocio_id),
+      businessName: op.negocio_nombre,
+      name: op.es_negocio
+        ? op.negocio_nombre
+        : op.tipo === 'TAXI'
+        ? `${op.titulo} · ${op.negocio_nombre}`
+        : `${op.titulo} · ${op.negocio_nombre}`,
+      type: inferredType,
+      model: op.modelo || op.oficio_especifico || RUBRO_LABELS[op.categoria],
+      plate: op.placa,
+      zone: op.zona || biz?.zona || 'Cusco',
+      lat,
+      lng,
+      isAvailable: isAvail,
+      unavailableReason: isAvail
+        ? undefined
+        : 'Establecimiento cerrado o unidad ocupada en este momento.',
+      capacity: op.total_productos || op.stock || 12,
+      priceFrom,
+      shiftLabel: op.horario || (isAvail ? 'Disponible ahora' : 'Cerrado'),
+      availableDates: ['today', 'tomorrow', 'in_2_days'],
+      rating: op.calificacion || 4.8,
+      photoUrl: op.foto_url || bizServices[0]?.foto_url || null,
+      sourceServiceId: op.servicio_id,
+      rubro: op.categoria,
+      sourceOption: op,
+      subtitleBadge: RUBRO_LABELS[op.categoria],
+      lastUpdated: now,
+    };
+
+    if (inferredType === 'hotel') {
+      const hotelPrice = priceFrom > 0 ? priceFrom : 220;
+      unit.priceFrom = hotelPrice;
+      unit.rooms = generateRoomsForHotel(hotelPrice, isAvail ? [] : ['room-101', 'room-102']);
+    }
+
+    return unit;
+  });
+}
+
+export function reservableUnitsToConciergeOpciones(
+  units: ReservableUnit[],
+  directorio: DirectorioNegocio[]
+): ConciergeOpcion[] {
+  return units.map((unit, idx) => {
+    const bizIdNum = Number(unit.businessId) || idx + 1;
+    const biz = directorio.find((d) => d.id === bizIdNum);
+    const rubro =
+      unit.rubro ||
+      (unit.type === 'hotel'
+        ? 'HOTEL'
+        : unit.type === 'service' || unit.type === 'bus'
+        ? 'TURISMO'
+        : 'TRANSPORTE');
+    return {
+      tipo: 'CATALOGO',
+      es_negocio: false,
+      unidad_id: unit.sourceRouteId || idx + 100,
+      servicio_id: unit.sourceServiceId || idx + 900,
+      negocio_id: bizIdNum,
+      negocio_nombre: unit.businessName || biz?.nombre || 'La Chuspa Cusco',
+      categoria: rubro,
+      titulo: unit.name,
+      descripcion: unit.model
+        ? `${unit.model}${unit.shiftLabel ? ` · ${unit.shiftLabel}` : ''}`
+        : unit.zone || 'Reserva inmediata en Cusco',
+      foto_url: unit.photoUrl || null,
+      zona: unit.zone || biz?.zona || 'Cusco',
+      lat: unit.lat,
+      lng: unit.lng,
+      abierto_ahora: unit.isAvailable,
+      horario: unit.shiftLabel || 'Disponible hoy',
+      placa: unit.plate,
+      modelo: unit.model,
+      calificacion: unit.rating || 4.9,
+      eta_min: 10,
+      stock: unit.capacity,
+      precio_centavos: Math.round((unit.priceFrom || 45) * 100),
+      mejor_precio: idx === 0,
+      disponible: unit.isAvailable,
+    };
+  });
 }

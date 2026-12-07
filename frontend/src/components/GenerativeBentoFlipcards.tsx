@@ -10,6 +10,7 @@ import {
   MapPin,
   MessageCircle,
   Navigation,
+  Radar,
   Search,
   SlidersHorizontal,
   Sparkles,
@@ -71,7 +72,8 @@ export interface GenerativeBentoFlipcardsProps {
   showCoverFlow?: boolean;
   onToggleCoverFlow?: () => void;
   extraNavPanel?: React.ReactNode;
-  defaultViewMode?: 'FLIPCARD' | 'BENTO_MAP';
+  aerialMapNode?: React.ReactNode;
+  defaultViewMode?: 'AERIAL_SKY' | 'FLIPCARD' | 'BENTO_MAP';
 }
 
 interface CardEntry {
@@ -122,6 +124,7 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
   showCoverFlow = false,
   onToggleCoverFlow,
   extraNavPanel,
+  aerialMapNode,
   defaultViewMode,
 }) => {
   const plan = useMemo(
@@ -135,8 +138,8 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
     [query, activeCategory, modoResultado, opciones]
   );
 
-  const [viewMode, setViewMode] = useState<'BENTO_MAP' | 'FLIPCARD'>(() =>
-    defaultViewMode ?? (featuredMode ? 'FLIPCARD' : plan.defaultView)
+  const [viewMode, setViewMode] = useState<'AERIAL_SKY' | 'BENTO_MAP' | 'FLIPCARD'>(() =>
+    defaultViewMode ?? (aerialMapNode ? 'AERIAL_SKY' : featuredMode ? 'FLIPCARD' : plan.defaultView)
   );
   const [selectedLetter, setSelectedLetter] = useState<AlphabetLetter>('TODAS');
   const [selectedAlphaCat, setSelectedAlphaCat] = useState<AlphabetCategoryItem | null>(null);
@@ -150,14 +153,24 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
 
   // Adapta el modo visual automáticamente cuando cambia la intención de búsqueda de la IA
   useEffect(() => {
-    setViewMode(defaultViewMode ?? (featuredMode ? 'FLIPCARD' : plan.defaultView));
+    setViewMode(
+      defaultViewMode ?? (aerialMapNode ? 'AERIAL_SKY' : featuredMode ? 'FLIPCARD' : plan.defaultView)
+    );
     setDetailEntryKey(null);
     setShowRouteMap(false);
     setInlineFilter('');
     setSelectedLetter('TODAS');
     setSelectedAlphaCat(null);
     setDeckWaveKey((k) => k + 1);
-  }, [defaultViewMode, featuredMode, plan.intent, plan.defaultView, query, activeCategory]);
+  }, [
+    defaultViewMode,
+    featuredMode,
+    plan.intent,
+    plan.defaultView,
+    query,
+    activeCategory,
+    Boolean(aerialMapNode),
+  ]);
 
   const alphabetCategories = useMemo(
     () => buildAlphabetCategories(directorio, opciones),
@@ -434,8 +447,22 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
           </p>
         </div>
 
-        {/* Selector de Navegación: Dynamic Flipcard · Bento + Mapa · Rollo de Categorías · Cover Flow 3D */}
+        {/* Selector de Navegación: Mapa Aéreo Sky View & Reserva Visual · Dynamic Flipcard · Bento + Mapa · Rollo de Categorías · Cover Flow 3D */}
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {aerialMapNode && (
+            <button
+              type="button"
+              onClick={() => setViewMode('AERIAL_SKY')}
+              className={`min-h-[42px] px-3.5 rounded-xl border text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 transition-colors ${
+                viewMode === 'AERIAL_SKY'
+                  ? 'bg-[#041E42] dark:bg-[#A6904B] border-[#041E42] dark:border-[#C8AE5E] text-[#F6C700] dark:text-white shadow-xs'
+                  : 'bg-[#FAF7F0] dark:bg-[#141E16] border-[#D5CBB8] dark:border-[#C8AE5E]/25 text-[#041E42] dark:text-[#F5F2E9] hover:border-[#041E42] dark:hover:border-[#C8AE5E]'
+              }`}
+            >
+              <Radar className="w-3.5 h-3.5" />
+              <span>Mapa Aéreo Sky View &amp; Reserva Visual</span>
+            </button>
+          )}
           <button
             type="button"
             onClick={() => setViewMode('FLIPCARD')}
@@ -495,16 +522,18 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
       {extraNavPanel}
 
       {/* ================================================================== */}
-      {/* VISTA A: DYNAMIC VIEWS FLIPCARD MOSAIC (ESTILO BLOGGER CON VUELO)  */}
+      {/* VISTA 0: MAPA AÉREO SKY VIEW & RESERVA VISUAL (POR DEFECTO)        */}
       {/* ================================================================== */}
-      {viewMode === 'FLIPCARD' ? (
+      {viewMode === 'AERIAL_SKY' && aerialMapNode ? (
+        <>{aerialMapNode}</>
+      ) : viewMode === 'FLIPCARD' ? (
         <div className="glass-card-elevated rounded-3xl overflow-hidden">
           {/* Franja Superior Dynamic Views: Flipcard ▾ | Inicio | Search */}
           <div className="bg-[#041E42]/95 dark:bg-[#0E150F]/95 backdrop-blur-md border-b border-[#C8AE5E]/25 text-white px-3.5 py-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-3">
               <button
                 type="button"
-                onClick={() => setViewMode('BENTO_MAP')}
+                onClick={() => setViewMode(aerialMapNode ? 'AERIAL_SKY' : 'BENTO_MAP')}
                 className="min-h-[36px] px-2.5 rounded-lg bg-white/10 hover:bg-white/15 text-xs font-bold text-[#F6C700] dark:text-[#C8AE5E] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0"
               >
                 <span>Flipcard</span>

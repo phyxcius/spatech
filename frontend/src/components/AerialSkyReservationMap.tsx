@@ -64,6 +64,18 @@ export interface AerialSkyReservationMapProps {
   shiftFilter: ReservableShiftKey;
   onChangeShiftFilter: (next: ReservableShiftKey) => void;
   onOpenUnitModal: (unit: ReservableUnit) => void;
+  embedded?: boolean;
+}
+
+function formatUnitPinPrice(unit: ReservableUnit): string {
+  if (!unit.isAvailable) return 'Sin cupo';
+  if (unit.priceFrom <= 0) return 'Ver carta';
+  return `S/ ${unit.priceFrom}`;
+}
+
+function formatUnitTablePrice(unit: ReservableUnit): string {
+  if (unit.priceFrom <= 0) return 'Según carta';
+  return `S/ ${unit.priceFrom.toFixed(2)}`;
 }
 
 function escapeHtml(raw: string): string {
@@ -248,7 +260,7 @@ const GoogleAerialScene: React.FC<{
               )}
               <UnitTypeIcon type={unit.type} className="w-3.5 h-3.5 relative z-10 shrink-0" />
               <span className="relative z-10 font-mono-tabular whitespace-nowrap">
-                {unit.isAvailable ? `S/ ${unit.priceFrom}` : 'Sin cupo'}
+                {formatUnitPinPrice(unit)}
               </span>
             </button>
           </AdvancedMarker>
@@ -397,7 +409,7 @@ const LeafletAerialScene: React.FC<{
       const pulseHtml = unit.isAvailable
         ? `<span style="position:absolute;inset:-5px;border-radius:16px;background:rgba(22,163,74,0.36);animation:chuspa-pulse-ring 2.1s infinite;pointer-events:none;"></span>`
         : '';
-      const shortPrice = unit.isAvailable ? `S/ ${unit.priceFrom}` : 'Sin cupo';
+      const shortPrice = formatUnitPinPrice(unit);
       const pinIcon = L.divIcon({
         className: 'cusco-leaflet-pin',
         iconSize: [122, 42],
@@ -484,6 +496,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
   shiftFilter,
   onChangeShiftFilter,
   onOpenUnitModal,
+  embedded = false,
 }) => {
   const [skyTilt, setSkyTilt] = useState(true);
   const [satelliteLayer, setSatelliteLayer] = useState(true);
@@ -698,7 +711,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                       </p>
                     </div>
                     <span className="px-2.5 py-1 rounded-lg bg-[#16A34A] text-white text-[11px] font-extrabold font-mono-tabular shrink-0">
-                      S/ {alt.unit.priceFrom}
+                      {formatUnitPinPrice(alt.unit)}
                     </span>
                   </button>
                 ))}
@@ -715,17 +728,26 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
       {/* Cabecera Táctica Luxury Andino */}
       <div className="rounded-3xl chuspa-paper-card p-5 sm:p-6 space-y-4">
         <div className="flex flex-col md:flex-row md:items-end justify-between gap-3">
-          <div>
-            <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-[#8C7330] dark:text-[#C8AE5E]">
-              Radar Aéreo Interactivo · Tiempo Real Cusco
-            </p>
-            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#041E42] dark:text-[#F5F2E9] mt-0.5">
-              Mapa Aéreo Sky View &amp; Reserva Visual
-            </h2>
-            <p className="text-xs sm:text-sm text-[#4F5B69] dark:text-[#C8CFC4]">
-              Toca cualquier pin verde pulsante (Sprinter, H1, Staria, Bus, Hotel o Tour) para abrir su croquis de asientos, habitaciones o turnos y reservar al instante.
-            </p>
-          </div>
+          {!embedded ? (
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-[#8C7330] dark:text-[#C8AE5E]">
+                Radar Aéreo Interactivo · Tiempo Real Cusco
+              </p>
+              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#041E42] dark:text-[#F5F2E9] mt-0.5">
+                Mapa Aéreo Sky View &amp; Reserva Visual
+              </h2>
+              <p className="text-xs sm:text-sm text-[#4F5B69] dark:text-[#C8CFC4]">
+                Toca cualquier pin verde pulsante (Sprinter, H1, Staria, Bus, Hotel o Tour) para abrir su croquis de asientos, habitaciones o turnos y reservar al instante.
+              </p>
+            </div>
+          ) : (
+            <div className="flex items-center gap-2 text-xs font-bold text-[#8C7330] dark:text-[#C8AE5E]">
+              <Radar className="w-4 h-4 text-[#16A34A] shrink-0" />
+              <span>
+                Toca cualquier pin verde pulsante en el radar Sky View para ver y reservar al instante
+              </span>
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-2">
             {(Object.keys(AERIAL_TYPE_FILTER_LABELS) as AerialTypeFilter[]).map((key) => {
               const active = typeFilter === key;
@@ -938,7 +960,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                             {distanceKm.toFixed(1)} km
                           </td>
                           <td className="py-3 px-4 font-mono-tabular font-black text-[#041E42] dark:text-[#F6C700]">
-                            S/ {unit.priceFrom.toFixed(2)}
+                            {formatUnitTablePrice(unit)}
                           </td>
                           <td className="py-3 px-4">
                             {unit.isAvailable ? (
@@ -1026,7 +1048,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                           {distanceKm.toFixed(1)} km
                         </span>
                         <span className="font-black text-[#041E42] dark:text-[#F6C700]">
-                          S/ {unit.priceFrom.toFixed(2)}
+                          {formatUnitTablePrice(unit)}
                         </span>
                       </div>
                       <button

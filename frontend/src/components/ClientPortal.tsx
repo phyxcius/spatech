@@ -61,8 +61,10 @@ import {
   AERIAL_DATE_OPTIONS,
   AERIAL_SHIFT_OPTIONS,
   buildSeedReservableUnits,
+  conciergeOpcionesToReservableUnits,
   inferAerialTypeFilterFromQuery,
   mergeDirectoryAndRoutesIntoReservables,
+  reservableUnitsToConciergeOpciones,
   type AerialTypeFilter,
 } from '../lib/reservableUnits.ts';
 import { AerialSkyReservationMap } from './AerialSkyReservationMap.tsx';
@@ -320,6 +322,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   const [aerialRadiusKm, setAerialRadiusKm] = useState<number>(10);
   const [aerialDateFilter, setAerialDateFilter] = useState<ReservableDateKey>('today');
   const [aerialShiftFilter, setAerialShiftFilter] = useState<ReservableShiftKey>('all');
+  const [aerialFleetSearchActive, setAerialFleetSearchActive] = useState(false);
   const [activeReservableUnit, setActiveReservableUnit] = useState<ReservableUnit | null>(null);
 
   // SOS modal + persistencia en vivo de auxilio activo
@@ -771,6 +774,16 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       }
     }
 
+    setAerialFleetSearchActive(false);
+    setAerialTypeFilter('all');
+    setAerialShiftFilter('all');
+    setAerialDateFilter('today');
+    const needsRegionalRadius =
+      /\b(urubamba|ollantaytambo|pisac|calca|valle\s*sagrado|machu\s*picchu|puno|chinchero|vinicunca)\b/i.test(
+        q
+      );
+    setAerialRadiusKm(needsRegionalRadius ? 25 : 10);
+
     if (
       !forcedCat &&
       /\b(sprinter|staria|h1|minivan|butaca|butacas|asientos|mapa\s*aereo|sky\s*view|vehiculo\s*completo|bus\s*turistico|bus\s*panoramico|reservar\s*bus|reservar\s*van|reservar\s*sprinter|mapa\s*reservas)\b/i.test(
@@ -778,10 +791,41 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       )
     ) {
       const inferredFilter = inferAerialTypeFilterFromQuery(q);
+      const matchingUnits = aerialUnits.filter((u) => {
+        if (inferredFilter === 'all') return true;
+        if (inferredFilter === 'sprinter_van') return u.type === 'sprinter' || u.type === 'van';
+        return u.type === inferredFilter;
+      });
+      const fleetOptions = reservableUnitsToConciergeOpciones(
+        matchingUnits.length > 0 ? matchingUnits : aerialUnits,
+        directorio
+      );
       setAerialTypeFilter(inferredFilter);
-      setSubTab('BUTACAS');
-      setButacasViewMode('AERIAL');
+      setAerialFleetSearchActive(true);
+      setActiveCategory(
+        inferredFilter === 'hotel'
+          ? 'HOTEL'
+          : inferredFilter === 'service'
+          ? 'TURISMO'
+          : 'TRANSPORTE'
+      );
+      setModoResultado('NEGOCIOS');
+      setRubroSolicitado(
+        inferredFilter === 'hotel'
+          ? 'Hoteles & Suites · Mapa Aéreo'
+          : inferredFilter === 'bus'
+          ? 'Buses Turísticos · Mapa Aéreo'
+          : 'Sprinter, Van, Bus & Hoteles · Mapa Aéreo'
+      );
+      setOpciones(fleetOptions);
+      setRegistrosRubroNoEspecificado([]);
+      setAlternativasOtrosRubros([]);
+      setOficioNormalizado(null);
+      setConciergeMode('CATALOG');
       setLastTranscript(q);
+      if (!silent) {
+        scrollToResults();
+      }
       const ms = Math.max(1, Math.round(performance.now() - t0));
       setLastResponseMs(ms);
       const msg =
@@ -943,8 +987,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     setSelectedCatalogKey(null);
     setActiveCategory(effectiveRubro);
     if (effectiveRubro === 'TURISMO') {
-      const wantsDirectoryMap = /\b(solo agencias|solo guias|directorio|mapa agencias)\b/i.test(q);
-      setTourismViewMode(wantsDirectoryMap ? 'MAPA_AGENCIAS' : 'COMPOSITOR');
+      const wantsCompositor = /\b(travel\s*compositor|armar\s*paquete|itinerario|multi.?destino)\b/i.test(q);
+      setTourismViewMode(wantsCompositor ? 'COMPOSITOR' : 'MAPA_AGENCIAS');
     }
     setConciergeMode('CATALOG');
     if (!silent) {
@@ -1007,8 +1051,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       setModoResultado(nextModo);
       setActiveCategory(returnedCat);
       if (returnedCat === 'TURISMO') {
-        const wantsDirectoryMap = /\b(solo agencias|solo guias|directorio|mapa agencias)\b/i.test(q);
-        setTourismViewMode(wantsDirectoryMap ? 'MAPA_AGENCIAS' : 'COMPOSITOR');
+        const wantsCompositor = /\b(travel\s*compositor|armar\s*paquete|itinerario|multi.?destino)\b/i.test(q);
+        setTourismViewMode(wantsCompositor ? 'COMPOSITOR' : 'MAPA_AGENCIAS');
       }
       setOpciones(safeOpciones);
       setRegistrosRubroNoEspecificado(unspecifiedList);
@@ -1584,6 +1628,22 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     }
   }
 
+  function openReservableOrOption(unit: ReservableUnit) {
+    if (
+      (unit.seats && unit.seats.length > 0) ||
+      (unit.rooms && unit.rooms.length > 0) ||
+      (unit.serviceSlots && unit.serviceSlots.length > 0)
+    ) {
+      setActiveReservableUnit(unit);
+      return;
+    }
+    if (unit.sourceOption) {
+      openCatalogItemOrBusiness(unit.sourceOption);
+      return;
+    }
+    setActiveReservableUnit(unit);
+  }
+
   const switcherItems: SwitcherCardItem[] = [
     {
       id: 'sw-taxi',
@@ -1656,8 +1716,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         setSubTab('CONCIERGE');
         setSelectedRubro('TURISMO');
         setTourismViewMode('COMPOSITOR');
-        setQuery('Paquetes Turísticos · Travel Compositor Cusco');
-        void handleSearch('Paquetes Turísticos Cusco', 'TURISMO');
+        setQuery('Armar paquete turístico Cusco · Travel Compositor');
+        void handleSearch('Armar paquete turístico Cusco Travel Compositor', 'TURISMO');
       },
     },
     {
@@ -1942,9 +2002,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    setAerialTypeFilter('all');
-                    setButacasViewMode('AERIAL');
-                    setSubTab('BUTACAS');
+                    setQuery('Mapa Aéreo · Sprinter, Van, Bus & Hoteles');
+                    void handleSearch('mapa aereo sprinter van bus hoteles');
                   }}
                   className="min-h-[44px] px-5 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white text-xs font-extrabold inline-flex items-center gap-2 shadow-sm chuspa-tactile-btn"
                 >
@@ -1999,14 +2058,23 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   disponible: b.en_linea === 1,
                 }));
 
+        const taxiAerialUnits = conciergeOpcionesToReservableUnits({
+          opciones: taxiFlipOptions,
+          directorio,
+          servicios: allServicios,
+          baseUnits: aerialUnits,
+          userLat: coords.lat,
+          userLng: coords.lng,
+        });
+
         return (
           <div className="space-y-6">
             {taxiFlipOptions.length > 0 && (
               <GenerativeBentoFlipcards
-                defaultViewMode="FLIPCARD"
-                eyebrow="Dynamic Views Flipcard · Explora Cusco"
+                defaultViewMode="AERIAL_SKY"
+                eyebrow="Mapa Aéreo Sky View · Explora Cusco"
                 title={`Taxis y Movilidad Conectada en Cusco (${taxiFlipOptions.length})`}
-                subtitle="Vista Dynamic Flipcard abierta por defecto. Toca una unidad para ver su ficha y reservar, o cambia a Bento + Mapa, Rollo de Categorías o Cover Flow 3D."
+                subtitle="Mapa Aéreo Sky View & Reserva Visual abierto por defecto. Toca un pin verde para confirmar tu unidad, o cambia a Dynamic Flipcard, Bento + Mapa, Rollo de Categorías o Cover Flow 3D."
                 query={query || 'quiero un taxi'}
                 activeCategory="TRANSPORTE"
                 modoResultado="NEGOCIOS"
@@ -2032,6 +2100,25 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 showCoverFlow={showCoverFlow}
                 onToggleCoverFlow={handleToggleCoverFlow}
                 extraNavPanel={navPanelsNode}
+                aerialMapNode={
+                  <AerialSkyReservationMap
+                    embedded
+                    units={taxiAerialUnits}
+                    userLat={coords.lat}
+                    userLng={coords.lng}
+                    gpsLive={gpsStatus === 'live'}
+                    onRequestGps={requestGps}
+                    typeFilter={aerialTypeFilter}
+                    onChangeTypeFilter={setAerialTypeFilter}
+                    radiusKm={aerialRadiusKm}
+                    onChangeRadiusKm={setAerialRadiusKm}
+                    dateFilter={aerialDateFilter}
+                    onChangeDateFilter={setAerialDateFilter}
+                    shiftFilter={aerialShiftFilter}
+                    onChangeShiftFilter={setAerialShiftFilter}
+                    onOpenUnitModal={openReservableOrOption}
+                  />
+                }
               />
             )}
 
@@ -2146,9 +2233,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    setAerialTypeFilter('all');
-                    setButacasViewMode('AERIAL');
-                    setSubTab('BUTACAS');
+                    setQuery('Mapa Aéreo · Sprinter, Van, Bus & Hoteles');
+                    void handleSearch('mapa aereo sprinter van bus hoteles');
                   }}
                   className="min-h-[40px] px-4 rounded-xl text-xs font-extrabold transition-all bg-[#F6C700] hover:bg-[#E4B800] text-[#041E42] border border-[#D9B000] shadow-xs"
                 >
@@ -2206,44 +2292,80 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 </button>
               </div>
             </div>
-          ) : (
-            <GenerativeBentoFlipcards
-              defaultViewMode="FLIPCARD"
-              eyebrow="Dynamic Views Flipcard · Explora Cusco"
-              title={`${rubroSolicitado || RUBRO_LABELS[activeCategory]} (${opciones.length} ${
-                modoResultado === 'NEGOCIOS' ? 'negocios' : 'opciones'
-              })`}
-              query={query}
-              activeCategory={activeCategory}
-              modoResultado={modoResultado}
-              opciones={opciones.filter(
-                (op) => op.tipo !== 'TAXI' && op.categoria === activeCategory
-              )}
-              directorio={directorio}
-              allServicios={allServicios}
-              userLat={coords.lat}
-              userLng={coords.lng}
-              gpsLive={gpsStatus === 'live'}
-              onRequestGps={requestGps}
-              selectedKey={selectedCatalogKey}
-              onSelectKey={(k) => setSelectedCatalogKey(k)}
-              onOrderOption={(op) => openCatalogItemOrBusiness(op)}
-              onOpenBusinessChat={onOpenBusinessChat}
-              onResetHome={handleResetHome}
-              onQuickPrompt={(promptQ, cat) => {
-                setQuery(promptQ);
-                setSelectedRubro(cat || null);
-                void handleSearch(promptQ, cat);
-              }}
-              showPriceTable={showCatalogPriceTable}
-              onTogglePriceTable={() => setShowCatalogPriceTable((v) => !v)}
-              showRoller={showRoller}
-              onToggleRoller={handleToggleRoller}
-              showCoverFlow={showCoverFlow}
-              onToggleCoverFlow={handleToggleCoverFlow}
-              extraNavPanel={navPanelsNode}
-            />
-          )}
+          ) : (() => {
+            const visibleCatalogOpciones = aerialFleetSearchActive
+              ? opciones
+              : opciones.filter(
+                  (op) => op.tipo !== 'TAXI' && op.categoria === activeCategory
+                );
+            const catalogAerialUnits = aerialFleetSearchActive
+              ? aerialUnits
+              : conciergeOpcionesToReservableUnits({
+                  opciones: visibleCatalogOpciones,
+                  directorio,
+                  servicios: allServicios,
+                  baseUnits: aerialUnits,
+                  userLat: coords.lat,
+                  userLng: coords.lng,
+                });
+
+            return (
+              <GenerativeBentoFlipcards
+                defaultViewMode="AERIAL_SKY"
+                eyebrow="Mapa Aéreo Sky View & Reserva Visual · Explora Cusco"
+                title={`${rubroSolicitado || RUBRO_LABELS[activeCategory]} (${visibleCatalogOpciones.length} ${
+                  modoResultado === 'NEGOCIOS' ? 'negocios' : 'opciones'
+                })`}
+                subtitle="Mapa Aéreo Sky View & Reserva Visual activo por defecto. Toca un pin verde para ver o reservar al instante, o cambia a Dynamic Flipcard, Bento + Mapa, Rollo de Categorías o Cover Flow 3D."
+                query={query}
+                activeCategory={activeCategory}
+                modoResultado={modoResultado}
+                opciones={visibleCatalogOpciones}
+                directorio={directorio}
+                allServicios={allServicios}
+                userLat={coords.lat}
+                userLng={coords.lng}
+                gpsLive={gpsStatus === 'live'}
+                onRequestGps={requestGps}
+                selectedKey={selectedCatalogKey}
+                onSelectKey={(k) => setSelectedCatalogKey(k)}
+                onOrderOption={(op) => openCatalogItemOrBusiness(op)}
+                onOpenBusinessChat={onOpenBusinessChat}
+                onResetHome={handleResetHome}
+                onQuickPrompt={(promptQ, cat) => {
+                  setQuery(promptQ);
+                  setSelectedRubro(cat || null);
+                  void handleSearch(promptQ, cat);
+                }}
+                showPriceTable={showCatalogPriceTable}
+                onTogglePriceTable={() => setShowCatalogPriceTable((v) => !v)}
+                showRoller={showRoller}
+                onToggleRoller={handleToggleRoller}
+                showCoverFlow={showCoverFlow}
+                onToggleCoverFlow={handleToggleCoverFlow}
+                extraNavPanel={navPanelsNode}
+                aerialMapNode={
+                  <AerialSkyReservationMap
+                    embedded
+                    units={catalogAerialUnits}
+                    userLat={coords.lat}
+                    userLng={coords.lng}
+                    gpsLive={gpsStatus === 'live'}
+                    onRequestGps={requestGps}
+                    typeFilter={aerialTypeFilter}
+                    onChangeTypeFilter={setAerialTypeFilter}
+                    radiusKm={aerialRadiusKm}
+                    onChangeRadiusKm={setAerialRadiusKm}
+                    dateFilter={aerialDateFilter}
+                    onChangeDateFilter={setAerialDateFilter}
+                    shiftFilter={aerialShiftFilter}
+                    onChangeShiftFilter={setAerialShiftFilter}
+                    onOpenUnitModal={openReservableOrOption}
+                  />
+                }
+              />
+            );
+          })()}
 
           {/* Regla 4: Registros con rubro no especificado (separados y claramente etiquetados) */}
           {registrosRubroNoEspecificado.length > 0 && (
