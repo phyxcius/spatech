@@ -4,7 +4,9 @@ import {
   ArrowLeft,
   ArrowLeftRight,
   BadgeCheck,
+  BedDouble,
   CarFront,
+  Compass,
   Hotel,
   Image as ImageIcon,
   MapPin,
@@ -12,6 +14,8 @@ import {
   Mic,
   MicOff,
   Pill,
+  Plane,
+  PlaneLanding,
   Plus,
   Send,
   ShieldAlert,
@@ -101,7 +105,8 @@ import { ClockTextRollerBox, type RollerTargetTab } from './ClockTextRollerBox.t
 import { RevolutSwitcherBar, type SwitcherCardItem } from './RevolutMerchantSwitcher.tsx';
 import { DynamicRubroFields, PerforatedTicketSummary } from './DynamicRubroFields.tsx';
 import { TaxiInDriveFlow } from './TaxiInDriveFlow.tsx';
-import { TravelCompositorCusco } from './TravelCompositorCusco.tsx';
+import { BookingCuscoHub } from './BookingCuscoHub.tsx';
+import type { BookingPillarTab } from '../lib/bookingTourismCatalog.ts';
 import {
   YapePlinTransferCheckoutBox,
   type NegocioPagoInfo,
@@ -127,6 +132,7 @@ interface ClientPortalProps {
 
 type ClientTab =
   | 'CONCIERGE'
+  | 'BOOKING_HUB'
   | 'DIVISAS'
   | 'BUTACAS'
   | 'BODEGA'
@@ -178,6 +184,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       const saved = window.sessionStorage.getItem('lachuspa_client_subtab_v1');
       if (
         saved === 'CONCIERGE' ||
+        saved === 'BOOKING_HUB' ||
         saved === 'DIVISAS' ||
         saved === 'BUTACAS' ||
         saved === 'BODEGA' ||
@@ -192,6 +199,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     }
     return 'CONCIERGE';
   });
+  const [bookingInitialTab, setBookingInitialTab] = useState<BookingPillarTab>('ALOJAMIENTO');
+  const [bookingTabSeq, setBookingTabSeq] = useState(0);
+  const [bookingInitialQuery, setBookingInitialQuery] = useState<string>('');
   const [conciergeMode, setConciergeMode] = useState<ConciergeMode>('SPHERE_IDLE');
   const [sphereExpanded, setSphereExpanded] = useState(false);
   const [geminiLiveMode, setGeminiLiveMode] = useState(false);
@@ -769,6 +779,39 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     );
   }
 
+  function openBookingHubTab(pillar: BookingPillarTab, customQuery = '') {
+    playArcadeMenuConfirm();
+    const friendlyTitle =
+      pillar === 'ALOJAMIENTO'
+        ? 'Alojamiento Cusco'
+        : pillar === 'VUELOS'
+        ? 'Vuelos LIM ↔ CUZ'
+        : pillar === 'COCHES'
+        ? 'Alquiler de coches Cusco'
+        : pillar === 'ATRACCIONES'
+        ? 'Atracciones & Paquetes Cusco'
+        : 'Traslados Aeropuerto CUZ';
+    const cleanQ = customQuery.startsWith('booking:') ? '' : customQuery;
+    setLastTranscript(cleanQ || friendlyTitle);
+    setQuery(cleanQ);
+    setBookingInitialTab(pillar);
+    setBookingTabSeq((n) => n + 1);
+    setBookingInitialQuery(cleanQ);
+    setSubTab('BOOKING_HUB');
+    setReplyText(
+      pillar === 'ALOJAMIENTO'
+        ? 'Buscador de Alojamiento estilo Booking en Cusco y Valle Sagrado listo.'
+        : pillar === 'VUELOS'
+        ? 'Comparador de Vuelos LIM ↔ CUZ con selección de asientos y XCover listo.'
+        : pillar === 'COCHES'
+        ? 'Alquiler de Coches y 4x4 desde el Aeropuerto de Cusco listo.'
+        : pillar === 'ATRACCIONES'
+        ? 'Catálogo de Atracciones, Machu Picchu y Armador de Paquetes a Medida listo.'
+        : 'Traslados privados Aeropuerto CUZ, Ollantaytambo y hoteles listo.'
+    );
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   async function handleSearch(customQuery?: string, forcedCat?: Rubro, silent = false) {
     const t0 = performance.now();
     const q = (customQuery ?? query).trim();
@@ -780,6 +823,29 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         window.speechSynthesis.resume();
       } catch {
         // ignore
+      }
+    }
+
+    if (!forcedCat) {
+      if (/\b(booking:vuelos|vuelo|vuelos|avion|avión|aerolinea|latam|sky\s*airline|jetsmart|boletos?\s*aereos?)\b/i.test(q)) {
+        openBookingHubTab('VUELOS', q);
+        return;
+      }
+      if (/\b(booking:coches|alquiler\s*de\s*coches?|alquiler\s*de\s*autos?|alquilar\s*(un\s*)?(coche|auto|carro|camioneta|4x4)|rent\s*a\s*car)\b/i.test(q)) {
+        openBookingHubTab('COCHES', q);
+        return;
+      }
+      if (/\b(booking:traslados|traslado|traslados|transfer\s*aeropuerto|shuttle\s*aeropuerto)\b/i.test(q)) {
+        openBookingHubTab('TRASLADOS', q);
+        return;
+      }
+      if (/\b(booking:atracciones|atracciones|cosas\s*que\s*hacer|armar\s*paquete|paquete\s*a\s*medida)\b/i.test(q)) {
+        openBookingHubTab('ATRACCIONES', q);
+        return;
+      }
+      if (/\b(booking:alojamiento|buscar\s*alojamiento|booking\s*hotel)\b/i.test(q)) {
+        openBookingHubTab('ALOJAMIENTO', q);
+        return;
       }
     }
 
@@ -1760,20 +1826,54 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       },
     },
     {
+      id: 'sw-alojamiento',
+      eyebrow: 'Booking Cusco',
+      title: 'Alojamiento',
+      subtitle: 'Casonas, hoteles y habitaciones',
+      metric: 'Ofertas -15%',
+      active: subTab === 'BOOKING_HUB' && bookingInitialTab === 'ALOJAMIENTO',
+      icon: <BedDouble className="w-4 h-4" />,
+      onClick: () => openBookingHubTab('ALOJAMIENTO'),
+    },
+    {
+      id: 'sw-vuelos',
+      eyebrow: 'Vuelos Perú',
+      title: 'Vuelos LIM ↔ CUZ',
+      subtitle: 'Sky, LATAM y asientos',
+      metric: 'Desde S/ 148',
+      active: subTab === 'BOOKING_HUB' && bookingInitialTab === 'VUELOS',
+      icon: <Plane className="w-4 h-4" />,
+      onClick: () => openBookingHubTab('VUELOS'),
+    },
+    {
+      id: 'sw-coches',
+      eyebrow: 'Rent a Car',
+      title: 'Alquiler de coches',
+      subtitle: '4x4, SUVs y vans en Cusco',
+      metric: 'Alamo · Sixt',
+      active: subTab === 'BOOKING_HUB' && bookingInitialTab === 'COCHES',
+      icon: <CarFront className="w-4 h-4" />,
+      onClick: () => openBookingHubTab('COCHES'),
+    },
+    {
       id: 'sw-turismo',
-      eyebrow: 'Travel Compositor',
-      title: 'Paquetes & Machu Picchu',
-      subtitle: 'Arma tu ruta Cusco o elige guía',
-      metric: 'Armar viaje',
-      active: subTab === 'CONCIERGE' && conciergeMode === 'CATALOG' && activeCategory === 'TURISMO',
-      icon: <Sparkles className="w-4 h-4" />,
-      onClick: () => {
-        setSubTab('CONCIERGE');
-        setSelectedRubro('TURISMO');
-        setTourismViewMode('COMPOSITOR');
-        setQuery('Armar paquete turístico Cusco · Travel Compositor');
-        void handleSearch('Armar paquete turístico Cusco Travel Compositor', 'TURISMO');
-      },
+      eyebrow: 'Tours & Paquetes',
+      title: 'Atracciones & Machu Picchu',
+      subtitle: 'Tours y Arma tu Paquete',
+      metric: '3,686 planes',
+      active: subTab === 'BOOKING_HUB' && bookingInitialTab === 'ATRACCIONES',
+      icon: <Compass className="w-4 h-4" />,
+      onClick: () => openBookingHubTab('ATRACCIONES'),
+    },
+    {
+      id: 'sw-traslados',
+      eyebrow: 'Aeropuerto & Estación',
+      title: 'Traslados VIP',
+      subtitle: 'CUZ, Plaza y Ollantaytambo',
+      metric: 'Desde S/ 32',
+      active: subTab === 'BOOKING_HUB' && bookingInitialTab === 'TRASLADOS',
+      icon: <PlaneLanding className="w-4 h-4" />,
+      onClick: () => openBookingHubTab('TRASLADOS'),
     },
     {
       id: 'sw-oficios',
@@ -2086,6 +2186,71 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   <span>Explorar Servicios</span>
                 </button>
               </div>
+
+              {/* Acceso directo a los 5 Pilares del Turismo Cusco (estilo Booking Luxury Andino) */}
+              <div className="pt-3 border-t border-[#E2D9C6]/70 dark:border-[#C8AE5E]/20 space-y-2.5">
+                <p className="text-[10px] font-extrabold uppercase tracking-[0.18em] text-[#8C7330] dark:text-[#C8AE5E]">
+                  Super-App Turismo Cusco · Menú Principal
+                </p>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  {(
+                    [
+                      {
+                        id: 'ALOJAMIENTO' as BookingPillarTab,
+                        label: 'Alojamiento',
+                        sub: 'Hoteles & Casas',
+                        icon: <BedDouble className="w-4 h-4" />,
+                      },
+                      {
+                        id: 'VUELOS' as BookingPillarTab,
+                        label: 'Vuelos',
+                        sub: 'LIM ↔ CUZ',
+                        icon: <Plane className="w-4 h-4" />,
+                      },
+                      {
+                        id: 'COCHES' as BookingPillarTab,
+                        label: 'Alquiler coches',
+                        sub: '4x4 & SUV',
+                        icon: <CarFront className="w-4 h-4" />,
+                      },
+                      {
+                        id: 'ATRACCIONES' as BookingPillarTab,
+                        label: 'Atracciones',
+                        sub: 'Machu Picchu & Paquetes',
+                        icon: <Compass className="w-4 h-4" />,
+                      },
+                      {
+                        id: 'TRASLADOS' as BookingPillarTab,
+                        label: 'Traslados',
+                        sub: 'Aeropuerto & VIP',
+                        icon: <PlaneLanding className="w-4 h-4" />,
+                      },
+                    ] as const
+                  ).map((item, idx) => (
+                    <motion.button
+                      key={item.id}
+                      type="button"
+                      initial={{ opacity: 0, y: 12 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ type: 'spring', stiffness: 320, damping: 24, delay: idx * 0.04 }}
+                      onClick={() => openBookingHubTab(item.id)}
+                      className="min-h-[58px] p-2.5 rounded-2xl border border-[#C8AE5E]/40 bg-white/85 dark:bg-[#141E16]/90 hover:border-[#F6C700] text-left flex flex-col justify-between gap-1 shadow-xs sf-arcade-btn"
+                    >
+                      <span className="w-7 h-7 rounded-lg bg-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:text-white flex items-center justify-center">
+                        {item.icon}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-extrabold text-[#041E42] dark:text-white truncate">
+                          {item.label}
+                        </p>
+                        <p className="text-[10px] text-[#4F5B69] dark:text-[#C8CFC4] truncate">
+                          {item.sub}
+                        </p>
+                      </div>
+                    </motion.button>
+                  ))}
+                </div>
+              </div>
             </div>
             <AnimatePresence>{navPanelsNode}</AnimatePresence>
           </div>
@@ -2287,7 +2452,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                       : 'bg-white dark:bg-[#1B271D] text-[#4F5B69] dark:text-[#D5D1C5] border border-[#D5CBB8] dark:border-white/15 hover:border-[#041E42]'
                   }`}
                 >
-                  Travel Compositor · Armar Paquete Cusco
+                  Atracciones &amp; Armar Paquete Cusco
                 </button>
                 <button
                   type="button"
@@ -2313,22 +2478,30 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               </div>
               <span className="text-[11px] font-semibold text-[#8C7330] dark:text-[#C8AE5E] px-2">
                 {tourismViewMode === 'COMPOSITOR'
-                  ? 'Motor multidestino + perfil de altura Cusco'
+                  ? 'Catálogo estilo Booking + Arma tu paquete a medida'
                   : 'Explorando operadores conectados en GPS'}
               </span>
             </div>
           )}
 
           {activeCategory === 'TURISMO' && tourismViewMode === 'COMPOSITOR' ? (
-            <TravelCompositorCusco
-              directorio={directorio}
-              allServicios={allServicios}
-              customerDoc={sharedCustomerDoc}
+            <BookingCuscoHub
+              initialTab="ATRACCIONES"
               initialQuery={query}
+              directorio={directorio}
+              aerialUnits={aerialUnits}
+              customerDoc={sharedCustomerDoc}
               onCustomerDocVerified={handleSharedDocSynced}
+              onRequestIdentityGate={onRequestIdentityGate}
               onOrderCreated={onOrderCreated}
-              onOpenBusinessChat={onOpenBusinessChat}
-              onSwitchToDirectoryMap={() => setTourismViewMode('MAPA_AGENCIAS')}
+              onOpenSkyMap={(typeF, roomF) => {
+                if (typeF) setAerialTypeFilter(typeF);
+                if (roomF) setAerialRoomFilter(roomF);
+                setButacasViewMode('AERIAL');
+                setSubTab('BUTACAS');
+              }}
+              onBackHome={handleResetHome}
+              speakReplies={speakReplies}
             />
           ) : opciones.length === 0 ? (
             <div className="rounded-2xl border border-[#C8AE5E]/50 dark:border-[#C8AE5E]/35 bg-white dark:bg-[#141E16] p-7 sm:p-9 text-center space-y-3 chuspa-google-border">
@@ -2600,6 +2773,29 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         </section>
       )}
       </div>
+
+      {/* SUBVISTA: SUPER-APP TURISMO BOOKING CUSCO (5 PILARES) */}
+      {subTab === 'BOOKING_HUB' && (
+        <BookingCuscoHub
+          initialTab={bookingInitialTab}
+          initialTabSeq={bookingTabSeq}
+          initialQuery={bookingInitialQuery}
+          directorio={directorio}
+          aerialUnits={aerialUnits}
+          customerDoc={sharedCustomerDoc}
+          onCustomerDocVerified={handleSharedDocSynced}
+          onRequestIdentityGate={onRequestIdentityGate}
+          onOrderCreated={onOrderCreated}
+          onOpenSkyMap={(typeF, roomF) => {
+            if (typeF) setAerialTypeFilter(typeF);
+            if (roomF) setAerialRoomFilter(roomF);
+            setButacasViewMode('AERIAL');
+            setSubTab('BUTACAS');
+          }}
+          onBackHome={handleResetHome}
+          speakReplies={speakReplies}
+        />
+      )}
 
       {/* SUBVISTA: DIVISAS */}
       {subTab === 'DIVISAS' && (

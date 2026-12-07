@@ -2,7 +2,9 @@ import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
   BadgeCheck,
+  BedDouble,
   Briefcase,
+  CarFront,
   Compass,
   Grid,
   Home,
@@ -10,6 +12,8 @@ import {
   MapPinned,
   MessageCircle,
   Moon,
+  Plane,
+  PlaneLanding,
   Shield,
   Siren,
   Sun,
@@ -626,6 +630,46 @@ function AppContent({
     },
     {
       id: 'CONCIERGE',
+      label: 'Alojamiento · Hoteles Cusco',
+      desc: 'Buscador estilo Booking, fechas flexibles y pago al llegar',
+      icon: <BedDouble className="w-5 h-5 text-[#041E42]" />,
+      accent: 'bg-[#F6C700]',
+      onClick: () => handleOpenConciergeQuery('booking:alojamiento'),
+    },
+    {
+      id: 'CONCIERGE',
+      label: 'Vuelos · LIM ↔ CUZ',
+      desc: 'Sky, LATAM, selección de asientos y cobertura XCover',
+      icon: <Plane className="w-5 h-5 text-white" />,
+      accent: 'bg-[#1D56F0]',
+      onClick: () => handleOpenConciergeQuery('booking:vuelos'),
+    },
+    {
+      id: 'CONCIERGE',
+      label: 'Alquiler de coches · 4x4',
+      desc: 'Alamo, Sixt, Avis y vans en Aeropuerto CUZ',
+      icon: <CarFront className="w-5 h-5 text-white" />,
+      accent: 'bg-[#041E42]',
+      onClick: () => handleOpenConciergeQuery('booking:coches'),
+    },
+    {
+      id: 'CONCIERGE',
+      label: 'Atracciones & Machu Picchu',
+      desc: 'Tours Cusco y Armador de Paquetes a Medida',
+      icon: <Compass className="w-5 h-5 text-white" />,
+      accent: 'bg-[#16A34A]',
+      onClick: () => handleOpenConciergeQuery('booking:atracciones'),
+    },
+    {
+      id: 'CONCIERGE',
+      label: 'Traslados Aeropuerto VIP',
+      desc: 'CUZ, Plaza de Armas y Estación Ollantaytambo',
+      icon: <PlaneLanding className="w-5 h-5 text-white" />,
+      accent: 'bg-[#A6904B]',
+      onClick: () => handleOpenConciergeQuery('booking:traslados'),
+    },
+    {
+      id: 'CONCIERGE',
       label: 'Mapa Aéreo · Reservas',
       desc: 'Sprinter, H1, Staria, Bus, Hoteles y Tours en mapa Sky View',
       icon: <MapPin className="w-5 h-5 text-[#041E42]" />,
@@ -743,6 +787,41 @@ function AppContent({
           },
         ]
       : []),
+    {
+      id: 'sb-alojamiento',
+      label: 'Alojamiento Cusco',
+      icon: <BedDouble className="w-4 h-4 shrink-0" />,
+      active: false,
+      onClick: () => handleOpenConciergeQuery('booking:alojamiento'),
+    },
+    {
+      id: 'sb-vuelos',
+      label: 'Vuelos LIM ↔ CUZ',
+      icon: <Plane className="w-4 h-4 shrink-0" />,
+      active: false,
+      onClick: () => handleOpenConciergeQuery('booking:vuelos'),
+    },
+    {
+      id: 'sb-coches',
+      label: 'Alquiler de coches',
+      icon: <CarFront className="w-4 h-4 shrink-0" />,
+      active: false,
+      onClick: () => handleOpenConciergeQuery('booking:coches'),
+    },
+    {
+      id: 'sb-atracciones',
+      label: 'Atracciones & Paquetes',
+      icon: <Compass className="w-4 h-4 shrink-0" />,
+      active: false,
+      onClick: () => handleOpenConciergeQuery('booking:atracciones'),
+    },
+    {
+      id: 'sb-traslados',
+      label: 'Traslados Aeropuerto',
+      icon: <PlaneLanding className="w-4 h-4 shrink-0" />,
+      active: false,
+      onClick: () => handleOpenConciergeQuery('booking:traslados'),
+    },
     {
       id: 'sb-aerial-map',
       label: 'Mapa Aéreo · Reservas',
@@ -1132,6 +1211,62 @@ function AppContent({
 
       <GlowingNotificationCardHost />
 
+      {/* Cinta de Menú Principal Turismo Cusco (Alojamiento · Vuelos · Coches · Atracciones · Traslados) */}
+      {userSession && (
+        <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-2.5">
+          <nav
+            aria-label="Menú principal turismo Cusco"
+            className="flex items-center gap-2 overflow-x-auto pb-1 chuspa-edge-scroll"
+          >
+            {[
+              {
+                id: 'top-alojamiento',
+                label: 'Alojamiento',
+                icon: <BedDouble className="w-3.5 h-3.5" />,
+                q: 'booking:alojamiento',
+              },
+              {
+                id: 'top-vuelos',
+                label: 'Vuelos',
+                icon: <Plane className="w-3.5 h-3.5" />,
+                q: 'booking:vuelos',
+              },
+              {
+                id: 'top-coches',
+                label: 'Alquiler de coches',
+                icon: <CarFront className="w-3.5 h-3.5" />,
+                q: 'booking:coches',
+              },
+              {
+                id: 'top-atracciones',
+                label: 'Atracciones & Paquetes',
+                icon: <Compass className="w-3.5 h-3.5" />,
+                q: 'booking:atracciones',
+              },
+              {
+                id: 'top-traslados',
+                label: 'Traslados',
+                icon: <PlaneLanding className="w-3.5 h-3.5" />,
+                q: 'booking:traslados',
+              },
+            ].map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => {
+                  playArcadeMenuConfirm();
+                  handleOpenConciergeQuery(item.q);
+                }}
+                className="min-h-[38px] px-3.5 rounded-full glass-card-interactive border border-[#C8AE5E]/40 text-xs font-extrabold text-[#041E42] dark:text-[#F6C700] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 hover:border-[#F6C700] sf-arcade-btn"
+              >
+                {item.icon}
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </nav>
+        </div>
+      )}
+
       {/* Layout Principal: Sidebar Glassmorphism (Desktop) + Contenido Principal */}
       <div
         className={`flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-4 flex items-start gap-6 ${
@@ -1312,10 +1447,10 @@ function AppContent({
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="p-4 grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[70vh] overflow-y-auto chuspa-edge-scroll">
                 {centerHubModules.map((mod, idx) => (
                   <motion.button
-                    key={mod.id}
+                    key={`${mod.id}-${mod.label}`}
                     type="button"
                     initial={{ opacity: 0, x: idx % 2 === 0 ? -24 : 24 }}
                     animate={{ opacity: 1, x: 0 }}

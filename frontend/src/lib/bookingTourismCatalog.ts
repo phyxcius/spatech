@@ -1,0 +1,1601 @@
+import cuscoHotelLobbyImg from '../assets/images/cusco_hotel_card_1796238084694.jpg';
+import cuscoRoomBathroomImg from '../assets/images/cusco_room_bathroom_1796613337866.jpg';
+import cuscoRoomDoubleImg from '../assets/images/cusco_room_double_1796613338890.jpg';
+import cuscoRoomMatrimonialImg from '../assets/images/cusco_room_matrimonial_1796613337344.jpg';
+import cuscoRoomStandardImg from '../assets/images/cusco_room_standard_1796613338017.jpg';
+import cuscoRoomSuiteImg from '../assets/images/cusco_room_suite_1796613337387.jpg';
+import cuscoTaxiImg from '../assets/images/cusco_taxi_card_1796238085176.jpg';
+import cuscoGastronomyImg from '../assets/images/cusco_gastronomy_card_1796238083468.jpg';
+import cuscoArcoImg from '../assets/images/cusco_arco_welcome.jpg';
+import type { DirectorioNegocio, ReservableUnit, Rubro } from '../types.ts';
+
+export type BookingPillarTab =
+  | 'ALOJAMIENTO'
+  | 'VUELOS'
+  | 'COCHES'
+  | 'ATRACCIONES'
+  | 'TRASLADOS';
+
+export const BOOKING_IMAGES = {
+  hotelLobby: cuscoHotelLobbyImg,
+  roomDouble: cuscoRoomDoubleImg,
+  roomMatrimonial: cuscoRoomMatrimonialImg,
+  roomSuite: cuscoRoomSuiteImg,
+  roomStandard: cuscoRoomStandardImg,
+  roomBathroom: cuscoRoomBathroomImg,
+  taxi: cuscoTaxiImg,
+  gastronomy: cuscoGastronomyImg,
+  cuscoArco: cuscoArcoImg,
+  machuPicchu: './assets/travel/machu_picchu_hero.jpg',
+  vinicunca: './assets/travel/vinicunca_rainbow.jpg',
+  valleSagrado: './assets/travel/valle_sagrado.jpg',
+  sanBlas: './assets/travel/cusco_sanblas.jpg',
+  humantay: './assets/travel/laguna_humantay.jpg',
+} as const;
+
+export const BOOKING_PILLAR_META: Array<{
+  id: BookingPillarTab;
+  label: string;
+  shortLabel: string;
+  eyebrow: string;
+  desc: string;
+  badge: string;
+}> = [
+  {
+    id: 'ALOJAMIENTO',
+    label: 'Alojamiento',
+    shortLabel: 'Alojamiento',
+    eyebrow: 'Hoteles & Casonas Cusco',
+    desc: 'Reserva ahora, paga en el alojamiento y compara precios.',
+    badge: 'Ofertas -15%',
+  },
+  {
+    id: 'VUELOS',
+    label: 'Vuelos',
+    shortLabel: 'Vuelos',
+    eyebrow: 'LIM ↔ CUZ y Rutas Perú',
+    desc: 'Compara Sky Airline, LATAM y elige asiento con XCover.',
+    badge: 'Directos CUZ',
+  },
+  {
+    id: 'COCHES',
+    label: 'Alquiler de coches',
+    shortLabel: 'Coches',
+    eyebrow: 'Rent a Car & 4x4 Cusco',
+    desc: 'Camionetas, SUVs y vans desde el Aeropuerto Velasco Astete.',
+    badge: 'Alamo · Sixt',
+  },
+  {
+    id: 'ATRACCIONES',
+    label: 'Atracciones',
+    shortLabel: 'Atracciones',
+    eyebrow: 'Tours, Tren & Arma tu Paquete',
+    desc: 'Machu Picchu, Montaña 7 Colores y tu paquete a medida.',
+    badge: '3,686 experiencias',
+  },
+  {
+    id: 'TRASLADOS',
+    label: 'Traslados',
+    shortLabel: 'Traslados',
+    eyebrow: 'Aeropuerto, Estaciones & VIP',
+    desc: 'Seguimiento de vuelo, conductor privado y cancelación 24h.',
+    badge: 'Desde S/ 32',
+  },
+];
+
+// ============================================================================
+// 1. ALOJAMIENTO (CATÁLOGO ESTILO BOOKING ADAPTADO A CUSCO LUXURY ANDINO)
+// ============================================================================
+export interface BookingHotelRoomOption {
+  id: string;
+  name: string;
+  roomType: 'Estándar' | 'Doble' | 'Matrimonial' | 'Suite';
+  sizeM2: number;
+  guests: number;
+  bedLabel: string;
+  breakfastIncluded: boolean;
+  freeCancellation: boolean;
+  noPrepayment: boolean;
+  noCardNeeded: boolean;
+  unitsLeft: number;
+  originalPricePen: number;
+  pricePen: number;
+  highlights: string[];
+  photo: string;
+}
+
+export interface BookingHotelReview {
+  id: string;
+  guestName: string;
+  country: string;
+  score: number;
+  comment: string;
+  stayType: string;
+}
+
+export interface BookingHotelProperty {
+  id: string;
+  negocioId: number;
+  name: string;
+  city: 'Cuzco' | 'Urubamba' | 'Aguas Calientes' | 'Lima' | 'Arequipa';
+  zone: string;
+  address: string;
+  distanceCenterLabel: string;
+  stars: number;
+  score: number;
+  scoreLabel: string;
+  reviewCount: number;
+  isNewOnPlatform?: boolean;
+  discountBadge?: string;
+  geniusBadge?: string;
+  lat: number;
+  lng: number;
+  photos: string[];
+  subScores: {
+    ubicacion: number;
+    limpieza: number;
+    comodidad: number;
+    personal: number;
+    calidadPrecio: number;
+  };
+  amenities: string[];
+  description: string;
+  nearbyLandmarks: Array<{ name: string; distance: string; mode: 'A pie' | 'En coche' }>;
+  reviews: BookingHotelReview[];
+  rooms: BookingHotelRoomOption[];
+  linkedUnitId?: string;
+}
+
+export const PERU_DISCOVER_CITIES = [
+  {
+    city: 'Cuzco' as const,
+    properties: 2131,
+    avgPricePen: 165,
+    tagline: 'Capital Imperial · Plaza de Armas & San Blas',
+    photo: BOOKING_IMAGES.sanBlas,
+  },
+  {
+    city: 'Urubamba' as const,
+    properties: 318,
+    avgPricePen: 290,
+    tagline: 'Valle Sagrado de los Incas · Clima templado',
+    photo: BOOKING_IMAGES.valleSagrado,
+  },
+  {
+    city: 'Aguas Calientes' as const,
+    properties: 194,
+    avgPricePen: 245,
+    tagline: 'Machu Picchu Pueblo · Base hacia la ciudadela',
+    photo: BOOKING_IMAGES.machuPicchu,
+  },
+  {
+    city: 'Lima' as const,
+    properties: 3240,
+    avgPricePen: 195,
+    tagline: 'Miraflores, Barranco & Hub Internacional',
+    photo: BOOKING_IMAGES.hotelLobby,
+  },
+  {
+    city: 'Arequipa' as const,
+    properties: 865,
+    avgPricePen: 158,
+    tagline: 'Ciudad Blanca · Sillar y Cañón del Colca',
+    photo: BOOKING_IMAGES.cuscoArco,
+  },
+];
+
+export const BOOKING_HOTELS_CATALOG: BookingHotelProperty[] = [
+  {
+    id: 'hotel-anki-cusco',
+    negocioId: 4,
+    name: 'Casa ANKI Hotel Boutique Cusco',
+    city: 'Cuzco',
+    zone: 'Centro Histórico · Plaza de Armas',
+    address: 'Calle Triunfo 348, Cusco',
+    distanceCenterLabel: 'A 250 m del centro de Cuzco',
+    stars: 4,
+    score: 9.1,
+    scoreLabel: 'Fantástico',
+    reviewCount: 412,
+    discountBadge: 'Oferta Fin de Semana · -18%',
+    geniusBadge: 'Luxury Andino',
+    lat: -13.5162,
+    lng: -71.9765,
+    photos: [
+      BOOKING_IMAGES.hotelLobby,
+      BOOKING_IMAGES.roomDouble,
+      BOOKING_IMAGES.roomMatrimonial,
+      BOOKING_IMAGES.roomBathroom,
+      BOOKING_IMAGES.sanBlas,
+      BOOKING_IMAGES.roomSuite,
+    ],
+    subScores: {
+      ubicacion: 9.7,
+      limpieza: 9.3,
+      comodidad: 9.0,
+      personal: 9.4,
+      calidadPrecio: 8.9,
+    },
+    amenities: [
+      'Wi-Fi gratis de alta velocidad',
+      'Desayuno buffet andino incluido',
+      'Sistema de oxígeno O2 en habitaciones',
+      'Recepción 24 horas & resguardo de maletas',
+      'Mate de coca y muña ilimitado',
+      'Traslado privado al aeropuerto disponible',
+    ],
+    description:
+      'Casona colonial restaurada sobre basamentos incas originales a dos cuadras de la Plaza de Armas. Pensada para viajeros exigentes que buscan descanso térmico, oxigenación asistida contra la altura y atención personalizada.',
+    nearbyLandmarks: [
+      { name: 'Plaza de Armas del Cusco', distance: '250 m', mode: 'A pie' },
+      { name: 'Piedra de los 12 Ángulos', distance: '120 m', mode: 'A pie' },
+      { name: 'Barrio de San Blas', distance: '380 m', mode: 'A pie' },
+      { name: 'Qorikancha (Templo del Sol)', distance: '650 m', mode: 'A pie' },
+      { name: 'Estación San Pedro / Wanchaq', distance: '9 min', mode: 'En coche' },
+      { name: 'Aeropuerto Int. Velasco Astete (CUZ)', distance: '16 min', mode: 'En coche' },
+    ],
+    reviews: [
+      {
+        id: 'rev-1',
+        guestName: 'Lucía Fernández',
+        country: 'España',
+        score: 9.4,
+        stayType: 'Viaje en pareja · Habitación Doble',
+        comment: 'Ubicación inmejorable, camas comodísimas y la calefacción radiante hace toda la diferencia en las noches de Cusco.',
+      },
+      {
+        id: 'rev-2',
+        guestName: 'Mateo Rojas',
+        country: 'Chile',
+        score: 9.0,
+        stayType: 'Viaje de aventura · 2 noches',
+        comment: 'Nos guardaron las maletas sin costo mientras fuimos a Machu Picchu y el desayuno desde las 5:00 AM fue clave.',
+      },
+    ],
+    rooms: [
+      {
+        id: 'anki-doble',
+        name: 'Habitación Doble Superior · 2 Camas Twin',
+        roomType: 'Doble',
+        sizeM2: 28,
+        guests: 2,
+        bedLabel: '2 camas individuales amplias',
+        breakfastIncluded: true,
+        freeCancellation: true,
+        noPrepayment: true,
+        noCardNeeded: true,
+        unitsLeft: 2,
+        originalPricePen: 295,
+        pricePen: 242,
+        highlights: ['Desayuno incluido', 'Cancelación gratis', 'Sin pago por adelantado'],
+        photo: BOOKING_IMAGES.roomDouble,
+      },
+      {
+        id: 'anki-matrimonial',
+        name: 'Habitación Matrimonial King con Balcón Inca',
+        roomType: 'Matrimonial',
+        sizeM2: 31,
+        guests: 2,
+        bedLabel: '1 cama King extragrande',
+        breakfastIncluded: true,
+        freeCancellation: true,
+        noPrepayment: true,
+        noCardNeeded: false,
+        unitsLeft: 3,
+        originalPricePen: 340,
+        pricePen: 289,
+        highlights: ['Balcón colonial', 'Oxígeno O2 incluido', 'Sin pago por adelantado'],
+        photo: BOOKING_IMAGES.roomMatrimonial,
+      },
+      {
+        id: 'anki-suite',
+        name: 'Suite Imperial Luxury Andino + Jacuzzi',
+        roomType: 'Suite',
+        sizeM2: 44,
+        guests: 3,
+        bedLabel: '1 cama King + sofá cama lounge',
+        breakfastIncluded: true,
+        freeCancellation: true,
+        noPrepayment: true,
+        noCardNeeded: false,
+        unitsLeft: 1,
+        originalPricePen: 510,
+        pricePen: 435,
+        highlights: ['Tina hidromasaje', 'Late check-out 14:00', 'Transfer de bienvenida'],
+        photo: BOOKING_IMAGES.roomSuite,
+      },
+    ],
+    linkedUnitId: 'hotel-palacio-sanblas',
+  },
+  {
+    id: 'hotel-paccha-cusco',
+    negocioId: 4,
+    name: 'Hotel Cusco La Paccha',
+    city: 'Cuzco',
+    zone: 'Av. El Sol · Centro Histórico',
+    address: 'Av. El Sol 580, Cusco',
+    distanceCenterLabel: 'A 600 m del centro de Cuzco',
+    stars: 3,
+    score: 8.5,
+    scoreLabel: 'Muy bien',
+    reviewCount: 689,
+    discountBadge: 'Oferta Temporada · -15%',
+    lat: -13.5205,
+    lng: -71.9742,
+    photos: [
+      BOOKING_IMAGES.roomStandard,
+      BOOKING_IMAGES.roomDouble,
+      BOOKING_IMAGES.roomBathroom,
+      BOOKING_IMAGES.hotelLobby,
+    ],
+    subScores: {
+      ubicacion: 9.0,
+      limpieza: 8.7,
+      comodidad: 8.4,
+      personal: 8.8,
+      calidadPrecio: 8.9,
+    },
+    amenities: [
+      'Wi-Fi gratis',
+      'Desayuno buffet desde 05:00 AM',
+      'Calefacción en todas las habitaciones',
+      'Servicio a la habitación',
+      'Asistencia médica ante mal de altura',
+    ],
+    description:
+      'A pasos del Qorikancha y sobre la principal avenida de Cusco. Ideal para turistas y viajeros corporativos que buscan excelente relación calidad-precio y acceso rápido a estaciones de tren y tours.',
+    nearbyLandmarks: [
+      { name: 'Qorikancha (Templo del Sol)', distance: '180 m', mode: 'A pie' },
+      { name: 'Plaza de Armas Cusco', distance: '600 m', mode: 'A pie' },
+      { name: 'Centro Artesanal Cusco', distance: '450 m', mode: 'A pie' },
+      { name: 'Aeropuerto Velasco Astete (CUZ)', distance: '12 min', mode: 'En coche' },
+    ],
+    reviews: [
+      {
+        id: 'rev-paccha-1',
+        guestName: 'Andrea Mendoza',
+        country: 'Perú',
+        score: 8.8,
+        stayType: 'Viaje por trabajo · Estándar',
+        comment: 'Excelente conectividad Wi-Fi para reuniones y muy cerca de bancos y casas de cambio.',
+      },
+    ],
+    rooms: [
+      {
+        id: 'paccha-estandar',
+        name: 'Habitación Estándar Confort Cusco',
+        roomType: 'Estándar',
+        sizeM2: 20,
+        guests: 2,
+        bedLabel: '1 cama doble Queen',
+        breakfastIncluded: true,
+        freeCancellation: true,
+        noPrepayment: true,
+        noCardNeeded: true,
+        unitsLeft: 4,
+        originalPricePen: 195,
+        pricePen: 165,
+        highlights: ['No se necesita tarjeta de crédito', 'Sin pago por adelantado', 'Desayuno incluido'],
+        photo: BOOKING_IMAGES.roomStandard,
+      },
+      {
+        id: 'paccha-doble',
+        name: 'Habitación Doble Twin para Viajeros',
+        roomType: 'Doble',
+        sizeM2: 24,
+        guests: 2,
+        bedLabel: '2 camas individuales',
+        breakfastIncluded: true,
+        freeCancellation: true,
+        noPrepayment: true,
+        noCardNeeded: true,
+        unitsLeft: 2,
+        originalPricePen: 225,
+        pricePen: 189,
+        highlights: ['2 camas amplias', 'Cancelación gratis hasta 24h', 'Sin pago por adelantado'],
+        photo: BOOKING_IMAGES.roomDouble,
+      },
+    ],
+  },
+  {
+    id: 'hotel-valle-sagrado-lodge',
+    negocioId: 4,
+    name: 'Tambo del Valle Sagrado Retreat',
+    city: 'Urubamba',
+    zone: 'Urubamba · Valle Sagrado',
+    address: 'Km 68 Carretera Urubamba - Ollantaytambo',
+    distanceCenterLabel: 'A 2.1 km del centro de Urubamba',
+    stars: 5,
+    score: 9.4,
+    scoreLabel: 'Fantástico',
+    reviewCount: 284,
+    isNewOnPlatform: false,
+    discountBadge: 'Escapada Valle · -20%',
+    geniusBadge: 'Colección Oro',
+    lat: -13.3046,
+    lng: -72.1157,
+    photos: [
+      BOOKING_IMAGES.valleSagrado,
+      BOOKING_IMAGES.roomSuite,
+      BOOKING_IMAGES.roomMatrimonial,
+      BOOKING_IMAGES.roomBathroom,
+    ],
+    subScores: {
+      ubicacion: 9.5,
+      limpieza: 9.6,
+      comodidad: 9.6,
+      personal: 9.5,
+      calidadPrecio: 9.0,
+    },
+    amenities: [
+      'Jardines privados frente al río Vilcanota',
+      'Spa Andino & Sauna de eucalipto',
+      'Estación de carga para autos y vans',
+      'Restaurante de cocina novoandina',
+      'Coordinación de trenes desde Ollantaytambo',
+    ],
+    description:
+      'Refugio de lujo a 2,870 m s. n. m. perfecto para aclimatarse sin soroche antes de visitar Machu Picchu. Habitaciones amplias rodeadas de montañas sagradas y huertos orgánicos.',
+    nearbyLandmarks: [
+      { name: 'Estación de Tren Ollantaytambo', distance: '18 min', mode: 'En coche' },
+      { name: 'Salineras de Maras', distance: '20 min', mode: 'En coche' },
+      { name: 'Terrazas de Moray', distance: '26 min', mode: 'En coche' },
+    ],
+    reviews: [
+      {
+        id: 'rev-valle-1',
+        guestName: 'Claire Dubois',
+        country: 'Francia',
+        score: 9.6,
+        stayType: 'Familia · Suite Montaña',
+        comment: 'La vista al despertar hacia las montañas cubiertas de niebla y la cercanía a la estación de tren fueron extraordinarias.',
+      },
+    ],
+    rooms: [
+      {
+        id: 'valle-doble',
+        name: 'Habitación Doble Jardín Andino',
+        roomType: 'Doble',
+        sizeM2: 34,
+        guests: 2,
+        bedLabel: '2 camas Queen Size',
+        breakfastIncluded: true,
+        freeCancellation: true,
+        noPrepayment: true,
+        noCardNeeded: false,
+        unitsLeft: 3,
+        originalPricePen: 410,
+        pricePen: 328,
+        highlights: ['Terraza al jardín', 'Desayuno gourmet', 'Sin pago por adelantado'],
+        photo: BOOKING_IMAGES.roomDouble,
+      },
+      {
+        id: 'valle-suite',
+        name: 'Suite Panorámica Río Vilcanota',
+        roomType: 'Suite',
+        sizeM2: 52,
+        guests: 4,
+        bedLabel: '1 cama King + sala con chimenea',
+        breakfastIncluded: true,
+        freeCancellation: true,
+        noPrepayment: true,
+        noCardNeeded: false,
+        unitsLeft: 2,
+        originalPricePen: 620,
+        pricePen: 495,
+        highlights: ['Chimenea privada', 'Spa 30 min incluido', 'Transfer a estación Ollantaytambo'],
+        photo: BOOKING_IMAGES.roomSuite,
+      },
+    ],
+  },
+  {
+    id: 'hotel-machupicchu-sanctuary',
+    negocioId: 4,
+    name: 'Inkaterra Tierra Machu Picchu Boutique',
+    city: 'Aguas Calientes',
+    zone: 'Aguas Calientes · Junto al río',
+    address: 'Av. Pachacútec 114, Aguas Calientes',
+    distanceCenterLabel: 'A 350 m de la estación Machu Picchu',
+    stars: 4,
+    score: 9.0,
+    scoreLabel: 'Fantástico',
+    reviewCount: 518,
+    discountBadge: 'Nuevo en La Chuspa · -15%',
+    lat: -13.1547,
+    lng: -72.5254,
+    photos: [
+      BOOKING_IMAGES.machuPicchu,
+      BOOKING_IMAGES.roomMatrimonial,
+      BOOKING_IMAGES.roomDouble,
+      BOOKING_IMAGES.roomBathroom,
+    ],
+    subScores: {
+      ubicacion: 9.4,
+      limpieza: 9.1,
+      comodidad: 8.9,
+      personal: 9.2,
+      calidadPrecio: 8.7,
+    },
+    amenities: [
+      'Desayuno para madrugadores desde 04:30 AM',
+      'A 4 minutos a pie de los buses Consettur',
+      'Box lunch para llevar a la ciudadela',
+      'Wi-Fi Starlink alta velocidad',
+    ],
+    description:
+      'Diseñado especialmente para quienes desean tomar los primeros buses hacia Machu Picchu al amanecer. Habitaciones climatizadas con sonido relajante del río Urubamba.',
+    nearbyLandmarks: [
+      { name: 'Estación de Tren PeruRail / Inca Rail', distance: '350 m', mode: 'A pie' },
+      { name: 'Paradero Buses a Machu Picchu', distance: '280 m', mode: 'A pie' },
+      { name: 'Ciudadela Inca Machu Picchu', distance: '25 min', mode: 'En coche' },
+    ],
+    reviews: [
+      {
+        id: 'rev-mp-1',
+        guestName: 'Daniela Ortiz',
+        country: 'Colombia',
+        score: 9.2,
+        stayType: 'Viajeros · Doble',
+        comment: 'Nos prepararon el desayuno a las 4:40 AM antes de abordar el bus al Circuito 2. Servicio impecable.',
+      },
+    ],
+    rooms: [
+      {
+        id: 'mp-doble',
+        name: 'Habitación Doble Selva Alta',
+        roomType: 'Doble',
+        sizeM2: 26,
+        guests: 2,
+        bedLabel: '2 camas Twin confort',
+        breakfastIncluded: true,
+        freeCancellation: true,
+        noPrepayment: true,
+        noCardNeeded: true,
+        unitsLeft: 2,
+        originalPricePen: 290,
+        pricePen: 245,
+        highlights: ['Desayuno 04:30 AM', 'Sin pago por adelantado', 'No se necesita tarjeta'],
+        photo: BOOKING_IMAGES.roomDouble,
+      },
+      {
+        id: 'mp-matrimonial',
+        name: 'Habitación Matrimonial Vista Río Urubamba',
+        roomType: 'Matrimonial',
+        sizeM2: 29,
+        guests: 2,
+        bedLabel: '1 cama King Size',
+        breakfastIncluded: true,
+        freeCancellation: true,
+        noPrepayment: true,
+        noCardNeeded: false,
+        unitsLeft: 3,
+        originalPricePen: 340,
+        pricePen: 289,
+        highlights: ['Balcón al bosque nuboso', 'Cancelación gratis', 'Check-in flexible'],
+        photo: BOOKING_IMAGES.roomMatrimonial,
+      },
+    ],
+  },
+];
+
+// ============================================================================
+// 2. VUELOS (BUSCADOR + RESULTADOS + CHECKOUT 4 PASOS)
+// ============================================================================
+export interface BookingAirportOption {
+  code: string;
+  city: string;
+  name: string;
+  country: string;
+}
+
+export const BOOKING_AIRPORTS: BookingAirportOption[] = [
+  { code: 'LIM', city: 'Lima', name: 'Aeropuerto Int. Jorge Chávez', country: 'Perú' },
+  { code: 'CUZ', city: 'Cuzco', name: 'Aeropuerto Int. Alejandro Velasco Astete', country: 'Perú' },
+  { code: 'AQP', city: 'Arequipa', name: 'Aeropuerto Int. Rodríguez Ballón', country: 'Perú' },
+  { code: 'JUL', city: 'Juliaca / Puno', name: 'Aeropuerto Inca Manco Cápac', country: 'Perú' },
+  { code: 'IQT', city: 'Iquitos', name: 'Aeropuerto C.F. Secada Vignetta', country: 'Perú' },
+  { code: 'SCL', city: 'Santiago', name: 'Aeropuerto Arturo Merino Benítez', country: 'Chile' },
+  { code: 'BOG', city: 'Bogotá', name: 'Aeropuerto El Dorado', country: 'Colombia' },
+  { code: 'MAD', city: 'Madrid', name: 'Aeropuerto Adolfo Suárez Madrid-Barajas', country: 'España' },
+];
+
+export const POPULAR_FLIGHTS_LIST = {
+  nacional: [
+    { from: 'LIM', to: 'CUZ', route: 'Lima a Cuzco', dates: 'Ida y vuelta · 1h 25m', pricePen: 298, photo: BOOKING_IMAGES.cuscoArco },
+    { from: 'AQP', to: 'CUZ', route: 'Arequipa a Cuzco', dates: 'Directo · 1h 05m', pricePen: 265, photo: BOOKING_IMAGES.sanBlas },
+    { from: 'LIM', to: 'AQP', route: 'Lima a Arequipa', dates: 'Ida y vuelta · 1h 30m', pricePen: 279, photo: BOOKING_IMAGES.valleSagrado },
+    { from: 'JUL', to: 'CUZ', route: 'Juliaca (Titicaca) a Cuzco', dates: 'Conexión Andes', pricePen: 315, photo: BOOKING_IMAGES.humantay },
+  ],
+  internacional: [
+    { from: 'SCL', to: 'CUZ', route: 'Santiago a Cuzco', dates: '1 escala vía LIM', pricePen: 980, photo: BOOKING_IMAGES.machuPicchu },
+    { from: 'BOG', to: 'CUZ', route: 'Bogotá a Cuzco', dates: 'Directo / 1 escala', pricePen: 1190, photo: BOOKING_IMAGES.vinicunca },
+    { from: 'MAD', to: 'CUZ', route: 'Madrid a Cuzco', dates: 'Vía Lima (LIM)', pricePen: 3450, photo: BOOKING_IMAGES.hotelLobby },
+  ],
+};
+
+export interface BookingFlightOffer {
+  id: string;
+  airline: 'Sky Airline' | 'LATAM Airlines' | 'JetSMART';
+  airlineCode: 'H2' | 'LA' | 'JA';
+  origin: string;
+  destination: string;
+  departTime: string;
+  arriveTime: string;
+  durationMinutes: number;
+  durationLabel: string;
+  stops: 0 | 1;
+  stopLabel: string;
+  cabinClass: 'Turista' | 'Turista Premium' | 'Business';
+  pricePen: number;
+  roundTripPricePen: number;
+  flexibleUpgradePen: number;
+  tag?: 'Lo mejor' | 'Lo más barato' | 'Directo más barato';
+  baggageIncluded: string;
+  checkedBagPen: number;
+  seatMapOccupied: string[];
+}
+
+export const BOOKING_FLIGHTS_CATALOG: BookingFlightOffer[] = [
+  {
+    id: 'fl-sky-0510',
+    airline: 'Sky Airline',
+    airlineCode: 'H2',
+    origin: 'LIM',
+    destination: 'CUZ',
+    departTime: '05:10',
+    arriveTime: '06:35',
+    durationMinutes: 85,
+    durationLabel: '1h 25m',
+    stops: 0,
+    stopLabel: 'Directo',
+    cabinClass: 'Turista',
+    pricePen: 168,
+    roundTripPricePen: 318,
+    flexibleUpgradePen: 59,
+    tag: 'Lo más barato',
+    baggageIncluded: '1 artículo personal (mochila 45×35×25 cm)',
+    checkedBagPen: 78,
+    seatMapOccupied: ['2A', '2B', '4C', '5D', '6A', '7E', '8F'],
+  },
+  {
+    id: 'fl-latam-0745',
+    airline: 'LATAM Airlines',
+    airlineCode: 'LA',
+    origin: 'LIM',
+    destination: 'CUZ',
+    departTime: '07:45',
+    arriveTime: '09:10',
+    durationMinutes: 85,
+    durationLabel: '1h 25m',
+    stops: 0,
+    stopLabel: 'Directo',
+    cabinClass: 'Turista',
+    pricePen: 215,
+    roundTripPricePen: 405,
+    flexibleUpgradePen: 75,
+    tag: 'Lo mejor',
+    baggageIncluded: '1 artículo personal + equipaje de mano 12 kg',
+    checkedBagPen: 85,
+    seatMapOccupied: ['1A', '1B', '3C', '3D', '4A', '6F', '9B'],
+  },
+  {
+    id: 'fl-jetsmart-1020',
+    airline: 'JetSMART',
+    airlineCode: 'JA',
+    origin: 'LIM',
+    destination: 'CUZ',
+    departTime: '10:20',
+    arriveTime: '11:45',
+    durationMinutes: 85,
+    durationLabel: '1h 25m',
+    stops: 0,
+    stopLabel: 'Directo',
+    cabinClass: 'Turista',
+    pricePen: 179,
+    roundTripPricePen: 339,
+    flexibleUpgradePen: 54,
+    tag: 'Directo más barato',
+    baggageIncluded: '1 artículo personal',
+    checkedBagPen: 74,
+    seatMapOccupied: ['2D', '3A', '5E', '6C', '7B'],
+  },
+  {
+    id: 'fl-latam-1415',
+    airline: 'LATAM Airlines',
+    airlineCode: 'LA',
+    origin: 'LIM',
+    destination: 'CUZ',
+    departTime: '14:15',
+    arriveTime: '15:40',
+    durationMinutes: 85,
+    durationLabel: '1h 25m',
+    stops: 0,
+    stopLabel: 'Directo',
+    cabinClass: 'Turista Premium',
+    pricePen: 312,
+    roundTripPricePen: 590,
+    flexibleUpgradePen: 65,
+    baggageIncluded: 'Equipaje mano 16 kg + bodega 23 kg + asiento delante',
+    checkedBagPen: 0,
+    seatMapOccupied: ['1C', '2B', '4D', '7A'],
+  },
+  {
+    id: 'fl-sky-aqp-cuz',
+    airline: 'Sky Airline',
+    airlineCode: 'H2',
+    origin: 'AQP',
+    destination: 'CUZ',
+    departTime: '09:30',
+    arriveTime: '10:35',
+    durationMinutes: 65,
+    durationLabel: '1h 05m',
+    stops: 0,
+    stopLabel: 'Directo',
+    cabinClass: 'Turista',
+    pricePen: 148,
+    roundTripPricePen: 280,
+    flexibleUpgradePen: 49,
+    tag: 'Directo más barato',
+    baggageIncluded: '1 artículo personal + mano 10 kg',
+    checkedBagPen: 68,
+    seatMapOccupied: ['3B', '4F', '6D'],
+  },
+  {
+    id: 'fl-latam-intl-scl',
+    airline: 'LATAM Airlines',
+    airlineCode: 'LA',
+    origin: 'SCL',
+    destination: 'CUZ',
+    departTime: '08:00',
+    arriveTime: '14:40',
+    durationMinutes: 400,
+    durationLabel: '6h 40m',
+    stops: 1,
+    stopLabel: '1 escala (LIM)',
+    cabinClass: 'Turista',
+    pricePen: 520,
+    roundTripPricePen: 980,
+    flexibleUpgradePen: 110,
+    tag: 'Lo mejor',
+    baggageIncluded: 'Equipaje de mano 12 kg + bodega 23 kg',
+    checkedBagPen: 0,
+    seatMapOccupied: ['2C', '5A', '8D'],
+  },
+];
+
+// ============================================================================
+// 3. ALQUILER DE COCHES (RENT A CAR CUSCO & PERÚ)
+// ============================================================================
+export interface BookingCarRentalOffer {
+  id: string;
+  model: string;
+  category: 'Económico' | 'SUV 4x4' | 'Familiar' | 'Van 9 pax';
+  supplier: 'Alamo' | 'Sixt' | 'Avis' | 'Budget' | 'Europcar' | 'Keddy By Europcar';
+  pickupLocation: string;
+  seats: number;
+  bags: number;
+  transmission: 'Automático' | 'Mecánico';
+  mileage: string;
+  fuelPolicy: string;
+  score: number;
+  pricePerDayPen: number;
+  freeCancellation: boolean;
+  photo: string;
+  specs: string[];
+}
+
+export const CAR_RENTAL_SUPPLIERS = [
+  'Alamo',
+  'Sixt',
+  'Avis',
+  'Budget',
+  'Europcar',
+  'Keddy By Europcar',
+] as const;
+
+export const PERU_CAR_CITY_BENCHMARKS = [
+  { city: 'Lima', avgPerDayPen: 160.24, pickups: 'Aeropuerto Jorge Chávez & Miraflores' },
+  { city: 'Cuzco', avgPerDayPen: 288.47, pickups: 'Aeropuerto Velasco Astete & Centro' },
+  { city: 'Arequipa', avgPerDayPen: 376.46, pickups: 'Aeropuerto Rodríguez Ballón' },
+  { city: 'Ollantaytambo', avgPerDayPen: 315.0, pickups: 'Plaza & Estación Valle Sagrado' },
+];
+
+export const BOOKING_CAR_RENTALS: BookingCarRentalOffer[] = [
+  {
+    id: 'car-suzuki-swift',
+    model: 'Suzuki Swift o similar',
+    category: 'Económico',
+    supplier: 'Keddy By Europcar',
+    pickupLocation: 'Aeropuerto Cuzco (CUZ) · Counter Terminal',
+    seats: 5,
+    bags: 2,
+    transmission: 'Mecánico',
+    mileage: 'Kilometraje ilimitado',
+    fuelPolicy: 'Lleno a lleno',
+    score: 8.6,
+    pricePerDayPen: 165,
+    freeCancellation: true,
+    photo: BOOKING_IMAGES.taxi,
+    specs: ['Aire acondicionado', 'Seguro contra terceros incluido', 'Ideal ciudad y Valle Sagrado'],
+  },
+  {
+    id: 'car-creta-suv',
+    model: 'Hyundai Creta SUV o similar',
+    category: 'SUV 4x4',
+    supplier: 'Alamo',
+    pickupLocation: 'Aeropuerto Cuzco (CUZ) · Shuttle VIP',
+    seats: 5,
+    bags: 3,
+    transmission: 'Automático',
+    mileage: 'Kilometraje ilimitado',
+    fuelPolicy: 'Lleno a lleno',
+    score: 9.1,
+    pricePerDayPen: 245,
+    freeCancellation: true,
+    photo: BOOKING_IMAGES.taxi,
+    specs: ['Asistencia en ruta andina 24h', 'Apple CarPlay & GPS', 'Altura libre al suelo'],
+  },
+  {
+    id: 'car-hilux-4x4',
+    model: 'Toyota Hilux 4x4 Turbo Diésel',
+    category: 'SUV 4x4',
+    supplier: 'Sixt',
+    pickupLocation: 'Aeropuerto Cuzco (CUZ) / Av. El Sol',
+    seats: 5,
+    bags: 5,
+    transmission: 'Mecánico',
+    mileage: 'Kilometraje ilimitado',
+    fuelPolicy: 'Lleno a lleno',
+    score: 9.4,
+    pricePerDayPen: 335,
+    freeCancellation: true,
+    photo: BOOKING_IMAGES.valleSagrado,
+    specs: ['Tracción 4x4 para Ausangate, Maras y Abra Málaga', 'Kit oxígeno & cadenas', 'Cancelación gratis 48h'],
+  },
+  {
+    id: 'car-staria-van',
+    model: 'Hyundai Staria 9 Pasajeros VIP',
+    category: 'Van 9 pax',
+    supplier: 'Europcar',
+    pickupLocation: 'Centro Histórico Cusco / Aeropuerto CUZ',
+    seats: 9,
+    bags: 7,
+    transmission: 'Automático',
+    mileage: 'Kilometraje ilimitado',
+    fuelPolicy: 'Lleno a lleno',
+    score: 9.2,
+    pricePerDayPen: 410,
+    freeCancellation: true,
+    photo: BOOKING_IMAGES.hotelLobby,
+    specs: ['Puertas corredizas eléctricas', 'Ideal grupos y familias a Valle Sagrado', 'Conductores adicionales gratis'],
+  },
+];
+
+export const CAR_RENTAL_FAQS = [
+  {
+    q: '¿Qué necesito para recoger mi coche en el Aeropuerto de Cusco?',
+    a: 'Licencia de conducir vigente (nacional o internacional), DNI o Pasaporte verificado en La Chuspa y tarjeta de crédito/débito para el depósito reembolsable.',
+  },
+  {
+    q: '¿Puedo devolver el coche en otra oficina (por ejemplo Ollantaytambo o Centro)?',
+    a: 'Sí, marca la casilla "Devolver el coche en otra oficina" al buscar para ver tarifas con devolución one-way.',
+  },
+  {
+    q: '¿La cancelación es gratuita?',
+    a: 'Todos los vehículos con insignia "Cancelación gratis" permiten anular sin penalidad hasta 48 horas antes de la recogida.',
+  },
+];
+
+// ============================================================================
+// 4. ATRACCIONES + PAQUETES TURÍSTICOS + ARMA TU PAQUETE (SIN TRAVEL COMPOSITOR)
+// ============================================================================
+export interface BookingAttractionItem {
+  id: string;
+  negocioId: number;
+  title: string;
+  category: 'Machu Picchu' | 'Montaña & Naturaleza' | 'Valle Sagrado' | 'Ciudad & Cultura';
+  destination: 'Cuzco' | 'Urubamba' | 'Machu Picchu' | 'Lima';
+  durationLabel: string;
+  operatorName: string;
+  score: number;
+  scoreLabel: string;
+  reviewCount: number;
+  badge?: string;
+  priceAdultPen: number;
+  priceYouthPen: number;
+  priceJuniorPen: number;
+  priceInfantPen: number;
+  photos: string[];
+  reasonsToGo: string[];
+  included: string[];
+  notIncluded: string[];
+  accessibility: string[];
+  languages: string[];
+  timeSlots: string[];
+  scoreBreakdown: {
+    calidadGuia: number;
+    relacionCalidadPrecio: number;
+    facilidadAcceso: number;
+    valoracionGeneral: number;
+  };
+  reviews: Array<{ name: string; score: number; date: string; comment: string }>;
+  faqs: Array<{ q: string; a: string }>;
+}
+
+export const BOOKING_ATTRACTIONS_NEARBY = [
+  { city: 'Cuzco', countLabel: '3.686 cosas que hacer', photo: BOOKING_IMAGES.machuPicchu },
+  { city: 'Urubamba', countLabel: '428 rutas Valle Sagrado', photo: BOOKING_IMAGES.valleSagrado },
+  { city: 'Machu Picchu', countLabel: 'Circuitos 1, 2 y 3 + Trenes', photo: BOOKING_IMAGES.vinicunca },
+  { city: 'Lima', countLabel: '1.140 experiencias gastronómicas', photo: BOOKING_IMAGES.gastronomy },
+];
+
+export const BOOKING_ATTRACTIONS_CATALOG: BookingAttractionItem[] = [
+  {
+    id: 'att-machu-picchu-fullday',
+    negocioId: 2,
+    title: 'Tour de día completo a Machu Picchu desde Cusco con tren Expedition o Voyager',
+    category: 'Machu Picchu',
+    destination: 'Machu Picchu',
+    durationLabel: '14 horas · Todo incluido',
+    operatorName: "Q'eswachaka Perú Tours · Operador Oficial Cusco",
+    score: 9.2,
+    scoreLabel: 'Fantástico',
+    reviewCount: 1248,
+    badge: 'Más vendido en Cusco',
+    priceAdultPen: 790,
+    priceYouthPen: 690,
+    priceJuniorPen: 320,
+    priceInfantPen: 0,
+    photos: [
+      BOOKING_IMAGES.machuPicchu,
+      BOOKING_IMAGES.valleSagrado,
+      BOOKING_IMAGES.sanBlas,
+    ],
+    reasonsToGo: [
+      'Viaje escénico a bordo de tren panorámico por el cañón del Urubamba.',
+      'Entrada oficial garantizada al Circuito Clásico de Machu Picchu (según disponibilidad vigente).',
+      'Bus Consettur ida y vuelta desde Aguas Calientes hasta la puerta de la ciudadela.',
+      'Guía oficial certificado en español o inglés en grupos pequeños.',
+    ],
+    included: [
+      'Recojo puntual en tu hotel del Centro Histórico de Cusco (04:30 AM)',
+      'Traslado turístico privado Cusco ↔ Estación de Ollantaytambo',
+      'Ticket de tren panorámico Expedition / Voyager ida y vuelta',
+      'Boleto de bus Aguas Calientes ↔ Ciudadela Machu Picchu',
+      'Ingreso oficial a Machu Picchu y tour guiado de 2h 30m',
+    ],
+    notIncluded: [
+      'Almuerzo en Aguas Calientes (puedes añadir opción buffet en tu paquete)',
+      'Ascenso adicional a Huayna Picchu o Montaña Machu Picchu (+S/ 95)',
+    ],
+    accessibility: [
+      'Circuitos 1 y 3 disponibles con menor número de escalinatas para adultos mayores',
+      'No apto para sillas de ruedas en terrazas altas de piedra inca',
+    ],
+    languages: ['Español', 'Inglés'],
+    timeSlots: ['04:30', '06:00', '08:00'],
+    scoreBreakdown: {
+      calidadGuia: 9.5,
+      relacionCalidadPrecio: 9.0,
+      facilidadAcceso: 9.1,
+      valoracionGeneral: 9.2,
+    },
+    reviews: [
+      {
+        name: 'Santiago V.',
+        score: 9.6,
+        date: 'Hace 3 días',
+        comment: 'Todo súper sincronizado: movilidad en el hotel, tren panorámico y nuestro guía Edwin nos consiguió fotos icónicas sin multitudes.',
+      },
+      {
+        name: 'Emily Carter',
+        score: 9.0,
+        date: 'Hace 1 semana',
+        comment: 'Zero stress logistics from Cusco to Aguas Calientes. Returning at night right to our hotel door.',
+      },
+    ],
+    faqs: [
+      {
+        q: '¿Necesito validar mi documento de identidad para reservar?',
+        a: 'Sí. Tu DNI, RUC o Pasaporte se sincroniza automáticamente para emitir los tickets oficiales del Ministerio de Cultura y el tren.',
+      },
+      {
+        q: '¿Qué equipaje puedo llevar en el tren a Machu Picchu?',
+        a: 'Cada pasajero puede llevar una mochila o bolso de hasta 8 kg / 18 lb. Tu maleta grande se resguarda gratis en Cusco.',
+      },
+    ],
+  },
+  {
+    id: 'att-vinicunca-valle-rojo',
+    negocioId: 2,
+    title: 'Montaña Arcoiris Y Valle Rojo (Vinicunca) · Desayuno & Almuerzo Buffet',
+    category: 'Montaña & Naturaleza',
+    destination: 'Cuzco',
+    durationLabel: '12 horas · Salida madrugada',
+    operatorName: 'Transportes Cordillera Andina & Tours',
+    score: 8.6,
+    scoreLabel: 'Muy bien',
+    reviewCount: 834,
+    badge: 'Cancelación gratis',
+    priceAdultPen: 115,
+    priceYouthPen: 95,
+    priceJuniorPen: 55,
+    priceInfantPen: 0,
+    photos: [
+      BOOKING_IMAGES.vinicunca,
+      BOOKING_IMAGES.humantay,
+      BOOKING_IMAGES.valleSagrado,
+    ],
+    reasonsToGo: [
+      'Visita en una sola ruta la Montaña de 7 Colores y el mirador secreto del Valle Rojo.',
+      'Sprinter VIP con asientos reclinables, mantas térmicas y oxígeno medicinal a bordo.',
+      'Desayuno buffet andino y almuerzo caliente incluidos.',
+    ],
+    included: [
+      'Transporte turístico ida y vuelta desde Cusco',
+      'Desayuno buffet + Almuerzo buffet andino',
+      'Bastones de trekking + Oxígeno de emergencia + Botiquín',
+      'Guía bilingüe especializado en alta montaña',
+    ],
+    notIncluded: [
+      'Ticket comunal Vinicunca (S/ 25 nacional / S/ 35 extranjero en ruta)',
+      'Caballo opcional de apoyo o cuatrimoto',
+    ],
+    accessibility: [
+      'Altitud máxima 5,036 m s. n. m. Recomendado aclimatarse al menos 1 día en Cusco',
+    ],
+    languages: ['Español', 'Inglés'],
+    timeSlots: ['04:00', '04:30', '05:00'],
+    scoreBreakdown: {
+      calidadGuia: 8.9,
+      relacionCalidadPrecio: 8.8,
+      facilidadAcceso: 8.2,
+      valoracionGeneral: 8.6,
+    },
+    reviews: [
+      {
+        name: 'Valentina Paredes',
+        score: 8.9,
+        date: 'Hace 2 días',
+        comment: 'Llegar temprano nos permitió ver Vinicunca despejada. El desayuno caliente después de bajar estuvo increíble.',
+      },
+    ],
+    faqs: [
+      {
+        q: '¿Qué ropa llevar a Vinicunca?',
+        a: 'Casaca cortaviento, guantes, gorro, bloqueador solar, lentes UV y zapatillas de trekking con buena tracción.',
+      },
+    ],
+  },
+  {
+    id: 'att-valle-sagrado-maras',
+    negocioId: 2,
+    title: 'Valle Sagrado VIP + Salineras de Maras, Moray, Chinchero y Ollantaytambo',
+    category: 'Valle Sagrado',
+    destination: 'Urubamba',
+    durationLabel: '10 horas · Ideal antes de Machu Picchu',
+    operatorName: "Q'eswachaka Perú Tours",
+    score: 9.0,
+    scoreLabel: 'Fantástico',
+    reviewCount: 642,
+    badge: 'Combinable con Tren',
+    priceAdultPen: 165,
+    priceYouthPen: 140,
+    priceJuniorPen: 70,
+    priceInfantPen: 0,
+    photos: [
+      BOOKING_IMAGES.valleSagrado,
+      BOOKING_IMAGES.cuscoArco,
+      BOOKING_IMAGES.gastronomy,
+    ],
+    reasonsToGo: [
+      'Puedes terminar el tour en la estación de Ollantaytambo para abordar tu tren a Machu Picchu.',
+      'Demostración textil tradicional en Chinchero con tintes naturales.',
+      'Almuerzo buffet gourmet en Urubamba frente a las montañas.',
+    ],
+    included: [
+      'Movilidad turística panorámica',
+      'Guía oficial en historia inca',
+      'Almuerzo buffet novoandino en Urubamba',
+    ],
+    notIncluded: [
+      'Boleto Turístico del Cusco (BTC) e ingreso comunal a Maras (S/ 20)',
+    ],
+    accessibility: [
+      'Caminatas moderadas en andenes arqueológicos',
+    ],
+    languages: ['Español', 'Inglés', 'Portugués'],
+    timeSlots: ['07:00', '08:00'],
+    scoreBreakdown: {
+      calidadGuia: 9.3,
+      relacionCalidadPrecio: 9.0,
+      facilidadAcceso: 8.9,
+      valoracionGeneral: 9.0,
+    },
+    reviews: [
+      {
+        name: 'Jorge Salgado',
+        score: 9.2,
+        date: 'Hace 5 días',
+        comment: 'Perfecto para hacer conexión directo en Ollantaytambo sin volver a Cusco. Ahorramos horas de viaje.',
+      },
+    ],
+    faqs: [
+      {
+        q: '¿Puedo quedarme en Ollantaytambo al final del tour?',
+        a: 'Sí, solo indícalo al confirmar tu reserva y el guía coordinará tu descenso cerca de la estación de tren.',
+      },
+    ],
+  },
+  {
+    id: 'att-laguna-humantay',
+    negocioId: 2,
+    title: 'Laguna Turquesa de Humantay · Expedición Amanecer Cordillera Vilcabamba',
+    category: 'Montaña & Naturaleza',
+    destination: 'Cuzco',
+    durationLabel: '11 horas',
+    operatorName: 'Transportes Cordillera Andina & Tours',
+    score: 8.9,
+    scoreLabel: 'Muy bien',
+    reviewCount: 511,
+    priceAdultPen: 120,
+    priceYouthPen: 100,
+    priceJuniorPen: 50,
+    priceInfantPen: 0,
+    photos: [
+      BOOKING_IMAGES.humantay,
+      BOOKING_IMAGES.vinicunca,
+      BOOKING_IMAGES.valleSagrado,
+    ],
+    reasonsToGo: [
+      'Aguas turquesas al pie del nevado sagrado Humantay (5,473 m).',
+      'Desayuno y almuerzo buffet en Mollepata.',
+    ],
+    included: ['Transporte turístico', 'Desayuno y almuerzo', 'Guía + bastones + oxígeno'],
+    notIncluded: ['Ingreso municipal Soraypampa (S/ 20)'],
+    accessibility: ['Caminata de ascenso de 1h 30m (caballos locales disponibles en Soraypampa)'],
+    languages: ['Español', 'Inglés'],
+    timeSlots: ['04:30', '05:00'],
+    scoreBreakdown: {
+      calidadGuia: 9.1,
+      relacionCalidadPrecio: 9.0,
+      facilidadAcceso: 8.5,
+      valoracionGeneral: 8.9,
+    },
+    reviews: [
+      {
+        name: 'Paula Ríos',
+        score: 9.0,
+        date: 'Hace 6 días',
+        comment: 'Paisaje irreal. Los bastones incluidos nos ayudaron muchísimo en la subida.',
+      },
+    ],
+    faqs: [
+      {
+        q: '¿A qué hora se regresa a Cusco?',
+        a: 'Aproximadamente a las 17:30 PM en las cercanías de la Plaza de Armas.',
+      },
+    ],
+  },
+  {
+    id: 'att-city-tour-4-ruinas',
+    negocioId: 2,
+    title: 'City Tour Cusco + Sacsayhuamán, Qorikancha, Qenqo, Puka Pukara y Tambomachay',
+    category: 'Ciudad & Cultura',
+    destination: 'Cuzco',
+    durationLabel: '5 horas · Tarde panorámica',
+    operatorName: "Q'eswachaka Perú Tours",
+    score: 8.7,
+    scoreLabel: 'Muy bien',
+    reviewCount: 730,
+    priceAdultPen: 75,
+    priceYouthPen: 60,
+    priceJuniorPen: 35,
+    priceInfantPen: 0,
+    photos: [
+      BOOKING_IMAGES.sanBlas,
+      BOOKING_IMAGES.cuscoArco,
+      BOOKING_IMAGES.valleSagrado,
+    ],
+    reasonsToGo: [
+      'La mejor introducción de medio día para aclimatarte mientras conoces los templos incas.',
+      'Vistas panorámicas de todo el Cusco desde Cristo Blanco y Sacsayhuamán.',
+    ],
+    included: ['Transporte turístico', 'Guía profesional de historia', 'Asistencia en ingreso'],
+    notIncluded: ['Boleto Turístico Parcial e ingreso Qorikancha'],
+    accessibility: ['Recorrido suave ideal para el primer día en Cusco'],
+    languages: ['Español', 'Inglés'],
+    timeSlots: ['09:00', '13:30'],
+    scoreBreakdown: {
+      calidadGuia: 9.0,
+      relacionCalidadPrecio: 8.8,
+      facilidadAcceso: 9.1,
+      valoracionGeneral: 8.7,
+    },
+    reviews: [
+      {
+        name: 'Carlos Navarro',
+        score: 8.8,
+        date: 'Hace 4 días',
+        comment: 'Excelente primer tour del día de llegada. Muy didáctico y sin apuros.',
+      },
+    ],
+    faqs: [
+      {
+        q: '¿Puedo hacerlo el mismo día que llego en vuelo de la mañana?',
+        a: 'Sí, el turno de las 13:30 es perfecto si aterrizas en Cusco antes del mediodía.',
+      },
+    ],
+  },
+];
+
+// Armador de Paquetes a Medida (Cusco + Machu Picchu + Trenes + Hotel + Vuelo)
+export interface CustomPackageTrainTier {
+  id: string;
+  name: string;
+  operator: string;
+  badge: string;
+  desc: string;
+  pricePerPersonPen: number;
+}
+
+export interface CustomPackageCircuitTier {
+  id: string;
+  name: string;
+  desc: string;
+  pricePerPersonPen: number;
+}
+
+export interface CustomPackageTourAddon {
+  id: string;
+  title: string;
+  duration: string;
+  pricePerPersonPen: number;
+  photo: string;
+}
+
+export const CUSTOM_PACKAGE_TRAINS: CustomPackageTrainTier[] = [
+  {
+    id: 'train-expedition',
+    name: 'Tren Turístico Expedition / Voyager',
+    operator: 'Ruta Ollantaytambo ↔ Machu Picchu',
+    badge: 'Esencial · Mejor precio',
+    desc: 'Ventanas panorámicas ampliadas, ambiente andino y múltiples horarios de salida.',
+    pricePerPersonPen: 390,
+  },
+  {
+    id: 'train-vistadome',
+    name: 'Tren Panorámico Vistadome 360°',
+    operator: 'Ruta Ollantaytambo / Poroy ↔ Machu Picchu',
+    badge: 'Coupon VISTA10 · -10%',
+    desc: 'Techo y ventanales panorámicos 360°, snack andino gourmet y show cultural a bordo.',
+    pricePerPersonPen: 540,
+  },
+  {
+    id: 'train-observatory',
+    name: 'Tren Vistadome Observatory & Balcón',
+    operator: 'Coche Observatorio con música en vivo',
+    badge: 'Luxury Andino',
+    desc: 'Acceso exclusivo al coche mirador al aire libre, cata andina y asientos preferenciales.',
+    pricePerPersonPen: 685,
+  },
+];
+
+export const CUSTOM_PACKAGE_CIRCUITS: CustomPackageCircuitTier[] = [
+  {
+    id: 'circuit-2',
+    name: 'Circuito 2 Clásico · Foto Postal + Ciudadela',
+    desc: 'Ruta completa por la Casa del Guardián, Templo del Sol, Plaza Sagrada e Intihuatana.',
+    pricePerPersonPen: 215,
+  },
+  {
+    id: 'circuit-1',
+    name: 'Circuito 1 Panorámico · Terrazas Superiores',
+    desc: 'Vista postal emblemática desde las plataformas altas sin largas escalinatas.',
+    pricePerPersonPen: 195,
+  },
+  {
+    id: 'circuit-3',
+    name: 'Circuito 3 Realeza · Sector Agrícola & Huayna Picchu (opcional)',
+    desc: 'Zona baja ceremonial ideal para caminatas tranquilas y acceso a templos reales.',
+    pricePerPersonPen: 235,
+  },
+];
+
+export const CUSTOM_PACKAGE_TOURS: CustomPackageTourAddon[] = [
+  {
+    id: 'pkg-tour-valle',
+    title: 'Valle Sagrado VIP + Maras & Moray + Almuerzo',
+    duration: 'Día completo',
+    pricePerPersonPen: 165,
+    photo: BOOKING_IMAGES.valleSagrado,
+  },
+  {
+    id: 'pkg-tour-vinicunca',
+    title: 'Montaña de 7 Colores (Vinicunca) & Valle Rojo',
+    duration: 'Día completo',
+    pricePerPersonPen: 115,
+    photo: BOOKING_IMAGES.vinicunca,
+  },
+  {
+    id: 'pkg-tour-humantay',
+    title: 'Laguna Turquesa Humantay con desayuno & almuerzo',
+    duration: 'Día completo',
+    pricePerPersonPen: 120,
+    photo: BOOKING_IMAGES.humantay,
+  },
+  {
+    id: 'pkg-tour-city',
+    title: 'City Tour Cusco + Sacsayhuamán & Qorikancha',
+    duration: 'Medio día',
+    pricePerPersonPen: 75,
+    photo: BOOKING_IMAGES.sanBlas,
+  },
+];
+
+export const CUSTOM_PACKAGE_PRESETS = [
+  {
+    id: 'preset-clasico-4d',
+    title: 'Cusco & Machu Picchu Clásico · 4 Días / 3 Noches',
+    subtitle: 'Hotel 4★ Centro + Tren Vistadome + Circuito 2 + Valle Sagrado + Traslados CUZ',
+    days: 4,
+    hotelId: 'hotel-anki-cusco',
+    trainId: 'train-vistadome',
+    circuitId: 'circuit-2',
+    tourIds: ['pkg-tour-valle', 'pkg-tour-city'],
+    includeFlight: false,
+    includeTransfer: true,
+    photo: BOOKING_IMAGES.machuPicchu,
+  },
+  {
+    id: 'preset-aventura-5d',
+    title: 'Cusco Aventura Total (Machu Picchu + 7 Colores + Humantay) · 5D/4N',
+    subtitle: 'Hotel + Vuelo LIM-CUZ + Tren Expedition + Vinicunca + Humantay + Valle Sagrado',
+    days: 5,
+    hotelId: 'hotel-paccha-cusco',
+    trainId: 'train-expedition',
+    circuitId: 'circuit-2',
+    tourIds: ['pkg-tour-valle', 'pkg-tour-vinicunca', 'pkg-tour-humantay'],
+    includeFlight: true,
+    includeTransfer: true,
+    photo: BOOKING_IMAGES.vinicunca,
+  },
+  {
+    id: 'preset-luxury-valle',
+    title: 'Luxury Andino Retreat (Valle Sagrado + Observatory 360°) · 4D/3N',
+    subtitle: 'Tambo del Valle 5★ + Tren Observatory + Circuito 2 + SUV VIP privada',
+    days: 4,
+    hotelId: 'hotel-valle-sagrado-lodge',
+    trainId: 'train-observatory',
+    circuitId: 'circuit-2',
+    tourIds: ['pkg-tour-valle'],
+    includeFlight: false,
+    includeTransfer: true,
+    photo: BOOKING_IMAGES.valleSagrado,
+  },
+];
+
+// ============================================================================
+// 5. TRASLADOS (AEROPUERTO / ESTACIÓN / HOTEL / PRIVADO)
+// ============================================================================
+export interface BookingTransferTier {
+  id: string;
+  name: string;
+  subtitle: string;
+  maxPassengers: number;
+  maxLuggage: number;
+  basePricePen: number;
+  perKmPen: number;
+  highlights: string[];
+  photo: string;
+}
+
+export const TRANSFER_LOCATIONS_CUSCO = [
+  { id: 'cuz-airport', label: 'Aeropuerto Int. Alejandro Velasco Astete (CUZ)', zone: 'Velasco Astete' },
+  { id: 'cusco-plaza', label: 'Plaza de Armas / Centro Histórico de Cusco', zone: 'Centro' },
+  { id: 'ollanta-station', label: 'Estación de Tren Ollantaytambo', zone: 'Valle Sagrado (62 km)' },
+  { id: 'poroy-station', label: 'Estación de Tren Poroy', zone: 'Poroy (14 km)' },
+  { id: 'urubamba-valley', label: 'Hoteles en Urubamba / Valle Sagrado', zone: 'Valle Sagrado (54 km)' },
+  { id: 'wanchaq-station', label: 'Estación Wanchaq / Terminal Terrestre Cusco', zone: 'Wanchaq' },
+];
+
+export const BOOKING_TRANSFER_TIERS: BookingTransferTier[] = [
+  {
+    id: 'tr-estandar',
+    name: 'Sedán Estándar',
+    subtitle: 'Toyota Corolla / Hyundai Elantra o similar',
+    maxPassengers: 3,
+    maxLuggage: 3,
+    basePricePen: 32,
+    perKmPen: 2.8,
+    highlights: ['Seguimiento de vuelo en vivo', 'Espera gratuita 45 min en CUZ', 'Cancelación gratis 24h'],
+    photo: BOOKING_IMAGES.taxi,
+  },
+  {
+    id: 'tr-executive',
+    name: 'Executive Luxury',
+    subtitle: 'Sedán Ejecutivo o SUV Híbrida · Chofer bilingüe',
+    maxPassengers: 3,
+    maxLuggage: 4,
+    basePricePen: 54,
+    perKmPen: 3.4,
+    highlights: ['Meet & Greet con cartel en llegadas', 'Agua + caramelos de coca a bordo', 'Wi-Fi portátil'],
+    photo: BOOKING_IMAGES.hotelLobby,
+  },
+  {
+    id: 'tr-suv-4x4',
+    name: 'SUV / Van H1 / Staria Familiar',
+    subtitle: 'Ideal para familias y equipaje amplio de montaña',
+    maxPassengers: 7,
+    maxLuggage: 7,
+    basePricePen: 78,
+    perKmPen: 4.1,
+    highlights: ['Asientos amplios reclinables', 'Botiquín + oxígeno de cortesía', 'Silla de bebé bajo pedido'],
+    photo: BOOKING_IMAGES.valleSagrado,
+  },
+  {
+    id: 'tr-sprinter-vip',
+    name: 'Sprinter Turística VIP',
+    subtitle: 'Mercedes-Benz Sprinter hasta 15 pasajeros',
+    maxPassengers: 15,
+    maxLuggage: 15,
+    basePricePen: 135,
+    perKmPen: 5.5,
+    highlights: ['Cabina climatizada alta', 'Bodega trasera independiente', 'Ideal grupos Cusco ↔ Ollantaytambo'],
+    photo: BOOKING_IMAGES.machuPicchu,
+  },
+];
+
+export const TRANSFER_HOW_IT_WORKS = [
+  {
+    step: 1,
+    title: 'Reserva tu traslado en segundos',
+    desc: 'Indica recogida, destino (Aeropuerto CUZ, hotel o estación de tren), horario y número de pasajeros.',
+  },
+  {
+    step: 2,
+    title: 'Confirmación inmediata con PIN',
+    desc: 'Recibe el código de tu traslado y los datos del conductor verificado por La Chuspa.',
+  },
+  {
+    step: 3,
+    title: 'Te recibimos al llegar',
+    desc: 'Tu conductor monitorea retrasos de vuelo o tren y te espera con cartel personalizado en puerta.',
+  },
+  {
+    step: 4,
+    title: 'Viaje seguro y directo',
+    desc: 'Tarifa cerrada sin sorpresas ni cobros ocultos, con cancelación gratuita hasta 24h antes.',
+  },
+];
+
+export const TRANSFER_FAQS = [
+  {
+    q: '¿Qué pasa si mi vuelo a Cusco se retrasa o cambia de horario?',
+    a: 'Monitoreamos tu número de vuelo automáticamente. El conductor ajustará la hora de encuentro en Velasco Astete sin cargos adicionales.',
+  },
+  {
+    q: '¿Puedo reservar ida y vuelta (por ejemplo Aeropuerto CUZ ↔ Plaza de Armas)?',
+    a: 'Sí. Activa "Ida y vuelta" arriba para programar tu recojo de retorno al aeropuerto o a la estación de Ollantaytambo con un 8% de descuento automático.',
+  },
+  {
+    q: '¿Puedo cancelar gratis mi traslado?',
+    a: 'Puedes cancelar o modificar tu horario sin costo hasta 24 horas antes de la hora de recogida programada.',
+  },
+];
+
+// ============================================================================
+// HELPER DE SINCRONIZACIÓN CON NEGOCIOS REALES EN DIRECTORIO DE LA CHUSPA
+// ============================================================================
+export function resolveTargetNegocioId(
+  directorio: DirectorioNegocio[],
+  preferredRubro: Rubro,
+  fallbackId: number
+): { negocioId: number; negocioNombre: string } {
+  const exact = directorio.find((d) => d.rubro === preferredRubro && d.en_linea === 1);
+  if (exact) return { negocioId: exact.id, negocioNombre: exact.nombre };
+  const anyByRubro = directorio.find((d) => d.rubro === preferredRubro);
+  if (anyByRubro) return { negocioId: anyByRubro.id, negocioNombre: anyByRubro.nombre };
+  const firstActive = directorio[0];
+  if (firstActive) return { negocioId: firstActive.id, negocioNombre: firstActive.nombre };
+  return {
+    negocioId: fallbackId,
+    negocioNombre:
+      preferredRubro === 'HOTEL'
+        ? 'Casa ANKI Hotel Cusco'
+        : preferredRubro === 'TURISMO'
+        ? "Q'eswachaka Perú Tours"
+        : 'Transportes Cordillera Andina',
+  };
+}
+
+export function mergeHotelsWithAerialUnits(
+  baseHotels: BookingHotelProperty[],
+  aerialUnits: ReservableUnit[]
+): BookingHotelProperty[] {
+  const existingNames = new Set(baseHotels.map((h) => h.name.toLowerCase()));
+  const extraHotels: BookingHotelProperty[] = aerialUnits
+    .filter((u) => u.type === 'hotel' && !existingNames.has(u.name.toLowerCase()))
+    .map((u) => ({
+      id: `aerial-${u.id}`,
+      negocioId: Number(u.businessId) || 4,
+      name: u.name,
+      city: (u.zone || '').toLowerCase().includes('urubamba')
+        ? 'Urubamba'
+        : (u.zone || '').toLowerCase().includes('aguas')
+        ? 'Aguas Calientes'
+        : 'Cuzco',
+      zone: u.zone || 'Cusco Centro',
+      address: u.zone || 'Centro Histórico, Cusco',
+      distanceCenterLabel: 'A 0.6 km de tu ubicación Sky View',
+      stars: 4,
+      score: Number(((u.rating || 4.7) * 1.9).toFixed(1)),
+      scoreLabel: (u.rating || 4.7) >= 4.7 ? 'Fantástico' : 'Muy bien',
+      reviewCount: 185,
+      lat: u.lat,
+      lng: u.lng,
+      photos: [
+        BOOKING_IMAGES.hotelLobby,
+        BOOKING_IMAGES.roomDouble,
+        BOOKING_IMAGES.roomMatrimonial,
+        BOOKING_IMAGES.roomBathroom,
+      ],
+      subScores: {
+        ubicacion: 9.2,
+        limpieza: 9.0,
+        comodidad: 8.9,
+        personal: 9.1,
+        calidadPrecio: 8.8,
+      },
+      amenities: [
+        'Wi-Fi gratis',
+        'Desayuno andino incluido',
+        'Calefacción & Agua caliente 24h',
+        'Sincronizado con Mapa Aéreo Sky View',
+      ],
+      description:
+        u.subtitleBadge
+          ? `${u.subtitleBadge} · Alojamiento conectado en tiempo real con La Chuspa y disponible en el Mapa Aéreo Sky View.`
+          : 'Alojamiento conectado en tiempo real con La Chuspa y disponible en el Mapa Aéreo Sky View.',
+      nearbyLandmarks: [
+        { name: 'Plaza de Armas Cusco', distance: '450 m', mode: 'A pie' },
+        { name: 'Aeropuerto Velasco Astete', distance: '15 min', mode: 'En coche' },
+      ],
+      reviews: [
+        {
+          id: `rev-${u.id}`,
+          guestName: 'Viajero Verificado',
+          country: 'Perú',
+          score: 9.0,
+          stayType: 'Reserva verificada',
+          comment: 'Excelente atención y confirmación instantánea con PIN de La Chuspa.',
+        },
+      ],
+      rooms: (u.rooms || []).map((r) => ({
+        id: r.id,
+        name: r.label,
+        roomType: r.roomType || 'Doble',
+        sizeM2: r.sizeM2 || 28,
+        guests: r.capacityGuests || 2,
+        bedLabel: r.bedSummary || 'Cama confort andino',
+        breakfastIncluded: r.breakfastIncluded ?? true,
+        freeCancellation: r.freeCancellation ?? true,
+        noPrepayment: true,
+        noCardNeeded: true,
+        unitsLeft: r.status === 'available' ? 2 : 0,
+        originalPricePen: Math.round(r.price * 1.15),
+        pricePen: Math.round(r.price),
+        highlights: (r.amenities || []).slice(0, 3),
+        photo:
+          r.roomType === 'Suite'
+            ? BOOKING_IMAGES.roomSuite
+            : r.roomType === 'Matrimonial'
+            ? BOOKING_IMAGES.roomMatrimonial
+            : r.roomType === 'Doble'
+            ? BOOKING_IMAGES.roomDouble
+            : BOOKING_IMAGES.roomStandard,
+      })),
+      linkedUnitId: u.id,
+    }));
+  return [...baseHotels, ...extraHotels];
+}
