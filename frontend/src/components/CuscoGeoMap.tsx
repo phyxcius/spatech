@@ -1261,7 +1261,7 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
         </div>
       ) : (
         <div className="pointer-events-none absolute top-3 left-3 z-[400] flex flex-wrap items-center gap-1.5">
-          <span className="px-3 py-1.5 rounded-full bg-white/95 dark:bg-[#141E16]/95 backdrop-blur-md border border-[#E2D9C6] dark:border-[#C8AE5E]/30 text-[11px] font-bold text-[#041E42] dark:text-[#F5F2E9] flex items-center gap-1.5 shadow-lg">
+          <span className="px-3 py-1.5 rounded-full bg-white/97 dark:bg-[#141E16]/97 border border-[#C8AE5E]/55 text-[11px] font-bold text-[#041E42] dark:text-[#F5F2E9] flex items-center gap-1.5 shadow-lg">
             <Navigation className="w-3.5 h-3.5 text-[#1D56F0] dark:text-[#C8AE5E]" />
             <span>
               {canUseGoogleSdk
@@ -1282,7 +1282,7 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
           type="button"
           onClick={() => setIsFullscreen((f) => !f)}
           title={isFullscreen ? 'Encoger mapa' : 'Agrandar mapa'}
-          className="min-h-[34px] px-2.5 rounded-full border border-[#E2D9C6] dark:border-[#C8AE5E]/30 bg-white/95 dark:bg-[#141E16]/95 text-[#041E42] dark:text-[#F5F2E9] text-[11px] font-bold flex items-center gap-1.5 shadow-md backdrop-blur-md hover:bg-white dark:hover:bg-[#18241A]"
+          className="min-h-[34px] px-2.5 rounded-full border border-[#C8AE5E]/55 bg-white/97 dark:bg-[#141E16]/97 text-[#041E42] dark:text-[#F5F2E9] text-[11px] font-bold flex items-center gap-1.5 shadow-md hover:bg-white dark:hover:bg-[#18241A]"
         >
           {isFullscreen ? (
             <>
@@ -1301,7 +1301,7 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
           type="button"
           onClick={() => setMapTypeId((t) => (t === 'roadmap' ? 'hybrid' : 'roadmap'))}
           title="Cambiar vista Mapa / Satélite"
-          className="min-h-[34px] px-2.5 rounded-full border border-[#E2D9C6] dark:border-[#C8AE5E]/30 bg-white/95 dark:bg-[#141E16]/95 text-[#041E42] dark:text-[#F5F2E9] text-[11px] font-bold flex items-center gap-1.5 shadow-md backdrop-blur-md hover:bg-white dark:hover:bg-[#18241A]"
+          className="min-h-[34px] px-2.5 rounded-full border border-[#C8AE5E]/55 bg-white/97 dark:bg-[#141E16]/97 text-[#041E42] dark:text-[#F5F2E9] text-[11px] font-bold flex items-center gap-1.5 shadow-md hover:bg-white dark:hover:bg-[#18241A]"
         >
           <Layers className="w-3.5 h-3.5 text-[#1D56F0] dark:text-[#C8AE5E]" />
           {!driverNavStyle && <span>{mapTypeId === 'roadmap' ? 'Satélite' : 'Mapa'}</span>}
@@ -1312,10 +1312,10 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
             type="button"
             onClick={onRequestGps}
             title="Centrar en mi ubicación GPS"
-            className={`min-h-[34px] px-2.5 rounded-full border text-[11px] font-bold flex items-center gap-1.5 shadow-md backdrop-blur-md transition-colors ${
+            className={`min-h-[34px] px-2.5 rounded-full border text-[11px] font-bold flex items-center gap-1.5 shadow-md transition-colors ${
               gpsLive
                 ? 'bg-[#1D56F0] border-[#60A5FA] text-white'
-                : 'bg-white/95 dark:bg-[#141E16]/95 border-[#E2D9C6] dark:border-[#C8AE5E]/30 text-[#041E42] dark:text-[#F5F2E9] hover:bg-white dark:hover:bg-[#18241A]'
+                : 'bg-white/97 dark:bg-[#141E16]/97 border-[#C8AE5E]/55 text-[#041E42] dark:text-[#F5F2E9] hover:bg-white dark:hover:bg-[#18241A]'
             }`}
           >
             <Crosshair className="w-3.5 h-3.5" />
@@ -1328,7 +1328,7 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
             type="button"
             onClick={() => setFitSignal((s) => s + 1)}
             title="Encuadrar ruta y pines"
-            className="min-h-[34px] px-2.5 rounded-full border border-[#E2D9C6] dark:border-[#C8AE5E]/30 bg-white/95 dark:bg-[#141E16]/95 text-[#041E42] dark:text-[#F5F2E9] text-[11px] font-bold flex items-center gap-1.5 shadow-md backdrop-blur-md hover:bg-white dark:hover:bg-[#18241A]"
+            className="min-h-[34px] px-2.5 rounded-full border border-[#C8AE5E]/55 bg-white/97 dark:bg-[#141E16]/97 text-[#041E42] dark:text-[#F5F2E9] text-[11px] font-bold flex items-center gap-1.5 shadow-md hover:bg-white dark:hover:bg-[#18241A]"
           >
             <Scan className="w-3.5 h-3.5 text-[#8C7330] dark:text-[#C8AE5E]" />
             <span>Encuadrar</span>
@@ -1340,7 +1340,7 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
             href={externalMapsUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="min-h-[34px] px-2.5 rounded-full border border-[#1D56F0]/25 dark:border-[#C8AE5E]/30 bg-white/95 dark:bg-[#141E16]/95 text-[#1D56F0] dark:text-[#C8AE5E] text-[11px] font-bold flex items-center gap-1.5 shadow-md backdrop-blur-md hover:bg-white dark:hover:bg-[#18241A]"
+            className="min-h-[34px] px-2.5 rounded-full border border-[#1D56F0]/35 dark:border-[#C8AE5E]/45 bg-white/97 dark:bg-[#141E16]/97 text-[#1D56F0] dark:text-[#C8AE5E] text-[11px] font-bold flex items-center gap-1.5 shadow-md hover:bg-white dark:hover:bg-[#18241A]"
           >
             <ExternalLink className="w-3.5 h-3.5" />
             <span>Google Maps</span>
@@ -1350,7 +1350,7 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
 
       {/* Tarjeta interactiva en mapa cuando el usuario toca un pin */}
       {selectedPin && (
-        <div className="absolute bottom-3 left-3 sm:left-4 right-3 sm:right-auto sm:max-w-xs z-[400] rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/30 bg-white/95 dark:bg-[#141E16]/95 backdrop-blur-md p-3 shadow-2xl flex items-center justify-between gap-2.5 chuspa-google-border">
+        <div className="game3d-card absolute bottom-3 left-3 sm:left-4 right-3 sm:right-auto sm:max-w-xs z-[400] rounded-2xl bg-white/97 dark:bg-[#141E16]/97 p-3 flex items-center justify-between gap-2.5 chuspa-google-border">
           <div className="min-w-0">
             <p className="text-[10px] uppercase tracking-wider font-bold text-[#8C7330] dark:text-[#C8AE5E]">
               {selectedPin.kind === 'DRIVER'
@@ -1382,7 +1382,7 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
 
       {/* Leyenda (solo fuera del modo compacto conductor) */}
       {!driverNavStyle && (
-        <div className="hidden sm:flex absolute bottom-3 right-3 z-[400] items-center gap-2 bg-white/95 dark:bg-[#141E16]/95 backdrop-blur-md border border-[#E2D9C6] dark:border-[#C8AE5E]/30 rounded-full px-3 py-1.5 text-[10px] font-bold shadow-md">
+        <div className="hidden sm:flex absolute bottom-3 right-3 z-[400] items-center gap-2 bg-white/97 dark:bg-[#141E16]/97 border border-[#C8AE5E]/55 rounded-full px-3 py-1.5 text-[10px] font-bold shadow-md">
           <span className="flex items-center gap-1 text-[#16A34A] dark:text-[#4ADE80]">
             <span className="w-2.5 h-2.5 rounded-full bg-[#16A34A] inline-block" /> Mejor tarifa
           </span>

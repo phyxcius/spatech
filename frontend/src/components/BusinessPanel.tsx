@@ -4869,7 +4869,7 @@ export const BusinessPanel: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-label="Recargar Saldo"
-          className="fixed inset-0 z-[120] bg-black/55 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[120] bg-black/78 flex items-center justify-center p-4"
         >
           <div className="w-full max-w-md chuspa-paper-card p-6 space-y-4">
             <div className="flex items-center justify-between">
@@ -4946,7 +4946,7 @@ export const BusinessPanel: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-label="Solicitud de viaje"
-            className="fixed inset-0 z-[120] bg-black/55 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
+            className="fixed inset-0 z-[120] bg-black/78 flex items-center justify-center p-2 sm:p-4"
           >
             <div className="w-full max-w-xl chuspa-paper-card overflow-hidden max-h-[94vh] flex flex-col">
               <div className="px-5 py-3.5 flex items-center justify-between border-b border-[#E2D9C6] dark:border-[#243227] bg-[#FAF7F0] dark:bg-[#141E16]">
@@ -5140,7 +5140,7 @@ export const BusinessPanel: React.FC = () => {
             role="dialog"
             aria-modal="true"
             aria-label="Detalle del pedido entrante"
-            className="fixed inset-0 z-[120] bg-black/55 backdrop-blur-sm flex items-center justify-center p-2 sm:p-4"
+            className="fixed inset-0 z-[120] bg-black/78 flex items-center justify-center p-2 sm:p-4"
           >
             <div className="w-full max-w-xl chuspa-paper-card overflow-hidden max-h-[94vh] flex flex-col">
               <div className="px-5 py-3.5 flex items-center justify-between border-b border-[#E2D9C6] dark:border-[#243227] bg-[#FAF7F0] dark:bg-[#141E16]">
@@ -5275,7 +5275,7 @@ export const BusinessPanel: React.FC = () => {
           role="dialog"
           aria-modal="true"
           aria-label="Usted ha llegado a su destino"
-          className="fixed inset-0 z-[130] bg-black/55 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-[130] bg-black/78 flex items-center justify-center p-4"
         >
           <div className="w-full max-w-md chuspa-paper-card p-6 space-y-5 text-center">
             <div className="w-16 h-16 mx-auto rounded-2xl bg-[#ECFDF5] dark:bg-emerald-950/40 border border-[#16A34A]/35 text-[#16A34A] dark:text-[#4ADE80] flex items-center justify-center shadow-xs">
@@ -5343,7 +5343,7 @@ export const BusinessPanel: React.FC = () => {
       {session.rubro === 'TRANSPORTE' && (
         <nav
           aria-label="Menú inferior Center Button del taxista"
-          className="sticky bottom-[60px] md:bottom-3 z-30 mx-auto max-w-2xl rounded-2xl border border-[#D5CBB8] dark:border-[#243227] bg-[#FAF7F0]/95 dark:bg-[#141E16]/95 backdrop-blur-xl shadow-lg px-2 py-1.5 grid grid-cols-3 items-end gap-1"
+          className="sticky bottom-[60px] md:bottom-3 z-30 mx-auto max-w-2xl game3d-card rounded-2xl bg-[#FAF7F0]/97 dark:bg-[#141E16]/97 px-2 py-1.5 grid grid-cols-3 items-end gap-1"
         >
           {/* Botón Izquierdo: Solicitudes */}
           <button

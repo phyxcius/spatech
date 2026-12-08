@@ -582,7 +582,7 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
           className="glass-card-elevated rounded-3xl overflow-hidden"
         >
           {/* Franja Superior Dynamic Views: Flipcard ▾ | Inicio | Search */}
-          <div className="bg-[#041E42]/95 dark:bg-[#0E150F]/95 backdrop-blur-md border-b border-[#C8AE5E]/25 text-white px-3.5 py-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="bg-[#041E42]/96 dark:bg-[#0E150F]/96 border-b-2 border-[#C8AE5E]/45 text-white px-3.5 py-2.5 sm:px-5 flex flex-wrap items-center justify-between gap-2.5">
             <div className="flex items-center gap-3">
               <button
                 type="button"
@@ -833,12 +833,12 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
                       }
                     >
                       <div className="chuspa-flip-float w-full h-full">
-                        <div className="chuspa-flip-inner rounded-xl shadow-[0_8px_20px_rgba(4,30,66,0.16)]">
-                          {/* Cara Frontal: Foto cuadrada limpia */}
+                        <div className="chuspa-flip-inner rounded-xl shadow-[0_6px_0_rgba(4,30,66,0.32),0_14px_24px_rgba(4,30,66,0.22)]">
+                          {/* Cara Frontal: Carta Videojuego 3D */}
                           <button
                             type="button"
                             onClick={() => openEntryModal(entry)}
-                            className="chuspa-flip-face w-full h-full rounded-xl overflow-hidden bg-gradient-to-br from-[#F5F2EA] to-[#E2D9C6] border border-[#D5CBB8] dark:border-[#C8AE5E]/30 text-left focus:outline-none focus:ring-2 focus:ring-[#F6C700]"
+                            className="chuspa-flip-face game3d-tile w-full h-full rounded-xl overflow-hidden bg-gradient-to-br from-[#F5F2EA] to-[#E2D9C6] border-2 border-[#C8AE5E]/70 text-left focus:outline-none focus:ring-2 focus:ring-[#F6C700]"
                           >
                             <img
                               src={entry.photoSrc}
@@ -867,7 +867,7 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
                                 openEntryModal(entry);
                               }
                             }}
-                            className="chuspa-flip-face chuspa-flip-back rounded-xl bg-[#0E150F] text-[#F5F2E9] p-3 flex flex-col justify-between border border-[#A6904B]/45 cursor-pointer"
+                            className="chuspa-flip-face chuspa-flip-back rounded-xl bg-[#0E150F] text-[#F5F2E9] p-3 flex flex-col justify-between border-2 border-[#F6C700]/75 cursor-pointer shadow-[inset_0_1px_0_rgba(246,199,0,0.35)]"
                           >
                             <div className="space-y-1 text-center pt-1">
                               <p className="text-[10px] font-bold uppercase tracking-wider text-[#C8AE5E] truncate">
@@ -989,10 +989,10 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
                     <article
                       key={`bento-${entry.key}`}
                       onClick={() => onSelectKey(entry.key)}
-                      className={`rounded-2xl border p-3 transition-all cursor-pointer space-y-2 ${
+                      className={`game3d-tile rounded-2xl border-2 p-3 transition-all cursor-pointer space-y-2 ${
                         isSelected
-                          ? 'border-[#041E42] dark:border-[#C8AE5E] bg-white dark:bg-[#18241A] shadow-xs'
-                          : 'border-[#E2D9C6] dark:border-[#C8AE5E]/15 bg-[#FAF7F0]/80 dark:bg-[#141E16] hover:border-[#8C7330] dark:hover:border-[#C8AE5E]/45'
+                          ? 'border-[#041E42] dark:border-[#F6C700] bg-white dark:bg-[#18241A]'
+                          : 'border-[#C8AE5E]/45 dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#141E16] hover:border-[#8C7330] dark:hover:border-[#C8AE5E]/65'
                       }`}
                     >
                       <div className="flex items-start gap-3">
@@ -1216,7 +1216,7 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
             role="dialog"
             aria-modal="true"
             aria-label={`Detalle ${activeDetailEntry.op.negocio_nombre}`}
-            className="fixed inset-0 z-[1150] bg-[#041E42]/60 dark:bg-[#0E150F]/75 backdrop-blur-xs flex items-center justify-center p-2 sm:p-5 [perspective:1400px]"
+            className="fixed inset-0 z-[1150] bg-[#041E42]/82 dark:bg-[#0E150F]/86 flex items-center justify-center p-2 sm:p-5 [perspective:1400px]"
           >
             <motion.div
               key="flipcard-modal-shell"
@@ -1224,7 +1224,7 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
               animate={{ opacity: 1, scale: 1, y: 0, rotateX: 0, rotateY: 0 }}
               exit={{ opacity: 0, scale: 0.78, y: 32, rotateY: 18 }}
               transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-              className="w-full max-w-3xl max-h-[92vh] rounded-2xl bg-white dark:bg-[#141E16] border border-[#D5CBB8] dark:border-[#C8AE5E]/30 shadow-2xl flex flex-col overflow-hidden"
+              className="game3d-card w-full max-w-3xl max-h-[92vh] rounded-2xl bg-white dark:bg-[#141E16] flex flex-col overflow-hidden"
             >
               {/* Barra superior de navegación < > y × idéntica al Dynamic Views Modal */}
               <div className="px-4 py-3 border-b border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-[#FAF7F0] dark:bg-[#0E150F] flex items-center justify-between gap-2 shrink-0">

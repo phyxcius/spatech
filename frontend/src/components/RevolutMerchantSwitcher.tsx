@@ -183,10 +183,10 @@ export const RevolutSwitcherBar: React.FC<RevolutSwitcherBarProps> = ({
                       {item.eyebrow}
                     </span>
                     <span
-                      className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 backdrop-blur-xs border ${
+                      className={`w-8 h-8 rounded-xl flex items-center justify-center shrink-0 border ${
                         isLightGold
-                          ? 'bg-[#041E42]/12 border-[#041E42]/20 text-[#041E42]'
-                          : 'bg-white/18 border-white/25 text-white'
+                          ? 'bg-[#041E42]/18 border-[#041E42]/25 text-[#041E42]'
+                          : 'bg-white/22 border-white/30 text-white'
                       }`}
                     >
                       {item.icon || <Store className="w-4 h-4" />}

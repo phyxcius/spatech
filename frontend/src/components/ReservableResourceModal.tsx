@@ -591,7 +591,7 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
                 <span className="px-2.5 py-1 rounded-lg bg-[#003580]/92 text-white text-[10px] font-extrabold uppercase tracking-wider shadow">
                   Catálogo · {inspectedRoom.roomType || 'Habitación'}
                 </span>
-                <span className="px-2.5 py-1 rounded-lg bg-black/65 backdrop-blur-sm text-white text-[10px] font-bold flex items-center gap-1">
+                <span className="px-2.5 py-1 rounded-lg bg-black/82 border border-white/20 text-white text-[10px] font-bold flex items-center gap-1">
                   <Camera className="w-3 h-3 text-[#F6C700]" />
                   {photoIndex + 1}/{inspectedPhotos.length}
                 </span>
@@ -948,13 +948,13 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
       role="dialog"
       aria-modal="true"
       aria-label={`Reserva visual ${unit.name}`}
-      className="fixed inset-0 z-[1200] bg-[#041E42]/70 dark:bg-black/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-[1200] bg-[#041E42]/82 dark:bg-black/86 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto"
     >
       <motion.div
         initial={{ opacity: 0, y: 28, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-        className="w-full sm:max-w-5xl max-h-[95dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#141E16] border border-[#C8AE5E]/45 shadow-2xl p-4 sm:p-6 space-y-5"
+        className="game3d-card w-full sm:max-w-5xl max-h-[95dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#141E16] p-4 sm:p-6 space-y-5"
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#E2D9C6] dark:border-[#C8AE5E]/20">

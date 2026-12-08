@@ -833,7 +833,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
             }}
           />
           <div className="absolute top-4 left-4 right-4 flex flex-wrap items-center justify-between gap-2">
-            <div className="bg-white/95 dark:bg-[#0E150F]/90 backdrop-blur-sm border border-[#D5CBB8] dark:border-[#C8AE5E]/30 rounded-2xl px-3.5 py-2 flex items-center gap-2.5 shadow-sm">
+            <div className="bg-white/96 dark:bg-[#0E150F]/95 border-2 border-[#C8AE5E]/50 rounded-2xl px-3.5 py-2 flex items-center gap-2.5 shadow-md">
               <span className="w-8 h-8 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white flex items-center justify-center font-black text-xs">
                 Ch
               </span>
@@ -1738,7 +1738,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
       {/* ==================================================================== */}
       {drawerStop && (
         <div
-          className="fixed inset-0 z-[1050] bg-[#041E42]/50 dark:bg-[#0E150F]/70 backdrop-blur-xs flex justify-end"
+          className="fixed inset-0 z-[1050] bg-[#041E42]/76 dark:bg-[#0E150F]/84 flex justify-end"
           onClick={() => setDrawerStopId(null)}
         >
           <div
@@ -1847,13 +1847,13 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
       {/* ==================================================================== */}
       {checkoutOpen && (
         <div
-          className="fixed inset-0 z-[1100] bg-[#041E42]/55 dark:bg-[#0E150F]/75 backdrop-blur-xs flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
+          className="fixed inset-0 z-[1100] bg-[#041E42]/78 dark:bg-[#0E150F]/86 flex items-center justify-center p-3 sm:p-5 overflow-y-auto"
           onClick={() => setCheckoutOpen(false)}
         >
           <form
             onSubmit={handleConfirmTravelOrder}
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-xl rounded-3xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-[#FAF7F0] dark:bg-[#141E16] p-5 sm:p-6 space-y-4 shadow-2xl my-auto max-h-[92vh] overflow-y-auto"
+            className="game3d-card w-full max-w-xl rounded-3xl bg-[#FAF7F0] dark:bg-[#141E16] p-5 sm:p-6 space-y-4 my-auto max-h-[92vh] overflow-y-auto"
           >
             <div className="flex items-start justify-between gap-3">
               <div>
@@ -2020,12 +2020,12 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
       {/* ==================================================================== */}
       {confirmedBooking && (
         <div
-          className="fixed inset-0 z-[1120] bg-[#041E42]/55 dark:bg-[#0E150F]/75 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto"
+          className="fixed inset-0 z-[1120] bg-[#041E42]/78 dark:bg-[#0E150F]/86 flex items-center justify-center p-4 overflow-y-auto"
           onClick={() => setConfirmedBooking(null)}
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-lg rounded-3xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-[#FAF7F0] dark:bg-[#141E16] p-6 space-y-4 shadow-2xl text-center my-auto max-h-[92vh] overflow-y-auto"
+            className="game3d-card w-full max-w-lg rounded-3xl bg-[#FAF7F0] dark:bg-[#141E16] p-6 space-y-4 text-center my-auto max-h-[92vh] overflow-y-auto"
           >
             <div className="w-14 h-14 rounded-2xl bg-emerald-100 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-500/40 text-[#15803D] dark:text-[#4ADE80] flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-8 h-8" />
@@ -2112,7 +2112,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
 
       {/* Barra fija inferior de resumen */}
       <div className="fixed bottom-24 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:max-w-xl z-[750]">
-        <div className="rounded-2xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-white/95 dark:bg-[#141E16]/95 backdrop-blur-md px-4 py-2.5 shadow-lg flex items-center justify-between gap-3">
+        <div className="game3d-card rounded-2xl bg-white/97 dark:bg-[#141E16]/97 px-4 py-2.5 flex items-center justify-between gap-3">
           <div>
             <p className="text-[11px] font-semibold text-[#4F5B69] dark:text-[#D5CBB8]">
               {priceBreakdown.localBusinessesCount} proveedores · {adults} ad{children > 0 ? ` + ${children} ni` : ''} · {startDate}

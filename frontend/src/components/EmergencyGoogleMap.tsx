@@ -647,7 +647,7 @@ export const EmergencyGoogleMap: React.FC<EmergencyGoogleMapProps> = (props) => 
         )}
 
         <div className="pointer-events-none absolute top-2.5 left-2.5 z-10 flex flex-wrap items-center gap-1.5">
-          <span className="px-2.5 py-1 rounded-full bg-white/95 dark:bg-[#141E16]/95 backdrop-blur text-[10px] font-bold text-[#041E42] dark:text-[#F5F2E9] border border-[#E2D9C6] dark:border-[#C8AE5E]/30 shadow-xs flex items-center gap-1">
+          <span className="px-2.5 py-1 rounded-full bg-white/96 dark:bg-[#141E16]/96 text-[10px] font-bold text-[#041E42] dark:text-[#F5F2E9] border border-[#C8AE5E]/50 shadow-xs flex items-center gap-1">
             <Navigation className="w-3 h-3 text-[#16A34A] dark:text-[#4ADE80]" />
             <span>
               {canUseGoogleSdk

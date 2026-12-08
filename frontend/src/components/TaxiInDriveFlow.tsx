@@ -1033,11 +1033,11 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-[1200] bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-4"
+          className="fixed inset-0 z-[1200] bg-black/82 flex items-end sm:items-center justify-center p-4"
         >
             <form
               onSubmit={handleDispatchTaxi}
-              className="w-full max-w-md rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/30 bg-white dark:bg-[#141E16] p-6 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto chuspa-google-border"
+              className="game3d-card w-full max-w-md rounded-3xl bg-white dark:bg-[#141E16] p-6 space-y-4 max-h-[92vh] overflow-y-auto chuspa-google-border"
             >
               <div className="flex items-start justify-between gap-3">
                 <div>

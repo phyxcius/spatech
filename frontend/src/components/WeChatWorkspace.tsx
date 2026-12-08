@@ -1588,8 +1588,8 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
         </div>
 
         {discoverModal && (
-          <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-            <div className="w-full max-w-lg rounded-3xl bg-white dark:bg-[#141E16] text-[#041E42] dark:text-[#F5F2E9] overflow-hidden shadow-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25">
+          <div className="fixed inset-0 z-50 bg-black/78 flex items-center justify-center p-4">
+            <div className="game3d-card w-full max-w-lg rounded-3xl bg-white dark:bg-[#141E16] text-[#041E42] dark:text-[#F5F2E9] overflow-hidden">
               <div className="px-5 py-4 border-b border-[#E2D9C6] dark:border-[#C8AE5E]/20 flex items-center justify-between">
                 <h3 className="text-base font-bold">
                   {discoverModal === 'MOMENTOS'
@@ -2133,9 +2133,9 @@ export const WeChatWorkspace: React.FC<WeChatWorkspaceProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label={t.authLangModalTitle}
-          className="fixed inset-0 z-[1250] bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+          className="fixed inset-0 z-[1250] bg-black/78 flex items-center justify-center p-4"
         >
-          <div className="w-full max-w-md bg-white dark:bg-[#141E16] text-[#041E42] dark:text-[#F5F2E9] rounded-3xl overflow-hidden shadow-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/30">
+          <div className="game3d-card w-full max-w-md bg-white dark:bg-[#141E16] text-[#041E42] dark:text-[#F5F2E9] rounded-3xl overflow-hidden">
             <div className="px-4 py-3 border-b border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-[#FAF7F0] dark:bg-[#0E150F] flex items-center justify-between">
               <button
                 type="button"

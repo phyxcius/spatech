@@ -161,11 +161,11 @@ export const ElectronicInvoiceModal: React.FC<ElectronicInvoiceModalProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Comprobante Electrónico"
-      className="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-black/84 flex items-center justify-center p-4 overflow-y-auto"
     >
       <div
         id="chuspa-printable-comprobante"
-        className="w-full max-w-md rounded-3xl bg-white text-slate-900 border border-slate-200 shadow-2xl p-6 space-y-5 my-auto"
+        className="game3d-card w-full max-w-md rounded-3xl bg-white text-slate-900 p-6 space-y-5 my-auto"
       >
         {/* Barra superior de cierre (no se imprime) */}
         <div className="flex items-center justify-between border-b border-slate-200 pb-3 chuspa-no-print">

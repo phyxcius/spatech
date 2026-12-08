@@ -1301,7 +1301,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
 
       {/* Menú Flotante Center Button exclusivo del módulo de Emergencias (siempre a la mano) */}
       <div className="fixed bottom-24 left-3 right-3 sm:left-1/2 sm:-translate-x-1/2 sm:w-auto sm:min-w-[380px] z-[860]">
-        <div className="rounded-2xl bg-white/95 dark:bg-[#141E16]/95 backdrop-blur-md border border-[#D5CBB8] dark:border-[#2E3D31] p-1.5 shadow-lg grid grid-cols-2 gap-1.5">
+        <div className="game3d-card rounded-2xl bg-white/97 dark:bg-[#141E16]/97 p-1.5 grid grid-cols-2 gap-1.5">
           <button
             type="button"
             onClick={() => setSosMenuTab('SOLICITUDES')}
@@ -1676,7 +1676,7 @@ export const SosActiveModalCard: React.FC<SosActiveModalCardProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Chuspa SOS Activo"
-      className="fixed inset-0 z-[1200] bg-[#041E42]/50 dark:bg-[#0E150F]/75 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+      className="fixed inset-0 z-[1200] bg-[#041E42]/76 dark:bg-[#0E150F]/86 flex items-end sm:items-center justify-center p-0 sm:p-4"
     >
       <div className="w-full sm:max-w-xl rounded-t-[28px] sm:rounded-[30px] bg-[#FAF7F0] dark:bg-[#141E16] border-2 border-[#E11D48]/55 p-5 sm:p-6 space-y-4 text-[#041E42] dark:text-[#F5F2E9] shadow-2xl max-h-[94dvh] overflow-y-auto">
         <div className="flex items-start justify-between gap-3">

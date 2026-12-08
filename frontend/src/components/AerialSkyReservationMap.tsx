@@ -755,7 +755,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
               <button
                 type="button"
                 onClick={handleExitFullScreen}
-                className="min-h-[40px] px-3 rounded-xl bg-[#041E42]/92 hover:bg-[#0A2B5C] border border-[#F6C700]/75 text-[#F6C700] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-lg backdrop-blur-md sf-arcade-btn"
+                className="min-h-[40px] px-3 rounded-xl bg-[#041E42]/95 hover:bg-[#0A2B5C] border-2 border-[#F6C700]/80 text-[#F6C700] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-[0_4px_0_rgba(2,16,38,0.85),0_10px_20px_rgba(4,30,66,0.45)] sf-arcade-btn"
               >
                 <ArrowLeft className="w-4 h-4 shrink-0" />
                 <span>Volver</span>
@@ -767,14 +767,14 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                   playPokemonMapEnter();
                   setIsFullScreen(true);
                 }}
-                className="min-h-[40px] px-3 rounded-xl bg-[#041E42]/92 border border-[#F6C700]/75 text-[#F6C700] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-lg backdrop-blur-md sf-arcade-btn"
+                className="min-h-[40px] px-3 rounded-xl bg-[#041E42]/95 border-2 border-[#F6C700]/80 text-[#F6C700] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-[0_4px_0_rgba(2,16,38,0.85),0_10px_20px_rgba(4,30,66,0.45)] sf-arcade-btn"
               >
                 <Maximize2 className="w-3.5 h-3.5 shrink-0" />
                 <span>Pantalla Completa</span>
               </button>
             )}
 
-            <div className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#0E150F]/88 border border-[#4ADE80]/55 text-[#FAF7F0] text-[11px] font-bold flex items-center gap-1.5 shadow-lg backdrop-blur-md">
+            <div className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#0E150F]/94 border-2 border-[#4ADE80]/65 text-[#FAF7F0] text-[11px] font-bold flex items-center gap-1.5 shadow-[0_4px_0_rgba(8,14,10,0.85),0_10px_20px_rgba(0,0,0,0.4)]">
               <Radar className="w-3.5 h-3.5 text-[#4ADE80] shrink-0" />
               <span className="truncate">
                 {roomFilter !== 'all'
@@ -799,7 +799,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                       setIsFullScreen(false);
                       onSwitchToView('FLIPCARD');
                     }}
-                    className="min-h-[34px] px-3 rounded-lg bg-[#041E42]/85 hover:bg-[#0A2B5C] border border-white/20 text-white text-[11px] font-bold shadow backdrop-blur-md sf-arcade-btn"
+                    className="min-h-[34px] px-3 rounded-lg bg-[#041E42]/94 hover:bg-[#0A2B5C] border border-[#C8AE5E]/40 text-white text-[11px] font-bold shadow-md sf-arcade-btn"
                   >
                     Dynamic Flipcard
                   </button>
@@ -810,7 +810,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                       setIsFullScreen(false);
                       onSwitchToView('BENTO_MAP');
                     }}
-                    className="min-h-[34px] px-3 rounded-lg bg-[#041E42]/85 hover:bg-[#0A2B5C] border border-white/20 text-white text-[11px] font-bold shadow backdrop-blur-md sf-arcade-btn"
+                    className="min-h-[34px] px-3 rounded-lg bg-[#041E42]/94 hover:bg-[#0A2B5C] border border-[#C8AE5E]/40 text-white text-[11px] font-bold shadow-md sf-arcade-btn"
                   >
                     Bento + Mapa
                   </button>
@@ -824,7 +824,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                     setIsFullScreen(false);
                     onOpenRoller();
                   }}
-                  className="min-h-[34px] px-3 rounded-lg bg-[#041E42]/85 hover:bg-[#0A2B5C] border border-white/20 text-white text-[11px] font-bold shadow backdrop-blur-md sf-arcade-btn"
+                  className="min-h-[34px] px-3 rounded-lg bg-[#041E42]/94 hover:bg-[#0A2B5C] border border-[#C8AE5E]/40 text-white text-[11px] font-bold shadow-md sf-arcade-btn"
                 >
                   Rollo
                 </button>
@@ -837,7 +837,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                     setIsFullScreen(false);
                     onOpenCoverFlow();
                   }}
-                  className="min-h-[34px] px-3 rounded-lg bg-[#041E42]/85 hover:bg-[#0A2B5C] border border-white/20 text-white text-[11px] font-bold shadow backdrop-blur-md sf-arcade-btn"
+                  className="min-h-[34px] px-3 rounded-lg bg-[#041E42]/94 hover:bg-[#0A2B5C] border border-[#C8AE5E]/40 text-white text-[11px] font-bold shadow-md sf-arcade-btn"
                 >
                   Cover Flow 3D
                 </button>
@@ -866,10 +866,10 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
               playArcadeMenuConfirm();
               setSkyTilt((v) => !v);
             }}
-            className={`min-h-[36px] px-2.5 rounded-xl border text-[11px] font-extrabold flex items-center gap-1.5 shadow-md backdrop-blur-md sf-arcade-btn ${
+            className={`min-h-[36px] px-2.5 rounded-xl border-2 text-[11px] font-extrabold flex items-center gap-1.5 shadow-md sf-arcade-btn ${
               skyTilt
-                ? 'bg-[#041E42]/92 border-[#F6C700]/60 text-[#F6C700]'
-                : 'bg-white/95 border-[#E2D9C6] text-[#041E42]'
+                ? 'bg-[#041E42]/95 border-[#F6C700]/75 text-[#F6C700]'
+                : 'bg-white/96 border-[#C8AE5E]/60 text-[#041E42]'
             }`}
           >
             <Sparkles className="w-3.5 h-3.5 shrink-0" />
@@ -882,7 +882,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
               playArcadeMenuConfirm();
               setSatelliteLayer((v) => !v);
             }}
-            className="min-h-[36px] px-2.5 rounded-xl bg-white/95 dark:bg-[#141E16]/95 border border-[#E2D9C6] dark:border-[#C8AE5E]/30 text-[#041E42] dark:text-[#F5F2E9] text-[11px] font-bold flex items-center gap-1.5 shadow-md backdrop-blur-md sf-arcade-btn"
+            className="min-h-[36px] px-2.5 rounded-xl bg-white/96 dark:bg-[#141E16]/96 border-2 border-[#C8AE5E]/55 dark:border-[#C8AE5E]/40 text-[#041E42] dark:text-[#F5F2E9] text-[11px] font-bold flex items-center gap-1.5 shadow-md sf-arcade-btn"
           >
             <Layers className="w-3.5 h-3.5 text-[#8C7330] dark:text-[#C8AE5E] shrink-0" />
             <span>{satelliteLayer ? 'Satélite' : 'Mapa'}</span>
@@ -895,10 +895,10 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                 playArcadeMenuConfirm();
                 onRequestGps();
               }}
-              className={`min-h-[36px] px-2.5 rounded-xl border text-[11px] font-bold flex items-center gap-1.5 shadow-md backdrop-blur-md sf-arcade-btn ${
+              className={`min-h-[36px] px-2.5 rounded-xl border-2 text-[11px] font-bold flex items-center gap-1.5 shadow-md sf-arcade-btn ${
                 gpsLive
                   ? 'bg-[#1D56F0] border-[#93C5FD] text-white'
-                  : 'bg-white/95 dark:bg-[#141E16]/95 border-[#E2D9C6] dark:border-[#C8AE5E]/30 text-[#041E42] dark:text-[#F5F2E9]'
+                  : 'bg-white/96 dark:bg-[#141E16]/96 border-[#C8AE5E]/55 dark:border-[#C8AE5E]/40 text-[#041E42] dark:text-[#F5F2E9]'
               }`}
             >
               <Crosshair className="w-3.5 h-3.5 shrink-0" />
@@ -932,7 +932,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
               type="button"
               aria-label="Minimizar mapa"
               onClick={handleExitFullScreen}
-              className="min-h-[34px] px-2.5 rounded-xl bg-black/65 hover:bg-black/85 border border-white/25 text-white text-[10px] font-bold flex items-center gap-1 backdrop-blur-md"
+              className="min-h-[34px] px-2.5 rounded-xl bg-[#041E42]/92 hover:bg-[#041E42] border border-[#C8AE5E]/40 text-white text-[10px] font-bold flex items-center gap-1"
             >
               <Minimize2 className="w-3 h-3" />
               <span>Vista Normal</span>
@@ -951,7 +951,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
             animate={{ opacity: 1, x: 0, skewX: 0 }}
             exit={{ opacity: 0, x: -48, skewX: -4 }}
             transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-            className="fixed sm:absolute top-16 left-2.5 right-2.5 sm:right-auto sm:w-[360px] z-[460] max-h-[65dvh] overflow-y-auto rounded-2xl bg-[#0E150F]/95 border-2 border-[#F6C700]/65 text-[#FAF7F0] p-4 shadow-2xl backdrop-blur-xl space-y-4"
+            className="fixed sm:absolute top-16 left-2.5 right-2.5 sm:right-auto sm:w-[360px] z-[460] max-h-[65dvh] overflow-y-auto rounded-2xl bg-[#0E150F]/96 border-2 border-[#F6C700]/75 text-[#FAF7F0] p-4 shadow-[0_6px_0_rgba(8,14,10,0.88),0_22px_40px_rgba(0,0,0,0.55)] space-y-4"
           >
             <div className="flex items-center justify-between border-b border-white/12 pb-2">
               <span className="text-xs font-black uppercase tracking-wider text-[#F6C700] flex items-center gap-1.5">
@@ -1173,7 +1173,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
       {/* AVISO FLOTANTE PIN ROJO (SIN CUPO) + ALTERNATIVAS VERDES            */}
       {/* ================================================================== */}
       {selectedRow && !selectedRow.effectiveAvailable && (
-        <div className="absolute bottom-[196px] sm:bottom-[210px] left-2.5 right-2.5 sm:left-auto sm:right-3 sm:max-w-sm z-[445] rounded-2xl bg-white/97 dark:bg-[#141E16]/97 border-2 border-[#E11D48] p-3.5 shadow-2xl space-y-2.5 backdrop-blur-md">
+        <div className="absolute bottom-[196px] sm:bottom-[210px] left-2.5 right-2.5 sm:left-auto sm:right-3 sm:max-w-sm z-[445] rounded-2xl bg-white/98 dark:bg-[#141E16]/98 border-2 border-[#E11D48] p-3.5 shadow-[0_6px_0_rgba(159,18,57,0.45),0_20px_36px_rgba(4,30,66,0.45)] space-y-2.5">
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-[#E11D48] dark:text-[#FB7185] text-[11px] font-extrabold uppercase tracking-wider">
@@ -1244,7 +1244,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
           initial={{ y: 40, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ type: 'spring', stiffness: 300, damping: 28, delay: 0.08 }}
-          className="fixed bottom-0 inset-x-0 z-[450] rounded-t-3xl bg-white/97 dark:bg-[#0E150F]/96 border-t-2 border-[#16A34A]/70 shadow-[0_-18px_45px_-12px_rgba(4,30,66,0.55)] backdrop-blur-xl flex flex-col"
+          className="fixed bottom-0 inset-x-0 z-[450] rounded-t-3xl bg-white/98 dark:bg-[#0E150F]/98 border-t-2 border-[#16A34A]/80 shadow-[0_-18px_45px_-12px_rgba(4,30,66,0.55)] flex flex-col"
           style={{
             maxHeight: dockExpanded ? '56dvh' : '192px',
           }}
@@ -1259,7 +1259,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
             className="w-full px-4 pt-2.5 pb-2 flex items-center justify-between gap-2 text-left border-b border-[#E2D9C6] dark:border-[#C8AE5E]/20 shrink-0"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#16A34A] animate-pulse shrink-0" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#16A34A] ring-2 ring-[#4ADE80]/45 shrink-0" />
               <div className="min-w-0">
                 <p className="text-xs sm:text-sm font-extrabold text-[#041E42] dark:text-[#F5F2E9] truncate">
                   {roomFilter !== 'all'

@@ -21,41 +21,38 @@
     --chuspa-border: rgba(4, 30, 66, 0.11);
 
     /* ======================================================================
-       LUXURY ANDINO · MODO CLARO (Travertino Cusco + Azul Imperial + Oro Inca)
+       LUXURY ANDINO · MUNDO VIDEOJUEGO 3D (Sin backdrop-blur sobre WebGL)
        ====================================================================== */
-    --glass-blur-sm: 10px;
-    --glass-blur-md: 16px;
-    --glass-blur-lg: 22px;
     --glass-radius: 16px;
     --glass-radius-lg: 24px;
 
-    --glass-bg: rgba(255, 255, 255, 0.84);
-    --glass-bg-elevated: rgba(255, 255, 255, 0.94);
-    --glass-bg-subtle: rgba(250, 247, 240, 0.72);
-    --glass-bg-nav: rgba(4, 30, 66, 0.96);
+    --glass-bg: rgba(255, 255, 255, 0.93);
+    --glass-bg-elevated: rgba(255, 255, 255, 0.97);
+    --glass-bg-subtle: rgba(250, 247, 240, 0.88);
+    --glass-bg-nav: rgba(4, 30, 66, 0.97);
     --glass-bg-spotlight: linear-gradient(
       145deg,
-      rgba(255, 255, 255, 0.94) 0%,
-      rgba(250, 247, 240, 0.88) 58%,
-      rgba(246, 239, 220, 0.84) 100%
+      rgba(255, 255, 255, 0.97) 0%,
+      rgba(250, 247, 240, 0.94) 58%,
+      rgba(246, 239, 220, 0.92) 100%
     );
-    --glass-bg-table: rgba(255, 255, 255, 0.96);
-    --glass-bg-input: rgba(248, 246, 240, 0.88);
+    --glass-bg-table: rgba(255, 255, 255, 0.98);
+    --glass-bg-input: rgba(248, 246, 240, 0.95);
     --glass-fallback-bg: #faf7f0;
 
-    --glass-border: rgba(166, 144, 75, 0.24);
-    --glass-border-outer: rgba(4, 30, 66, 0.09);
-    --glass-border-hover: rgba(166, 144, 75, 0.55);
-    --glass-specular: rgba(255, 255, 255, 0.88);
+    --glass-border: rgba(166, 144, 75, 0.55);
+    --glass-border-outer: rgba(4, 30, 66, 0.16);
+    --glass-border-hover: rgba(246, 199, 0, 0.92);
+    --glass-specular: rgba(255, 255, 255, 0.92);
 
     --glass-shadow:
-      0 12px 32px -12px rgba(4, 30, 66, 0.14),
-      0 1px 3px rgba(4, 30, 66, 0.06),
-      inset 0 1px 0 rgba(255, 255, 255, 0.88);
+      0 5px 0 rgba(4, 30, 66, 0.24),
+      0 14px 28px -10px rgba(4, 30, 66, 0.28),
+      inset 0 2px 0 rgba(255, 255, 255, 0.95);
     --glass-shadow-hover:
-      0 20px 44px -14px rgba(4, 30, 66, 0.2),
-      0 2px 6px rgba(4, 30, 66, 0.08),
-      inset 0 1px 0 rgba(255, 255, 255, 0.96);
+      0 7px 0 rgba(166, 144, 75, 0.55),
+      0 22px 42px -12px rgba(4, 30, 66, 0.36),
+      inset 0 2px 0 rgba(255, 255, 255, 0.98);
 
     --glass-ink: #041e42;
     --glass-muted: #475569;
@@ -65,42 +62,42 @@
     --chuspa-canvas: #0e150f;
     --chuspa-cream: #141e16;
     --chuspa-paper: #18241a;
-    --chuspa-hairline: rgba(197, 170, 93, 0.2);
-    --chuspa-hairline-strong: rgba(197, 170, 93, 0.36);
+    --chuspa-hairline: rgba(197, 170, 93, 0.24);
+    --chuspa-hairline-strong: rgba(197, 170, 93, 0.45);
     --chuspa-ink: #f5f2e9;
     --chuspa-muted: #c8cfc4;
-    --chuspa-border: rgba(197, 170, 93, 0.24);
+    --chuspa-border: rgba(197, 170, 93, 0.34);
 
     /* ======================================================================
-       LUXURY ANDINO · MODO OSCURO (Obsidiana Machu Picchu + Oro Antiguo)
+       LUXURY ANDINO · MODO OSCURO VIDEOJUEGO 3D (Obsidiana + Oro Antiguo)
        ====================================================================== */
-    --glass-bg: rgba(20, 30, 22, 0.82);
-    --glass-bg-elevated: rgba(24, 36, 26, 0.92);
-    --glass-bg-subtle: rgba(29, 43, 32, 0.68);
-    --glass-bg-nav: rgba(14, 21, 15, 0.96);
+    --glass-bg: rgba(18, 28, 21, 0.93);
+    --glass-bg-elevated: rgba(22, 34, 25, 0.97);
+    --glass-bg-subtle: rgba(29, 43, 32, 0.88);
+    --glass-bg-nav: rgba(10, 17, 12, 0.97);
     --glass-bg-spotlight: linear-gradient(
       145deg,
-      rgba(22, 33, 24, 0.92) 0%,
-      rgba(16, 24, 18, 0.88) 55%,
-      rgba(34, 36, 22, 0.86) 100%
+      rgba(22, 33, 24, 0.97) 0%,
+      rgba(14, 21, 16, 0.95) 55%,
+      rgba(34, 36, 22, 0.94) 100%
     );
-    --glass-bg-table: rgba(18, 27, 20, 0.96);
-    --glass-bg-input: rgba(14, 21, 15, 0.84);
+    --glass-bg-table: rgba(18, 27, 20, 0.98);
+    --glass-bg-input: rgba(14, 21, 15, 0.94);
     --glass-fallback-bg: #141e16;
 
-    --glass-border: rgba(197, 170, 93, 0.24);
-    --glass-border-outer: rgba(197, 170, 93, 0.14);
-    --glass-border-hover: rgba(212, 186, 106, 0.52);
-    --glass-specular: rgba(212, 186, 106, 0.16);
+    --glass-border: rgba(200, 174, 94, 0.48);
+    --glass-border-outer: rgba(0, 0, 0, 0.45);
+    --glass-border-hover: rgba(246, 199, 0, 0.85);
+    --glass-specular: rgba(246, 199, 0, 0.22);
 
     --glass-shadow:
-      0 16px 38px -12px rgba(0, 0, 0, 0.62),
-      0 2px 6px rgba(0, 0, 0, 0.4),
-      inset 0 1px 0 rgba(197, 170, 93, 0.14);
+      0 5px 0 rgba(0, 0, 0, 0.65),
+      0 16px 34px -10px rgba(0, 0, 0, 0.72),
+      inset 0 2px 0 rgba(212, 186, 106, 0.22);
     --glass-shadow-hover:
-      0 22px 46px -12px rgba(0, 0, 0, 0.74),
-      0 4px 10px rgba(0, 0, 0, 0.48),
-      inset 0 1px 0 rgba(212, 186, 106, 0.24);
+      0 7px 0 rgba(166, 144, 75, 0.52),
+      0 24px 44px -10px rgba(0, 0, 0, 0.82),
+      inset 0 2px 0 rgba(246, 199, 0, 0.34);
 
     --glass-ink: #f5f2e9;
     --glass-muted: #c8cfc4;
@@ -135,159 +132,164 @@
 }
 
 /* ==========================================================================
-   SISTEMA LUXURY ANDINO GLOBAL (Navbar Imperial, Obsidian Cards, Spotlight)
+   SISTEMA VIDEOJUEGO 3D LUXURY ANDINO (Tarjetas Digitales 3D sin blur)
+   Dentro de @layer components para que bg-*, border-* y text-* de Tailwind ganen
    ========================================================================== */
+@layer components {
 .glass-app-canvas {
-  background-color: var(--chuspa-canvas);
+  background-color: transparent;
   background-image:
-    radial-gradient(at 8% 10%, rgba(246, 199, 0, 0.14) 0px, transparent 42%),
-    radial-gradient(at 92% 14%, rgba(29, 86, 240, 0.08) 0px, transparent 44%),
-    radial-gradient(at 78% 82%, rgba(166, 144, 75, 0.12) 0px, transparent 44%),
-    radial-gradient(at 18% 85%, rgba(4, 30, 66, 0.08) 0px, transparent 46%);
-  background-attachment: scroll;
+    radial-gradient(at 8% 10%, rgba(246, 199, 0, 0.08) 0px, transparent 36%),
+    radial-gradient(at 92% 85%, rgba(4, 30, 66, 0.14) 0px, transparent 42%);
 }
 
 .dark .glass-app-canvas {
-  background-color: var(--chuspa-canvas);
+  background-color: transparent;
   background-image:
-    radial-gradient(at 10% 10%, rgba(166, 144, 75, 0.16) 0px, transparent 46%),
-    radial-gradient(at 88% 14%, rgba(22, 163, 74, 0.11) 0px, transparent 44%),
-    radial-gradient(at 82% 84%, rgba(29, 86, 240, 0.12) 0px, transparent 46%),
-    radial-gradient(at 14% 82%, rgba(197, 170, 93, 0.11) 0px, transparent 48%);
+    radial-gradient(at 10% 10%, rgba(166, 144, 75, 0.1) 0px, transparent 40%),
+    radial-gradient(at 86% 84%, rgba(14, 21, 15, 0.22) 0px, transparent 46%);
 }
 
 .glass-navbar {
   background: var(--glass-bg-nav);
-  border-color: rgba(197, 170, 93, 0.28);
-  box-shadow: 0 12px 30px -12px rgba(4, 30, 66, 0.36);
-  backdrop-filter: blur(22px) saturate(185%);
-  -webkit-backdrop-filter: blur(22px) saturate(185%);
+  border-bottom: 2px solid rgba(246, 199, 0, 0.45);
+  box-shadow:
+    0 4px 0 rgba(4, 20, 46, 0.55),
+    0 14px 30px -10px rgba(4, 30, 66, 0.55);
 }
 
 .glass-sidebar {
   background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
+  border: 2px solid var(--glass-border);
   outline: 1px solid var(--glass-border-outer);
   border-radius: var(--glass-radius);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(var(--glass-blur-md)) saturate(175%);
-  -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(175%);
 }
 
 .glass-spotlight {
   background: var(--glass-bg-spotlight);
-  border: 1px solid var(--glass-border);
+  border: 2px solid var(--glass-border);
   outline: 1px solid var(--glass-border-outer);
   border-radius: var(--glass-radius-lg);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(var(--glass-blur-lg)) saturate(185%);
-  -webkit-backdrop-filter: blur(var(--glass-blur-lg)) saturate(185%);
 }
 
-.glass-card {
+.glass-card,
+.game3d-card {
   background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
+  border: 2px solid var(--glass-border);
   outline: 1px solid var(--glass-border-outer);
   border-radius: var(--glass-radius);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(var(--glass-blur-md)) saturate(165%);
-  -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(165%);
 }
 
 .glass-card-elevated {
   background: var(--glass-bg-elevated);
-  border: 1px solid var(--glass-border);
+  border: 2px solid var(--glass-border);
   outline: 1px solid var(--glass-border-outer);
   border-radius: var(--glass-radius);
   box-shadow: var(--glass-shadow-hover);
-  backdrop-filter: blur(var(--glass-blur-lg)) saturate(180%);
-  -webkit-backdrop-filter: blur(var(--glass-blur-lg)) saturate(180%);
 }
 
-.glass-card-interactive {
+.glass-card-interactive,
+.game3d-tile {
   background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
+  border: 2px solid var(--glass-border);
   outline: 1px solid var(--glass-border-outer);
   border-radius: var(--glass-radius);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(var(--glass-blur-md)) saturate(170%);
-  -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(170%);
   transition:
-    transform 180ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 180ms ease,
-    box-shadow 180ms ease,
-    background-color 180ms ease;
+    transform 170ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 160ms ease,
+    box-shadow 160ms ease,
+    background-color 160ms ease;
 }
 
-.glass-card-interactive:hover {
-  transform: translateY(-2px);
+.glass-card-interactive:hover,
+.game3d-tile:hover {
+  transform: perspective(900px) translate3d(0, -3px, 8px) rotateX(1.5deg);
   border-color: var(--glass-border-hover);
   box-shadow: var(--glass-shadow-hover);
 }
 
-/* Badges de estado semitransparentes funcionales */
+.glass-card-interactive:active:not(:disabled),
+.game3d-tile:active:not(:disabled) {
+  transform: translate3d(0, 3px, 0) scale(0.985);
+  box-shadow:
+    0 2px 0 rgba(4, 30, 66, 0.28),
+    0 6px 12px -6px rgba(4, 30, 66, 0.25);
+}
+
+.game3d-rarity-gold {
+  border-color: rgba(246, 199, 0, 0.85) !important;
+  box-shadow:
+    0 5px 0 rgba(166, 144, 75, 0.65),
+    0 16px 32px -10px rgba(246, 199, 0, 0.3),
+    inset 0 2px 0 rgba(255, 255, 255, 0.45) !important;
+}
+
+/* Badges de estado estilo ficha digital 3D (sin backdrop-blur) */
 .glass-badge {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  border-radius: 9999px;
+  border-radius: 0.65rem;
   padding: 0.25rem 0.625rem;
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 800;
   line-height: 1.2;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
-  border: 1px solid transparent;
+  border: 1.5px solid transparent;
+  box-shadow: 0 2px 0 rgba(4, 30, 66, 0.14);
 }
 
 .glass-badge-success {
-  background: rgba(22, 163, 74, 0.14);
-  border-color: rgba(22, 163, 74, 0.32);
+  background: rgba(220, 252, 231, 0.94);
+  border-color: rgba(22, 163, 74, 0.55);
   color: #166534;
 }
 .dark .glass-badge-success {
-  background: rgba(22, 163, 74, 0.22);
-  border-color: rgba(74, 222, 128, 0.36);
+  background: rgba(20, 56, 33, 0.95);
+  border-color: rgba(74, 222, 128, 0.5);
   color: #86efac;
 }
 
 .glass-badge-pending {
-  background: rgba(166, 144, 75, 0.18);
-  border-color: rgba(166, 144, 75, 0.42);
+  background: rgba(254, 243, 199, 0.95);
+  border-color: rgba(166, 144, 75, 0.65);
   color: #6e5921;
 }
 .dark .glass-badge-pending {
-  background: rgba(166, 144, 75, 0.22);
-  border-color: rgba(212, 186, 106, 0.4);
+  background: rgba(46, 39, 18, 0.95);
+  border-color: rgba(212, 186, 106, 0.55);
   color: #ead79c;
 }
 
 .glass-badge-danger {
-  background: rgba(225, 29, 72, 0.13);
-  border-color: rgba(225, 29, 72, 0.3);
+  background: rgba(255, 228, 230, 0.95);
+  border-color: rgba(225, 29, 72, 0.5);
   color: #9f1239;
 }
 .dark .glass-badge-danger {
-  background: rgba(244, 63, 94, 0.2);
-  border-color: rgba(251, 113, 133, 0.35);
+  background: rgba(68, 17, 29, 0.95);
+  border-color: rgba(251, 113, 133, 0.5);
   color: #fda4af;
 }
 
 .glass-badge-info {
-  background: rgba(29, 86, 240, 0.12);
-  border-color: rgba(29, 86, 240, 0.28);
+  background: rgba(219, 234, 254, 0.95);
+  border-color: rgba(29, 86, 240, 0.45);
   color: #1e40af;
 }
 .dark .glass-badge-info {
-  background: rgba(29, 86, 240, 0.22);
-  border-color: rgba(96, 165, 250, 0.38);
+  background: rgba(18, 39, 79, 0.95);
+  border-color: rgba(96, 165, 250, 0.5);
   color: #bfdbfe;
 }
 
-/* Tablas e Inputs (alta legibilidad y cero fatiga visual) */
+/* Tablas e Inputs (alta legibilidad y marco táctil 3D) */
 .glass-table-wrap {
   background: var(--glass-bg-table);
-  border: 1px solid var(--glass-border-outer);
+  border: 2px solid var(--glass-border);
   border-radius: var(--glass-radius);
   box-shadow: var(--glass-shadow);
 }
@@ -298,7 +300,7 @@
 
 .glass-input {
   background: var(--glass-bg-input);
-  border: 1px solid var(--glass-border-outer);
+  border: 2px solid var(--glass-border-outer);
   color: var(--glass-ink);
   caret-color: #1d56f0;
   transition: border-color 160ms ease, background-color 160ms ease, box-shadow 160ms ease;
@@ -311,30 +313,9 @@
 
 .glass-input:focus {
   outline: none;
-  border-color: #a6904b;
-  box-shadow: 0 0 0 3px rgba(166, 144, 75, 0.18);
+  border-color: #f6c700;
+  box-shadow: 0 0 0 3px rgba(246, 199, 0, 0.25);
 }
-
-/* Fallback legible para navegadores/dispositivos sin soporte backdrop-filter */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .glass-navbar,
-  .glass-sidebar,
-  .glass-spotlight,
-  .glass-card,
-  .glass-card-elevated,
-  .glass-card-interactive {
-    background: var(--glass-fallback-bg);
-  }
-}
-
-/* Optimización fluida en móviles (menor carga de composición GPU en pantallas táctiles) */
-@media (max-width: 640px) {
-  .glass-sidebar,
-  .glass-card,
-  .glass-card-interactive {
-    backdrop-filter: blur(10px) saturate(145%);
-    -webkit-backdrop-filter: blur(10px) saturate(145%);
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -487,23 +468,20 @@
   border-radius: calc(1.5rem - 2.5px);
 }
 
-/* Superficies híbridas Glassmorphism compatibles con modo claro y oscuro */
+/* Superficies Tarjeta Digital 3D compatibles con modo claro y oscuro */
+@layer components {
 .chuspa-paper-card {
   background: var(--glass-bg-elevated);
-  border: 1px solid var(--glass-border);
+  border: 2px solid var(--glass-border);
   outline: 1px solid var(--glass-border-outer);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(var(--glass-blur-md)) saturate(170%);
-  -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(170%);
 }
 
 .chuspa-cream-card {
   background: var(--glass-bg);
-  border: 1px solid var(--glass-border);
+  border: 2px solid var(--glass-border);
   outline: 1px solid var(--glass-border-outer);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(var(--glass-blur-md)) saturate(165%);
-  -webkit-backdrop-filter: blur(var(--glass-blur-md)) saturate(165%);
 }
 
 .chuspa-notebook-pad {
@@ -514,36 +492,35 @@
     transparent 31px,
     rgba(148, 163, 184, 0.16) 32px
   );
-  border: 1px solid var(--glass-border-outer);
+  border: 2px solid var(--glass-border-outer);
 }
 
 .chuspa-ticket-card {
   background: var(--glass-bg-elevated);
-  border: 1px solid var(--glass-border-outer);
+  border: 2px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
-  backdrop-filter: blur(var(--glass-blur-sm));
-  -webkit-backdrop-filter: blur(var(--glass-blur-sm));
 }
 
 .chuspa-ticket-divider {
   border-top: 1px dashed rgba(148, 163, 184, 0.45);
 }
+}
 
 .chuspa-tactile-btn {
   transition: transform 120ms ease, box-shadow 120ms ease, background-color 150ms ease;
   box-shadow:
-    0 2px 0 rgba(15, 23, 42, 0.14),
-    0 6px 14px -6px rgba(15, 23, 42, 0.18);
+    0 4px 0 rgba(4, 30, 66, 0.34),
+    0 8px 16px -6px rgba(4, 30, 66, 0.25);
 }
 
 .chuspa-tactile-btn:active:not(:disabled) {
-  transform: translateY(1.5px);
+  transform: translateY(2.5px);
   box-shadow:
-    0 0 0 rgba(15, 23, 42, 0.12),
-    0 2px 6px -4px rgba(15, 23, 42, 0.16);
+    0 1px 0 rgba(4, 30, 66, 0.24),
+    0 3px 8px -4px rgba(4, 30, 66, 0.2);
 }
 
-/* Compatibilidad con clases previas manteniendo acabado cristal translúcido */
+/* Compatibilidad con clases previas manteniendo acabado Tarjeta 3D */
 .chuspa-google-border {
   position: relative;
   border-color: var(--glass-border);
@@ -554,12 +531,12 @@
   position: relative;
   transition: transform 120ms ease, box-shadow 120ms ease;
   box-shadow:
-    0 2px 0 rgba(15, 23, 42, 0.14),
-    0 6px 16px -6px rgba(15, 23, 42, 0.18);
+    0 4px 0 rgba(4, 30, 66, 0.32),
+    0 8px 16px -6px rgba(4, 30, 66, 0.22);
 }
 
 .chuspa-google-btn:active:not(:disabled) {
-  transform: translateY(1.5px);
+  transform: translateY(2.5px);
 }
 
 .chuspa-edge-scroll::-webkit-scrollbar {

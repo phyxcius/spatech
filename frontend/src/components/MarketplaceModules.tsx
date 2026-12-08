@@ -931,9 +931,9 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Inspección Zoom HD"
-          className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/84 flex items-center justify-center p-4"
         >
-          <div className="w-full max-w-md rounded-3xl bg-white dark:bg-[#141E16] border-2 border-[#C8AE5E]/40 p-6 space-y-4 text-[#041E42] dark:text-[#F5F2E9] shadow-2xl">
+          <div className="game3d-card w-full max-w-md rounded-3xl bg-white dark:bg-[#141E16] border-2 border-[#C8AE5E]/60 p-6 space-y-4 text-[#041E42] dark:text-[#F5F2E9]">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <p className="text-[10px] uppercase tracking-[0.2em] text-[#8C7330] dark:text-[#C8AE5E] font-bold">
@@ -1420,9 +1420,9 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Solicitar técnico"
-          className="fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4"
+          className="fixed inset-0 z-50 bg-black/82 flex items-center justify-center p-4"
         >
-          <div className="w-full max-w-md rounded-3xl bg-[#FAF7F0] dark:bg-[#141E16] border border-[#E2D9C6] dark:border-[#C8AE5E]/35 p-6 space-y-4 text-[#041E42] dark:text-[#F5F2E9] shadow-2xl">
+          <div className="game3d-card w-full max-w-md rounded-3xl bg-[#FAF7F0] dark:bg-[#141E16] p-6 space-y-4 text-[#041E42] dark:text-[#F5F2E9]">
             <div className="flex items-start justify-between">
               <div>
                 <p className="text-[10px] uppercase tracking-wider text-[#8C7330] dark:text-[#C8AE5E] font-bold">

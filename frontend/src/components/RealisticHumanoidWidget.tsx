@@ -751,7 +751,7 @@ export const FloatingAvatarWidget: React.FC<FloatingAvatarWidgetProps> = ({
               onClick={() => setMinimized((m) => !m)}
               aria-label={minimized ? 'Expandir asistente' : 'Minimizar asistente'}
               title={minimized ? 'Expandir' : 'Minimizar'}
-              className="w-7 h-7 rounded-full bg-[#0E150F]/90 hover:bg-[#1F2D21] text-white flex items-center justify-center shadow-md backdrop-blur-md transition-colors"
+              className="w-7 h-7 rounded-full bg-[#0E150F]/96 hover:bg-[#1F2D21] border border-[#C8AE5E]/40 text-white flex items-center justify-center shadow-md transition-colors"
             >
               {minimized ? <Maximize2 className="w-3.5 h-3.5" /> : <Minimize2 className="w-3.5 h-3.5" />}
             </button>
@@ -763,7 +763,7 @@ export const FloatingAvatarWidget: React.FC<FloatingAvatarWidgetProps> = ({
               }}
               aria-label="Cerrar asistente"
               title="Cerrar"
-              className="w-7 h-7 rounded-full bg-[#0E150F]/90 hover:bg-[#E11D48] text-white flex items-center justify-center shadow-md backdrop-blur-md transition-colors"
+              className="w-7 h-7 rounded-full bg-[#0E150F]/96 hover:bg-[#E11D48] border border-[#C8AE5E]/40 text-white flex items-center justify-center shadow-md transition-colors"
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -792,7 +792,7 @@ export const FloatingAvatarWidget: React.FC<FloatingAvatarWidgetProps> = ({
               className={`absolute -bottom-1 -left-1 w-9 h-9 rounded-full flex items-center justify-center shadow-lg transition-transform active:scale-95 ${
                 listening
                   ? 'bg-[#E11D48] text-white'
-                  : 'bg-[#0E150F]/92 text-[#60A5FA] hover:text-[#C8AE5E] backdrop-blur-md chuspa-google-btn'
+                  : 'bg-[#0E150F]/96 text-[#60A5FA] hover:text-[#C8AE5E] border border-[#C8AE5E]/45 chuspa-google-btn'
               }`}
             >
               {listening ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}

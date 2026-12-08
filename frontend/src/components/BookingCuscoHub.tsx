@@ -102,6 +102,7 @@ export interface BookingCuscoHubProps {
   onRequestIdentityGate?: () => void;
   onOrderCreated: (pedido: PedidoPublico, pin: string) => void;
   onOpenSkyMap: (typeFilter?: AerialTypeFilter, roomFilter?: RoomTypeFilter) => void;
+  onActiveTabChange?: (tab: BookingPillarTab) => void;
   onBackHome?: () => void;
   speakReplies?: boolean;
 }
@@ -143,6 +144,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
   onRequestIdentityGate,
   onOrderCreated,
   onOpenSkyMap,
+  onActiveTabChange,
   onBackHome,
   speakReplies = true,
 }) => {
@@ -152,8 +154,9 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
   useEffect(() => {
     if (initialTab) {
       setActiveTab(initialTab);
+      onActiveTabChange?.(initialTab);
     }
-  }, [initialTab, initialTabSeq]);
+  }, [initialTab, initialTabSeq, onActiveTabChange]);
 
   const handleSelectTab = (next: BookingPillarTab) => {
     if (next === activeTab) return;
@@ -167,6 +170,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
     setTabDirection(order.indexOf(next) >= order.indexOf(activeTab) ? 1 : -1);
     playArcadeMenuConfirm();
     setActiveTab(next);
+    onActiveTabChange?.(next);
   };
 
   const [photoPopup, setPhotoPopup] = useState<{
@@ -1047,7 +1051,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                           alt={hotel.name}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
-                        <span className="absolute top-2.5 right-2.5 px-2 py-1 rounded-lg bg-black/60 text-white text-[10px] font-bold inline-flex items-center gap-1 backdrop-blur-xs">
+                        <span className="absolute top-2.5 right-2.5 px-2 py-1 rounded-lg bg-black/82 text-white text-[10px] font-bold inline-flex items-center gap-1 border border-white/25">
                           <Maximize2 className="w-3 h-3" /> {hotel.photos.length}
                         </span>
                         {hotel.discountBadge && (
@@ -2495,7 +2499,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                               {att.badge}
                             </span>
                           )}
-                          <span className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-black/65 text-white text-[10px] font-bold inline-flex items-center gap-1 backdrop-blur-xs">
+                          <span className="absolute top-3 right-3 px-2.5 py-1 rounded-lg bg-black/82 text-white text-[10px] font-bold inline-flex items-center gap-1 border border-white/25">
                             <Maximize2 className="w-3 h-3 text-[#F6C700]" /> {att.photos.length} fotos
                           </span>
                           <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-lg bg-[#041E42] text-white font-mono-tabular text-xs font-black">
@@ -3583,7 +3587,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Seleccionar fechas de alojamiento"
-          className="fixed inset-0 z-[1250] bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-[1250] bg-slate-950/75 flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl chuspa-paper-card p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-[#E2D9C6] dark:border-white/10 pb-3">
@@ -3760,7 +3764,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Seleccionar fecha del tour o paquete"
-          className="fixed inset-0 z-[1260] bg-slate-950/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-[1260] bg-slate-950/75 flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl chuspa-paper-card p-5 space-y-4">
             <div className="flex items-center justify-between border-b border-[#E2D9C6] dark:border-white/10 pb-3">
@@ -3916,7 +3920,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Confirmar reserva turística"
-          className="fixed inset-0 z-[1300] bg-slate-950/65 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-[1300] bg-slate-950/78 flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl chuspa-paper-card p-5 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-3">
@@ -4128,7 +4132,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
               aria-modal="true"
               aria-label={`Galería de ${photoPopup.title}`}
               onClick={() => setPhotoPopup(null)}
-              className="fixed inset-0 z-[1350] bg-slate-950/92 backdrop-blur-md flex flex-col justify-between p-4 sm:p-6 overflow-hidden"
+              className="fixed inset-0 z-[1350] bg-slate-950/95 flex flex-col justify-between p-4 sm:p-6 overflow-hidden"
             >
               {/* Barra superior */}
               <div

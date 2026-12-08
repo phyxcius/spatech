@@ -27,6 +27,11 @@ import {
 import { AdminPanel } from './components/AdminPanel.tsx';
 import { BusinessPanel } from './components/BusinessPanel.tsx';
 import { ClientPortal } from './components/ClientPortal.tsx';
+import { CuscoGameWorld3D } from './components/CuscoGameWorld3D.tsx';
+import type {
+  Cusco3DLandmarkAction,
+  Cusco3DScenarioId,
+} from './components/cusco3d/cusco3dModels.ts';
 import { EmergencyDispatchCenter } from './components/DispatchAndRouteModules.tsx';
 import { GlowingNotificationCardHost } from './components/GlowingNotificationCard.tsx';
 import { OrderTracking } from './components/OrderTracking.tsx';
@@ -238,6 +243,9 @@ function AppContent({
   } | null>(null);
   const [wechatUnreadCount, setWechatUnreadCount] = useState(0);
   const [isStaticHome, setIsStaticHome] = useState(true);
+  const [portal3DScenario, setPortal3DScenario] = useState<Cusco3DScenarioId>('HOME');
+  const [authScreen, setAuthScreen] = useState<'WELCOME' | 'REGISTER' | 'VERIFY_WHATSAPP' | 'LOGIN'>('WELCOME');
+  const [explore3DMode, setExplore3DMode] = useState(false);
 
   const [rtdbMode, setRtdbMode] = useState(() => isFirebaseRtdbMode());
   const [soundEnabled, setSoundEnabled] = useState(() => isNotificationSoundEnabled());
@@ -542,6 +550,7 @@ function AppContent({
   }
 
   function handleOpenConciergeQuery(query: string, categoria?: Rubro) {
+    setExplore3DMode(false);
     setWechatTab('CENTER_HUB');
     setView('CONCIERGE');
     setCenterMenuOpen(false);
@@ -557,6 +566,7 @@ function AppContent({
     negocioName: string,
     product?: { titulo: string; precioCentavos: number; fotoUrl?: string | null }
   ) {
+    setExplore3DMode(false);
     setCenterMenuOpen(false);
     setView('CONCIERGE');
     setWechatTab('CHATS');
@@ -577,6 +587,7 @@ function AppContent({
   }
 
   function handleOpenBusinessCatalog(negocioId: number) {
+    setExplore3DMode(false);
     setCenterMenuOpen(false);
     setView('CONCIERGE');
     setWechatTab('CENTER_HUB');
@@ -586,19 +597,78 @@ function AppContent({
     }));
   }
 
+  function handleSelect3DLandmark(action: Cusco3DLandmarkAction) {
+    playArcadeMenuConfirm();
+    setExplore3DMode(false);
+    if (isClientGateActive) {
+      if (action === 'TAXI' || action === 'COMERCIOS') {
+        setView('NEGOCIO');
+        return;
+      }
+      return;
+    }
+    if (action === 'ALOJAMIENTO') {
+      handleOpenConciergeQuery('booking:alojamiento');
+    } else if (action === 'VUELOS') {
+      handleOpenConciergeQuery('booking:vuelos');
+    } else if (action === 'COCHES') {
+      handleOpenConciergeQuery('booking:coches');
+    } else if (action === 'ATRACCIONES') {
+      handleOpenConciergeQuery('booking:atracciones');
+    } else if (action === 'TAXI') {
+      handleOpenConciergeQuery('quiero un taxi');
+    } else if (action === 'COMERCIOS') {
+      handleOpenConciergeQuery('comercios:flipcard');
+    } else if (action === 'CHASQUI') {
+      triggerAssistantSphere();
+    }
+  }
+
+  const effective3DScenario: Cusco3DScenarioId = isClientGateActive
+    ? authScreen === 'WELCOME'
+      ? 'WELCOME'
+      : 'HOME'
+    : view === 'NEGOCIO'
+    ? 'NEGOCIO'
+    : view === 'CENTRAL_SOS'
+    ? 'SOS'
+    : view === 'SEGUIMIENTO'
+    ? 'SEGUIMIENTO'
+    : view === 'ADMIN'
+    ? 'ADMIN'
+    : portal3DScenario;
+
+  const world3DCanvasNode = (
+    <CuscoGameWorld3D
+      scenario={effective3DScenario}
+      darkMode={darkMode}
+      exploreMode={explore3DMode}
+      onToggleExploreMode={() => {
+        playArcadeMenuWhoosh();
+        setExplore3DMode((v) => !v);
+      }}
+      onSelectLandmark={handleSelect3DLandmark}
+      showHud={!(isClientGateActive && authScreen !== 'WELCOME') && effective3DScenario !== 'MAPA_SKY'}
+    />
+  );
+
   if (isClientGateActive) {
     return (
-      <>
-        <GlowingNotificationCardHost />
-        <WeChatAuthFlow
-          initialLanguage={authLanguage}
-          onLanguageChange={setAuthLanguage}
-          onAuthenticated={handleUserAuthenticated}
-          onSwitchOperationalView={(opView) => {
-            setView(opView);
-          }}
-        />
-      </>
+      <div className="relative min-h-[100dvh] w-full">
+        {world3DCanvasNode}
+        <div className="relative z-10 min-h-[100dvh] pointer-events-none">
+          <GlowingNotificationCardHost />
+          <WeChatAuthFlow
+            initialLanguage={authLanguage}
+            onLanguageChange={setAuthLanguage}
+            onScreenChange={setAuthScreen}
+            onAuthenticated={handleUserAuthenticated}
+            onSwitchOperationalView={(opView) => {
+              setView(opView);
+            }}
+          />
+        </div>
+      </div>
     );
   }
 
@@ -918,9 +988,39 @@ function AppContent({
   ];
 
   return (
-    <div className="min-h-screen flex flex-col glass-app-canvas text-[#041E42] dark:text-[#F5F2E9]">
+    <div className="relative min-h-screen flex flex-col glass-app-canvas text-[#041E42] dark:text-[#F5F2E9]">
+      {world3DCanvasNode}
+
+      {explore3DMode && (
+        <div className="fixed top-4 left-4 right-4 z-[900] flex items-center justify-between gap-2 pointer-events-none">
+          <div className="pointer-events-auto game3d-card px-4 py-2 rounded-2xl bg-[#041E42]/94 border-2 border-[#F6C700] text-white">
+            <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#F6C700]">
+              Modo Exploración 3D Cusco
+            </p>
+            <p className="text-xs text-[#E6E0D0]">
+              Arrastra para girar, pellizca/rueda para zoom y toca cualquier edificio o al Chasqui
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => {
+              playArcadeMenuWhoosh();
+              setExplore3DMode(false);
+            }}
+            className="pointer-events-auto game3d-tile min-h-[42px] px-4 rounded-2xl bg-[#F6C700] hover:bg-[#E4B800] border-2 border-[#D9B000] text-[#041E42] text-xs font-extrabold whitespace-nowrap sf-arcade-btn"
+          >
+            Volver a Menús
+          </button>
+        </div>
+      )}
+
+      <div
+        className={`relative z-10 min-h-screen flex flex-col transition-opacity duration-200 ${
+          explore3DMode ? 'opacity-0 pointer-events-none' : 'pointer-events-none'
+        }`}
+      >
       {gmpQuotaExceeded && (
-        <div className="bg-amber-50/90 dark:bg-amber-950/90 border-b border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-100 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-[850] backdrop-blur-md">
+        <div className="pointer-events-auto bg-amber-50/96 dark:bg-amber-950/96 border-b border-amber-200 dark:border-amber-800 text-amber-900 dark:text-amber-100 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-[850]">
           <span>
             Google Maps Platform quota reached. If you are the app owner, visit{' '}
             <a
@@ -937,7 +1037,7 @@ function AppContent({
       )}
 
       {/* Top Navbar Luxury Andino (Azul Imperial PeruRail en claro · Obsidiana Oro Antiguo en oscuro) */}
-      <header className="sticky top-0 z-[800] border-b glass-navbar text-white">
+      <header className="pointer-events-auto sticky top-0 z-[800] border-b glass-navbar text-white">
         <div className="max-w-[1440px] mx-auto h-16 px-3 sm:px-6 flex items-center justify-between gap-2 sm:gap-8">
           <button
             type="button"
@@ -1193,7 +1293,7 @@ function AppContent({
 
       {/* Sub-barra Titular + Sonido (compacta en móvil/tablet; en desktop se complementa con Sidebar) */}
       {userSession && (
-        <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700 dark:text-[#C8CFC4]">
+        <div className="pointer-events-auto max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700 dark:text-[#C8CFC4]">
           <div className="flex flex-wrap items-center gap-2.5 min-w-0">
             <button
               type="button"
@@ -1234,18 +1334,20 @@ function AppContent({
       )}
 
       {rtdbMode && (
-        <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-2">
+        <div className="pointer-events-auto max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-2">
           <div className="glass-badge-info rounded-xl px-3.5 py-2 text-xs font-medium w-full justify-start">
             {t.liveSyncActive}
           </div>
         </div>
       )}
 
-      <GlowingNotificationCardHost />
+      <div className="pointer-events-auto">
+        <GlowingNotificationCardHost />
+      </div>
 
       {/* Cinta de Menú Rápido (oculta en la pantalla principal estática para cero recortes y cero scroll) */}
       {userSession && !(view === 'CONCIERGE' && wechatTab === 'CENTER_HUB' && isStaticHome) && (
-        <div className="max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-2">
+        <div className="pointer-events-auto max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-2">
           <nav
             aria-label="Menú rápido turismo Cusco"
             className="flex flex-wrap items-center gap-1.5 pb-0.5"
@@ -1326,7 +1428,7 @@ function AppContent({
         {/* Sidebar Lateral Luxury Andino (Desktop lg+) */}
         <aside
           aria-label="Navegación lateral La Chuspa"
-          className="hidden lg:flex w-64 shrink-0 flex-col sticky top-20 self-start max-h-[calc(100dvh-6.25rem)] overflow-y-auto glass-sidebar p-3.5 space-y-4 chuspa-edge-scroll"
+          className="pointer-events-auto hidden lg:flex w-64 shrink-0 flex-col sticky top-20 self-start max-h-[calc(100dvh-6.25rem)] overflow-y-auto glass-sidebar p-3.5 space-y-4 chuspa-edge-scroll"
         >
           <div className="px-2 pt-1 pb-2 border-b border-[#041E42]/10 dark:border-[#C8AE5E]/20">
             <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#8C7330] dark:text-[#C8AE5E]">
@@ -1374,7 +1476,7 @@ function AppContent({
             <button
               type="button"
               onClick={() => setDarkMode((v) => !v)}
-              className="min-h-[40px] w-full px-3 rounded-xl bg-white/75 dark:bg-white/8 hover:bg-white dark:hover:bg-white/15 border border-[#041E42]/12 dark:border-[#C8AE5E]/25 text-xs font-semibold text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-between gap-2 transition-colors whitespace-nowrap"
+              className="min-h-[40px] w-full px-3 rounded-xl bg-white/85 dark:bg-white/10 hover:bg-white dark:hover:bg-white/15 border border-[#041E42]/12 dark:border-[#C8AE5E]/25 text-xs font-semibold text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-between gap-2 transition-colors whitespace-nowrap"
             >
               <span className="flex items-center gap-2">
                 {darkMode ? (
@@ -1392,7 +1494,13 @@ function AppContent({
         </aside>
 
         {/* Contenido Principal */}
-        <main className="flex-1 min-w-0 w-full">
+        <main
+          className={`flex-1 min-w-0 w-full ${
+            view === 'CONCIERGE' && wechatTab === 'CENTER_HUB' && isStaticHome
+              ? 'pointer-events-none'
+              : 'pointer-events-auto'
+          }`}
+        >
           {showWeChatSubtab && userSession ? (
             <WeChatWorkspace
               activeTab={wechatTab as 'CHATS' | 'CONTACTOS' | 'DESCUBRIR' | 'YO'}
@@ -1431,6 +1539,7 @@ function AppContent({
               openBusinessCatalogSignal={businessCatalogSignal}
               onOpenBusinessChat={handleOpenBusinessChat}
               onStaticHomeChange={setIsStaticHome}
+              on3DScenarioChange={setPortal3DScenario}
               initialCoords={
                 typeof customerDoc?.lat === 'number' && typeof customerDoc?.lng === 'number'
                   ? {
@@ -1455,7 +1564,7 @@ function AppContent({
         </main>
       </div>
 
-      {/* Popover / Sheet del Menú Center Button (Street Fighter Fly-In Liquid Glass) */}
+      {/* Popover / Sheet del Menú Center Button (Street Fighter Fly-In Tarjeta 3D) */}
       <AnimatePresence>
         {centerMenuOpen && userSession && (
           <motion.div
@@ -1467,7 +1576,7 @@ function AppContent({
             role="dialog"
             aria-modal="true"
             aria-label="Menú Central La Chuspa"
-            className="fixed inset-0 z-[1200] bg-slate-950/45 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 sm:p-6"
+            className="pointer-events-auto fixed inset-0 z-[1200] bg-slate-950/65 flex items-end sm:items-center justify-center p-3 sm:p-6"
           >
             <motion.div
               key="center-hub-panel"
@@ -1532,6 +1641,7 @@ function AppContent({
           </motion.div>
         )}
       </AnimatePresence>
+      </div>
     </div>
   );
 }

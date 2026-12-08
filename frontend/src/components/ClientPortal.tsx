@@ -103,6 +103,7 @@ import { RevolutSwitcherBar, type SwitcherCardItem } from './RevolutMerchantSwit
 import { DynamicRubroFields, PerforatedTicketSummary } from './DynamicRubroFields.tsx';
 import { TaxiInDriveFlow } from './TaxiInDriveFlow.tsx';
 import { BookingCuscoHub } from './BookingCuscoHub.tsx';
+import type { Cusco3DScenarioId } from './cusco3d/cusco3dModels.ts';
 import type { BookingPillarTab } from '../lib/bookingTourismCatalog.ts';
 import {
   YapePlinTransferCheckoutBox,
@@ -126,6 +127,7 @@ interface ClientPortalProps {
     product?: { titulo: string; precioCentavos: number; fotoUrl?: string | null }
   ) => void;
   onStaticHomeChange?: (isStaticHome: boolean) => void;
+  on3DScenarioChange?: (scenario: Cusco3DScenarioId) => void;
 }
 
 type ClientTab =
@@ -177,6 +179,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   openBusinessCatalogSignal = null,
   onOpenBusinessChat,
   onStaticHomeChange,
+  on3DScenarioChange,
 }) => {
   const [subTab, setSubTab] = useState<ClientTab>(() => {
     try {
@@ -199,6 +202,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     return 'CONCIERGE';
   });
   const [bookingInitialTab, setBookingInitialTab] = useState<BookingPillarTab>('ALOJAMIENTO');
+  const [bookingActiveTab, setBookingActiveTab] = useState<BookingPillarTab>('ALOJAMIENTO');
   const [bookingTabSeq, setBookingTabSeq] = useState(0);
   const [bookingInitialQuery, setBookingInitialQuery] = useState<string>('');
   const [conciergeMode, setConciergeMode] = useState<ConciergeMode>('SPHERE_IDLE');
@@ -253,6 +257,31 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   const [allServicios, setAllServicios] = useState<ServicioCatalogo[]>([]);
   const [tourismViewMode, setTourismViewMode] = useState<'COMPOSITOR' | 'MAPA_AGENCIAS'>('COMPOSITOR');
   const resultsSectionRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!on3DScenarioChange) return;
+    let next: Cusco3DScenarioId = 'HOME';
+    if (subTab === 'BOOKING_HUB') {
+      next = bookingActiveTab;
+    } else if (subTab === 'BUTACAS') {
+      next = 'MAPA_SKY';
+    } else if (subTab === 'DESPACHO') {
+      next = 'SOS';
+    } else if (subTab === 'DIVISAS' || subTab === 'BODEGA' || subTab === 'OFICIOS' || subTab === 'CAMPO') {
+      next = 'COMERCIOS';
+    } else if (subTab === 'CONCIERGE') {
+      if (conciergeMode === 'SPHERE_IDLE') next = 'HOME';
+      else if (conciergeMode === 'TAXI_INDRIVE') next = 'TAXI';
+      else if (conciergeMode === 'MARKET_MAP') next = 'MAPA_SKY';
+      else if (conciergeMode === 'CATALOG') {
+        if (activeCategory === 'TRANSPORTE') next = 'TAXI';
+        else if (activeCategory === 'HOTEL') next = 'ALOJAMIENTO';
+        else if (activeCategory === 'TURISMO') next = 'ATRACCIONES';
+        else next = 'COMERCIOS';
+      }
+    }
+    on3DScenarioChange(next);
+  }, [subTab, conciergeMode, activeCategory, bookingActiveTab, on3DScenarioChange]);
 
   function scrollToResults() {
     window.setTimeout(() => {
@@ -2054,8 +2083,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             <span
               className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 text-white ${
                 activeSosTicket.estado === 'ATENDIDA'
-                  ? 'bg-[#07C160] animate-pulse'
-                  : 'bg-[#E11D48] animate-pulse'
+                  ? 'bg-[#07C160]'
+                  : 'bg-[#E11D48]'
               }`}
             >
               <ShieldAlert className="w-5 h-5" />
@@ -2152,7 +2181,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       )}
 
       {/* ==================================================================== */}
-      {/* MODO 0 (PANTALLA PRINCIPAL ESTÁTICA SIN SCROLL · CHASQUI LA CHUSPA)  */}
+      {/* MODO 0 (PANTALLA PRINCIPAL VIDEOJUEGO 3D · CHASQUI LA CHUSPA 3D)     */}
       {/* ==================================================================== */}
       {subTab === 'CONCIERGE' && conciergeMode === 'SPHERE_IDLE' && (
         <motion.section
@@ -2160,11 +2189,11 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           initial={{ opacity: 0, y: 14, scale: 0.98 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={{ type: 'spring', stiffness: 280, damping: 24 }}
-          aria-label="Menú Principal Estático La Chuspa"
-          className="h-[calc(100dvh-13.25rem)] sm:h-[calc(100dvh-11rem)] min-h-[430px] max-h-[760px] w-full flex flex-col justify-between gap-2 overflow-hidden py-0.5"
+          aria-label="Menú Principal Videojuego 3D La Chuspa"
+          className="pointer-events-none h-[calc(100dvh-13.25rem)] sm:h-[calc(100dvh-11rem)] min-h-[430px] max-h-[760px] w-full flex flex-col justify-between gap-2 overflow-hidden py-0.5"
         >
-          {/* Fila Superior Estática: 4 Pilares Turismo Booking Cusco */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2.5 shrink-0 sf-fly-left">
+          {/* Fila Superior Estática: 4 Pilares Turismo Booking Cusco (Tarjetas Digitales 3D) */}
+          <div className="pointer-events-auto grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2.5 shrink-0 sf-fly-left">
             {(
               [
                 {
@@ -2197,9 +2226,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 key={item.id}
                 type="button"
                 onClick={() => openBookingHubTab(item.id)}
-                className="min-h-[48px] sm:min-h-[56px] px-2.5 py-2 rounded-2xl border border-[#C8AE5E]/45 bg-white/90 dark:bg-[#141E16]/92 hover:border-[#F6C700] text-left flex items-center gap-2.5 shadow-xs sf-arcade-btn"
+                className="game3d-tile min-h-[50px] sm:min-h-[58px] px-2.5 py-2 rounded-2xl text-left flex items-center gap-2.5 sf-arcade-btn"
               >
-                <span className="w-8 h-8 rounded-xl bg-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:text-white flex items-center justify-center shrink-0">
+                <span className="w-8 h-8 rounded-xl bg-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:text-white flex items-center justify-center shrink-0 shadow-xs">
                   {item.icon}
                 </span>
                 <div className="min-w-0">
@@ -2214,185 +2243,32 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             ))}
           </div>
 
-          {/* Centro Estático: Chasqui Andino corriendo con su Chuspa */}
-          <div className="flex-1 min-h-0 flex flex-col items-center justify-center text-center relative px-2">
-            <div className="relative flex items-center justify-center w-full max-w-[260px] sm:max-w-[300px]">
-              {/* Halo Solar Andino */}
-              <div
-                aria-hidden="true"
-                className="absolute w-36 h-36 sm:w-44 sm:h-44 rounded-full bg-gradient-to-br from-[#F6C700]/25 via-[#C8AE5E]/15 to-[#1D56F0]/15 blur-xl pointer-events-none"
-              />
-              <svg
-                viewBox="0 0 240 165"
-                className="w-48 h-32 sm:w-60 sm:h-40 relative z-10 drop-shadow-[0_12px_20px_rgba(4,30,66,0.22)]"
-                role="img"
-                aria-label="Chasqui corriendo con su Chuspa por el Cusco"
-              >
-                {/* Sol Inti de fondo */}
-                <circle cx="176" cy="40" r="20" fill="#F6C700" opacity="0.22" />
-                <circle cx="176" cy="40" r="13" fill="#F6C700" opacity="0.78" />
-                {/* Silueta Apus Cusco */}
-                <path
-                  d="M12 140 L54 88 L88 122 L134 74 L182 118 L228 92 L228 140 Z"
-                  fill="#041E42"
-                  opacity="0.12"
-                />
-                {/* Sombra bajo los pies del Chasqui */}
-                <ellipse cx="118" cy="144" rx="34" ry="5" fill="#041E42" opacity="0.2" />
-
-                {/* Líneas de velocidad / viento */}
-                <line
-                  x1="20"
-                  y1="56"
-                  x2="58"
-                  y2="56"
-                  stroke="#C8AE5E"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  className="chasqui-wind-line"
-                />
-                <line
-                  x1="12"
-                  y1="78"
-                  x2="48"
-                  y2="78"
-                  stroke="#1D56F0"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  className="chasqui-wind-line"
-                />
-                <line
-                  x1="26"
-                  y1="100"
-                  x2="62"
-                  y2="100"
-                  stroke="#F6C700"
-                  strokeWidth="2.5"
-                  strokeLinecap="round"
-                  className="chasqui-wind-line"
-                />
-
-                {/* Cuerpo del Chasqui animado */}
-                <g className="chasqui-run-bounce">
-                  {/* Pierna trasera */}
-                  <g className="chasqui-leg-back">
-                    <path
-                      d="M112 96 L94 120 L78 126"
-                      stroke="#7C2D12"
-                      strokeWidth="9"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      fill="none"
-                    />
-                    <path
-                      d="M72 126 L84 126"
-                      stroke="#F6C700"
-                      strokeWidth="4.5"
-                      strokeLinecap="round"
-                    />
-                  </g>
-
-                  {/* Pierna delantera */}
-                  <g className="chasqui-leg-front">
-                    <path
-                      d="M124 96 L144 114 L148 136"
-                      stroke="#9A3412"
-                      strokeWidth="9.5"
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      fill="none"
-                    />
-                    <path
-                      d="M144 137 L158 137"
-                      stroke="#F6C700"
-                      strokeWidth="4.5"
-                      strokeLinecap="round"
-                    />
-                  </g>
-
-                  {/* Unku (túnica imperial azul & oro con tocado andino) */}
-                  <path
-                    d="M104 54 L134 52 L140 98 L98 98 Z"
-                    fill="#041E42"
-                    stroke="#F6C700"
-                    strokeWidth="2"
-                  />
-                  {/* Franja dorada tocado */}
-                  <rect x="99" y="88" width="40" height="7" rx="2" fill="#F6C700" />
-                  <path d="M106 88 L113 95 L120 88 L127 95 L134 88" stroke="#B91C1C" strokeWidth="1.8" fill="none" />
-
-                  {/* Correa cruzada y LA CHUSPA tejida multicolor */}
-                  <line x1="126" y1="53" x2="96" y2="86" stroke="#F6C700" strokeWidth="4" strokeLinecap="round" />
-                  <rect
-                    x="78"
-                    y="74"
-                    width="24"
-                    height="25"
-                    rx="5"
-                    fill="#B91C1C"
-                    stroke="#F6C700"
-                    strokeWidth="2.2"
-                  />
-                  {/* Diseño rombo andino en La Chuspa */}
-                  <polygon points="90,79 97,86 90,93 83,86" fill="#F6C700" />
-                  <circle cx="90" cy="86" r="2.2" fill="#041E42" />
-
-                  {/* Brazo trasero sosteniendo la Chuspa */}
-                  <path
-                    d="M106 60 L92 75"
-                    stroke="#C26D47"
-                    strokeWidth="7.5"
-                    strokeLinecap="round"
-                  />
-                  {/* Brazo delantero impulsado con Pututu */}
-                  <path
-                    d="M132 58 L156 66 L166 56"
-                    stroke="#C26D47"
-                    strokeWidth="7.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    fill="none"
-                  />
-                  {/* Pututu dorado */}
-                  <path d="M164 54 L177 48 L172 60 Z" fill="#F6C700" stroke="#8C7330" strokeWidth="1.2" />
-
-                  {/* Cabeza, llauto dorado y plumas */}
-                  <circle cx="122" cy="36" r="12" fill="#C26D47" />
-                  {/* Cabello */}
-                  <path d="M110 35 C110 24 133 23 133 34 L125 32 Z" fill="#1F2937" />
-                  {/* Llauto imperial */}
-                  <rect x="110" y="29" width="24" height="4.5" rx="2" fill="#F6C700" />
-                  {/* Plumas del Chasqui */}
-                  <path d="M115 28 Q106 13 114 10 Q120 18 119 28 Z" fill="#B91C1C" />
-                  <path d="M121 28 Q119 11 126 10 Q129 19 124 28 Z" fill="#F6C700" />
-                </g>
-              </svg>
-            </div>
-
-            <div className="space-y-1 max-w-md mx-auto">
-              <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white text-[10px] font-extrabold uppercase tracking-[0.16em]">
-                <span>La Chuspa · Cusco</span>
+          {/* Escenario Central Abierto: El Chasqui 3D corre en vivo en el Mundo 3D de fondo */}
+          <div className="pointer-events-none flex-1 min-h-0 flex flex-col items-center justify-end text-center px-2 pb-1">
+            <div className="pointer-events-auto game3d-card inline-flex flex-col items-center gap-1 px-4 py-2 rounded-2xl bg-[#041E42]/88 dark:bg-[#0E150F]/92 border-2 border-[#F6C700]/75 text-white">
+              <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#F6C700]">
+                <span>La Chuspa · Cusco 3D</span>
                 {isDocValid && docVerificado && (
-                  <span className="text-emerald-300 dark:text-[#0E150F] font-bold">
+                  <span className="text-emerald-300 font-bold">
                     · {docVerificado.tipo} Verificado
                   </span>
                 )}
               </div>
-              <h1 className="font-display text-xl sm:text-3xl font-bold text-[#041E42] dark:text-[#C8AE5E] leading-tight">
+              <h1 className="font-display text-lg sm:text-2xl font-bold text-white leading-tight">
                 Tu Chasqui del Cusco
               </h1>
-              <p className="text-[11px] sm:text-xs text-[#4F5B69] dark:text-[#E6E0D0]">
-                Elige un módulo o pulsa <span className="font-extrabold text-[#1D56F0] dark:text-[#F6C700]">Hablar</span> abajo para pedir al instante.
+              <p className="text-[10.5px] sm:text-xs text-[#E6E0D0]">
+                Toca al Chasqui 3D o un edificio del valle, o pulsa <span className="font-extrabold text-[#F6C700]">Hablar</span> abajo.
               </p>
             </div>
           </div>
 
           {/* Fila Inferior Estática: Traslados · Pedir Taxi (Sky Map) · Comercios (Dynamic Flipcard) · Mapa Sky View */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2.5 shrink-0 sf-fly-right">
+          <div className="pointer-events-auto grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2.5 shrink-0 sf-fly-right">
             <button
               type="button"
               onClick={() => openBookingHubTab('TRASLADOS')}
-              className="min-h-[48px] sm:min-h-[56px] px-2.5 py-2 rounded-2xl border border-[#C8AE5E]/45 bg-white/90 dark:bg-[#141E16]/92 hover:border-[#F6C700] text-left flex items-center gap-2.5 shadow-xs sf-arcade-btn"
+              className="game3d-tile min-h-[50px] sm:min-h-[58px] px-2.5 py-2 rounded-2xl text-left flex items-center gap-2.5 sf-arcade-btn"
             >
               <span className="w-8 h-8 rounded-xl bg-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:text-white flex items-center justify-center shrink-0">
                 <PlaneLanding className="w-4 h-4" />
@@ -2414,7 +2290,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 setQuery('quiero un taxi');
                 void handleSearch('quiero un taxi', 'TRANSPORTE');
               }}
-              className="min-h-[48px] sm:min-h-[56px] px-2.5 py-2 rounded-2xl border-2 border-[#F6C700] bg-[#041E42] dark:bg-[#A6904B] text-left flex items-center gap-2.5 shadow-sm chuspa-tactile-btn sf-arcade-btn"
+              className="game3d-tile game3d-rarity-gold min-h-[50px] sm:min-h-[58px] px-2.5 py-2 rounded-2xl bg-[#041E42] dark:bg-[#A6904B] text-left flex items-center gap-2.5 sf-arcade-btn"
             >
               <span className="w-8 h-8 rounded-xl bg-[#F6C700] text-[#041E42] dark:bg-[#0E150F] dark:text-[#F6C700] flex items-center justify-center shrink-0">
                 <CarFront className="w-4 h-4" />
@@ -2423,7 +2299,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 <p className="text-[11px] sm:text-xs font-extrabold text-[#F6C700] dark:text-[#0E150F] truncate leading-tight">
                   Pedir Taxi
                 </p>
-                <p className="text-[9.5px] sm:text-[10px] text-white/85 dark:text-[#0E150F]/85 truncate font-semibold">
+                <p className="text-[9.5px] sm:text-[10px] text-white/90 dark:text-[#0E150F]/90 truncate font-semibold">
                   Mapa Sky View
                 </p>
               </div>
@@ -2432,7 +2308,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             <button
               type="button"
               onClick={openComerciosFlipcard}
-              className="min-h-[48px] sm:min-h-[56px] px-2.5 py-2 rounded-2xl border border-[#C8AE5E]/55 bg-white/90 dark:bg-[#141E16]/92 hover:border-[#F6C700] text-left flex items-center gap-2.5 shadow-xs sf-arcade-btn"
+              className="game3d-tile min-h-[50px] sm:min-h-[58px] px-2.5 py-2 rounded-2xl text-left flex items-center gap-2.5 sf-arcade-btn"
             >
               <span className="w-8 h-8 rounded-xl bg-[#16A34A] text-white flex items-center justify-center shrink-0">
                 <Store className="w-4 h-4" />
@@ -2454,7 +2330,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 setQuery('Mapa Aéreo · Sprinter, Van, Bus & Hoteles');
                 void handleSearch('mapa aereo sprinter van bus hoteles');
               }}
-              className="min-h-[48px] sm:min-h-[56px] px-2.5 py-2 rounded-2xl border border-[#C8AE5E]/45 bg-white/90 dark:bg-[#141E16]/92 hover:border-[#F6C700] text-left flex items-center gap-2.5 shadow-xs sf-arcade-btn"
+              className="game3d-tile min-h-[50px] sm:min-h-[58px] px-2.5 py-2 rounded-2xl text-left flex items-center gap-2.5 sf-arcade-btn"
             >
               <span className="w-8 h-8 rounded-xl bg-[#1D56F0] text-white flex items-center justify-center shrink-0">
                 <MapPin className="w-4 h-4" />
@@ -3016,6 +2892,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             setButacasViewMode('AERIAL');
             setSubTab('BUTACAS');
           }}
+          onActiveTabChange={setBookingActiveTab}
           onBackHome={handleResetHome}
           speakReplies={speakReplies}
         />
@@ -3642,7 +3519,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label={`Productos de ${selectedBusinessDrawer.negocio_nombre}`}
-          className="fixed inset-0 z-[1150] bg-[#041E42]/45 dark:bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="pointer-events-auto fixed inset-0 z-[1150] bg-[#041E42]/68 dark:bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl chuspa-paper-card p-6 space-y-4 max-h-[85vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-4">
@@ -3803,7 +3680,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Confirmar solicitud"
-          className="fixed inset-0 z-[1200] bg-[#041E42]/45 dark:bg-black/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="pointer-events-auto fixed inset-0 z-[1200] bg-[#041E42]/68 dark:bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
           <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl chuspa-paper-card p-6 space-y-5 max-h-[90vh] overflow-y-auto">
             <div className="flex items-start justify-between gap-3">
@@ -4149,7 +4026,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       )}
 
       {/* Barra flotante inferior de voz ampliada La Chuspa (sin +, cámara ni micro suelto) */}
-      <div className="fixed bottom-2.5 inset-x-2 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-xl z-[950]">
+      <div className="pointer-events-auto fixed bottom-2.5 inset-x-2 sm:inset-x-auto sm:left-1/2 sm:-translate-x-1/2 sm:w-full sm:max-w-xl z-[950]">
         {!liveVoiceMode ? (
           <form
             onSubmit={(e) => {
@@ -4168,7 +4045,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               void handleSearch(trimmed);
             }}
             aria-label="Barra de agente La Chuspa"
-            className="w-full rounded-full bg-[#041E42]/95 dark:bg-[#141E16]/95 border border-[#C8AE5E]/40 shadow-[0_18px_46px_-12px_rgba(4,30,66,0.75)] backdrop-blur-xl px-2.5 py-1.5 flex items-center gap-2"
+            className="game3d-card w-full rounded-full bg-[#041E42]/96 dark:bg-[#141E16]/96 border-2 border-[#C8AE5E]/75 shadow-[0_18px_46px_-12px_rgba(4,30,66,0.85)] px-2.5 py-1.5 flex items-center gap-2"
           >
             <input
               ref={inputRef}
@@ -4213,7 +4090,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           <div
             role="region"
             aria-label="La Chuspa · Conversación por voz"
-            className="w-full rounded-full bg-[#0E150F]/95 border border-[#C8AE5E]/40 shadow-[0_20px_54px_-10px_rgba(4,30,66,0.85)] backdrop-blur-xl px-2 py-1.5 flex items-center justify-between gap-2"
+            className="game3d-card w-full rounded-full bg-[#0E150F]/97 border-2 border-[#C8AE5E]/75 shadow-[0_20px_54px_-10px_rgba(4,30,66,0.9)] px-2 py-1.5 flex items-center justify-between gap-2"
           >
             <button
               type="button"

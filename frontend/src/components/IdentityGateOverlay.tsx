@@ -224,9 +224,9 @@ export const IdentityGateOverlay: React.FC<IdentityGateOverlayProps> = ({
       role="dialog"
       aria-modal="true"
       aria-label="Identificación Obligatoria del Titular"
-      className="fixed inset-0 z-50 bg-[#041E42]/82 dark:bg-[#0E150F]/88 backdrop-blur-md flex flex-col justify-between p-3 sm:p-6 overflow-y-auto"
+      className="fixed inset-0 z-50 bg-[#041E42]/88 dark:bg-[#0E150F]/92 flex flex-col justify-between p-3 sm:p-6 overflow-y-auto"
     >
-      <div className="my-auto mx-auto w-full max-w-lg rounded-3xl border border-[#D9B000]/40 dark:border-[#A6904B]/35 bg-white dark:bg-[#141E16] text-[#041E42] dark:text-[#F5F2E9] shadow-[0_28px_70px_-15px_rgba(4,30,66,0.65)] overflow-hidden">
+      <div className="game3d-card my-auto mx-auto w-full max-w-lg rounded-3xl border-2 border-[#D9B000]/65 dark:border-[#C8AE5E]/50 bg-white dark:bg-[#141E16] text-[#041E42] dark:text-[#F5F2E9] overflow-hidden">
         {/* Cabecera Imperial Cusco */}
         <div
           className="bg-[#041E42] text-white px-6 sm:px-8 pt-6 pb-5 relative overflow-hidden border-b border-[#F6C700]/35 dark:border-[#A6904B]/30"

@@ -906,7 +906,7 @@ export const AdminPanel: React.FC = () => {
             <button
               type="button"
               onClick={loadPanel}
-              className="min-h-[44px] px-3.5 rounded-xl border border-[#C8AE5E]/40 bg-[#F6C700]/15 dark:bg-[#C8AE5E]/15 text-xs font-semibold flex items-center gap-1.5 text-[#8C7330] dark:text-[#C8AE5E] backdrop-blur-sm whitespace-nowrap shrink-0"
+              className="game3d-tile min-h-[44px] px-3.5 rounded-xl border-2 border-[#C8AE5E]/60 bg-[#F6C700]/22 dark:bg-[#C8AE5E]/22 text-xs font-bold flex items-center gap-1.5 text-[#8C7330] dark:text-[#C8AE5E] whitespace-nowrap shrink-0"
             >
               <RefreshCw className="w-3.5 h-3.5" />
               <span>Actualizar</span>
