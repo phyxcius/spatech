@@ -638,6 +638,14 @@ function AppContent({
     ? 'ADMIN'
     : portal3DScenario;
 
+  const isStaticUniverseHome = Boolean(
+    !isClientGateActive &&
+      userSession &&
+      view === 'CONCIERGE' &&
+      wechatTab === 'CENTER_HUB' &&
+      isStaticHome
+  );
+
   const world3DCanvasNode = (
     <CuscoGameWorld3D
       scenario={effective3DScenario}
@@ -652,7 +660,11 @@ function AppContent({
         setExplore3DMode((v) => !v);
       }}
       onSelectLandmark={handleSelect3DLandmark}
-      showHud={!(isClientGateActive && authScreen !== 'WELCOME') && effective3DScenario !== 'MAPA_SKY'}
+      showHud={
+        !(isClientGateActive && authScreen !== 'WELCOME') &&
+        effective3DScenario !== 'MAPA_SKY' &&
+        !isStaticUniverseHome
+      }
     />
   );
 
@@ -1295,8 +1307,8 @@ function AppContent({
         )}
       </header>
 
-      {/* Sub-barra Titular + Sonido (compacta en móvil/tablet; en desktop se complementa con Sidebar) */}
-      {userSession && (
+      {/* Sub-barra Titular + Sonido (oculta en Universo 3D Home para vista limpia de planetas) */}
+      {userSession && !isStaticUniverseHome && (
         <div className="pointer-events-auto max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-700 dark:text-[#C8CFC4]">
           <div className="flex flex-wrap items-center gap-2.5 min-w-0">
             <button
@@ -1337,7 +1349,7 @@ function AppContent({
         </div>
       )}
 
-      {rtdbMode && (
+      {rtdbMode && !isStaticUniverseHome && (
         <div className="pointer-events-auto max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-2">
           <div className="glass-badge-info rounded-xl px-3.5 py-2 text-xs font-medium w-full justify-start">
             {t.liveSyncActive}

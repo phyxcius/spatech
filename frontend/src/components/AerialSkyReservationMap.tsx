@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'motion/react';
 import {
@@ -8,6 +8,7 @@ import {
   Map as GoogleMap,
   useApiLoadingStatus,
   useMap,
+  useMapsLibrary,
 } from '@vis.gl/react-google-maps';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
@@ -24,6 +25,7 @@ import {
   Clock,
   Compass,
   Crosshair,
+  Globe2,
   Hotel,
   Layers,
   MapPin,
@@ -31,11 +33,14 @@ import {
   Minimize2,
   Navigation,
   Radar,
+  RotateCw,
+  Search,
   SlidersHorizontal,
   Sparkles,
   Truck,
   X,
 } from 'lucide-react';
+import { EarthFlyGlobe3D } from './cusco3d/EarthFlyGlobe3D.tsx';
 import { resolveHotelRoomPhotos } from '../lib/hotelCatalogMedia.ts';
 import {
   playArcadeMenuConfirm,
@@ -89,6 +94,33 @@ export interface AerialSkyReservationMapProps {
   onSwitchToView?: (target: 'FLIPCARD' | 'BENTO_MAP') => void;
   onOpenRoller?: () => void;
   onOpenCoverFlow?: () => void;
+  activePlanetLabel?: string | null;
+  planetCtaLabel?: string | null;
+  onPlanetCtaAction?: () => void;
+  initialAutoOrbit?: boolean;
+  focusCenter?: { lat: number; lng: number } | null;
+}
+
+interface AerialFlyTarget {
+  lat: number;
+  lng: number;
+  zoom: number;
+  label?: string;
+  seq: number;
+}
+
+interface AerialPlaceSuggestionItem {
+  placePrediction?: {
+    placeId?: string;
+    text: { text: string };
+    toPlace: () => {
+      id?: string;
+      displayName?: string | null;
+      formattedAddress?: string | null;
+      location?: { lat: () => number; lng: () => number } | { lat: number; lng: number } | null;
+      fetchFields: (opts: { fields: string[] }) => Promise<unknown>;
+    };
+  } | null;
 }
 
 function formatUnitPinPrice(unit: ReservableUnit, roomFilter: RoomTypeFilter = 'all'): string {
@@ -160,6 +192,198 @@ function zoomForRadiusKm(radiusKm: number): number {
   return 11;
 }
 
+const GoogleAerialPlacesSearchBar: React.FC<{
+  googleReady: boolean;
+  biasCenter: { lat: number; lng: number };
+  units: FilteredReservableRow[];
+  onFlyToSpot: (spot: { lat: number; lng: number; zoom: number; label: string }) => void;
+  onSelectUnit: (unit: ReservableUnit) => void;
+}> = ({ googleReady, biasCenter, units, onFlyToSpot, onSelectUnit }) => {
+  const placesLib = useMapsLibrary('places');
+  const sessionTokenRef = useRef<unknown>(null);
+  const lastFetchedRef = useRef<string | null>(null);
+  const [searchText, setSearchText] = useState('');
+  const [suggestions, setSuggestions] = useState<AerialPlaceSuggestionItem[]>([]);
+  const [loadingPlaces, setLoadingPlaces] = useState(false);
+
+  const trimmed = searchText.trim();
+  const biasKey = `${biasCenter.lat.toFixed(3)},${biasCenter.lng.toFixed(3)}`;
+
+  useEffect(() => {
+    if (!googleReady || !placesLib || trimmed.length < 2) {
+      lastFetchedRef.current = null;
+      setSuggestions((prev) => (prev.length > 0 ? [] : prev));
+      setLoadingPlaces(false);
+      return;
+    }
+
+    const reqKey = `${trimmed}::${biasKey}`;
+    if (lastFetchedRef.current === reqKey) return;
+    let cancelled = false;
+    let completed = false;
+
+    const timer = window.setTimeout(() => {
+      if (cancelled) return;
+      lastFetchedRef.current = reqKey;
+      const typedLib = placesLib as unknown as {
+        AutocompleteSessionToken: new () => unknown;
+        AutocompleteSuggestion: {
+          fetchAutocompleteSuggestions: (
+            req: Record<string, unknown>
+          ) => Promise<{ suggestions?: AerialPlaceSuggestionItem[] }>;
+        };
+      };
+      if (!sessionTokenRef.current) {
+        sessionTokenRef.current = new typedLib.AutocompleteSessionToken();
+      }
+      setLoadingPlaces(true);
+      typedLib.AutocompleteSuggestion.fetchAutocompleteSuggestions({
+        input: trimmed,
+        sessionToken: sessionTokenRef.current,
+        locationBias: { center: biasCenter, radius: 45000 },
+        language: 'es',
+        region: 'PE',
+      })
+        .then((res) => {
+          if (cancelled) return;
+          completed = true;
+          setSuggestions(Array.isArray(res?.suggestions) ? res.suggestions : []);
+          setLoadingPlaces(false);
+        })
+        .catch(() => {
+          if (cancelled) return;
+          completed = true;
+          setSuggestions([]);
+          setLoadingPlaces(false);
+        });
+    }, 260);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+      if (!completed) {
+        if (lastFetchedRef.current === reqKey) lastFetchedRef.current = null;
+        setLoadingPlaces(false);
+      }
+    };
+  }, [googleReady, placesLib, trimmed, biasKey, biasCenter]);
+
+  const localUnitMatches = useMemo(() => {
+    if (trimmed.length < 2) return [];
+    const q = trimmed.toLowerCase();
+    return units
+      .filter((r) =>
+        `${r.unit.name} ${r.unit.businessName || ''} ${r.unit.zone || ''} ${r.unit.model || ''}`
+          .toLowerCase()
+          .includes(q)
+      )
+      .slice(0, 3);
+  }, [trimmed, units]);
+
+  const handleSelectSuggestion = async (s: AerialPlaceSuggestionItem) => {
+    const pred = s.placePrediction;
+    if (!pred) return;
+    playArcadeMenuConfirm();
+    const label = pred.text.text;
+    setSearchText('');
+    setSuggestions([]);
+    sessionTokenRef.current = null;
+    try {
+      const place = pred.toPlace();
+      await place.fetchFields({ fields: ['displayName', 'formattedAddress', 'location'] });
+      const loc = place.location;
+      if (loc) {
+        const lat = typeof loc.lat === 'function' ? loc.lat() : Number(loc.lat);
+        const lng = typeof loc.lng === 'function' ? loc.lng() : Number(loc.lng);
+        if (Number.isFinite(lat) && Number.isFinite(lng)) {
+          onFlyToSpot({
+            lat,
+            lng,
+            zoom: 17,
+            label: place.displayName || label,
+          });
+        }
+      }
+    } catch {
+      // silent fallback
+    }
+  };
+
+  return (
+    <div className="relative w-full sm:max-w-md pointer-events-auto">
+      <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#041E42]/92 border-2 border-[#C8AE5E]/65 text-white shadow-lg">
+        <Search className="w-3.5 h-3.5 text-[#F6C700] shrink-0" />
+        <input
+          type="text"
+          value={searchText}
+          onChange={(e) => setSearchText(e.target.value)}
+          placeholder="Volar en Earth a hotel, aeropuerto, tour o negocio..."
+          className="flex-1 min-w-0 bg-transparent text-xs text-white placeholder:text-white/65 focus:outline-none"
+        />
+        {loadingPlaces && (
+          <span className="text-[10px] font-bold text-[#F6C700] shrink-0">Buscando...</span>
+        )}
+        {searchText && (
+          <button
+            type="button"
+            onClick={() => {
+              setSearchText('');
+              setSuggestions([]);
+            }}
+            aria-label="Limpiar búsqueda"
+            className="text-white/75 hover:text-white"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        )}
+      </div>
+
+      {(localUnitMatches.length > 0 || suggestions.length > 0) && trimmed.length >= 2 && (
+        <div className="mt-1 rounded-xl bg-[#041E42]/96 border border-[#F6C700]/70 shadow-2xl overflow-hidden max-h-56 overflow-y-auto">
+          {localUnitMatches.map((r) => (
+            <button
+              key={`loc-${r.unit.id}`}
+              type="button"
+              onClick={() => {
+                setSearchText('');
+                setSuggestions([]);
+                onFlyToSpot({
+                  lat: r.unit.lat,
+                  lng: r.unit.lng,
+                  zoom: 17,
+                  label: r.unit.name,
+                });
+                onSelectUnit(r.unit);
+              }}
+              className="w-full px-3 py-2 text-left text-xs text-white hover:bg-white/10 border-b border-white/10 flex items-center justify-between gap-2"
+            >
+              <span className="truncate font-bold">{r.unit.name}</span>
+              <span className="text-[10px] font-black text-[#4ADE80] shrink-0">
+                La Chuspa · {r.distanceKm.toFixed(1)} km
+              </span>
+            </button>
+          ))}
+          {suggestions.map((s, idx) => {
+            const pred = s.placePrediction;
+            if (!pred) return null;
+            return (
+              <button
+                key={`${pred.placeId || idx}`}
+                type="button"
+                onClick={() => void handleSelectSuggestion(s)}
+                className="w-full px-3 py-2 text-left text-xs text-[#FAF7F0] hover:bg-white/10 border-b border-white/10 last:border-b-0 flex items-center gap-2"
+              >
+                <MapPin className="w-3.5 h-3.5 text-[#F6C700] shrink-0" />
+                <span className="truncate">{pred.text.text}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+};
+
 const GoogleAerialScene: React.FC<{
   units: FilteredReservableRow[];
   userLat: number;
@@ -169,6 +393,9 @@ const GoogleAerialScene: React.FC<{
   roomFilter: RoomTypeFilter;
   skyTilt: boolean;
   satelliteLayer: boolean;
+  autoOrbit: boolean;
+  flyTarget: AerialFlyTarget | null;
+  onUserBreakOrbit: () => void;
   onSelectUnit: (unit: ReservableUnit) => void;
 }> = ({
   units,
@@ -179,14 +406,29 @@ const GoogleAerialScene: React.FC<{
   roomFilter,
   skyTilt,
   satelliteLayer,
+  autoOrbit,
+  flyTarget,
+  onUserBreakOrbit,
   onSelectUnit,
 }) => {
   const map = useMap();
+  const headingRef = useRef(18);
+  const flySeqProcessedRef = useRef(0);
   const circleRef = useRef<{
     setCenter: (center: { lat: number; lng: number }) => void;
     setRadius: (radius: number) => void;
     setMap: (m: unknown) => void;
   } | null>(null);
+
+  useEffect(() => {
+    if (!map) return;
+    const listener = map.addListener('dragstart', () => {
+      onUserBreakOrbit();
+    });
+    return () => {
+      listener.remove();
+    };
+  }, [map, onUserBreakOrbit]);
 
   useEffect(() => {
     if (!map) return;
@@ -229,7 +471,9 @@ const GoogleAerialScene: React.FC<{
   useEffect(() => {
     if (!map) return;
     map.setTilt(skyTilt ? 45 : 0);
-    map.setHeading(skyTilt ? 18 : 0);
+    if (!autoOrbit) {
+      map.setHeading(skyTilt ? 18 : 0);
+    }
     map.setZoom(Math.round(zoomForRadiusKm(radiusKm)));
     map.panTo({ lat: userLat, lng: userLng });
   }, [map, skyTilt, radiusKm, userLat, userLng]);
@@ -241,6 +485,48 @@ const GoogleAerialScene: React.FC<{
       map.panTo({ lat: hit.unit.lat, lng: hit.unit.lng });
     }
   }, [map, selectedId, units]);
+
+  // Vuelo suave Google Earth hacia lugar buscado o planeta seleccionado
+  useEffect(() => {
+    if (!map || !flyTarget || flyTarget.seq === flySeqProcessedRef.current) return;
+    flySeqProcessedRef.current = flyTarget.seq;
+
+    let cancelled = false;
+    const currentZoom = map.getZoom() ?? 15;
+    if (currentZoom > 14.5) {
+      map.setZoom(14);
+    }
+    const t1 = window.setTimeout(() => {
+      if (cancelled) return;
+      map.panTo({ lat: flyTarget.lat, lng: flyTarget.lng });
+    }, 120);
+    const t2 = window.setTimeout(() => {
+      if (cancelled) return;
+      map.setZoom(flyTarget.zoom);
+      map.setTilt(skyTilt ? 45 : 0);
+    }, 420);
+
+    return () => {
+      cancelled = true;
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+    };
+  }, [map, flyTarget, skyTilt]);
+
+  // Giro orbital 360° tipo Google Earth alrededor de Cusco
+  useEffect(() => {
+    if (!map || !autoOrbit) return;
+    let rafId = 0;
+    const step = () => {
+      headingRef.current = (headingRef.current + 0.25) % 360;
+      map.setHeading(headingRef.current);
+      rafId = requestAnimationFrame(step);
+    };
+    rafId = requestAnimationFrame(step);
+    return () => {
+      cancelAnimationFrame(rafId);
+    };
+  }, [map, autoOrbit]);
 
   return (
     <GoogleMap
@@ -264,11 +550,19 @@ const GoogleAerialScene: React.FC<{
         </div>
       </AdvancedMarker>
 
-      {units.map(({ unit }) => {
+      {flyTarget?.label && (
+        <AdvancedMarker position={{ lat: flyTarget.lat, lng: flyTarget.lng }} title={flyTarget.label}>
+          <div className="px-2.5 py-1 rounded-xl bg-[#F6C700] border-2 border-[#041E42] text-[#041E42] text-[10px] font-black shadow-xl whitespace-nowrap">
+            ★ {flyTarget.label}
+          </div>
+        </AdvancedMarker>
+      )}
+
+      {units.map(({ unit }, idx) => {
         const isSel = selectedId === unit.id;
         return (
           <AdvancedMarker
-            key={unit.id}
+            key={`${unit.id}-${idx}`}
             position={{ lat: unit.lat, lng: unit.lng }}
             onClick={() => onSelectUnit(unit)}
           >
@@ -557,14 +851,50 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
   onSwitchToView,
   onOpenRoller,
   onOpenCoverFlow,
+  activePlanetLabel = null,
+  planetCtaLabel = null,
+  onPlanetCtaAction,
+  initialAutoOrbit = true,
+  focusCenter = null,
 }) => {
   const [isFullScreen, setIsFullScreen] = useState(fullScreenDefault);
   const [skyTilt, setSkyTilt] = useState(true);
   const [satelliteLayer, setSatelliteLayer] = useState(true);
+  const [autoOrbit, setAutoOrbit] = useState(initialAutoOrbit);
+  const [showGlobe3D, setShowGlobe3D] = useState(false);
+  const [flyTarget, setFlyTarget] = useState<AerialFlyTarget | null>(null);
   const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [dockExpanded, setDockExpanded] = useState(false);
   const [zoomSignal, setZoomSignal] = useState(0);
+
+  const effectiveCenterLat = focusCenter?.lat ?? userLat;
+  const effectiveCenterLng = focusCenter?.lng ?? userLng;
+
+  const triggerFlyTo = useCallback(
+    (spot: { lat: number; lng: number; zoom: number; label?: string }) => {
+      setFlyTarget((prev) => ({
+        lat: spot.lat,
+        lng: spot.lng,
+        zoom: spot.zoom,
+        label: spot.label,
+        seq: (prev?.seq || 0) + 1,
+      }));
+      setSkyTilt(true);
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (focusCenter) {
+      triggerFlyTo({
+        lat: focusCenter.lat,
+        lng: focusCenter.lng,
+        zoom: Math.round(zoomForRadiusKm(radiusKm)) + 1,
+        label: activePlanetLabel || undefined,
+      });
+    }
+  }, [focusCenter?.lat, focusCenter?.lng, activePlanetLabel, radiusKm, triggerFlyTo]);
 
   useEffect(() => {
     if (isFullScreen) {
@@ -688,45 +1018,76 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
           : 'relative h-[430px] sm:h-[520px] rounded-2xl overflow-hidden border border-[#C8AE5E]/40 dark:border-[#C8AE5E]/35 shadow-xl bg-[#0E150F]'
       }
     >
-      {/* Mapa Base Google / Leaflet */}
-      {MAPS_API_KEY ? (
+      {/* Mapa Base Google / Leaflet + Buscador Earth Places */}
+      {showGlobe3D ? (
+        <div className="w-full h-full relative">
+          <EarthFlyGlobe3D
+            mode="INTERACTIVE"
+            onDiveToCusco={() => {
+              playPokemonMapEnter();
+              setShowGlobe3D(false);
+              setAutoOrbit(true);
+              triggerFlyTo({ lat: effectiveCenterLat, lng: effectiveCenterLng, zoom: 16 });
+            }}
+          />
+        </div>
+      ) : MAPS_API_KEY ? (
         <APIProvider apiKey={MAPS_API_KEY}>
           <GoogleApiWrapper apiKey={MAPS_API_KEY}>
-            {(googleReady) =>
-              googleReady ? (
-                <GoogleAerialScene
-                  units={filteredRows}
-                  userLat={userLat}
-                  userLng={userLng}
-                  radiusKm={radiusKm}
-                  selectedId={selectedUnitId}
-                  roomFilter={roomFilter}
-                  skyTilt={skyTilt}
-                  satelliteLayer={satelliteLayer}
-                  onSelectUnit={handlePinSelect}
-                />
-              ) : (
-                <LeafletAerialScene
-                  units={filteredRows}
-                  userLat={userLat}
-                  userLng={userLng}
-                  radiusKm={radiusKm}
-                  selectedId={selectedUnitId}
-                  roomFilter={roomFilter}
-                  skyTilt={skyTilt}
-                  satelliteLayer={satelliteLayer}
-                  zoomDeltaSignal={zoomSignal}
-                  onSelectUnit={handlePinSelect}
-                />
-              )
-            }
+            {(googleReady) => (
+              <>
+                {googleReady ? (
+                  <GoogleAerialScene
+                    units={filteredRows}
+                    userLat={effectiveCenterLat}
+                    userLng={effectiveCenterLng}
+                    radiusKm={radiusKm}
+                    selectedId={selectedUnitId}
+                    roomFilter={roomFilter}
+                    skyTilt={skyTilt}
+                    satelliteLayer={satelliteLayer}
+                    autoOrbit={autoOrbit}
+                    flyTarget={flyTarget}
+                    onUserBreakOrbit={() => setAutoOrbit(false)}
+                    onSelectUnit={handlePinSelect}
+                  />
+                ) : (
+                  <LeafletAerialScene
+                    units={filteredRows}
+                    userLat={effectiveCenterLat}
+                    userLng={effectiveCenterLng}
+                    radiusKm={radiusKm}
+                    selectedId={selectedUnitId}
+                    roomFilter={roomFilter}
+                    skyTilt={skyTilt}
+                    satelliteLayer={satelliteLayer}
+                    zoomDeltaSignal={zoomSignal}
+                    onSelectUnit={handlePinSelect}
+                  />
+                )}
+                {fullMode && (
+                  <div className="pointer-events-none fixed top-[62px] left-2.5 right-[132px] sm:left-4 sm:right-auto sm:w-[400px] z-[435]">
+                    <GoogleAerialPlacesSearchBar
+                      googleReady={googleReady}
+                      biasCenter={{ lat: effectiveCenterLat, lng: effectiveCenterLng }}
+                      units={filteredRows}
+                      onFlyToSpot={(spot) => {
+                        setAutoOrbit(true);
+                        triggerFlyTo(spot);
+                      }}
+                      onSelectUnit={handlePinSelect}
+                    />
+                  </div>
+                )}
+              </>
+            )}
           </GoogleApiWrapper>
         </APIProvider>
       ) : (
         <LeafletAerialScene
           units={filteredRows}
-          userLat={userLat}
-          userLng={userLng}
+          userLat={effectiveCenterLat}
+          userLng={effectiveCenterLng}
           radiusKm={radiusKm}
           selectedId={selectedUnitId}
           roomFilter={roomFilter}
@@ -778,7 +1139,9 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
             <div className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#0E150F]/94 border-2 border-[#4ADE80]/65 text-[#FAF7F0] text-[11px] font-bold flex items-center gap-1.5 shadow-[0_4px_0_rgba(8,14,10,0.85),0_10px_20px_rgba(0,0,0,0.4)]">
               <Radar className="w-3.5 h-3.5 text-[#4ADE80] shrink-0" />
               <span className="truncate">
-                {roomFilter !== 'all'
+                {activePlanetLabel
+                  ? `${activePlanetLabel} · ${radiusKm} km`
+                  : roomFilter !== 'all'
                   ? `${roomFilter} · ${radiusKm} km`
                   : `Radio ${radiusKm} km`}
               </span>
@@ -786,6 +1149,21 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                 {availableRows.length} disp.
               </span>
             </div>
+
+            {fullMode && planetCtaLabel && onPlanetCtaAction && (
+              <button
+                type="button"
+                onClick={() => {
+                  playArcadeMenuConfirm();
+                  setIsFullScreen(false);
+                  onPlanetCtaAction();
+                }}
+                className="min-h-[40px] px-3 rounded-xl bg-[#F6C700] hover:bg-[#E4B800] border-2 border-[#041E42] text-[#041E42] text-[11px] font-black inline-flex items-center gap-1.5 shadow-lg sf-arcade-btn"
+              >
+                <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                <span>{planetCtaLabel}</span>
+              </button>
+            )}
           </div>
 
           {/* Cambiadores rápidos Street Fighter (Flipcard / Bento) en desktop/tablet */}
@@ -875,6 +1253,40 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
           >
             <Sparkles className="w-3.5 h-3.5 shrink-0" />
             <span>{skyTilt ? 'Sky 45°' : '2D'}</span>
+          </button>
+
+          {MAPS_API_KEY && !showGlobe3D && (
+            <button
+              type="button"
+              onClick={() => {
+                playArcadeMenuConfirm();
+                setAutoOrbit((v) => !v);
+              }}
+              className={`min-h-[36px] px-2.5 rounded-xl border-2 text-[11px] font-extrabold flex items-center gap-1.5 shadow-md sf-arcade-btn ${
+                autoOrbit
+                  ? 'bg-[#16A34A] border-white text-white'
+                  : 'bg-[#041E42]/95 border-[#C8AE5E]/55 text-[#FAF7F0]'
+              }`}
+            >
+              <RotateCw className={`w-3.5 h-3.5 shrink-0 ${autoOrbit ? 'animate-spin' : ''}`} />
+              <span>{autoOrbit ? 'Girando 360°' : 'Girar 360°'}</span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={() => {
+              playArcadeMenuConfirm();
+              setShowGlobe3D((v) => !v);
+            }}
+            className={`min-h-[36px] px-2.5 rounded-xl border-2 text-[11px] font-extrabold flex items-center gap-1.5 shadow-md sf-arcade-btn ${
+              showGlobe3D
+                ? 'bg-[#F6C700] border-[#041E42] text-[#041E42]'
+                : 'bg-[#041E42]/95 border-[#38BDF8]/65 text-[#38BDF8]'
+            }`}
+          >
+            <Globe2 className="w-3.5 h-3.5 shrink-0" />
+            <span>{showGlobe3D ? 'Ver Satélite' : 'Globo 3D'}</span>
           </button>
 
           <button
@@ -1342,9 +1754,19 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                     : 'flex items-stretch gap-2.5 overflow-x-auto pb-1'
                 }
               >
-                {comparativeGreenItems.map((item) => (
-                  <div
-                    key={item.key}
+                {comparativeGreenItems.map((item, idx) => (
+                  <motion.div
+                    key={`${item.key}-${idx}`}
+                    initial={{ opacity: 0, x: 42, rotateY: 36, scale: 0.86 }}
+                    animate={{ opacity: 1, x: 0, rotateY: 0, scale: 1 }}
+                    whileHover={{ scale: 1.03, rotateY: -6, y: -2 }}
+                    whileTap={{ scale: 0.96, rotateY: 12 }}
+                    transition={{
+                      type: 'spring',
+                      stiffness: 290,
+                      damping: 22,
+                      delay: Math.min(idx * 0.045, 0.36),
+                    }}
                     onClick={() => {
                       playArcadeMenuConfirm();
                       setSelectedUnitId(item.unit.id);
@@ -1399,7 +1821,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                         {item.room ? 'Ver catálogo' : 'Reservar'}
                       </span>
                     </div>
-                  </div>
+                  </motion.div>
                 ))}
               </div>
             )}

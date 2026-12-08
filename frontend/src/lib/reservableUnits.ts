@@ -912,7 +912,6 @@ export function conciergeOpcionesToReservableUnits(params: {
     if (matchedRichUnit && op.tipo !== 'TAXI') {
       return {
         ...matchedRichUnit,
-        id: `${matchedRichUnit.id}-op-${op.servicio_id || op.unidad_id || idx}`,
         sourceOption: op,
       };
     }
@@ -946,6 +945,14 @@ export function conciergeOpcionesToReservableUnits(params: {
     const effectiveCentavos = op.precio_centavos > 0 ? op.precio_centavos : minServiceCentavos;
     const priceFrom = effectiveCentavos > 0 ? Number((effectiveCentavos / 100).toFixed(2)) : 0;
     const isAvail = op.abierto_ahora !== false && op.disponible !== false;
+    const inferredCapacity =
+      inferredType === 'bus'
+        ? Math.max(16, Math.min(44, op.total_productos || op.stock || 24))
+        : inferredType === 'sprinter'
+        ? Math.max(12, Math.min(20, op.total_productos || op.stock || 15))
+        : inferredType === 'van'
+        ? Math.max(6, Math.min(14, op.total_productos || op.stock || 9))
+        : op.total_productos || op.stock || 12;
 
     const unit: ReservableUnit = {
       id: `srch-${op.negocio_id}-${op.unidad_id || op.servicio_id || idx}`,
@@ -966,7 +973,7 @@ export function conciergeOpcionesToReservableUnits(params: {
       unavailableReason: isAvail
         ? undefined
         : 'Establecimiento cerrado o unidad ocupada en este momento.',
-      capacity: op.total_productos || op.stock || 12,
+      capacity: inferredCapacity,
       priceFrom,
       shiftLabel: op.horario || (isAvail ? 'Disponible ahora' : 'Cerrado'),
       availableDates: ['today', 'tomorrow', 'in_2_days'],
@@ -983,6 +990,20 @@ export function conciergeOpcionesToReservableUnits(params: {
       const hotelPrice = priceFrom > 0 ? priceFrom : 220;
       unit.priceFrom = hotelPrice;
       unit.rooms = generateRoomsForHotel(hotelPrice, isAvail ? [] : ['room-101', 'room-102']);
+    } else if (inferredType === 'sprinter' || inferredType === 'van' || inferredType === 'bus') {
+      const seatPrice = priceFrom > 0 ? priceFrom : inferredType === 'bus' ? 35 : 28;
+      unit.priceFrom = seatPrice;
+      unit.fullVehiclePrice = Number((seatPrice * inferredCapacity * 0.85).toFixed(2));
+      unit.seats = generateSeatsForVehicle(
+        inferredType,
+        inferredCapacity,
+        seatPrice,
+        isAvail ? [1] : [1, 2, 3]
+      );
+    } else {
+      const slotPrice = priceFrom > 0 ? priceFrom : 65;
+      unit.priceFrom = slotPrice;
+      unit.serviceSlots = generateSlotsForService(slotPrice, isAvail ? [] : ['slot-0830', 'slot-1400']);
     }
 
     return unit;

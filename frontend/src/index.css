@@ -858,9 +858,63 @@
   animation: pokemonRadarSweep 950ms cubic-bezier(0.16, 1, 0.3, 1) 1 forwards;
 }
 
+@keyframes sfFlyOutLeft {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) skewX(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-115%, -14px, 0) skewX(-16deg) scale(0.84) rotate(-4deg);
+  }
+}
+
+@keyframes sfFlyOutRight {
+  0% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) skewX(0deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(115%, -18px, 0) skewX(16deg) scale(0.84) rotate(5deg);
+  }
+}
+
+@keyframes sfCardSpinIn {
+  0% {
+    opacity: 0;
+    transform: perspective(700px) translate3d(42px, 12px, 0) rotateY(34deg) scale(0.86);
+  }
+  65% {
+    opacity: 1;
+    transform: perspective(700px) translate3d(-4px, -2px, 0) rotateY(-6deg) scale(1.02);
+  }
+  100% {
+    opacity: 1;
+    transform: perspective(700px) translate3d(0, 0, 0) rotateY(0deg) scale(1);
+  }
+}
+
+.sf-fly-out-left {
+  animation: sfFlyOutLeft 240ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+
+.sf-fly-out-right {
+  animation: sfFlyOutRight 240ms cubic-bezier(0.4, 0, 1, 1) forwards;
+  pointer-events: none;
+}
+
+.sf-card-spin-in {
+  animation: sfCardSpinIn 460ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .sf-fly-left,
   .sf-fly-right,
+  .sf-fly-out-left,
+  .sf-fly-out-right,
+  .sf-card-spin-in,
   .poke-map-iris,
   .poke-radar-wave {
     animation: none;

@@ -16,6 +16,10 @@ import { apiFetch, speakSpanish } from '../lib/api.ts';
 import { haversineKm, resolveCuscoDestination } from '../lib/cuscoMarkets.ts';
 import { emitCenterNotification } from '../lib/notifications.ts';
 import {
+  playArcadeMenuConfirm,
+  playArcadeMenuWhoosh,
+} from '../lib/notificationSounds.ts';
+import {
   formatPeruLookupError,
   isValidForeignDoc,
   type PeruDocumentLookupResult,
@@ -168,6 +172,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
     driver: DriverBidCard;
     finalCentavos: number;
   } | null>(null);
+  const [closingDriverAnim, setClosingDriverAnim] = useState<'idle' | 'out-left' | 'out-right'>('idle');
   const [docTipo, setDocTipo] = useState<'DNI' | 'RUC' | 'EXTRANJERO'>(customerDoc?.tipo || 'DNI');
   const [docNumero, setDocNumero] = useState(customerDoc?.numero || '');
   const [docVerificado, setDocVerificado] = useState<PeruDocumentLookupResult | null>(
@@ -584,6 +589,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
       }
 
       const latency = Math.round(performance.now() - t0);
+      playArcadeMenuConfirm();
       emitCenterNotification({
         sender: confirmDriver.driver.negocio_nombre,
         title: `Taxi Confirmado · ${res.pedido.codigo}`,
@@ -597,9 +603,15 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
           ? `Tu taxi ${res.pedido.codigo} con ${confirmDriver.driver.conductor_nombre} fue asignado. Tu PIN de abordaje es ${res.cliente_pin}.`
           : undefined,
       });
+      const confirmedPedido = res.pedido;
+      const confirmedPin = res.cliente_pin;
       setPendingTaxiOrder(null);
-      setConfirmDriver(null);
-      onOrderCreated(res.pedido, res.cliente_pin);
+      setClosingDriverAnim('out-right');
+      window.setTimeout(() => {
+        setClosingDriverAnim('idle');
+        setConfirmDriver(null);
+        onOrderCreated(confirmedPedido, confirmedPin);
+      }, 220);
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'No se pudo solicitar el taxi');
     } finally {
@@ -1033,11 +1045,17 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
         <div
           role="dialog"
           aria-modal="true"
-          className="fixed inset-0 z-[1200] bg-black/82 flex items-end sm:items-center justify-center p-4"
+          className="fixed inset-0 z-[1380] bg-black/82 flex items-end sm:items-center justify-center p-4"
         >
             <form
               onSubmit={handleDispatchTaxi}
-              className="game3d-card w-full max-w-md rounded-3xl bg-white dark:bg-[#141E16] p-6 space-y-4 max-h-[92vh] overflow-y-auto chuspa-google-border"
+              className={`game3d-card w-full max-w-md rounded-3xl bg-white dark:bg-[#141E16] p-6 space-y-4 max-h-[92vh] overflow-y-auto chuspa-google-border sf-fly-left ${
+                closingDriverAnim === 'out-left'
+                  ? 'sf-fly-out-left'
+                  : closingDriverAnim === 'out-right'
+                  ? 'sf-fly-out-right'
+                  : ''
+              }`}
             >
               <div className="flex items-start justify-between gap-3">
                 <div>
@@ -1260,15 +1278,22 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
               <div className="flex gap-2.5 pt-2">
                 <button
                   type="button"
-                  onClick={() => setConfirmDriver(null)}
-                  className="flex-1 min-h-[46px] rounded-2xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 text-[#041E42] dark:text-[#F5F2E9] text-xs font-semibold"
+                  onClick={() => {
+                    playArcadeMenuWhoosh();
+                    setClosingDriverAnim('out-left');
+                    window.setTimeout(() => {
+                      setClosingDriverAnim('idle');
+                      setConfirmDriver(null);
+                    }, 220);
+                  }}
+                  className="flex-1 min-h-[46px] rounded-2xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 text-[#041E42] dark:text-[#F5F2E9] text-xs font-semibold sf-arcade-btn"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={submitting || docLookupLoading || !isDocValid}
-                  className="flex-[2] min-h-[46px] rounded-2xl bg-[#F6C700] hover:bg-[#E4B800] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#041E42] dark:text-[#0E150F] text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed chuspa-tactile-btn"
+                  className="flex-[2] min-h-[46px] rounded-2xl bg-[#F6C700] hover:bg-[#E4B800] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#041E42] dark:text-[#0E150F] text-sm font-extrabold flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed chuspa-tactile-btn sf-arcade-btn"
                 >
                   <CheckCircle2 className="w-4 h-4" />
                   <span>

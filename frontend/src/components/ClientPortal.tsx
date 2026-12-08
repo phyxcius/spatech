@@ -68,6 +68,9 @@ import {
   AERIAL_SHIFT_OPTIONS,
   buildSeedReservableUnits,
   conciergeOpcionesToReservableUnits,
+  generateRoomsForHotel,
+  generateSeatsForVehicle,
+  generateSlotsForService,
   inferAerialTypeFilterFromQuery,
   inferRoomTypeFilterFromQuery,
   mergeDirectoryAndRoutesIntoReservables,
@@ -185,12 +188,109 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   on3DScenarioChange,
 }) => {
   const [activeEarthPlanet, setActiveEarthPlanet] = useState<Cusco3DLandmarkAction | null>(null);
+  const [skyPlanetContext, setSkyPlanetContext] = useState<{
+    seq: number;
+    planet: Cusco3DLandmarkAction;
+    label: string;
+    ctaLabel: string | null;
+    focusCenter: { lat: number; lng: number } | null;
+  } | null>(null);
 
   useEffect(() => {
-    if (earthPlanetSignal && earthPlanetSignal.seq > 0) {
-      setSubTab('CONCIERGE');
-      setConciergeMode('SPHERE_IDLE');
-      setActiveEarthPlanet(earthPlanetSignal.planet);
+    if (!earthPlanetSignal || earthPlanetSignal.seq <= 0) return;
+    const p = earthPlanetSignal.planet;
+    setActiveEarthPlanet(null);
+    setButacasViewMode('AERIAL');
+    setSubTab('BUTACAS');
+
+    if (p === 'ALOJAMIENTO') {
+      setAerialTypeFilter('hotel');
+      setAerialRoomFilter('all');
+      setAerialRadiusKm(10);
+      setSkyPlanetContext({
+        seq: earthPlanetSignal.seq,
+        planet: p,
+        label: 'Planeta Alojamiento · Sky View',
+        ctaLabel: 'Catálogo Booking Hoteles',
+        focusCenter: null,
+      });
+    } else if (p === 'VUELOS') {
+      setAerialTypeFilter('all');
+      setAerialRoomFilter('all');
+      setAerialRadiusKm(10);
+      setSkyPlanetContext({
+        seq: earthPlanetSignal.seq,
+        planet: p,
+        label: 'Aeropuerto CUZ · Vuelos Sky',
+        ctaLabel: 'Comparador Vuelos LIM ↔ CUZ',
+        focusCenter: { lat: -13.5357, lng: -71.9388 },
+      });
+    } else if (p === 'COCHES') {
+      setAerialTypeFilter('sprinter_van');
+      setAerialRoomFilter('all');
+      setAerialRadiusKm(10);
+      setSkyPlanetContext({
+        seq: earthPlanetSignal.seq,
+        planet: p,
+        label: 'Planeta Alquiler 4x4 · Sky View',
+        ctaLabel: 'Catálogo 4x4 & SUV Booking',
+        focusCenter: null,
+      });
+    } else if (p === 'ATRACCIONES') {
+      setAerialTypeFilter('service');
+      setAerialRoomFilter('all');
+      setAerialRadiusKm(25);
+      setSkyPlanetContext({
+        seq: earthPlanetSignal.seq,
+        planet: p,
+        label: 'Machu Picchu & Tours · Sky View',
+        ctaLabel: 'Paquetes & Tours Machu Picchu',
+        focusCenter: null,
+      });
+    } else if (p === 'TRASLADOS') {
+      setAerialTypeFilter('sprinter_van');
+      setAerialRoomFilter('all');
+      setAerialRadiusKm(25);
+      setSkyPlanetContext({
+        seq: earthPlanetSignal.seq,
+        planet: p,
+        label: 'Traslados VIP · Sky View',
+        ctaLabel: 'Ver Butacas & Traslados VIP',
+        focusCenter: null,
+      });
+    } else if (p === 'TAXI') {
+      setAerialTypeFilter('sprinter_van');
+      setAerialRoomFilter('all');
+      setAerialRadiusKm(5);
+      setSkyPlanetContext({
+        seq: earthPlanetSignal.seq,
+        planet: p,
+        label: 'Pedir Taxi · GPS Sky View',
+        ctaLabel: 'Tarifa InDrive A→B',
+        focusCenter: null,
+      });
+    } else if (p === 'COMERCIOS') {
+      setAerialTypeFilter('all');
+      setAerialRoomFilter('all');
+      setAerialRadiusKm(10);
+      setSkyPlanetContext({
+        seq: earthPlanetSignal.seq,
+        planet: p,
+        label: 'Comercios Cusco · Sky View',
+        ctaLabel: 'Ver Dynamic Flipcard',
+        focusCenter: null,
+      });
+    } else {
+      setAerialTypeFilter('all');
+      setAerialRoomFilter('all');
+      setAerialRadiusKm(10);
+      setSkyPlanetContext({
+        seq: earthPlanetSignal.seq,
+        planet: p,
+        label: 'Cusco 360° · Vista Sky',
+        ctaLabel: null,
+        focusCenter: null,
+      });
     }
   }, [earthPlanetSignal?.seq]);
   const [subTab, setSubTab] = useState<ClientTab>(() => {
@@ -312,6 +412,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
   // Hoja de confirmación para servicios generales
   const [selectedOption, setSelectedOption] = useState<ConciergeOpcion | null>(null);
+  const [closingOptionAnim, setClosingOptionAnim] = useState<'idle' | 'out-left' | 'out-right'>('idle');
   const [clienteNombre, setClienteNombre] = useState(customerDoc?.nombre || '');
   const [clienteTelefono, setClienteTelefono] = useState(customerDoc?.whatsapp || '');
   const [showEditCustomerData, setShowEditCustomerData] = useState(false);
@@ -804,7 +905,13 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         .then((res) => {
           const rutas = Array.isArray(res?.rutas) ? res.rutas : [];
           setRutasButacas(rutas);
-          if (rutas.length > 0) setSelectedSeatRoute(rutas[0]);
+          setSelectedSeatRoute((prev) =>
+            prev
+              ? prev.id === 999
+                ? prev
+                : rutas.find((r) => r.id === prev.id) || rutas[0] || null
+              : null
+          );
         })
         .catch(() => {});
     }
@@ -1584,7 +1691,13 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
       const ms = Math.max(1, Math.round(performance.now() - t0));
       setPendingPaymentOrder(null);
-      setSelectedOption(null);
+      setClosingOptionAnim('out-right');
+      const closedSnapshot = selectedOption;
+      window.setTimeout(() => {
+        setClosingOptionAnim('idle');
+        setSelectedOption(null);
+        onOrderCreated(orderResult.pedido, orderResult.cliente_pin);
+      }, 220);
 
       const isPaidMethod =
         metodoPago === 'Yape' ||
@@ -1593,16 +1706,16 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         metodoPago === 'Tarjeta';
       emitCenterNotification({
         id: `order-confirm-${orderResult.pedido.codigo}`,
-        sender: selectedOption.negocio_nombre,
+        sender: closedSnapshot.negocio_nombre,
         title: isTaxi
           ? `Taxi Confirmado · ${orderResult.pedido.codigo}`
           : `Pedido Enviado · ${orderResult.pedido.codigo}`,
-        subtitle: `${selectedOption.negocio_nombre} · PIN ${orderResult.cliente_pin}${
+        subtitle: `${closedSnapshot.negocio_nombre} · PIN ${orderResult.cliente_pin}${
           orderResult.pedido.pago_referencia ? ` · Op. #${orderResult.pedido.pago_referencia}` : ''
         }`,
         detail: isTaxi
           ? `Conductor en ruta (${metodoPago}). Pasajero verificado: ${finalNombre} (${activeDoc.tipo} ${activeDoc.numero}).`
-          : `${selectedOption.titulo} enviado al panel del negocio (${metodoPago} · ${
+          : `${closedSnapshot.titulo} enviado al panel del negocio (${metodoPago} · ${
               activeDoc.tipo === 'RUC' ? 'Factura' : 'Boleta'
             }).`,
         tone: 'success',
@@ -1612,10 +1725,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         speakText: speakReplies
           ? isTaxi
             ? `Taxi confirmado. Código ${orderResult.pedido.codigo}. Tu PIN es ${orderResult.cliente_pin.split('').join(' ')}.`
-            : `Pedido confirmado en ${selectedOption.negocio_nombre}. Tu PIN de entrega es ${orderResult.cliente_pin.split('').join(' ')}.`
+            : `Pedido confirmado en ${closedSnapshot.negocio_nombre}. Tu PIN de entrega es ${orderResult.cliente_pin.split('').join(' ')}.`
           : undefined,
       });
-      onOrderCreated(orderResult.pedido, orderResult.cliente_pin);
     } catch (err) {
       setSheetError(err instanceof Error ? err.message : 'Error al confirmar el pedido');
     } finally {
@@ -1830,19 +1942,39 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   function openReservableOrOption(unit: ReservableUnit, roomId?: string | null) {
     playArcadeMenuConfirm();
     setPreselectedRoomId(roomId ?? null);
-    if (
-      (unit.seats && unit.seats.length > 0) ||
-      (unit.rooms && unit.rooms.length > 0) ||
-      (unit.serviceSlots && unit.serviceSlots.length > 0)
-    ) {
-      setActiveReservableUnit(unit);
-      return;
+    const isVeh = unit.type === 'sprinter' || unit.type === 'van' || unit.type === 'bus';
+    let hydrated = unit;
+    if (isVeh && (!unit.seats || unit.seats.length === 0)) {
+      const seatPrice = unit.priceFrom > 0 ? unit.priceFrom : unit.type === 'bus' ? 35 : 28;
+      const cap = unit.capacity || (unit.type === 'bus' ? 24 : unit.type === 'sprinter' ? 15 : 9);
+      hydrated = {
+        ...unit,
+        capacity: cap,
+        priceFrom: seatPrice,
+        fullVehiclePrice: unit.fullVehiclePrice || Number((seatPrice * cap * 0.85).toFixed(2)),
+        seats: generateSeatsForVehicle(
+          unit.type as 'sprinter' | 'van' | 'bus',
+          cap,
+          seatPrice,
+          unit.isAvailable ? [1] : [1, 2, 3]
+        ),
+      };
+    } else if (unit.type === 'hotel' && (!unit.rooms || unit.rooms.length === 0)) {
+      const hotelPrice = unit.priceFrom > 0 ? unit.priceFrom : 220;
+      hydrated = {
+        ...unit,
+        priceFrom: hotelPrice,
+        rooms: generateRoomsForHotel(hotelPrice, unit.isAvailable ? [] : ['room-101', 'room-102']),
+      };
+    } else if (!isVeh && unit.type !== 'hotel' && (!unit.serviceSlots || unit.serviceSlots.length === 0)) {
+      const slotPrice = unit.priceFrom > 0 ? unit.priceFrom : 65;
+      hydrated = {
+        ...unit,
+        priceFrom: slotPrice,
+        serviceSlots: generateSlotsForService(slotPrice),
+      };
     }
-    if (unit.sourceOption) {
-      openCatalogItemOrBusiness(unit.sourceOption);
-      return;
-    }
-    setActiveReservableUnit(unit);
+    setActiveReservableUnit(hydrated);
   }
 
   const switcherItems: SwitcherCardItem[] = [
@@ -2196,41 +2328,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       {/* MODO 0 (UNIVERSO 3D · PLANETAS FLOTANTES DEL MENÚ SIN BLOQUEO 2D)    */}
       {/* ==================================================================== */}
       {subTab === 'CONCIERGE' && conciergeMode === 'SPHERE_IDLE' && (
-        <motion.section
-          key="client-home-idle"
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ type: 'spring', stiffness: 280, damping: 24 }}
+        <section
           aria-label="Universo 3D La Chuspa · Planetas Interactivos"
-          className="pointer-events-none h-[calc(100dvh-13.25rem)] sm:h-[calc(100dvh-11rem)] min-h-[380px] max-h-[760px] w-full flex flex-col justify-between py-0.5"
-        >
-          <div className="pointer-events-none flex items-center justify-center px-2 pt-0.5">
-            <div className="pointer-events-auto inline-flex flex-wrap items-center justify-center gap-2 px-3.5 py-1.5 rounded-full bg-[#041E42]/88 dark:bg-[#0E150F]/92 border border-[#F6C700]/70 text-white shadow-lg">
-              <span className="text-[10.5px] sm:text-xs font-extrabold tracking-wide text-[#F6C700]">
-                Universo 3D La Chuspa
-              </span>
-              <span className="text-[10.5px] sm:text-xs text-[#E6E0D0]">
-                Toca cualquier planeta para volar con Google Earth
-              </span>
-              {isDocValid && docVerificado && (
-                <span className="text-[10px] font-extrabold text-[#4ADE80]">
-                  · {docVerificado.tipo} Verificado
-                </span>
-              )}
-              <button
-                type="button"
-                onClick={() => {
-                  playArcadeMenuConfirm();
-                  setActiveEarthPlanet('MAPA_SKY');
-                }}
-                className="px-2.5 py-0.5 rounded-full bg-[#F6C700] hover:bg-[#E4B800] text-[#041E42] text-[10px] font-black cursor-pointer"
-              >
-                Abrir Earth
-              </button>
-            </div>
-          </div>
-          <div className="flex-1 pointer-events-none" />
-        </motion.section>
+          className="pointer-events-none h-[calc(100dvh-11.5rem)] min-h-[340px] w-full"
+        />
       )}
 
       {/* ==================================================================== */}
@@ -2975,6 +3076,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
           {butacasViewMode === 'AERIAL' ? (
             <AerialSkyReservationMap
+              key={`sky-planet-${skyPlanetContext?.seq || 0}`}
               fullScreenDefault
               units={aerialUnits}
               userLat={coords.lat}
@@ -2992,6 +3094,32 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               shiftFilter={aerialShiftFilter}
               onChangeShiftFilter={setAerialShiftFilter}
               onOpenUnitModal={openReservableOrOption}
+              activePlanetLabel={skyPlanetContext?.label || null}
+              planetCtaLabel={skyPlanetContext?.ctaLabel || null}
+              focusCenter={skyPlanetContext?.focusCenter || null}
+              onExitFullScreen={() => {
+                if (skyPlanetContext) {
+                  setSkyPlanetContext(null);
+                  setSubTab('CONCIERGE');
+                  setConciergeMode('SPHERE_IDLE');
+                }
+              }}
+              onPlanetCtaAction={() => {
+                const pl = skyPlanetContext?.planet;
+                setSkyPlanetContext(null);
+                if (pl === 'ALOJAMIENTO') openBookingHubTab('ALOJAMIENTO');
+                else if (pl === 'VUELOS') openBookingHubTab('VUELOS');
+                else if (pl === 'COCHES') openBookingHubTab('COCHES');
+                else if (pl === 'ATRACCIONES') openBookingHubTab('ATRACCIONES');
+                else if (pl === 'TRASLADOS') setButacasViewMode('VINICUNCA');
+                else if (pl === 'TAXI') {
+                  setSubTab('CONCIERGE');
+                  setQuery('quiero un taxi');
+                  void handleSearch('quiero un taxi', 'TRANSPORTE');
+                } else if (pl === 'COMERCIOS') {
+                  openComerciosFlipcard();
+                }
+              }}
             />
           ) : (() => {
         const vinicuncaRoute: SeatRoute = {
@@ -3148,21 +3276,21 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             )}
 
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-              <div className="lg:col-span-6 rounded-3xl border border-[#E2D9C6] p-5 bg-[#FAF7F0] space-y-4">
-                <div className="flex items-center justify-between text-xs text-[#4F5B69] font-medium">
+              <div className="lg:col-span-6 rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/30 p-5 bg-[#FAF7F0] dark:bg-[#141E16] space-y-4">
+                <div className="flex items-center justify-between text-xs text-[#4F5B69] dark:text-[#C8CFC4] font-medium">
                   <span>{activeRoute.unidad}</span>
-                  <span className="font-mono-tabular font-bold text-[#041E42]">
-                    {activeRoute.total_asientos - activeRoute.asientos_ocupados.length} libres
+                  <span className="font-mono-tabular font-bold text-[#041E42] dark:text-[#F6C700]">
+                    {Math.max(0, activeRoute.total_asientos - activeRoute.asientos_ocupados.length)} libres
                   </span>
                 </div>
 
                 {activeRoute.id === 999 ? (
-                  <div className="max-w-xs mx-auto space-y-2.5 border border-[#D5CBB8] rounded-3xl p-4 bg-white shadow-xs">
-                    <div className="grid grid-cols-4 gap-2 pb-2.5 border-b border-[#E2D9C6]">
-                      <div className="col-span-2 h-12 rounded-xl bg-[#FAF7F0] border border-[#E2D9C6] flex items-center justify-center text-[11px] font-bold text-[#4F5B69]">
+                  <div className="max-w-xs mx-auto space-y-2.5 border border-[#D5CBB8] dark:border-[#C8AE5E]/35 rounded-3xl p-4 bg-white dark:bg-[#0E150F] shadow-xs">
+                    <div className="grid grid-cols-4 gap-2 pb-2.5 border-b border-[#E2D9C6] dark:border-white/15">
+                      <div className="col-span-2 h-12 rounded-xl bg-[#FAF7F0] dark:bg-[#1B271D] border border-[#E2D9C6] dark:border-white/15 flex items-center justify-center text-[11px] font-bold text-[#4F5B69] dark:text-[#C8CFC4]">
                         Chofer
                       </div>
-                      <div className="flex items-center justify-center text-[10px] font-semibold text-[#4F5B69]">
+                      <div className="flex items-center justify-center text-[10px] font-semibold text-[#4F5B69] dark:text-[#C8CFC4]">
                         Guía
                       </div>
                       {[1].map((num) => {
@@ -3176,10 +3304,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                             onClick={() => setSelectedSeatNum(num)}
                             className={`h-12 rounded-xl font-mono-tabular text-xs font-bold border transition-all ${
                               occupied
-                                ? 'bg-[#ECE6DA] border-[#D5CBB8] text-[#7B8694] cursor-not-allowed line-through'
+                                ? 'bg-[#ECE6DA] dark:bg-[#1E2820] border-[#D5CBB8] dark:border-white/10 text-[#7B8694] cursor-not-allowed line-through'
                                 : chosen
                                 ? 'bg-[#F6C700] border-[#D9B000] text-[#041E42] scale-105'
-                                : 'bg-emerald-50 border-emerald-400 text-[#15803D] hover:bg-emerald-100'
+                                : 'bg-emerald-50 dark:bg-emerald-950/45 border-emerald-400 text-[#15803D] dark:text-[#4ADE80] hover:bg-emerald-100'
                             }`}
                           >
                             #{num}
@@ -3205,10 +3333,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                               onClick={() => setSelectedSeatNum(num)}
                               className={`h-12 rounded-xl font-mono-tabular text-xs font-bold border transition-all ${
                                 occupied
-                                  ? 'bg-[#ECE6DA] border-[#D5CBB8] text-[#7B8694] cursor-not-allowed line-through'
+                                  ? 'bg-[#ECE6DA] dark:bg-[#1E2820] border-[#D5CBB8] dark:border-white/10 text-[#7B8694] cursor-not-allowed line-through'
                                   : chosen
                                   ? 'bg-[#F6C700] border-[#D9B000] text-[#041E42] scale-105'
-                                  : 'bg-emerald-50 border-emerald-400 text-[#15803D] hover:bg-emerald-100'
+                                  : 'bg-emerald-50 dark:bg-emerald-950/45 border-emerald-400 text-[#15803D] dark:text-[#4ADE80] hover:bg-emerald-100'
                               }`}
                             >
                               #{num}
@@ -3229,10 +3357,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                               onClick={() => setSelectedSeatNum(num)}
                               className={`h-12 rounded-xl font-mono-tabular text-xs font-bold border transition-all ${
                                 occupied
-                                  ? 'bg-[#ECE6DA] border-[#D5CBB8] text-[#7B8694] cursor-not-allowed line-through'
+                                  ? 'bg-[#ECE6DA] dark:bg-[#1E2820] border-[#D5CBB8] dark:border-white/10 text-[#7B8694] cursor-not-allowed line-through'
                                   : chosen
                                   ? 'bg-[#F6C700] border-[#D9B000] text-[#041E42] scale-105'
-                                  : 'bg-emerald-50 border-emerald-400 text-[#15803D] hover:bg-emerald-100'
+                                  : 'bg-emerald-50 dark:bg-emerald-950/45 border-emerald-400 text-[#15803D] dark:text-[#4ADE80] hover:bg-emerald-100'
                               }`}
                             >
                               #{num}
@@ -3242,7 +3370,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                       </div>
                     ))}
 
-                    <div className="grid grid-cols-4 gap-2 pt-2 border-t border-[#E2D9C6]">
+                    <div className="grid grid-cols-4 gap-2 pt-2 border-t border-[#E2D9C6] dark:border-white/15">
                       {[11, 12, 13, 14].map((num) => {
                         const occupied = activeRoute.asientos_ocupados.includes(num);
                         const chosen = selectedSeatNum === num;
@@ -3254,10 +3382,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                             onClick={() => setSelectedSeatNum(num)}
                             className={`h-12 rounded-xl font-mono-tabular text-xs font-bold border transition-all ${
                               occupied
-                                ? 'bg-[#ECE6DA] border-[#D5CBB8] text-[#7B8694] cursor-not-allowed line-through'
+                                ? 'bg-[#ECE6DA] dark:bg-[#1E2820] border-[#D5CBB8] dark:border-white/10 text-[#7B8694] cursor-not-allowed line-through'
                                 : chosen
                                 ? 'bg-[#F6C700] border-[#D9B000] text-[#041E42] scale-105'
-                                : 'bg-emerald-50 border-emerald-400 text-[#15803D] hover:bg-emerald-100'
+                                : 'bg-emerald-50 dark:bg-emerald-950/45 border-emerald-400 text-[#15803D] dark:text-[#4ADE80] hover:bg-emerald-100'
                             }`}
                           >
                             #{num}
@@ -3266,33 +3394,99 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                       })}
                     </div>
                   </div>
-                ) : (
-                  <div className="grid grid-cols-4 gap-3">
-                    {Array.from({ length: activeRoute.total_asientos }, (_, i) => i + 1).map(
-                      (num) => {
-                        const occupied = activeRoute.asientos_ocupados.includes(num);
-                        const chosen = selectedSeatNum === num;
-                        return (
-                          <button
-                            key={num}
-                            type="button"
-                            disabled={occupied}
-                            onClick={() => setSelectedSeatNum(num)}
-                            className={`min-h-[48px] rounded-xl font-mono-tabular text-xs font-bold border transition-colors ${
-                              occupied
-                                ? 'bg-[#ECE6DA] border-[#D5CBB8] text-[#7B8694] cursor-not-allowed line-through'
-                                : chosen
-                                ? 'bg-[#F6C700] border-[#D9B000] text-[#041E42]'
-                                : 'bg-white border-[#D5CBB8] text-[#041E42] hover:border-[#041E42]'
-                            }`}
-                          >
-                            #{num}
-                          </button>
-                        );
-                      }
-                    )}
-                  </div>
-                )}
+                ) : (() => {
+                  const totalRouteSeats = Math.max(6, activeRoute.total_asientos || 15);
+                  const remainingRouteSeats = Array.from(
+                    { length: Math.max(0, totalRouteSeats - 1) },
+                    (_, i) => i + 2
+                  );
+                  const routeRows: number[][] = [];
+                  for (let i = 0; i < remainingRouteSeats.length; i += 3) {
+                    routeRows.push(remainingRouteSeats.slice(i, i + 3));
+                  }
+                  return (
+                    <div className="max-w-xs mx-auto space-y-2.5 border border-[#D5CBB8] dark:border-[#C8AE5E]/35 rounded-3xl p-4 bg-white dark:bg-[#0E150F] shadow-xs">
+                      <div className="grid grid-cols-4 gap-2 pb-2.5 border-b border-[#E2D9C6] dark:border-white/15">
+                        <div className="col-span-2 h-12 rounded-xl bg-[#FAF7F0] dark:bg-[#1B271D] border border-[#E2D9C6] dark:border-white/15 flex items-center justify-center text-[11px] font-bold text-[#4F5B69] dark:text-[#C8CFC4]">
+                          Chofer
+                        </div>
+                        <div className="flex items-center justify-center text-[10px] font-semibold text-[#4F5B69] dark:text-[#C8CFC4]">
+                          Puerta
+                        </div>
+                        {[1].map((num) => {
+                          const occupied = activeRoute.asientos_ocupados.includes(num);
+                          const chosen = selectedSeatNum === num;
+                          return (
+                            <button
+                              key={num}
+                              type="button"
+                              disabled={occupied}
+                              onClick={() => setSelectedSeatNum(num)}
+                              className={`h-12 rounded-xl font-mono-tabular text-xs font-bold border transition-all ${
+                                occupied
+                                  ? 'bg-[#ECE6DA] dark:bg-[#1E2820] border-[#D5CBB8] dark:border-white/10 text-[#7B8694] cursor-not-allowed line-through'
+                                  : chosen
+                                  ? 'bg-[#F6C700] border-[#D9B000] text-[#041E42] scale-105'
+                                  : 'bg-emerald-50 dark:bg-emerald-950/45 border-emerald-400 text-[#15803D] dark:text-[#4ADE80] hover:bg-emerald-100'
+                              }`}
+                            >
+                              #{num}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {routeRows.map((row, rIdx) => (
+                        <div key={rIdx} className="grid grid-cols-4 gap-2 items-center">
+                          {[row[0]].map((num) => {
+                            const occupied = activeRoute.asientos_ocupados.includes(num);
+                            const chosen = selectedSeatNum === num;
+                            return (
+                              <button
+                                key={num}
+                                type="button"
+                                disabled={occupied}
+                                onClick={() => setSelectedSeatNum(num)}
+                                className={`h-12 rounded-xl font-mono-tabular text-xs font-bold border transition-all ${
+                                  occupied
+                                    ? 'bg-[#ECE6DA] dark:bg-[#1E2820] border-[#D5CBB8] dark:border-white/10 text-[#7B8694] cursor-not-allowed line-through'
+                                    : chosen
+                                    ? 'bg-[#F6C700] border-[#D9B000] text-[#041E42] scale-105'
+                                    : 'bg-emerald-50 dark:bg-emerald-950/45 border-emerald-400 text-[#15803D] dark:text-[#4ADE80] hover:bg-emerald-100'
+                                }`}
+                              >
+                                #{num}
+                              </button>
+                            );
+                          })}
+                          <div className="text-center text-[9px] font-bold tracking-widest text-[#7B8694]">
+                            PASILLO
+                          </div>
+                          {row.slice(1).map((num) => {
+                            const occupied = activeRoute.asientos_ocupados.includes(num);
+                            const chosen = selectedSeatNum === num;
+                            return (
+                              <button
+                                key={num}
+                                type="button"
+                                disabled={occupied}
+                                onClick={() => setSelectedSeatNum(num)}
+                                className={`h-12 rounded-xl font-mono-tabular text-xs font-bold border transition-all ${
+                                  occupied
+                                    ? 'bg-[#ECE6DA] dark:bg-[#1E2820] border-[#D5CBB8] dark:border-white/10 text-[#7B8694] cursor-not-allowed line-through'
+                                    : chosen
+                                    ? 'bg-[#F6C700] border-[#D9B000] text-[#041E42] scale-105'
+                                    : 'bg-emerald-50 dark:bg-emerald-950/45 border-emerald-400 text-[#15803D] dark:text-[#4ADE80] hover:bg-emerald-100'
+                                }`}
+                              >
+                                #{num}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })()}
               </div>
 
               <form onSubmit={handleReserveSeat} className="lg:col-span-6 space-y-4">
@@ -3565,9 +3759,17 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Confirmar solicitud"
-          className="pointer-events-auto fixed inset-0 z-[1200] bg-[#041E42]/68 dark:bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="pointer-events-auto fixed inset-0 z-[1380] bg-[#041E42]/68 dark:bg-black/80 flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl chuspa-paper-card p-6 space-y-5 max-h-[90vh] overflow-y-auto">
+          <div
+            className={`w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl chuspa-paper-card p-6 space-y-5 max-h-[90vh] overflow-y-auto sf-fly-left ${
+              closingOptionAnim === 'out-left'
+                ? 'sf-fly-out-left'
+                : closingOptionAnim === 'out-right'
+                ? 'sf-fly-out-right'
+                : ''
+            }`}
+          >
             <div className="flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
                 <PerforatedTicketSummary
@@ -3589,9 +3791,16 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => setSelectedOption(null)}
+                onClick={() => {
+                  playArcadeMenuWhoosh();
+                  setClosingOptionAnim('out-left');
+                  window.setTimeout(() => {
+                    setClosingOptionAnim('idle');
+                    setSelectedOption(null);
+                  }, 220);
+                }}
                 aria-label="Cerrar"
-                className="min-h-[44px] min-w-[44px] rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] flex items-center justify-center text-[#4F5B69] dark:text-[#D5CBB8] hover:text-[#041E42] dark:hover:text-[#F5F2E9] shrink-0"
+                className="min-h-[44px] min-w-[44px] rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#141E16] flex items-center justify-center text-[#4F5B69] dark:text-[#D5CBB8] hover:text-[#041E42] dark:hover:text-[#F5F2E9] shrink-0 sf-arcade-btn"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -3875,15 +4084,22 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               <div className="flex items-center gap-3 pt-2">
                 <button
                   type="button"
-                  onClick={() => setSelectedOption(null)}
-                  className="flex-1 min-h-[48px] rounded-xl border border-[#D5CBB8] dark:border-white/15 text-sm font-medium text-[#4F5B69] dark:text-[#B9C4BA] hover:bg-black/5 dark:hover:bg-white/5"
+                  onClick={() => {
+                    playArcadeMenuWhoosh();
+                    setClosingOptionAnim('out-left');
+                    window.setTimeout(() => {
+                      setClosingOptionAnim('idle');
+                      setSelectedOption(null);
+                    }, 220);
+                  }}
+                  className="flex-1 min-h-[48px] rounded-xl border border-[#D5CBB8] dark:border-white/15 text-sm font-medium text-[#4F5B69] dark:text-[#B9C4BA] hover:bg-black/5 dark:hover:bg-white/5 sf-arcade-btn"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
                   disabled={submittingOrder || docLookupLoading || !isDocValid}
-                  className="flex-1 min-h-[48px] rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white text-sm font-semibold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="flex-1 min-h-[48px] rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white text-sm font-semibold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed sf-arcade-btn"
                 >
                   {submittingOrder
                     ? 'Enviando...'

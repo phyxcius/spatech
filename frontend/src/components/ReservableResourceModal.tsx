@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion } from 'motion/react';
 import {
   BadgeCheck,
@@ -33,8 +34,17 @@ import { apiFetch } from '../lib/api.ts';
 import { resolveHotelRoomPhotos } from '../lib/hotelCatalogMedia.ts';
 import { isValidApprovalCode, isValidPeruYapePhone } from '../lib/mercadopago.ts';
 import { emitCenterNotification } from '../lib/notifications.ts';
-import { playArcadeMenuConfirm } from '../lib/notificationSounds.ts';
-import { ROOM_TYPE_FILTER_LABELS, type RoomTypeFilter } from '../lib/reservableUnits.ts';
+import {
+  playArcadeMenuConfirm,
+  playArcadeMenuWhoosh,
+} from '../lib/notificationSounds.ts';
+import {
+  generateRoomsForHotel,
+  generateSeatsForVehicle,
+  generateSlotsForService,
+  ROOM_TYPE_FILTER_LABELS,
+  type RoomTypeFilter,
+} from '../lib/reservableUnits.ts';
 import {
   formatSoles,
   type DirectorioNegocio,
@@ -108,6 +118,7 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
 
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [closingAnim, setClosingAnim] = useState<'idle' | 'out-left' | 'out-right'>('idle');
   const [confirmedReceipt, setConfirmedReceipt] = useState<{
     codigo: string;
     pin: string;
@@ -116,6 +127,15 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
     pedido: PedidoPublico;
   } | null>(null);
 
+  const triggerFlyOutClose = (dir: 'out-left' | 'out-right', afterCb: () => void) => {
+    playArcadeMenuWhoosh();
+    setClosingAnim(dir);
+    window.setTimeout(() => {
+      setClosingAnim('idle');
+      afterCb();
+    }, 230);
+  };
+
   useEffect(() => {
     setRoomFilter(initialRoomFilter);
     setFullVehicleMode(false);
@@ -123,6 +143,7 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
     setGuests(2);
     setErrorMsg(null);
     setConfirmedReceipt(null);
+    setClosingAnim('idle');
     setPhotoIndex(0);
 
     if (unit?.type === 'hotel' && unit.rooms && unit.rooms.length > 0) {
@@ -185,9 +206,29 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
   if (!unit) return null;
 
   const isVehicle = unit.type === 'sprinter' || unit.type === 'van' || unit.type === 'bus';
-  const seats = unit.seats || [];
-  const rooms = unit.rooms || [];
-  const slots = unit.serviceSlots || [];
+  const seats =
+    unit.seats && unit.seats.length > 0
+      ? unit.seats
+      : isVehicle
+      ? generateSeatsForVehicle(
+          unit.type as 'sprinter' | 'van' | 'bus',
+          unit.capacity || (unit.type === 'bus' ? 24 : unit.type === 'sprinter' ? 15 : 9),
+          unit.priceFrom > 0 ? unit.priceFrom : 35,
+          unit.isAvailable ? [1] : [1, 2, 3]
+        )
+      : [];
+  const rooms =
+    unit.rooms && unit.rooms.length > 0
+      ? unit.rooms
+      : unit.type === 'hotel'
+      ? generateRoomsForHotel(unit.priceFrom > 0 ? unit.priceFrom : 220)
+      : [];
+  const slots =
+    unit.serviceSlots && unit.serviceSlots.length > 0
+      ? unit.serviceSlots
+      : !isVehicle && unit.type !== 'hotel'
+      ? generateSlotsForService(unit.priceFrom > 0 ? unit.priceFrom : 65)
+      : [];
   const anySeatOccupied = seats.some((s) => s.status === 'occupied');
 
   const visibleRooms =
@@ -943,18 +984,24 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
     </div>
   );
 
-  return (
+  const modalContent = (
     <div
       role="dialog"
       aria-modal="true"
       aria-label={`Reserva visual ${unit.name}`}
-      className="fixed inset-0 z-[1200] bg-[#041E42]/82 dark:bg-black/86 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto"
+      className="fixed inset-0 z-[1380] bg-[#041E42]/84 dark:bg-black/88 flex items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto"
     >
       <motion.div
         initial={{ opacity: 0, y: 28, scale: 0.96 }}
         animate={{ opacity: 1, y: 0, scale: 1 }}
         transition={{ type: 'spring', stiffness: 320, damping: 26 }}
-        className="game3d-card w-full sm:max-w-5xl max-h-[95dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#141E16] p-4 sm:p-6 space-y-5"
+        className={`game3d-card w-full sm:max-w-5xl max-h-[95dvh] overflow-y-auto rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#141E16] p-4 sm:p-6 space-y-5 ${
+          closingAnim === 'out-left'
+            ? 'sf-fly-out-left'
+            : closingAnim === 'out-right'
+            ? 'sf-fly-out-right'
+            : ''
+        }`}
       >
         {/* Header */}
         <div className="flex items-start justify-between gap-3 pb-3 border-b border-[#E2D9C6] dark:border-[#C8AE5E]/20">
@@ -988,9 +1035,9 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
 
           <button
             type="button"
-            onClick={onClose}
+            onClick={() => triggerFlyOutClose('out-left', onClose)}
             aria-label="Cerrar catálogo interactivo"
-            className="min-h-[42px] min-w-[42px] rounded-xl border border-[#E2D9C6] dark:border-white/15 flex items-center justify-center text-[#4F5B69] dark:text-[#C8CFC4] hover:bg-[#FAF7F0] dark:hover:bg-[#1B271D]"
+            className="min-h-[42px] min-w-[42px] rounded-xl border border-[#E2D9C6] dark:border-white/15 flex items-center justify-center text-[#4F5B69] dark:text-[#C8CFC4] hover:bg-[#FAF7F0] dark:hover:bg-[#1B271D] sf-arcade-btn"
           >
             <X className="w-5 h-5" />
           </button>
@@ -1028,17 +1075,20 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
                 type="button"
                 onClick={() => {
                   const { pedido, pin } = confirmedReceipt;
-                  onClose();
-                  onOrderCreated(pedido, pin);
+                  playArcadeMenuConfirm();
+                  triggerFlyOutClose('out-right', () => {
+                    onClose();
+                    onOrderCreated(pedido, pin);
+                  });
                 }}
-                className="min-h-[46px] px-5 rounded-xl bg-[#F6C700] hover:bg-[#E4B800] border border-[#D9B000] text-[#041E42] text-xs font-extrabold uppercase tracking-wider chuspa-tactile-btn"
+                className="min-h-[46px] px-5 rounded-xl bg-[#F6C700] hover:bg-[#E4B800] border border-[#D9B000] text-[#041E42] text-xs font-extrabold uppercase tracking-wider chuspa-tactile-btn sf-arcade-btn"
               >
                 Ver Seguimiento y Boleta SUNAT
               </button>
               <button
                 type="button"
-                onClick={onClose}
-                className="min-h-[46px] px-5 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white text-xs font-extrabold uppercase tracking-wider chuspa-tactile-btn"
+                onClick={() => triggerFlyOutClose('out-left', onClose)}
+                className="min-h-[46px] px-5 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white text-xs font-extrabold uppercase tracking-wider chuspa-tactile-btn sf-arcade-btn"
               >
                 Volver al Mapa Aéreo
               </button>
@@ -1193,4 +1243,9 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
       </motion.div>
     </div>
   );
+
+  if (typeof document !== 'undefined') {
+    return createPortal(modalContent, document.body);
+  }
+  return modalContent;
 };

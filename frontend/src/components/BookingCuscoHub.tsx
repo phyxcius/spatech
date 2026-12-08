@@ -194,6 +194,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
   // SHARED BOOKING CHECKOUT STATE (SINCRONIZADO CON /api/public/pedidos)
   // ============================================================================
   const [checkoutItem, setCheckoutItem] = useState<PendingBookingCheckout | null>(null);
+  const [closingCheckoutAnim, setClosingCheckoutAnim] = useState<'idle' | 'out-left' | 'out-right'>('idle');
   const [payAtPropertyChoice, setPayAtPropertyChoice] = useState(false);
   const [metodoPago, setMetodoPago] = useState<MetodoPago>('Yape');
   const [clienteNombre, setClienteNombre] = useState(customerDoc?.nombre || '');
@@ -434,8 +435,12 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
               .join(' ')}.`
           : undefined,
       });
-      setCheckoutItem(null);
-      onOrderCreated(orderRes.pedido, orderRes.cliente_pin);
+      setClosingCheckoutAnim('out-right');
+      window.setTimeout(() => {
+        setClosingCheckoutAnim('idle');
+        setCheckoutItem(null);
+        onOrderCreated(orderRes.pedido, orderRes.cliente_pin);
+      }, 220);
     } catch (err) {
       setCheckoutError(err instanceof Error ? err.message : 'No se pudo procesar la reserva');
     } finally {
@@ -3920,9 +3925,17 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
           role="dialog"
           aria-modal="true"
           aria-label="Confirmar reserva turística"
-          className="fixed inset-0 z-[1300] bg-slate-950/78 flex items-end sm:items-center justify-center p-0 sm:p-4"
+          className="fixed inset-0 z-[1380] bg-slate-950/78 flex items-end sm:items-center justify-center p-0 sm:p-4"
         >
-          <div className="w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl chuspa-paper-card p-5 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto">
+          <div
+            className={`w-full sm:max-w-lg rounded-t-3xl sm:rounded-3xl chuspa-paper-card p-5 sm:p-6 space-y-4 max-h-[92vh] overflow-y-auto sf-fly-left ${
+              closingCheckoutAnim === 'out-left'
+                ? 'sf-fly-out-left'
+                : closingCheckoutAnim === 'out-right'
+                ? 'sf-fly-out-right'
+                : ''
+            }`}
+          >
             <div className="flex items-start justify-between gap-3">
               <div>
                 <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#8C7330] dark:text-[#F6C700]">
@@ -3935,8 +3948,15 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
               </div>
               <button
                 type="button"
-                onClick={() => setCheckoutItem(null)}
-                className="w-10 h-10 rounded-xl border border-[#D5CBB8] dark:border-white/15 flex items-center justify-center shrink-0"
+                onClick={() => {
+                  playArcadeMenuWhoosh();
+                  setClosingCheckoutAnim('out-left');
+                  window.setTimeout(() => {
+                    setClosingCheckoutAnim('idle');
+                    setCheckoutItem(null);
+                  }, 220);
+                }}
+                className="w-10 h-10 rounded-xl border border-[#D5CBB8] dark:border-white/15 flex items-center justify-center shrink-0 sf-arcade-btn"
               >
                 <X className="w-4 h-4" />
               </button>

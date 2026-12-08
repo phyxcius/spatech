@@ -25,7 +25,7 @@ const SCENARIO_CAMERA_PRESETS: Record<Cusco3DScenarioId, CameraPreset> = {
     label: 'Universo La Chuspa · Cusco 3D',
   },
   HOME: {
-    pos: [0, 5.6, 15.2],
+    pos: [0, 7.2, 17.5],
     target: [0, 0.75, 0],
     label: 'Planetas Menú · Universo Cusco 3D',
   },
@@ -132,6 +132,7 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
   const darkModeRef = useRef<boolean>(darkMode);
   const onSelectRef = useRef(onSelectLandmark);
   const showPlanetLabelsRef = useRef<boolean>(showPlanetLabels || exploreMode);
+  const exploreModeRef = useRef<boolean>(exploreMode);
   const labelRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const manualOverrideRef = useRef(false);
   const resetCamTriggerRef = useRef(0);
@@ -160,6 +161,7 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
 
   useEffect(() => {
     showPlanetLabelsRef.current = showPlanetLabels || exploreMode;
+    exploreModeRef.current = exploreMode;
   }, [showPlanetLabels, exploreMode]);
 
   useEffect(() => {
@@ -438,8 +440,10 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
       }
       const rawX = ((_projVec.x + 1) * 0.5) * viewportW;
       const rawY = ((-_projVec.y + 1) * 0.5) * viewportH;
+      const minTopY = exploreModeRef.current ? 156 : 124;
+      const maxBotY = viewportH - 104;
       const clampedX = Math.max(58, Math.min(viewportW - 58, rawX));
-      const clampedY = Math.max(120, Math.min(viewportH - 96, rawY));
+      const clampedY = Math.max(minTopY, Math.min(maxBotY, rawY));
       btn.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px, 0) translate(-50%, -100%)`;
       btn.style.opacity = '1';
       btn.style.pointerEvents = 'auto';
@@ -634,8 +638,8 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
         ))}
       </div>
 
-      {/* Tarjeta flotante de planeta seleccionado al pasar el puntero */}
-      {hoveredInfo && showHud && (
+      {/* Tarjeta flotante de planeta seleccionado al pasar el puntero (oculta en Home y Exploración para cero colisiones) */}
+      {hoveredInfo && showHud && !exploreMode && scenario !== 'HOME' && (
         <div className="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-[35]">
           <div className="game3d-card px-4 py-2 rounded-2xl bg-[#041E42]/95 border-2 border-[#F6C700] text-white shadow-xl flex items-center gap-2.5">
             <Compass className="w-4 h-4 text-[#F6C700] shrink-0" />
@@ -644,7 +648,7 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
                 Planeta {hoveredInfo.label}
               </p>
               <p className="text-[10px] text-[#FAF7F0] leading-tight">
-                {hoveredInfo.subtitle} · Toca para volar con Google Earth
+                {hoveredInfo.subtitle} · Toca para abrir Vista Sky
               </p>
             </div>
           </div>
