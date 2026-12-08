@@ -151,7 +151,7 @@
 }
 
 .glass-navbar {
-  background: var(--glass-bg-nav);
+  background-color: var(--glass-bg-nav);
   border-bottom: 2px solid rgba(246, 199, 0, 0.45);
   box-shadow:
     0 4px 0 rgba(4, 20, 46, 0.55),
@@ -159,7 +159,7 @@
 }
 
 .glass-sidebar {
-  background: var(--glass-bg);
+  background-color: var(--glass-bg);
   border: 2px solid var(--glass-border);
   outline: 1px solid var(--glass-border-outer);
   border-radius: var(--glass-radius);
@@ -176,7 +176,7 @@
 
 .glass-card,
 .game3d-card {
-  background: var(--glass-bg);
+  background-color: var(--glass-bg);
   border: 2px solid var(--glass-border);
   outline: 1px solid var(--glass-border-outer);
   border-radius: var(--glass-radius);
@@ -184,7 +184,7 @@
 }
 
 .glass-card-elevated {
-  background: var(--glass-bg-elevated);
+  background-color: var(--glass-bg-elevated);
   border: 2px solid var(--glass-border);
   outline: 1px solid var(--glass-border-outer);
   border-radius: var(--glass-radius);
@@ -193,7 +193,7 @@
 
 .glass-card-interactive,
 .game3d-tile {
-  background: var(--glass-bg);
+  background-color: var(--glass-bg);
   border: 2px solid var(--glass-border);
   outline: 1px solid var(--glass-border-outer);
   border-radius: var(--glass-radius);
@@ -471,14 +471,14 @@
 /* Superficies Tarjeta Digital 3D compatibles con modo claro y oscuro */
 @layer components {
 .chuspa-paper-card {
-  background: var(--glass-bg-elevated);
+  background-color: var(--glass-bg-elevated);
   border: 2px solid var(--glass-border);
   outline: 1px solid var(--glass-border-outer);
   box-shadow: var(--glass-shadow);
 }
 
 .chuspa-cream-card {
-  background: var(--glass-bg);
+  background-color: var(--glass-bg);
   border: 2px solid var(--glass-border);
   outline: 1px solid var(--glass-border-outer);
   box-shadow: var(--glass-shadow);
@@ -496,7 +496,7 @@
 }
 
 .chuspa-ticket-card {
-  background: var(--glass-bg-elevated);
+  background-color: var(--glass-bg-elevated);
   border: 2px solid var(--glass-border);
   box-shadow: var(--glass-shadow);
 }
