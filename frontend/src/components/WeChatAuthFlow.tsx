@@ -581,25 +581,31 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
     <div
       className={`min-h-[100dvh] w-full max-w-full flex flex-col relative overflow-x-hidden ${
         screen === 'WELCOME'
-          ? 'bg-transparent text-[#F5F2E9] pointer-events-none'
-          : 'bg-[#F5F2EA] text-[#041E42] pointer-events-auto'
+          ? 'bg-[#07111F] text-[#F5F2E9]'
+          : 'bg-[#F5F2EA] text-[#041E42]'
       }`}
     >
-      {/* Escenario 3D vivo Cusco Dorado estilo La Chuspa Videojuego */}
+      {/* Escena clásica de bienvenida con Amanecer en Cusco (sin planetas ni tarjeta digital) */}
       {screen === 'WELCOME' ? (
-        <div className="relative flex-1 flex flex-col justify-between min-h-screen pointer-events-none">
+        <div className="relative flex-1 flex flex-col justify-between min-h-[100dvh]">
+          <img
+            src={welcomeCuscoImg}
+            alt="Amanecer en Cusco · Arco de Santa Clara"
+            referrerPolicy="no-referrer"
+            className="absolute inset-0 w-full h-full object-cover object-center"
+          />
           <div
             className="absolute inset-0 pointer-events-none"
             style={{
               background:
-                'linear-gradient(180deg, rgba(4,30,66,0.52) 0%, rgba(4,30,66,0.06) 34%, rgba(8,14,10,0.22) 64%, rgba(8,14,10,0.86) 100%)',
+                'linear-gradient(180deg, rgba(4,30,66,0.46) 0%, rgba(4,30,66,0.08) 32%, rgba(8,14,10,0.34) 60%, rgba(8,14,10,0.88) 100%)',
             }}
           />
 
-          {/* Top Bar: Marca + Selector de Idioma */}
-          <header className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-5 pt-4 sm:pt-5 flex items-center justify-between pointer-events-none">
-            <div className="pointer-events-auto flex items-center gap-2.5 game3d-card bg-[#041E42]/96 border-2 border-[#F6C700]/85 px-3.5 py-1.5 rounded-2xl">
-              <span className="w-8 h-8 rounded-full bg-[#0E150F] border border-[#F6C700]/85 flex items-center justify-center shadow-lg">
+          {/* Top Bar: Marca limpia + Selector de Idioma */}
+          <header className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-4 sm:pt-6 flex items-center justify-between gap-4">
+            <div className="flex items-center gap-2.5 whitespace-nowrap shrink-0">
+              <span className="w-8 h-8 rounded-full bg-[#041E42]/80 border border-[#F6C700]/75 flex items-center justify-center shadow-md">
                 <svg viewBox="0 0 32 32" className="w-4 h-4" aria-hidden="true">
                   <circle cx="16" cy="16" r="8" fill="none" stroke="#F6C700" strokeWidth="1.8" />
                   <circle cx="16" cy="16" r="4" fill="#F6C700" />
@@ -611,7 +617,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                   />
                 </svg>
               </span>
-              <span className="font-display text-xl sm:text-2xl font-bold tracking-tight">
+              <span className="font-display text-2xl sm:text-3xl font-bold tracking-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.75)]">
                 <span className="text-[#F6C700]">La</span> <span className="text-white">Chuspa</span>
               </span>
             </div>
@@ -623,38 +629,38 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                 setLanguageSearch('');
                 setLanguageModalOpen(true);
               }}
-              className="pointer-events-auto game3d-tile min-h-[42px] px-3.5 rounded-xl bg-[#041E42]/96 hover:bg-[#0A2B5C] border-2 border-[#F6C700]/70 text-xs font-extrabold text-white flex items-center gap-1.5 transition-colors max-w-[175px]"
+              className="min-h-[44px] px-3.5 rounded-xl bg-black/35 hover:bg-black/50 border border-white/25 backdrop-blur-xs text-xs font-semibold text-white flex items-center gap-1.5 transition-colors max-w-[185px] whitespace-nowrap shrink-0"
             >
               <Globe2 className="w-4 h-4 text-[#F6C700] shrink-0" />
               <span className="truncate">{language === 'Automático' ? t.langButtonFallback : language}</span>
             </button>
           </header>
 
-          {/* Centro / Pie Hero adaptable a Desktop 1440px y Móvil */}
-          <main className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-5 pb-6 pt-8 lg:pb-14 flex flex-col lg:flex-row lg:items-end justify-between gap-6 sm:gap-10 pointer-events-none">
+          {/* Hero editorial limpio sin tarjeta digital azul sobre el amanecer */}
+          <main className="relative z-10 max-w-6xl w-full mx-auto px-4 sm:px-6 pb-7 pt-10 lg:pb-14 flex flex-col lg:flex-row lg:items-end justify-between gap-7 sm:gap-10">
             <motion.div
-              initial={{ opacity: 0, x: -40, skewX: -3 }}
-              animate={{ opacity: 1, x: 0, skewX: 0 }}
-              transition={{ type: 'spring', stiffness: 250, damping: 24 }}
-              className="max-w-xl space-y-2.5 pointer-events-auto game3d-card bg-[#041E42]/94 border-2 border-[#F6C700]/75 p-4 sm:p-6 rounded-3xl"
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25 }}
+              className="max-w-xl space-y-2.5"
             >
-              <p className="text-[11px] sm:text-xs uppercase tracking-[0.2em] text-[#F6C700] font-extrabold">
+              <p className="text-[11px] sm:text-xs uppercase tracking-[0.2em] text-[#F6C700] font-extrabold drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)]">
                 {t.authSuperAppTag}
               </p>
-              <h1 className="font-display text-3xl sm:text-5xl font-bold leading-[1.08] text-white">
+              <h1 className="font-display text-3xl sm:text-5xl font-bold leading-[1.08] text-white [text-wrap:balance] drop-shadow-[0_3px_14px_rgba(0,0,0,0.88)]">
                 {t.authHeroTitle}
               </h1>
-              <p className="text-sm sm:text-base text-[#FAF7F0] leading-relaxed max-w-lg">
+              <p className="text-sm sm:text-base text-[#FAF7F0] leading-relaxed max-w-lg drop-shadow-[0_2px_8px_rgba(0,0,0,0.88)]">
                 {t.authHeroSubtitle}
               </p>
             </motion.div>
 
-            {/* Tarjeta de botones Iniciar / Registrarse */}
+            {/* Botones Iniciar / Registrarse + Accesos operativos */}
             <motion.div
-              initial={{ opacity: 0, x: 40, skewX: 3 }}
-              animate={{ opacity: 1, x: 0, skewX: 0 }}
-              transition={{ type: 'spring', stiffness: 250, damping: 24, delay: 0.06 }}
-              className="w-full max-w-md space-y-3.5 pointer-events-auto"
+              initial={{ opacity: 0, y: 16 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.25, delay: 0.05 }}
+              className="w-full max-w-md space-y-3"
             >
               <div className="grid grid-cols-2 gap-3.5">
                 <button
@@ -665,7 +671,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                     setLoginBanner(null);
                     setScreen('LOGIN');
                   }}
-                  className="game3d-tile game3d-rarity-gold min-h-[54px] rounded-2xl bg-[#F6C700] hover:bg-[#FFD426] text-[#041E42] text-base font-black border-2 border-[#B47D00] transition-colors sf-arcade-btn"
+                  className="min-h-[54px] rounded-2xl bg-[#F6C700] hover:bg-[#FFD426] text-[#041E42] text-base font-black shadow-lg transition-colors sf-arcade-btn"
                 >
                   {t.authBtnLogin}
                 </button>
@@ -676,21 +682,21 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                     setRegError(null);
                     setScreen('REGISTER');
                   }}
-                  className="game3d-tile min-h-[54px] rounded-2xl bg-[#041E42]/96 hover:bg-[#0A2B5C] text-white text-base font-extrabold border-2 border-[#F6C700]/75 transition-colors sf-arcade-btn"
+                  className="min-h-[54px] rounded-2xl bg-white/15 hover:bg-white/25 text-white text-base font-extrabold border border-white/35 backdrop-blur-xs shadow-lg transition-colors sf-arcade-btn"
                 >
                   {t.authBtnRegister}
                 </button>
               </div>
 
               {/* Accesos operativos directos (Negocios / Taxis, Emergencias, Admin) */}
-              <div className="game3d-card rounded-2xl bg-[#041E42]/96 border-2 border-[#C8AE5E]/75 grid grid-cols-3 divide-x divide-[#C8AE5E]/25">
+              <div className="rounded-2xl bg-black/45 border border-white/18 backdrop-blur-xs grid grid-cols-3 divide-x divide-white/15">
                 <button
                   type="button"
                   onClick={() => {
                     playArcadeMenuWhoosh();
                     onSwitchOperationalView('NEGOCIO');
                   }}
-                  className="min-h-[54px] px-2 py-2 flex flex-col items-center justify-center gap-1 text-[11px] font-extrabold text-[#FAF7F0] hover:text-[#F6C700] transition-colors sf-arcade-btn"
+                  className="min-h-[54px] px-2 py-2 flex flex-col items-center justify-center gap-1 text-[11px] font-bold text-[#FAF7F0] hover:text-[#F6C700] transition-colors"
                 >
                   <Briefcase className="w-4 h-4 text-[#93C5FD]" />
                   <span>{t.authOpBusiness}</span>
@@ -701,7 +707,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                     playArcadeMenuWhoosh();
                     onSwitchOperationalView('CENTRAL_SOS');
                   }}
-                  className="min-h-[54px] px-2 py-2 flex flex-col items-center justify-center gap-1 text-[11px] font-extrabold text-[#FDA4AF] hover:text-rose-200 transition-colors sf-arcade-btn"
+                  className="min-h-[54px] px-2 py-2 flex flex-col items-center justify-center gap-1 text-[11px] font-bold text-[#FDA4AF] hover:text-rose-200 transition-colors"
                 >
                   <Siren className="w-4 h-4 text-[#FB7185]" />
                   <span>{t.authOpSos}</span>
@@ -712,7 +718,7 @@ export const WeChatAuthFlow: React.FC<WeChatAuthFlowProps> = ({
                     playArcadeMenuWhoosh();
                     onSwitchOperationalView('ADMIN');
                   }}
-                  className="min-h-[54px] px-2 py-2 flex flex-col items-center justify-center gap-1 text-[11px] font-extrabold text-[#FAF7F0] hover:text-[#F6C700] transition-colors sf-arcade-btn"
+                  className="min-h-[54px] px-2 py-2 flex flex-col items-center justify-center gap-1 text-[11px] font-bold text-[#FAF7F0] hover:text-[#F6C700] transition-colors"
                 >
                   <Shield className="w-4 h-4 text-[#F6C700]" />
                   <span>{t.authOpAdmin}</span>

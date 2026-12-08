@@ -248,7 +248,6 @@ function AppContent({
   const [wechatUnreadCount, setWechatUnreadCount] = useState(0);
   const [isStaticHome, setIsStaticHome] = useState(true);
   const [portal3DScenario, setPortal3DScenario] = useState<Cusco3DScenarioId>('HOME');
-  const [authScreen, setAuthScreen] = useState<'WELCOME' | 'REGISTER' | 'VERIFY_WHATSAPP' | 'LOGIN'>('WELCOME');
   const [explore3DMode, setExplore3DMode] = useState(false);
 
   const [rtdbMode, setRtdbMode] = useState(() => isFirebaseRtdbMode());
@@ -624,19 +623,16 @@ function AppContent({
     }));
   }
 
-  const effective3DScenario: Cusco3DScenarioId = isClientGateActive
-    ? authScreen === 'WELCOME'
-      ? 'WELCOME'
-      : 'HOME'
-    : view === 'NEGOCIO'
-    ? 'NEGOCIO'
-    : view === 'CENTRAL_SOS'
-    ? 'SOS'
-    : view === 'SEGUIMIENTO'
-    ? 'SEGUIMIENTO'
-    : view === 'ADMIN'
-    ? 'ADMIN'
-    : portal3DScenario;
+  const effective3DScenario: Cusco3DScenarioId =
+    view === 'NEGOCIO'
+      ? 'NEGOCIO'
+      : view === 'CENTRAL_SOS'
+      ? 'SOS'
+      : view === 'SEGUIMIENTO'
+      ? 'SEGUIMIENTO'
+      : view === 'ADMIN'
+      ? 'ADMIN'
+      : portal3DScenario;
 
   const isStaticUniverseHome = Boolean(
     !isClientGateActive &&
@@ -660,24 +656,18 @@ function AppContent({
         setExplore3DMode((v) => !v);
       }}
       onSelectLandmark={handleSelect3DLandmark}
-      showHud={
-        !(isClientGateActive && authScreen !== 'WELCOME') &&
-        effective3DScenario !== 'MAPA_SKY' &&
-        !isStaticUniverseHome
-      }
+      showHud={effective3DScenario !== 'MAPA_SKY' && !isStaticUniverseHome}
     />
   );
 
   if (isClientGateActive) {
     return (
-      <div className="relative min-h-[100dvh] w-full">
-        {world3DCanvasNode}
-        <div className="relative z-10 min-h-[100dvh] pointer-events-none">
+      <div className="relative min-h-[100dvh] w-full bg-[#07111F]">
+        <div className="relative z-10 min-h-[100dvh]">
           <GlowingNotificationCardHost />
           <WeChatAuthFlow
             initialLanguage={authLanguage}
             onLanguageChange={setAuthLanguage}
-            onScreenChange={setAuthScreen}
             onAuthenticated={handleUserAuthenticated}
             onSwitchOperationalView={(opView) => {
               setView(opView);
