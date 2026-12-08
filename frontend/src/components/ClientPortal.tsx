@@ -103,7 +103,8 @@ import { RevolutSwitcherBar, type SwitcherCardItem } from './RevolutMerchantSwit
 import { DynamicRubroFields, PerforatedTicketSummary } from './DynamicRubroFields.tsx';
 import { TaxiInDriveFlow } from './TaxiInDriveFlow.tsx';
 import { BookingCuscoHub } from './BookingCuscoHub.tsx';
-import type { Cusco3DScenarioId } from './cusco3d/cusco3dModels.ts';
+import type { Cusco3DLandmarkAction, Cusco3DScenarioId } from './cusco3d/cusco3dModels.ts';
+import { GoogleEarthExplorerModal } from './GoogleEarthExplorerModal.tsx';
 import type { BookingPillarTab } from '../lib/bookingTourismCatalog.ts';
 import {
   YapePlinTransferCheckoutBox,
@@ -121,6 +122,7 @@ interface ClientPortalProps {
   initialCoords?: { lat: number; lng: number; gpsVerificado?: boolean } | null;
   externalPromptSignal?: { seq: number; query: string; categoria?: Rubro } | null;
   openBusinessCatalogSignal?: { seq: number; negocioId: number } | null;
+  earthPlanetSignal?: { seq: number; planet: Cusco3DLandmarkAction } | null;
   onOpenBusinessChat?: (
     negocioId: number,
     negocioName: string,
@@ -177,10 +179,20 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   initialCoords = null,
   externalPromptSignal = null,
   openBusinessCatalogSignal = null,
+  earthPlanetSignal = null,
   onOpenBusinessChat,
   onStaticHomeChange,
   on3DScenarioChange,
 }) => {
+  const [activeEarthPlanet, setActiveEarthPlanet] = useState<Cusco3DLandmarkAction | null>(null);
+
+  useEffect(() => {
+    if (earthPlanetSignal && earthPlanetSignal.seq > 0) {
+      setSubTab('CONCIERGE');
+      setConciergeMode('SPHERE_IDLE');
+      setActiveEarthPlanet(earthPlanetSignal.planet);
+    }
+  }, [earthPlanetSignal?.seq]);
   const [subTab, setSubTab] = useState<ClientTab>(() => {
     try {
       const saved = window.sessionStorage.getItem('lachuspa_client_subtab_v1');
@@ -2181,170 +2193,43 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       )}
 
       {/* ==================================================================== */}
-      {/* MODO 0 (PANTALLA PRINCIPAL VIDEOJUEGO 3D · CHASQUI LA CHUSPA 3D)     */}
+      {/* MODO 0 (UNIVERSO 3D · PLANETAS FLOTANTES DEL MENÚ SIN BLOQUEO 2D)    */}
       {/* ==================================================================== */}
       {subTab === 'CONCIERGE' && conciergeMode === 'SPHERE_IDLE' && (
         <motion.section
           key="client-home-idle"
-          initial={{ opacity: 0, y: 14, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
           transition={{ type: 'spring', stiffness: 280, damping: 24 }}
-          aria-label="Menú Principal Videojuego 3D La Chuspa"
-          className="pointer-events-none h-[calc(100dvh-13.25rem)] sm:h-[calc(100dvh-11rem)] min-h-[430px] max-h-[760px] w-full flex flex-col justify-between gap-2 overflow-hidden py-0.5"
+          aria-label="Universo 3D La Chuspa · Planetas Interactivos"
+          className="pointer-events-none h-[calc(100dvh-13.25rem)] sm:h-[calc(100dvh-11rem)] min-h-[380px] max-h-[760px] w-full flex flex-col justify-between py-0.5"
         >
-          {/* Fila Superior Estática: 4 Pilares Turismo Booking Cusco (Tarjetas Digitales 3D) */}
-          <div className="pointer-events-auto grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2.5 shrink-0 sf-fly-left">
-            {(
-              [
-                {
-                  id: 'ALOJAMIENTO' as BookingPillarTab,
-                  label: 'Alojamiento',
-                  sub: 'Hoteles Cusco',
-                  icon: <BedDouble className="w-4 h-4" />,
-                },
-                {
-                  id: 'VUELOS' as BookingPillarTab,
-                  label: 'Vuelos',
-                  sub: 'LIM ↔ CUZ',
-                  icon: <Plane className="w-4 h-4" />,
-                },
-                {
-                  id: 'COCHES' as BookingPillarTab,
-                  label: 'Alquiler coches',
-                  sub: '4x4 & SUV',
-                  icon: <CarFront className="w-4 h-4" />,
-                },
-                {
-                  id: 'ATRACCIONES' as BookingPillarTab,
-                  label: 'Atracciones',
-                  sub: 'Machu Picchu & Paquetes',
-                  icon: <Compass className="w-4 h-4" />,
-                },
-              ] as const
-            ).map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => openBookingHubTab(item.id)}
-                className="game3d-tile min-h-[50px] sm:min-h-[58px] px-2.5 py-2 rounded-2xl text-left flex items-center gap-2.5 sf-arcade-btn"
-              >
-                <span className="w-8 h-8 rounded-xl bg-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:text-white flex items-center justify-center shrink-0 shadow-xs">
-                  {item.icon}
+          <div className="pointer-events-none flex items-center justify-center px-2 pt-0.5">
+            <div className="pointer-events-auto inline-flex flex-wrap items-center justify-center gap-2 px-3.5 py-1.5 rounded-full bg-[#041E42]/88 dark:bg-[#0E150F]/92 border border-[#F6C700]/70 text-white shadow-lg">
+              <span className="text-[10.5px] sm:text-xs font-extrabold tracking-wide text-[#F6C700]">
+                Universo 3D La Chuspa
+              </span>
+              <span className="text-[10.5px] sm:text-xs text-[#E6E0D0]">
+                Toca cualquier planeta para volar con Google Earth
+              </span>
+              {isDocValid && docVerificado && (
+                <span className="text-[10px] font-extrabold text-[#4ADE80]">
+                  · {docVerificado.tipo} Verificado
                 </span>
-                <div className="min-w-0">
-                  <p className="text-[11px] sm:text-xs font-extrabold text-[#041E42] dark:text-white truncate leading-tight">
-                    {item.label}
-                  </p>
-                  <p className="text-[9.5px] sm:text-[10px] text-[#4F5B69] dark:text-[#C8CFC4] truncate">
-                    {item.sub}
-                  </p>
-                </div>
+              )}
+              <button
+                type="button"
+                onClick={() => {
+                  playArcadeMenuConfirm();
+                  setActiveEarthPlanet('MAPA_SKY');
+                }}
+                className="px-2.5 py-0.5 rounded-full bg-[#F6C700] hover:bg-[#E4B800] text-[#041E42] text-[10px] font-black cursor-pointer"
+              >
+                Abrir Earth
               </button>
-            ))}
-          </div>
-
-          {/* Escenario Central Abierto: El Chasqui 3D corre en vivo en el Mundo 3D de fondo */}
-          <div className="pointer-events-none flex-1 min-h-0 flex flex-col items-center justify-end text-center px-2 pb-1">
-            <div className="pointer-events-auto game3d-card inline-flex flex-col items-center gap-1 px-4 py-2 rounded-2xl bg-[#041E42]/88 dark:bg-[#0E150F]/92 border-2 border-[#F6C700]/75 text-white">
-              <div className="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#F6C700]">
-                <span>La Chuspa · Cusco 3D</span>
-                {isDocValid && docVerificado && (
-                  <span className="text-emerald-300 font-bold">
-                    · {docVerificado.tipo} Verificado
-                  </span>
-                )}
-              </div>
-              <h1 className="font-display text-lg sm:text-2xl font-bold text-white leading-tight">
-                Tu Chasqui del Cusco
-              </h1>
-              <p className="text-[10.5px] sm:text-xs text-[#E6E0D0]">
-                Toca al Chasqui 3D o un edificio del valle, o pulsa <span className="font-extrabold text-[#F6C700]">Hablar</span> abajo.
-              </p>
             </div>
           </div>
-
-          {/* Fila Inferior Estática: Traslados · Pedir Taxi (Sky Map) · Comercios (Dynamic Flipcard) · Mapa Sky View */}
-          <div className="pointer-events-auto grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2.5 shrink-0 sf-fly-right">
-            <button
-              type="button"
-              onClick={() => openBookingHubTab('TRASLADOS')}
-              className="game3d-tile min-h-[50px] sm:min-h-[58px] px-2.5 py-2 rounded-2xl text-left flex items-center gap-2.5 sf-arcade-btn"
-            >
-              <span className="w-8 h-8 rounded-xl bg-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:text-white flex items-center justify-center shrink-0">
-                <PlaneLanding className="w-4 h-4" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[11px] sm:text-xs font-extrabold text-[#041E42] dark:text-white truncate leading-tight">
-                  Traslados
-                </p>
-                <p className="text-[9.5px] sm:text-[10px] text-[#4F5B69] dark:text-[#C8CFC4] truncate">
-                  Aeropuerto &amp; VIP
-                </p>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                playArcadeMenuConfirm();
-                setQuery('quiero un taxi');
-                void handleSearch('quiero un taxi', 'TRANSPORTE');
-              }}
-              className="game3d-tile game3d-rarity-gold min-h-[50px] sm:min-h-[58px] px-2.5 py-2 rounded-2xl bg-[#041E42] dark:bg-[#A6904B] text-left flex items-center gap-2.5 sf-arcade-btn"
-            >
-              <span className="w-8 h-8 rounded-xl bg-[#F6C700] text-[#041E42] dark:bg-[#0E150F] dark:text-[#F6C700] flex items-center justify-center shrink-0">
-                <CarFront className="w-4 h-4" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[11px] sm:text-xs font-extrabold text-[#F6C700] dark:text-[#0E150F] truncate leading-tight">
-                  Pedir Taxi
-                </p>
-                <p className="text-[9.5px] sm:text-[10px] text-white/90 dark:text-[#0E150F]/90 truncate font-semibold">
-                  Mapa Sky View
-                </p>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={openComerciosFlipcard}
-              className="game3d-tile min-h-[50px] sm:min-h-[58px] px-2.5 py-2 rounded-2xl text-left flex items-center gap-2.5 sf-arcade-btn"
-            >
-              <span className="w-8 h-8 rounded-xl bg-[#16A34A] text-white flex items-center justify-center shrink-0">
-                <Store className="w-4 h-4" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[11px] sm:text-xs font-extrabold text-[#041E42] dark:text-white truncate leading-tight">
-                  Comercios
-                </p>
-                <p className="text-[9.5px] sm:text-[10px] text-[#4F5B69] dark:text-[#C8CFC4] truncate">
-                  Dynamic Flipcard
-                </p>
-              </div>
-            </button>
-
-            <button
-              type="button"
-              onClick={() => {
-                playArcadeMenuConfirm();
-                setQuery('Mapa Aéreo · Sprinter, Van, Bus & Hoteles');
-                void handleSearch('mapa aereo sprinter van bus hoteles');
-              }}
-              className="game3d-tile min-h-[50px] sm:min-h-[58px] px-2.5 py-2 rounded-2xl text-left flex items-center gap-2.5 sf-arcade-btn"
-            >
-              <span className="w-8 h-8 rounded-xl bg-[#1D56F0] text-white flex items-center justify-center shrink-0">
-                <MapPin className="w-4 h-4" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[11px] sm:text-xs font-extrabold text-[#041E42] dark:text-white truncate leading-tight">
-                  Mapa Sky View
-                </p>
-                <p className="text-[9.5px] sm:text-[10px] text-[#4F5B69] dark:text-[#C8CFC4] truncate">
-                  Sprinter, Van &amp; Hoteles
-                </p>
-              </div>
-            </button>
-          </div>
+          <div className="flex-1 pointer-events-none" />
         </motion.section>
       )}
 
@@ -4160,6 +4045,32 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           setActiveReservableUnit(updated);
         }}
         onOrderCreated={onOrderCreated}
+      />
+
+      <GoogleEarthExplorerModal
+        planet={activeEarthPlanet}
+        userLat={coords.lat}
+        userLng={coords.lng}
+        units={aerialUnits}
+        directorio={directorio}
+        onClose={() => setActiveEarthPlanet(null)}
+        onOpenBookingPillar={(pillar, customQuery) => {
+          openBookingHubTab(pillar, customQuery);
+        }}
+        onOpenTaxiInDrive={() => {
+          setQuery('quiero un taxi');
+          void handleSearch('quiero un taxi', 'TRANSPORTE');
+        }}
+        onOpenComerciosFlipcard={openComerciosFlipcard}
+        onOpenSkyReservationMap={() => {
+          setQuery('Mapa Aéreo · Sprinter, Van, Bus & Hoteles');
+          void handleSearch('mapa aereo sprinter van bus hoteles');
+        }}
+        onOpenReservableUnit={(unit) => openReservableOrOption(unit)}
+        onOpenBusinessDrawer={(negocioId) => {
+          const hit = featuredHomeOpciones.find((o) => o.negocio_id === negocioId);
+          if (hit) openCatalogItemOrBusiness(hit);
+        }}
       />
     </div>
   );

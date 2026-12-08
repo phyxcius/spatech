@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { Compass, Eye, EyeOff, RotateCcw } from 'lucide-react';
+import { Compass, Eye, EyeOff, Globe2, RotateCcw } from 'lucide-react';
 import { createCuscoMaterialKit } from './cusco3d/cusco3dMaterials.ts';
 import {
   buildChasqui3D,
@@ -20,81 +20,99 @@ interface CameraPreset {
 
 const SCENARIO_CAMERA_PRESETS: Record<Cusco3DScenarioId, CameraPreset> = {
   WELCOME: {
-    pos: [0.6, 5.2, 13.8],
-    target: [0, 1.35, -0.8],
-    label: 'Ciudadela Imperial del Cusco 3D',
+    pos: [0.4, 5.2, 16.5],
+    target: [0, 0.85, 0],
+    label: 'Universo La Chuspa · Cusco 3D',
   },
   HOME: {
-    pos: [0, 3.6, 8.6],
-    target: [0, 1.3, 0.2],
-    label: 'Plaza del Chasqui · La Chuspa 3D',
+    pos: [0, 5.6, 15.2],
+    target: [0, 0.75, 0],
+    label: 'Planetas Menú · Universo Cusco 3D',
   },
   ALOJAMIENTO: {
-    pos: [-2.4, 3.3, 1.4],
-    target: [-6.8, 1.35, -3.2],
-    label: 'Distrito Hotelero & Casonas 3D',
+    pos: [-4.8, 4.4, 10.6],
+    target: [-3.5, 1.8, -1.8],
+    label: 'Planeta Alojamiento · Hoteles',
   },
   VUELOS: {
-    pos: [2.2, 3.8, 1.8],
-    target: [6.8, 1.5, -3.4],
-    label: 'Aeropuerto CUZ · Rutas Aéreas 3D',
+    pos: [2.2, 5.4, 11.2],
+    target: [0.5, 2.2, -3.5],
+    label: 'Planeta Vuelos · Aeropuerto CUZ',
   },
   ATRACCIONES: {
-    pos: [0.4, 3.8, -1.8],
-    target: [0, 1.35, -6.9],
-    label: 'Machu Picchu & Tren Vistadome 3D',
+    pos: [5.4, 4.4, 10.8],
+    target: [4.0, 1.5, -2.5],
+    label: 'Planeta Atracciones · Machu Picchu',
   },
   COCHES: {
-    pos: [-2.5, 2.9, 7.6],
-    target: [-6.9, 1.0, 3.3],
-    label: 'Expedición 4x4 & Rent a Car 3D',
+    pos: [6.8, 4.2, 9.8],
+    target: [5.5, 2.0, 0.5],
+    label: 'Planeta Alquiler 4x4 · Cusco',
   },
   TRASLADOS: {
-    pos: [2.4, 3.1, 7.8],
-    target: [6.9, 1.1, 3.3],
-    label: 'Traslados VIP & Sprinter 3D',
+    pos: [5.2, 3.8, 12.2],
+    target: [4.5, 1.0, 4.5],
+    label: 'Planeta Traslados VIP · Sprinter',
   },
   TAXI: {
-    pos: [2.5, 2.9, 7.6],
-    target: [6.9, 1.05, 3.3],
-    label: 'Central Taxi & Sky View 3D',
+    pos: [0.4, 3.2, 11.4],
+    target: [0.2, 0.2, 4.8],
+    label: 'Planeta Pedir Taxi · GPS',
   },
   COMERCIOS: {
-    pos: [0.2, 3.1, 11.4],
-    target: [0, 1.15, 6.9],
-    label: 'Pabellón de Comercios Cusco 3D',
+    pos: [-5.4, 3.6, 11.0],
+    target: [-4.5, 0.9, 3.8],
+    label: 'Planeta Comercios · Flipcard',
   },
   MAPA_SKY: {
-    pos: [0, 13.8, 14.2],
-    target: [0, 0.5, 0],
-    label: 'Vista Aérea Sky View Cusco 3D',
+    pos: [-6.4, 5.8, 13.8],
+    target: [-5.5, 0.4, -1.5],
+    label: 'Planeta Google Earth Cusco 3D',
   },
   NEGOCIO: {
-    pos: [-5.5, 6.2, 11.5],
-    target: [0, 1.1, 0],
+    pos: [-5.8, 6.2, 13.5],
+    target: [0, 0.9, 0],
     label: 'Centro Comercial & Agencias 3D',
   },
   SOS: {
-    pos: [0, 10.5, 11.2],
-    target: [0, 0.9, 0],
+    pos: [0, 10.5, 13.0],
+    target: [0, 0.7, 0],
     label: 'Red de Despacho Cusco 3D',
   },
   SEGUIMIENTO: {
-    pos: [5.6, 5.4, 11.6],
-    target: [0, 1.1, 0],
+    pos: [5.6, 5.6, 13.2],
+    target: [0, 0.9, 0],
     label: 'Ruta Imperial en Vivo 3D',
   },
   ADMIN: {
-    pos: [-3.2, 9.6, 13.0],
-    target: [0, 0.8, 0],
+    pos: [-3.2, 9.8, 14.5],
+    target: [0, 0.7, 0],
     label: 'Torre de Control Cusco 3D',
   },
 };
+
+const PLANET_LABEL_META: Array<{
+  id: Cusco3DLandmarkAction;
+  label: string;
+  sub: string;
+  accentHex: string;
+}> = [
+  { id: 'CHASQUI', label: 'Chasqui · Hablar', sub: 'Agente Solar', accentHex: '#F6C700' },
+  { id: 'ALOJAMIENTO', label: 'Alojamiento', sub: 'Hoteles · Earth', accentHex: '#F6C700' },
+  { id: 'VUELOS', label: 'Vuelos', sub: 'LIM ↔ CUZ', accentHex: '#60A5FA' },
+  { id: 'ATRACCIONES', label: 'Atracciones', sub: 'Machu Picchu', accentHex: '#4ADE80' },
+  { id: 'COCHES', label: 'Alquiler coches', sub: '4x4 & SUV', accentHex: '#38BDF8' },
+  { id: 'TRASLADOS', label: 'Traslados', sub: 'Sprinter VIP', accentHex: '#2DD4BF' },
+  { id: 'TAXI', label: 'Pedir Taxi', sub: 'Sky GPS', accentHex: '#FACC15' },
+  { id: 'COMERCIOS', label: 'Comercios', sub: 'Flipcard', accentHex: '#FB7185' },
+  { id: 'MAPA_SKY', label: 'Google Earth', sub: 'Volar 3D', accentHex: '#34D399' },
+];
 
 export interface CuscoGameWorld3DProps {
   scenario: Cusco3DScenarioId;
   darkMode: boolean;
   exploreMode: boolean;
+  showPlanetLabels?: boolean;
   onToggleExploreMode?: () => void;
   onSelectLandmark?: (action: Cusco3DLandmarkAction) => void;
   showHud?: boolean;
@@ -104,6 +122,7 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
   scenario,
   darkMode,
   exploreMode,
+  showPlanetLabels = false,
   onToggleExploreMode,
   onSelectLandmark,
   showHud = true,
@@ -112,6 +131,8 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
   const scenarioRef = useRef<Cusco3DScenarioId>(scenario);
   const darkModeRef = useRef<boolean>(darkMode);
   const onSelectRef = useRef(onSelectLandmark);
+  const showPlanetLabelsRef = useRef<boolean>(showPlanetLabels || exploreMode);
+  const labelRefs = useRef<Record<string, HTMLButtonElement | null>>({});
   const manualOverrideRef = useRef(false);
   const resetCamTriggerRef = useRef(0);
 
@@ -126,7 +147,6 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
 
   useEffect(() => {
     scenarioRef.current = scenario;
-    // Smoothly fly camera to the new scenario diorama when user navigates menus
     manualOverrideRef.current = false;
   }, [scenario]);
 
@@ -139,10 +159,13 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
   }, [onSelectLandmark]);
 
   useEffect(() => {
+    showPlanetLabelsRef.current = showPlanetLabels || exploreMode;
+  }, [showPlanetLabels, exploreMode]);
+
+  useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
 
-    // 1. Software vs Hardware GPU probe
     let isSoftwareGl = false;
     try {
       const probeCanvas = document.createElement('canvas');
@@ -161,8 +184,8 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
       isSoftwareGl = true;
     }
 
-    const width = Math.max(container.clientWidth || window.innerWidth, 1);
-    const height = Math.max(container.clientHeight || window.innerHeight, 1);
+    let viewportW = Math.max(container.clientWidth || window.innerWidth, 1);
+    let viewportH = Math.max(container.clientHeight || window.innerHeight, 1);
 
     let renderer: THREE.WebGLRenderer;
     try {
@@ -176,10 +199,10 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
     }
 
     renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(width, height);
+    renderer.setSize(viewportW, viewportH);
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.12;
     renderer.shadowMap.enabled = !isSoftwareGl;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.domElement.style.display = 'block';
@@ -189,60 +212,51 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
     container.replaceChildren(renderer.domElement);
 
     const scene = new THREE.Scene();
-    const initialSky = darkModeRef.current ? 0x0d1512 : 0xcbe0f2;
+    const initialSky = darkModeRef.current ? 0x030714 : 0x071738;
     scene.background = new THREE.Color(initialSky);
-    scene.fog = new THREE.FogExp2(initialSky, darkModeRef.current ? 0.017 : 0.0145);
+    scene.fog = new THREE.FogExp2(initialSky, darkModeRef.current ? 0.0085 : 0.0072);
 
-    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 240);
+    const camera = new THREE.PerspectiveCamera(48, viewportW / viewportH, 0.1, 260);
     const startPreset = SCENARIO_CAMERA_PRESETS[scenarioRef.current] || SCENARIO_CAMERA_PRESETS.HOME;
     camera.position.set(...startPreset.pos);
     camera.layers.enable(0);
     camera.layers.enable(1);
 
-    // PMREM procedural studio environment for crisp gold & blue speculars
     const pmrem = new THREE.PMREMGenerator(renderer);
     const envTarget = pmrem.fromScene(new RoomEnvironment(), 0.04);
     scene.environment = envTarget.texture;
-    scene.environmentIntensity = darkModeRef.current ? 0.55 : 0.9;
+    scene.environmentIntensity = darkModeRef.current ? 0.65 : 0.9;
 
-    // 3-point lighting rig (Sun key, Andean sky fill, Imperial rim)
-    const hemiLight = new THREE.HemisphereLight(
-      darkModeRef.current ? 0x3b5875 : 0xdfeeff,
-      darkModeRef.current ? 0x162218 : 0x5c6848,
-      darkModeRef.current ? 0.45 : 0.72
-    );
+    // 3-point Cosmic Solar Lighting
+    const hemiLight = new THREE.HemisphereLight(0x93c5fd, 0x162447, 0.85);
     scene.add(hemiLight);
 
-    const sunLight = new THREE.DirectionalLight(
-      darkModeRef.current ? 0xd9c282 : 0xfff0d2,
-      darkModeRef.current ? 1.85 : 2.95
-    );
-    sunLight.position.set(16, 22, 12);
+    const sunLight = new THREE.DirectionalLight(0xffe7a8, 2.85);
+    sunLight.position.set(16, 20, 14);
     if (!isSoftwareGl) {
       sunLight.castShadow = true;
       sunLight.shadow.mapSize.set(1024, 1024);
       sunLight.shadow.camera.near = 2;
-      sunLight.shadow.camera.far = 65;
-      sunLight.shadow.camera.left = -18;
-      sunLight.shadow.camera.right = 18;
-      sunLight.shadow.camera.top = 18;
-      sunLight.shadow.camera.bottom = -18;
-      sunLight.shadow.bias = -0.0006;
+      sunLight.shadow.camera.far = 70;
+      sunLight.shadow.camera.left = -16;
+      sunLight.shadow.camera.right = 16;
+      sunLight.shadow.camera.top = 16;
+      sunLight.shadow.camera.bottom = -16;
+      sunLight.shadow.bias = -0.0005;
     }
     scene.add(sunLight);
 
-    const rimLight = new THREE.DirectionalLight(0x60a5fa, darkModeRef.current ? 0.75 : 0.55);
-    rimLight.position.set(-14, 9, -18);
+    const rimLight = new THREE.DirectionalLight(0x38bdf8, 1.05);
+    rimLight.position.set(-14, 8, -18);
     scene.add(rimLight);
 
-    // OrbitControls
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.065;
     controls.target.set(...startPreset.target);
-    controls.minDistance = 4.2;
-    controls.maxDistance = 30;
-    controls.maxPolarAngle = Math.PI * 0.465;
+    controls.minDistance = 5.5;
+    controls.maxDistance = 32;
+    controls.maxPolarAngle = Math.PI * 0.72;
     controls.minPolarAngle = 0.2;
     controls.enablePan = false;
     controls.update();
@@ -252,20 +266,19 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
     };
     controls.addEventListener('start', handleControlStart);
 
-    // Build Cusco Materials & 3D Diorama Models
     const maxAniso = Math.min(renderer.capabilities.getMaxAnisotropy(), isSoftwareGl ? 2 : 8);
     const mats = createCuscoMaterialKit(maxAniso, isSoftwareGl);
     const geometries: THREE.BufferGeometry[] = [];
     const hitMeshes: THREE.Mesh[] = [];
 
-    const valley = buildCuscoValleyEnvironment(mats, geometries, darkModeRef.current);
-    scene.add(valley.envGroup);
+    const cosmicEnv = buildCuscoValleyEnvironment(mats, geometries, darkModeRef.current);
+    scene.add(cosmicEnv.envGroup);
 
     const chasqui = buildChasqui3D(mats, geometries, hitMeshes);
     scene.add(chasqui.root);
 
-    const landmarks = buildPortalLandmarks(mats, geometries, hitMeshes);
-    landmarks.forEach((entry) => scene.add(entry.group));
+    const planets = buildPortalLandmarks(mats, geometries, hitMeshes);
+    planets.forEach((entry) => scene.add(entry.group));
 
     // Raycaster on Layer 1 hit proxies
     const raycaster = new THREE.Raycaster();
@@ -324,7 +337,7 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
 
     const handlePointerUp = (e: PointerEvent) => {
       const dist = Math.hypot(e.clientX - downX, e.clientY - downY);
-      if (dist >= 6) return;
+      if (dist >= 7) return;
       updatePointerNdc(e.clientX, e.clientY);
       const hit = pickHit();
       if (hit) {
@@ -347,28 +360,24 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
     renderer.domElement.addEventListener('pointerup', handlePointerUp);
     window.addEventListener('keydown', handleKeyDown);
 
-    // ResizeObserver
     const ro = new ResizeObserver((entries) => {
       for (const entry of entries) {
-        const w = Math.max(entry.contentRect.width, 1);
-        const h = Math.max(entry.contentRect.height, 1);
-        camera.aspect = w / h;
+        viewportW = Math.max(entry.contentRect.width, 1);
+        viewportH = Math.max(entry.contentRect.height, 1);
+        camera.aspect = viewportW / viewportH;
         camera.updateProjectionMatrix();
-        renderer.setSize(w, h);
+        renderer.setSize(viewportW, viewportH);
       }
     });
     ro.observe(container);
 
-    // Pre-allocated animation helpers (zero allocations inside tick)
+    // Pre-allocated math helpers (zero allocations inside tick)
     const _dummy = new THREE.Object3D();
+    const _projVec = new THREE.Vector3();
     const _targetCam = new THREE.Vector3();
     const _targetLook = new THREE.Vector3();
-    const _daySky = new THREE.Color(0xcbe0f2);
-    const _nightSky = new THREE.Color(0x0d1512);
-    const _daySunColor = new THREE.Color(0xfff0d2);
-    const _nightSunColor = new THREE.Color(0xd9c282);
-    const _dayHemiSky = new THREE.Color(0xdfeeff);
-    const _nightHemiSky = new THREE.Color(0x3b5875);
+    const _dayCosmos = new THREE.Color(0x071738);
+    const _nightCosmos = new THREE.Color(0x030714);
 
     const clock = new THREE.Clock();
     let elapsed = 0;
@@ -379,7 +388,8 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
     let contextLost = false;
 
     const gl = renderer.getContext() as WebGL2RenderingContext | WebGLRenderingContext;
-    const isWebGL2 = typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
+    const isWebGL2 =
+      typeof WebGL2RenderingContext !== 'undefined' && gl instanceof WebGL2RenderingContext;
 
     const afterDraw = (next: () => void) => {
       if (cancelled || contextLost) return;
@@ -412,6 +422,29 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
       timerId = window.setTimeout(next, 75);
     };
 
+    const projectToLabel = (id: string, worldX: number, worldY: number, worldZ: number) => {
+      const btn = labelRefs.current[id];
+      if (!btn) return;
+      if (!showPlanetLabelsRef.current) {
+        btn.style.opacity = '0';
+        btn.style.pointerEvents = 'none';
+        return;
+      }
+      _projVec.set(worldX, worldY, worldZ).project(camera);
+      if (_projVec.z > 1 || _projVec.z < -1) {
+        btn.style.opacity = '0';
+        btn.style.pointerEvents = 'none';
+        return;
+      }
+      const rawX = ((_projVec.x + 1) * 0.5) * viewportW;
+      const rawY = ((-_projVec.y + 1) * 0.5) * viewportH;
+      const clampedX = Math.max(58, Math.min(viewportW - 58, rawX));
+      const clampedY = Math.max(120, Math.min(viewportH - 96, rawY));
+      btn.style.transform = `translate3d(${clampedX.toFixed(1)}px, ${clampedY.toFixed(1)}px, 0) translate(-50%, -100%)`;
+      btn.style.opacity = '1';
+      btn.style.pointerEvents = 'auto';
+    };
+
     const tick = () => {
       if (cancelled || contextLost) return;
       const dt = Math.min(clock.getDelta(), 0.1);
@@ -422,24 +455,20 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
         manualOverrideRef.current = false;
       }
 
-      // 1. Theme sky/light smooth blend
+      // 1. Deep Cosmic Sky Blend
       const isNight = darkModeRef.current;
       const bgColor = scene.background as THREE.Color;
-      bgColor.lerp(isNight ? _nightSky : _daySky, 1 - Math.exp(-5 * dt));
+      bgColor.lerp(isNight ? _nightCosmos : _dayCosmos, 1 - Math.exp(-5 * dt));
       if (scene.fog instanceof THREE.FogExp2) {
         scene.fog.color.copy(bgColor);
-        scene.fog.density = THREE.MathUtils.damp(scene.fog.density, isNight ? 0.017 : 0.014, 5, dt);
       }
-      sunLight.color.lerp(isNight ? _nightSunColor : _daySunColor, 1 - Math.exp(-5 * dt));
-      sunLight.intensity = THREE.MathUtils.damp(sunLight.intensity, isNight ? 1.85 : 2.95, 5, dt);
-      hemiLight.color.lerp(isNight ? _nightHemiSky : _dayHemiSky, 1 - Math.exp(-5 * dt));
-      hemiLight.intensity = THREE.MathUtils.damp(hemiLight.intensity, isNight ? 0.45 : 0.72, 5, dt);
-      scene.environmentIntensity = THREE.MathUtils.damp(scene.environmentIntensity, isNight ? 0.55 : 0.9, 5, dt);
 
-      // 2. Smooth camera fly-to active scenario unless user took orbit control
+      // 2. Smooth Camera Fly-To Scenario unless user took manual orbit control
       if (!manualOverrideRef.current) {
-        const preset = SCENARIO_CAMERA_PRESETS[scenarioRef.current] || SCENARIO_CAMERA_PRESETS.HOME;
-        _targetCam.set(preset.pos[0], preset.pos[1], preset.pos[2]);
+        const preset =
+          SCENARIO_CAMERA_PRESETS[scenarioRef.current] || SCENARIO_CAMERA_PRESETS.HOME;
+        const isWide = viewportW < 640 ? 1.18 : 1.0;
+        _targetCam.set(preset.pos[0], preset.pos[1], preset.pos[2] * isWide);
         _targetLook.set(preset.target[0], preset.target[1], preset.target[2]);
         camera.position.x = THREE.MathUtils.damp(camera.position.x, _targetCam.x, 4.2, dt);
         camera.position.y = THREE.MathUtils.damp(camera.position.y, _targetCam.y, 4.2, dt);
@@ -449,7 +478,7 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
         controls.target.z = THREE.MathUtils.damp(controls.target.z, _targetLook.z, 4.8, dt);
       }
 
-      // 3. Running 3D Chasqui stride & Pututu animation
+      // 3. Running 3D Chasqui Astrolabe Core
       const stride = Math.sin(elapsed * 7.2);
       chasqui.leftLegPivot.rotation.x = stride * 0.68;
       chasqui.rightLegPivot.rotation.x = -stride * 0.68;
@@ -460,44 +489,60 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
       chasqui.bodyGroup.rotation.y = Math.sin(elapsed * 0.65) * 0.25;
       chasqui.ringMesh.rotation.z = elapsed * 0.55;
 
-      // 4. Landmark micro-animations (plane banking, train shuttle, wheel spin, beacon bob)
-      for (let i = 0; i < landmarks.length; i++) {
-        const entry = landmarks[i];
-        entry.beaconMesh.rotation.y = elapsed * 1.4 + i;
-        entry.beaconMesh.position.y += Math.sin(elapsed * 2.8 + i) * 0.0022;
+      // 4. Slow Astrolabe Ring & Starfield Drift
+      cosmicEnv.starsMesh.rotation.y = elapsed * 0.015;
+      cosmicEnv.astrolabeRings.forEach((ring, idx) => {
+        ring.rotation.z += dt * (idx % 2 === 0 ? 0.09 : -0.07);
+      });
 
-        if (entry.id === 'VUELOS' && entry.animatedSub) {
-          entry.animatedSub.position.x = Math.sin(elapsed * 1.1) * 0.45;
-          entry.animatedSub.position.y = 1.78 + Math.sin(elapsed * 2.2) * 0.14;
-          entry.animatedSub.rotation.z = -Math.cos(elapsed * 1.1) * 0.2;
-          entry.animatedSub.rotation.y = Math.sin(elapsed * 0.7) * 0.15;
-        } else if (entry.id === 'ATRACCIONES' && entry.animatedSub) {
-          entry.animatedSub.position.x = Math.sin(elapsed * 1.35) * 0.55;
+      // 5. Orbit & Spin all 8 Floating Menu Planets
+      for (let i = 0; i < planets.length; i++) {
+        const p = planets[i];
+        const curAng = p.orbitAngle + elapsed * p.orbitSpeed;
+        const px = Math.cos(curAng) * p.orbitRadius;
+        const pz = Math.sin(curAng) * p.orbitRadius;
+        const py = p.baseY + Math.sin(elapsed * 1.45 + p.bobPhase) * p.bobAmplitude;
+        p.group.position.set(px, py, pz);
+
+        const isHover = lastHoverAction === p.id;
+        const targetScale = isHover ? 1.18 : 1.0;
+        const nextScale = THREE.MathUtils.damp(p.group.scale.x, targetScale, 8, dt);
+        p.group.scale.setScalar(nextScale);
+
+        p.planetMesh.rotation.y += dt * (isHover ? p.spinSpeed * 2.2 : p.spinSpeed);
+        p.ringMesh.rotation.z += dt * 0.32;
+        p.beaconMesh.rotation.y = elapsed * 1.8 + i;
+        if (p.satellitePivot) {
+          p.satellitePivot.rotation.y = elapsed * 0.95 + i * 0.7;
         }
-        if (entry.wheels) {
-          for (let w = 0; w < entry.wheels.length; w++) {
-            entry.wheels[w].rotation.x = elapsed * 3.8;
-          }
-        }
+
+        projectToLabel(p.id, px, py + p.labelOffsetY * nextScale, pz);
       }
 
-      // 5. Floating golden Inti motes (zero allocation)
-      const motes = valley.moteBaseData;
+      // Project Chasqui center badge cleanly
+      projectToLabel(
+        'CHASQUI',
+        chasqui.root.position.x,
+        chasqui.root.position.y + 2.75,
+        chasqui.root.position.z
+      );
+
+      // 6. Floating golden Inti Stardust Motes
+      const motes = cosmicEnv.moteBaseData;
       for (let i = 0; i < motes.length; i++) {
         const m = motes[i];
         _dummy.position.set(
-          m.x + Math.cos(elapsed * 0.45 + m.phase) * 0.35,
+          m.x + Math.cos(elapsed * 0.45 + m.phase) * 0.38,
           m.y + Math.sin(elapsed * m.speed + m.phase) * 0.35,
-          m.z + Math.sin(elapsed * 0.4 + m.phase) * 0.35
+          m.z + Math.sin(elapsed * 0.4 + m.phase) * 0.38
         );
         _dummy.rotation.set(elapsed * 0.8 + m.phase, elapsed * 1.1, 0);
         _dummy.scale.setScalar(0.65 + 0.3 * Math.sin(elapsed * 2.0 + m.phase));
         _dummy.updateMatrix();
-        valley.floatingMotes.setMatrixAt(i, _dummy.matrix);
+        cosmicEnv.floatingMotes.setMatrixAt(i, _dummy.matrix);
       }
-      valley.floatingMotes.instanceMatrix.needsUpdate = true;
+      cosmicEnv.floatingMotes.instanceMatrix.needsUpdate = true;
 
-      // Highlight hovered landmark pedestal smoothly
       controls.update();
       renderer.render(scene, camera);
       afterDraw(tick);
@@ -554,28 +599,59 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
   return (
     <div
       className="fixed inset-0 z-0 overflow-hidden select-none"
-      aria-label="Mundo 3D interactivo La Chuspa Cusco"
+      aria-label="Universo 3D interactivo La Chuspa Cusco"
     >
       <div ref={mountRef} className="w-full h-full" />
 
-      {/* Tarjeta flotante de edificio / personaje 3D seleccionado al pasar el puntero */}
+      {/* Etiquetas 3D proyectadas sobre cada Planeta Menú flotante (60fps sin re-renders React) */}
+      <div className="pointer-events-none fixed inset-0 z-[15] overflow-hidden">
+        {PLANET_LABEL_META.map((item) => (
+          <button
+            key={item.id}
+            ref={(el) => {
+              labelRefs.current[item.id] = el;
+            }}
+            type="button"
+            onClick={() => onSelectLandmark?.(item.id)}
+            style={{ opacity: 0, willChange: 'transform, opacity' }}
+            className="absolute top-0 left-0 game3d-tile px-2.5 py-1.5 rounded-2xl bg-[#041E42]/92 hover:bg-[#0A2B5C] border-2 border-[#F6C700]/80 text-white shadow-xl flex items-center gap-1.5 transition-colors cursor-pointer"
+          >
+            {item.id === 'MAPA_SKY' ? (
+              <Globe2 className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
+            ) : (
+              <span
+                className="w-2.5 h-2.5 rounded-full shrink-0"
+                style={{ backgroundColor: item.accentHex }}
+              />
+            )}
+            <span className="text-[11px] font-extrabold text-white whitespace-nowrap leading-none">
+              {item.label}
+            </span>
+            <span className="hidden sm:inline text-[9.5px] font-bold text-[#F6C700] whitespace-nowrap leading-none">
+              · {item.sub}
+            </span>
+          </button>
+        ))}
+      </div>
+
+      {/* Tarjeta flotante de planeta seleccionado al pasar el puntero */}
       {hoveredInfo && showHud && (
         <div className="pointer-events-none fixed top-20 left-1/2 -translate-x-1/2 z-[35]">
-          <div className="game3d-card px-4 py-2 rounded-2xl bg-[#041E42]/94 border-2 border-[#F6C700] text-white shadow-xl flex items-center gap-2.5">
+          <div className="game3d-card px-4 py-2 rounded-2xl bg-[#041E42]/95 border-2 border-[#F6C700] text-white shadow-xl flex items-center gap-2.5">
             <Compass className="w-4 h-4 text-[#F6C700] shrink-0" />
             <div className="min-w-0">
               <p className="text-xs font-extrabold text-[#F6C700] leading-tight">
-                {hoveredInfo.label}
+                Planeta {hoveredInfo.label}
               </p>
-              <p className="text-[10px] text-[#E6E0D0] leading-tight">
-                {hoveredInfo.subtitle} · Toca para abrir
+              <p className="text-[10px] text-[#FAF7F0] leading-tight">
+                {hoveredInfo.subtitle} · Toca para volar con Google Earth
               </p>
             </div>
           </div>
         </div>
       )}
 
-      {/* Dock táctil de Mundo 3D (sin backdrop-blur sobre WebGL) */}
+      {/* Dock táctil de Universo 3D */}
       {showHud && (
         <div
           className={`pointer-events-auto fixed z-[40] flex flex-col items-end gap-1.5 ${
@@ -587,12 +663,12 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
           }`}
         >
           {!hudCollapsed && (
-            <div className="game3d-card rounded-2xl bg-[#041E42]/95 dark:bg-[#0E150F]/95 border-2 border-[#F6C700]/75 px-3 py-2 text-white flex items-center gap-2">
+            <div className="game3d-card rounded-2xl bg-[#041E42]/95 border-2 border-[#F6C700]/75 px-3 py-2 text-white flex items-center gap-2">
               <div className="min-w-0 pr-1">
                 <p className="text-[9px] font-bold uppercase tracking-[0.14em] text-[#F6C700]">
-                  Escenario 3D
+                  Universo 3D Cusco
                 </p>
-                <p className="text-[11px] font-bold text-white truncate max-w-[175px]">
+                <p className="text-[11px] font-bold text-white truncate max-w-[180px]">
                   {scenarioMeta.label}
                 </p>
               </div>
@@ -601,7 +677,7 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
                 onClick={() => {
                   resetCamTriggerRef.current += 1;
                 }}
-                title="Centrar cámara 3D (R)"
+                title="Centrar órbita 3D (R)"
                 aria-label="Centrar cámara 3D"
                 className="w-8 h-8 rounded-xl bg-white/15 hover:bg-white/25 border border-[#F6C700]/50 flex items-center justify-center text-[#F6C700] sf-arcade-btn"
               >
@@ -614,7 +690,7 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
                   className="min-h-[32px] px-2.5 rounded-xl bg-[#F6C700] hover:bg-[#FFD426] text-[#041E42] text-[11px] font-extrabold flex items-center gap-1 whitespace-nowrap sf-arcade-btn"
                 >
                   {exploreMode ? <Eye className="w-3.5 h-3.5" /> : <EyeOff className="w-3.5 h-3.5" />}
-                  <span>{exploreMode ? 'Ver Menús' : 'Mundo 3D'}</span>
+                  <span>{exploreMode ? 'Ver Menús' : 'Universo 3D'}</span>
                 </button>
               )}
             </div>
@@ -624,9 +700,9 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
             type="button"
             onClick={() => setHudCollapsed((v) => !v)}
             aria-label={hudCollapsed ? 'Mostrar control 3D' : 'Ocultar control 3D'}
-            className="min-h-[30px] px-3 rounded-xl bg-[#041E42]/95 dark:bg-[#141E16]/95 border-2 border-[#F6C700]/70 text-[10px] font-extrabold text-[#F6C700] shadow-lg sf-arcade-btn"
+            className="min-h-[30px] px-3 rounded-xl bg-[#041E42]/95 border-2 border-[#F6C700]/70 text-[10px] font-extrabold text-[#F6C700] shadow-lg sf-arcade-btn"
           >
-            {hudCollapsed ? 'Mundo 3D ▾' : 'Ocultar HUD 3D (H)'}
+            {hudCollapsed ? 'Universo 3D ▾' : 'Ocultar HUD 3D (H)'}
           </button>
         </div>
       )}

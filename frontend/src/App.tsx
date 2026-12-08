@@ -241,6 +241,10 @@ function AppContent({
     seq: number;
     negocioId: number;
   } | null>(null);
+  const [earthPlanetSignal, setEarthPlanetSignal] = useState<{
+    seq: number;
+    planet: Cusco3DLandmarkAction;
+  } | null>(null);
   const [wechatUnreadCount, setWechatUnreadCount] = useState(0);
   const [isStaticHome, setIsStaticHome] = useState(true);
   const [portal3DScenario, setPortal3DScenario] = useState<Cusco3DScenarioId>('HOME');
@@ -607,21 +611,17 @@ function AppContent({
       }
       return;
     }
-    if (action === 'ALOJAMIENTO') {
-      handleOpenConciergeQuery('booking:alojamiento');
-    } else if (action === 'VUELOS') {
-      handleOpenConciergeQuery('booking:vuelos');
-    } else if (action === 'COCHES') {
-      handleOpenConciergeQuery('booking:coches');
-    } else if (action === 'ATRACCIONES') {
-      handleOpenConciergeQuery('booking:atracciones');
-    } else if (action === 'TAXI') {
-      handleOpenConciergeQuery('quiero un taxi');
-    } else if (action === 'COMERCIOS') {
-      handleOpenConciergeQuery('comercios:flipcard');
-    } else if (action === 'CHASQUI') {
+    if (action === 'CHASQUI') {
       triggerAssistantSphere();
+      return;
     }
+    setCenterMenuOpen(false);
+    setView('CONCIERGE');
+    setWechatTab('CENTER_HUB');
+    setEarthPlanetSignal((prev) => ({
+      seq: (prev?.seq || 0) + 1,
+      planet: action,
+    }));
   }
 
   const effective3DScenario: Cusco3DScenarioId = isClientGateActive
@@ -643,6 +643,10 @@ function AppContent({
       scenario={effective3DScenario}
       darkMode={darkMode}
       exploreMode={explore3DMode}
+      showPlanetLabels={
+        !isClientGateActive &&
+        ((view === 'CONCIERGE' && wechatTab === 'CENTER_HUB' && isStaticHome) || explore3DMode)
+      }
       onToggleExploreMode={() => {
         playArcadeMenuWhoosh();
         setExplore3DMode((v) => !v);
@@ -1537,6 +1541,7 @@ function AppContent({
               openSosSignal={sosSignal}
               externalPromptSignal={externalPromptSignal}
               openBusinessCatalogSignal={businessCatalogSignal}
+              earthPlanetSignal={earthPlanetSignal}
               onOpenBusinessChat={handleOpenBusinessChat}
               onStaticHomeChange={setIsStaticHome}
               on3DScenarioChange={setPortal3DScenario}

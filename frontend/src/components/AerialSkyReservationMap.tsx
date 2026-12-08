@@ -252,6 +252,7 @@ const GoogleAerialScene: React.FC<{
       heading={skyTilt ? 18 : 0}
       gestureHandling="greedy"
       disableDefaultUI={true}
+      internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
       style={{ width: '100%', height: '100%' }}
     >
       <AdvancedMarker position={{ lat: userLat, lng: userLng }} title="Tu ubicación GPS">
