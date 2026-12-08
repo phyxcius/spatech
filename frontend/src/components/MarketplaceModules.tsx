@@ -44,6 +44,13 @@ import {
 import { UNIVERSAL_OFICIOS_CLIENT_SEED } from '../lib/oficiosUniversal.ts';
 import { OficioAutocomplete } from './OficioAutocomplete.tsx';
 import { YapePlinTransferCheckoutBox } from './YapePlinTransferCheckoutBox.tsx';
+import {
+  PassengersManifestSection,
+  syncPassengersWithLabels,
+  toApiPassengersPayload,
+  validatePassengersManifest,
+  type PassengerEntry,
+} from './PassengersManifestSection.tsx';
 
 interface MarketplaceModuleProps {
   customerDoc?: SharedCustomerDoc | null;
@@ -355,6 +362,9 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
   const [pagoCodigoAprobacion, setPagoCodigoAprobacion] = useState('');
   const [transferConfirmed, setTransferConfirmed] = useState(false);
   const [docError, setDocError] = useState<string | null>(null);
+  const [bodegaPassengers, setBodegaPassengers] = useState<PassengerEntry[]>(() =>
+    syncPassengersWithLabels([], ['Titular Principal'], customerDoc, customerDoc?.nombre || '', customerDoc?.whatsapp || '')
+  );
 
   useEffect(() => {
     if (customerDoc?.verificado) {
@@ -371,6 +381,16 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
 
   const activeDoc = customerDoc?.verificado ? customerDoc : localDoc;
   const isDocValid = Boolean(activeDoc?.verificado);
+
+  useEffect(() => {
+    setBodegaPassengers((prev) => {
+      const labels =
+        prev.length > 1
+          ? ['Titular Principal', ...prev.slice(1).map((_, i) => `Destinatario ${i + 2}`)]
+          : ['Titular Principal'];
+      return syncPassengersWithLabels(prev, labels, activeDoc, clienteNombre, clienteTel);
+    });
+  }, [activeDoc, clienteNombre, clienteTel]);
 
   function handleDocVerified(doc: SharedCustomerDoc) {
     setLocalDoc(doc);
@@ -423,8 +443,18 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
   function handleConfirmBasket(e: React.FormEvent) {
     e.preventDefault();
     if (cart.length === 0) return;
-    if (!isDocValid) {
-      setDocError('Es obligatorio validar el DNI o RUC del titular para confirmar la reserva.');
+    const manifestError = validatePassengersManifest(bodegaPassengers);
+    if (manifestError) {
+      setDocError(manifestError);
+      return;
+    }
+    const pax1 = bodegaPassengers[0];
+    if (!isDocValid && (!pax1?.docNumero || pax1.docNumero.trim().length < 6)) {
+      setDocError('Es obligatorio validar el DNI o RUC de Pax 1 para confirmar la reserva.');
+      return;
+    }
+    if ((pax1?.telefono || clienteTel).trim().length < 6) {
+      setDocError('Ingresa el WhatsApp de Pax 1 para enviarte el PIN de entrega.');
       return;
     }
     const cleanPayPhone = pagoTelefono.replace(/\D/g, '').slice(0, 9);
@@ -443,6 +473,10 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
       return;
     }
 
+    const paxList = toApiPassengersPayload(bodegaPassengers)
+      .map((p) => `Pax ${p.index}: ${p.nombre} (${p.doc_tipo} ${p.doc_numero})`)
+      .join(' · ');
+
     setDocError(null);
     const pin = String(Math.floor(1000 + Math.random() * 9000));
     const codigo = `BOD-${Math.floor(1000 + Math.random() * 9000)}`;
@@ -457,7 +491,7 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
       sender: 'Bodega & Minimarket El Sol',
       title: `Canasta Confirmada · ${codigo}`,
       subtitle: `${totalItems} artículos · ${fmtSoles(subtotalCentavos)} · ${metodoPago}`,
-      detail: `Tu PIN de entrega en Bodega El Sol es ${pin}.`,
+      detail: `Tu PIN de entrega en Bodega El Sol es ${pin}. ${paxList ? `Registro: ${paxList}` : ''}`,
       tone: 'success',
       placement: 'top',
       sound: metodoPago === 'Efectivo' ? 'whatsapp' : 'payment',
@@ -845,30 +879,18 @@ export const BodegaMinimarketModule: React.FC<MarketplaceModuleProps> = ({
               </div>
             ) : (
               <form onSubmit={handleConfirmBasket} className="space-y-3">
-                <MandatoryDocGate
+                <PassengersManifestSection
+                  passengers={bodegaPassengers}
+                  onChange={setBodegaPassengers}
                   customerDoc={activeDoc}
-                  onVerified={handleDocVerified}
-                  contextLabel="Bodega / Vivero"
+                  title="Titular y Destinatarios (Pax 1 automático)"
+                  itemNoun="Destinatario"
+                  allowAddRemove
+                  maxExtra={8}
+                  minCount={1}
+                  compact
                 />
                 {docError && <p className="text-[11px] text-[#E11D48] dark:text-[#FB7185]">{docError}</p>}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  <input
-                    type="text"
-                    required
-                    value={clienteNombre}
-                    onChange={(e) => setClienteNombre(e.target.value)}
-                    placeholder="Tu nombre"
-                    className="min-h-[42px] px-3.5 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-xs text-[#041E42] dark:text-[#F5F2E9]"
-                  />
-                  <input
-                    type="tel"
-                    required
-                    value={clienteTel}
-                    onChange={(e) => setClienteTel(e.target.value)}
-                    placeholder="WhatsApp (+51...)"
-                    className="min-h-[42px] px-3.5 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-xs text-[#041E42] dark:text-[#F5F2E9]"
-                  />
-                </div>
                 <div className="space-y-2.5">
                   <div className="grid grid-cols-4 gap-1.5">
                     {(['Yape', 'Plin', 'Efectivo', 'Tarjeta'] as MetodoPago[]).map((m) => (
@@ -1082,16 +1104,20 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
   } | null>(null);
   const [localDoc, setLocalDoc] = useState<SharedCustomerDoc | null>(customerDoc ?? null);
   const [nombre, setNombre] = useState(customerDoc?.nombre || '');
-  const [telefono, setTelefono] = useState('');
+  const [telefono, setTelefono] = useState(customerDoc?.whatsapp || '');
   const [docError, setDocError] = useState<string | null>(null);
+  const [oficioPassengers, setOficioPassengers] = useState<PassengerEntry[]>(() =>
+    syncPassengersWithLabels([], ['Titular de Solicitud'], customerDoc, customerDoc?.nombre || '', customerDoc?.whatsapp || '')
+  );
 
   useEffect(() => {
     if (customerDoc?.verificado) {
       setLocalDoc(customerDoc);
       if (customerDoc.nombre) setNombre(customerDoc.nombre);
+      if (customerDoc.whatsapp) setTelefono(customerDoc.whatsapp);
       setDocError(null);
     }
-  }, [customerDoc?.verificado, customerDoc?.numero, customerDoc?.nombre]);
+  }, [customerDoc?.verificado, customerDoc?.numero, customerDoc?.nombre, customerDoc?.whatsapp]);
 
   useEffect(() => {
     let active = true;
@@ -1126,6 +1152,16 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
 
   const activeDoc = customerDoc?.verificado ? customerDoc : localDoc;
   const isDocValid = Boolean(activeDoc?.verificado);
+
+  useEffect(() => {
+    setOficioPassengers((prev) => {
+      const labels =
+        prev.length > 1
+          ? ['Titular de Solicitud', ...prev.slice(1).map((_, i) => `Contacto ${i + 2}`)]
+          : ['Titular de Solicitud'];
+      return syncPassengersWithLabels(prev, labels, activeDoc, nombre, telefono);
+    });
+  }, [activeDoc, nombre, telefono]);
 
   function handleDocVerified(doc: SharedCustomerDoc) {
     setLocalDoc(doc);
@@ -1178,8 +1214,14 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
   function handleConfirmVisit(e: React.FormEvent) {
     e.preventDefault();
     if (!selectedTech) return;
-    if (!isDocValid) {
-      setDocError('Es obligatorio validar el DNI o RUC del titular para solicitar la visita.');
+    const manifestError = validatePassengersManifest(oficioPassengers);
+    if (manifestError) {
+      setDocError(manifestError);
+      return;
+    }
+    const pax1 = oficioPassengers[0];
+    if (!isDocValid && (!pax1?.docNumero || pax1.docNumero.trim().length < 6)) {
+      setDocError('Es obligatorio validar el DNI o RUC de Pax 1 para solicitar la visita.');
       return;
     }
     setDocError(null);
@@ -1187,12 +1229,16 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
       .filter(([, v]) => v && v.trim())
       .map(([k, v]) => `${k}: ${v}`)
       .join(' · ');
+    const paxResumen = toApiPassengersPayload(oficioPassengers)
+      .map((p) => `Pax ${p.index}: ${p.nombre} (${p.doc_tipo} ${p.doc_numero})`)
+      .join(' · ');
+    const combinedDetails = [detallesList, paxResumen].filter(Boolean).join(' · ');
     setVisitBooking({
       codigo: `OFI-${Math.floor(1000 + Math.random() * 9000)}`,
       pin: String(Math.floor(1000 + Math.random() * 9000)),
       tech: selectedTech,
       horario: modo === 'INMEDIATO' ? `Llegada inmediata (~${selectedTech.etaMin} min)` : fechaProg,
-      detalles: detallesList || undefined,
+      detalles: combinedDetails || undefined,
     });
     setSelectedTech(null);
   }
@@ -1445,10 +1491,16 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
               </button>
             </div>
             <form onSubmit={handleConfirmVisit} className="space-y-3 max-h-[65vh] overflow-y-auto pr-1">
-              <MandatoryDocGate
+              <PassengersManifestSection
+                passengers={oficioPassengers}
+                onChange={setOficioPassengers}
                 customerDoc={activeDoc}
-                onVerified={handleDocVerified}
-                contextLabel="Visita Técnica"
+                title="Titular y Contactos (Pax 1 automático)"
+                itemNoun="Contacto"
+                allowAddRemove
+                maxExtra={6}
+                minCount={1}
+                compact
               />
               {docError && <p className="text-[11px] text-[#E11D48] dark:text-[#FB7185]">{docError}</p>}
               {selectedOficio.atributos_clave.length > 0 && (
@@ -1518,30 +1570,11 @@ export const OficiosModule: React.FC<MarketplaceModuleProps> = ({
                   </div>
                 </div>
               )}
-              <input
-                type="text"
-                required
-                value={nombre}
-                onChange={(e) => setNombre(e.target.value)}
-                placeholder="Tu nombre"
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D8D0BE] dark:border-[#2E3D31] bg-white dark:bg-[#0E150F] text-sm text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#7B8694]"
-              />
-              <input
-                type="tel"
-                required
-                value={telefono}
-                onChange={(e) => setTelefono(e.target.value)}
-                placeholder="WhatsApp y dirección exacta en Cusco"
-                className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D8D0BE] dark:border-[#2E3D31] bg-white dark:bg-[#0E150F] text-sm text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#7B8694]"
-              />
               <button
                 type="submit"
-                disabled={!isDocValid}
-                className="w-full min-h-[48px] rounded-xl bg-[#F6C700] hover:bg-[#E4B800] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#041E42] dark:text-[#0E150F] text-xs font-bold uppercase tracking-wider disabled:opacity-40 disabled:cursor-not-allowed transition-colors"
+                className="w-full min-h-[48px] rounded-xl bg-[#F6C700] hover:bg-[#E4B800] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#041E42] dark:text-[#0E150F] text-xs font-bold uppercase tracking-wider transition-colors"
               >
-                {isDocValid
-                  ? 'Confirmar Solicitud con PIN'
-                  : 'Valida DNI/RUC del titular para solicitar'}
+                Confirmar Solicitud con PIN
               </button>
             </form>
           </div>
@@ -1644,7 +1677,11 @@ export const CampoDirectoModule: React.FC<MarketplaceModuleProps> = ({
     lot: CampoLot;
     qty: number;
     totalCentavos: number;
+    sociosResumen?: string;
   } | null>(null);
+  const [campoPassengers, setCampoPassengers] = useState<PassengerEntry[]>(() =>
+    syncPassengersWithLabels([], ['Titular Preventa'], customerDoc, customerDoc?.nombre || '', customerDoc?.whatsapp || '')
+  );
 
   useEffect(() => {
     if (customerDoc?.verificado) {
@@ -1655,6 +1692,16 @@ export const CampoDirectoModule: React.FC<MarketplaceModuleProps> = ({
 
   const activeDoc = customerDoc?.verificado ? customerDoc : localDoc;
   const isDocValid = Boolean(activeDoc?.verificado);
+
+  useEffect(() => {
+    setCampoPassengers((prev) => {
+      const labels =
+        prev.length > 1
+          ? ['Titular Preventa', ...prev.slice(1).map((_, i) => `Socio / Comprador ${i + 2}`)]
+          : ['Titular Preventa'];
+      return syncPassengersWithLabels(prev, labels, activeDoc, activeDoc?.nombre || '', activeDoc?.whatsapp || '');
+    });
+  }, [activeDoc]);
 
   function handleDocVerified(doc: SharedCustomerDoc) {
     setLocalDoc(doc);
@@ -1672,18 +1719,28 @@ export const CampoDirectoModule: React.FC<MarketplaceModuleProps> = ({
   }
 
   function confirmPreventa(lot: CampoLot) {
-    if (!isDocValid) {
-      setDocError('Es obligatorio validar el DNI o RUC del titular para confirmar una preventa.');
+    const manifestError = validatePassengersManifest(campoPassengers);
+    if (manifestError) {
+      setDocError(manifestError);
+      return;
+    }
+    const pax1 = campoPassengers[0];
+    if (!isDocValid && (!pax1?.docNumero || pax1.docNumero.trim().length < 6)) {
+      setDocError('Es obligatorio validar el DNI o RUC de Pax 1 para confirmar una preventa.');
       return;
     }
     setDocError(null);
     const qty = quantities[lot.id] || 1;
+    const sociosResumen = toApiPassengersPayload(campoPassengers)
+      .map((p) => `Pax ${p.index}: ${p.nombre} (${p.doc_tipo} ${p.doc_numero})`)
+      .join(' · ');
     setEscrowReceipt({
       codigo: `AGR-${Math.floor(1000 + Math.random() * 9000)}`,
       pin: String(Math.floor(1000 + Math.random() * 9000)),
       lot,
       qty,
       totalCentavos: lot.precioCentavos * qty,
+      sociosResumen,
     });
   }
 
@@ -1742,10 +1799,16 @@ export const CampoDirectoModule: React.FC<MarketplaceModuleProps> = ({
           ))}
         </div>
 
-        <MandatoryDocGate
+        <PassengersManifestSection
+          passengers={campoPassengers}
+          onChange={setCampoPassengers}
           customerDoc={activeDoc}
-          onVerified={handleDocVerified}
-          contextLabel="Preventa B2B"
+          title="Titular y Socios de Compra (Pax 1 automático)"
+          itemNoun="Socio"
+          allowAddRemove
+          maxExtra={8}
+          minCount={1}
+          compact
         />
         {docError && <p className="text-xs text-[#FB7185]">{docError}</p>}
       </div>
@@ -1762,6 +1825,11 @@ export const CampoDirectoModule: React.FC<MarketplaceModuleProps> = ({
             <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
               Total apartado: <span className="font-mono-tabular font-bold">{fmtSoles(escrowReceipt.totalCentavos)}</span> · Entrega Camión Comunal Sábado
             </p>
+            {escrowReceipt.sociosResumen && (
+              <p className="text-xs text-[#041E42] dark:text-[#D5CBB8]">
+                {escrowReceipt.sociosResumen}
+              </p>
+            )}
           </div>
           <div className="rounded-xl bg-[#041E42] dark:bg-[#0E150F] border border-[#16A34A]/40 px-4 py-2.5 text-center">
             <span className="text-[10px] text-[#D5CBB8] dark:text-[#B8B2A4] block">PIN de Pesaje</span>
@@ -1854,16 +1922,13 @@ export const CampoDirectoModule: React.FC<MarketplaceModuleProps> = ({
 
                 <button
                   type="button"
-                  disabled={!isDocValid}
                   onClick={(e) => {
                     e.stopPropagation();
                     confirmPreventa(lot);
                   }}
-                  className="flex-1 min-h-[44px] px-4 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold transition-colors disabled:opacity-45 disabled:cursor-not-allowed"
+                  className="flex-1 min-h-[44px] px-4 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold transition-colors"
                 >
-                  {isDocValid
-                    ? `Confirmar Preventa · ${fmtSoles(total)}`
-                    : 'Valida DNI/RUC para reservar'}
+                  {`Confirmar Preventa · ${fmtSoles(total)}`}
                 </button>
               </div>
             </article>

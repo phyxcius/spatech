@@ -90,6 +90,13 @@ import type {
   SharedCustomerDoc,
 } from '../types.ts';
 import { YapePlinTransferCheckoutBox } from './YapePlinTransferCheckoutBox.tsx';
+import {
+  PassengersManifestSection,
+  syncPassengersWithLabels,
+  toApiPassengersPayload,
+  validatePassengersManifest,
+  type PassengerEntry,
+} from './PassengersManifestSection.tsx';
 
 export interface BookingCuscoHubProps {
   initialTab?: BookingPillarTab;
@@ -116,6 +123,9 @@ interface PendingBookingCheckout {
   summaryLines: Array<{ label: string; value: string }>;
   allowPayAtProperty?: boolean;
   metaNote: string;
+  paxLabels?: string[];
+  allowAddPax?: boolean;
+  paxTitle?: string;
 }
 
 const PILLAR_ICONS: Record<BookingPillarTab, React.ReactNode> = {
@@ -229,6 +239,9 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
   const [transferConfirmed, setTransferConfirmed] = useState(false);
   const [submittingCheckout, setSubmittingCheckout] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [checkoutPassengers, setCheckoutPassengers] = useState<PassengerEntry[]>(() =>
+    syncPassengersWithLabels([], ['Titular Principal'], customerDoc, customerDoc?.nombre || '', customerDoc?.whatsapp || '')
+  );
 
   useEffect(() => {
     if (customerDoc?.verificado) {
@@ -258,6 +271,17 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
   const isDocValid = Boolean(docVerificado && (docVerificado.valid || docVerificado.validado));
 
   useEffect(() => {
+    if (!checkoutItem) return;
+    const labels =
+      checkoutItem.paxLabels && checkoutItem.paxLabels.length > 0
+        ? checkoutItem.paxLabels
+        : ['Titular Principal'];
+    setCheckoutPassengers((prev) =>
+      syncPassengersWithLabels(prev, labels, customerDoc, clienteNombre, clienteTelefono)
+    );
+  }, [checkoutItem, customerDoc]);
+
+  useEffect(() => {
     const digits = clienteTelefono.replace(/\D/g, '');
     const localNine = digits.length >= 9 ? digits.slice(-9) : '';
     const validPhone = /^9\d{8}$/.test(localNine) ? localNine : '';
@@ -269,14 +293,25 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
     playArcadeMenuConfirm();
     setCheckoutError(null);
     setPayAtPropertyChoice(Boolean(item.allowPayAtProperty));
+    const labels =
+      item.paxLabels && item.paxLabels.length > 0 ? item.paxLabels : ['Titular Principal'];
+    setCheckoutPassengers(
+      syncPassengersWithLabels([], labels, customerDoc, clienteNombre, clienteTelefono)
+    );
     setCheckoutItem(item);
   };
 
-  async function verifyInlineDoc() {
+  async function verifyInlineDoc(
+    overrideTipo?: 'DNI' | 'RUC' | 'EXTRANJERO',
+    overrideNumero?: string,
+    overrideNombre?: string
+  ) {
+    const useTipo = overrideTipo || docTipo;
+    const rawNum = overrideNumero ?? docNumero;
     const clean =
-      docTipo === 'EXTRANJERO' ? docNumero.trim().toUpperCase() : docNumero.replace(/\D/g, '');
+      useTipo === 'EXTRANJERO' ? rawNum.trim().toUpperCase() : rawNum.replace(/\D/g, '');
     const tipoUse: 'DNI' | 'RUC' | 'EXTRANJERO' =
-      docTipo === 'EXTRANJERO' ? 'EXTRANJERO' : clean.length === 11 ? 'RUC' : 'DNI';
+      useTipo === 'EXTRANJERO' ? 'EXTRANJERO' : clean.length === 11 ? 'RUC' : 'DNI';
     if (!clean || (tipoUse === 'EXTRANJERO' && !isValidForeignDoc(clean))) {
       setDocLookupError('Ingresa DNI (8), RUC (11) o Pasaporte/CE válido.');
       return null;
@@ -285,7 +320,11 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
     setDocLookupError(null);
     try {
       const res = await apiFetch<PeruDocumentLookupResult>(
-        `/api/public/consulta-documento?tipo=${tipoUse}&numero=${encodeURIComponent(clean)}`
+        `/api/public/consulta-documento?tipo=${tipoUse}&numero=${encodeURIComponent(clean)}${
+          tipoUse === 'EXTRANJERO' && overrideNombre?.trim()
+            ? `&nombre=${encodeURIComponent(overrideNombre.trim())}`
+            : ''
+        }`
       );
       setDocVerificado(res);
       if (res.nombre_completo && !clienteNombre.trim()) setClienteNombre(res.nombre_completo);
@@ -293,7 +332,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
       onCustomerDocVerified?.({
         tipo: res.tipo,
         numero: res.numero,
-        nombre: clienteNombre.trim() || res.nombre_completo,
+        nombre: overrideNombre?.trim() || clienteNombre.trim() || res.nombre_completo,
         direccionFiscal: res.direccion,
         whatsapp: clienteTelefono.trim() || undefined,
         verificado: true,
@@ -313,16 +352,28 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
     if (!checkoutItem) return;
     setCheckoutError(null);
 
-    let activeDoc = isDocValid ? docVerificado : null;
-    if (!activeDoc) {
-      activeDoc = await verifyInlineDoc();
-    }
-    if (!activeDoc || !(activeDoc.valid || activeDoc.validado)) {
-      setCheckoutError('Valida tu DNI, RUC o documento extranjero para emitir la reserva.');
+    const manifestError = validatePassengersManifest(checkoutPassengers);
+    if (manifestError) {
+      setCheckoutError(manifestError);
       return;
     }
-    if (!clienteNombre.trim() || clienteTelefono.trim().length < 6) {
-      setCheckoutError('Ingresa tu nombre completo y WhatsApp para recibir tu PIN de confirmación.');
+
+    const pax1 = checkoutPassengers[0];
+    const effectiveNombre = (pax1?.nombre || clienteNombre).trim();
+    const effectiveTel = (pax1?.telefono || clienteTelefono).trim();
+    const effectiveDocTipo = pax1?.docTipo || docTipo;
+    const effectiveDocNum = (pax1?.docNumero || docNumero || '').trim();
+
+    let activeDoc = isDocValid ? docVerificado : null;
+    if (!activeDoc || (effectiveDocNum && activeDoc.numero !== effectiveDocNum)) {
+      activeDoc = await verifyInlineDoc(effectiveDocTipo, effectiveDocNum, effectiveNombre);
+    }
+    if (!activeDoc || !(activeDoc.valid || activeDoc.validado)) {
+      setCheckoutError('Valida el DNI, RUC o documento extranjero de Pax 1 para emitir la reserva.');
+      return;
+    }
+    if (effectiveNombre.length < 2 || effectiveTel.length < 6) {
+      setCheckoutError('Ingresa el nombre completo y WhatsApp de Pax 1 para recibir tu PIN de confirmación.');
       return;
     }
 
@@ -358,6 +409,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
       checkoutItem.fallbackNegocioId
     );
     const amountCentavos = Math.max(100, Math.round(checkoutItem.amountPen * 100));
+    const pasajerosPayload = toApiPassengersPayload(checkoutPassengers);
 
     setSubmittingCheckout(true);
     try {
@@ -377,8 +429,8 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
               !payAtPropertyChoice && (effectiveMetodo === 'Yape' || effectiveMetodo === 'Plin')
                 ? cleanPayCode
                 : undefined,
-            cliente_nombre: clienteNombre.trim(),
-            cliente_telefono: clienteTelefono.trim(),
+            cliente_nombre: effectiveNombre,
+            cliente_telefono: effectiveTel,
             cliente_documento_tipo: activeDoc.tipo,
             cliente_documento_numero: activeDoc.numero,
             cliente_documento_verificado: true,
@@ -386,6 +438,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
             transcripcion: `${checkoutItem.title} · ${checkoutItem.metaNote}`,
             monto_centavos: amountCentavos,
             detalle_servicio: `${checkoutItem.title} (${checkoutItem.subtitle})`,
+            pasajeros: pasajerosPayload,
           },
         }
       );
@@ -1402,6 +1455,14 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                                   amountPen: stayTotal,
                                   allowPayAtProperty: room.noPrepayment,
                                   metaNote: `Habitación ${room.roomType} · ${hotelAdults} adultos, ${hotelChildren} niños`,
+                                  paxTitle: 'Huéspedes del Alojamiento',
+                                  allowAddPax: true,
+                                  paxLabels: [
+                                    ...Array.from({ length: Math.max(1, hotelAdults) }, (_, i) =>
+                                      i === 0 ? 'Huésped Titular' : `Adulto ${i + 1}`
+                                    ),
+                                    ...Array.from({ length: hotelChildren }, (_, i) => `Niño ${i + 1}`),
+                                  ],
                                   summaryLines: [
                                     { label: 'Alojamiento', value: selectedHotel.name },
                                     { label: 'Habitación', value: `${room.name} (${room.sizeM2} m²)` },
@@ -2057,6 +2118,16 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                           metaNote: `Asientos: ${activeFlightCheckout.selectedSeats.join(', ') || 'Estándar'} · ${
                             activeFlightCheckout.addFlexibleTicket ? 'Billete flexible' : 'Tarifa estándar'
                           }`,
+                          paxTitle: 'Pasajeros del Vuelo (Check-in DNI / Pasaporte)',
+                          paxLabels: Array.from(
+                            { length: Math.max(1, flightPassengers) },
+                            (_, i) =>
+                              activeFlightCheckout.selectedSeats[i]
+                                ? `Asiento ${activeFlightCheckout.selectedSeats[i]}`
+                                : i === 0
+                                ? 'Titular Vuelo'
+                                : `Pasajero ${i + 1}`
+                          ),
                           summaryLines: [
                             { label: 'Aerolínea', value: fl.airline },
                             { label: 'Ruta', value: `${fl.origin} → ${fl.destination} (${flightTripMode === 'ONEWAY' ? 'Solo ida' : 'Ida y vuelta'})` },
@@ -2298,6 +2369,9 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                               fallbackNegocioId: 3,
                               amountPen: totalPen,
                               metaNote: `Recogida: ${carPickupDate} ${carPickupTime} · Devolución: ${carReturnDate} ${carReturnTime}`,
+                              paxTitle: 'Conductor Titular y Conductores / Ocupantes',
+                              allowAddPax: true,
+                              paxLabels: ['Conductor Titular'],
                               summaryLines: [
                                 { label: 'Vehículo', value: `${car.model} (${car.supplier})` },
                                 { label: 'Recogida', value: `${carPickupLoc} · ${carPickupDate} ${carPickupTime}` },
@@ -2951,6 +3025,15 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                                   fallbackNegocioId: selectedAttraction.negocioId,
                                   amountPen: totalTicketsPen,
                                   metaNote: `${qtyAdult} Adultos, ${qtyYouth} Jóvenes, ${qtyJunior} Júnior, ${qtyInfant} Infantil`,
+                                  paxTitle: 'Registro de Visitantes (Boleto / Seguro)',
+                                  paxLabels: [
+                                    ...Array.from({ length: Math.max(1, qtyAdult) }, (_, i) =>
+                                      i === 0 ? 'Adulto 1 (Titular)' : `Adulto ${i + 1}`
+                                    ),
+                                    ...Array.from({ length: qtyYouth }, (_, i) => `Joven ${i + 1}`),
+                                    ...Array.from({ length: qtyJunior }, (_, i) => `Júnior ${i + 1}`),
+                                    ...Array.from({ length: qtyInfant }, (_, i) => `Infantil ${i + 1}`),
+                                  ],
                                   summaryLines: [
                                     { label: 'Experiencia', value: selectedAttraction.title },
                                     { label: 'Fecha y Hora', value: `${attrSelectedDateLabel} · ${attrSelectedTime}` },
@@ -3308,6 +3391,13 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                             fallbackNegocioId: 2,
                             amountPen: packageQuote.totalPen,
                             metaNote: `${pkgStartDate} · ${pkgAdults} adultos, ${pkgChildren} niños · ${packageQuote.circuit.name}`,
+                            paxTitle: 'Viajeros del Paquete (Tren + Machu Picchu)',
+                            paxLabels: [
+                              ...Array.from({ length: Math.max(1, pkgAdults) }, (_, i) =>
+                                i === 0 ? 'Adulto 1 (Titular)' : `Adulto ${i + 1}`
+                              ),
+                              ...Array.from({ length: pkgChildren }, (_, i) => `Niño ${i + 1}`),
+                            ],
                             summaryLines: [
                               { label: 'Hotel', value: `${packageQuote.hotel.name} (${pkgNights} noches)` },
                               { label: 'Tren', value: packageQuote.train.name },
@@ -3537,6 +3627,10 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                               metaNote: `${transferDate} ${transferTime} · ${transferPassengers} pax${
                                 transferRoundTrip ? ` · Retorno ${transferReturnDate}` : ''
                               }`,
+                              paxTitle: 'Pasajeros del Traslado Privado',
+                              paxLabels: Array.from({ length: Math.max(1, transferPassengers) }, (_, i) =>
+                                i === 0 ? 'Pasajero Titular' : `Pasajero ${i + 1}`
+                              ),
                               summaryLines: [
                                 { label: 'Categoría', value: tier.name },
                                 { label: 'Recogida', value: transferOrigin },
@@ -3982,84 +4076,17 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
             )}
 
             <form onSubmit={handleConfirmBookingOrder} className="space-y-3.5">
-              {/* Identidad del Titular */}
-              {isDocValid && docVerificado && clienteTelefono.trim().length >= 6 ? (
-                <div className="rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs flex items-center justify-between gap-2">
-                  <div>
-                    <p className="font-extrabold text-[#15803D] dark:text-[#4ADE80] flex items-center gap-1">
-                      <BadgeCheck className="w-4 h-4" /> Titular verificado ({docVerificado.tipo} {docVerificado.numero})
-                    </p>
-                    <p className="font-bold text-[#041E42] dark:text-white">
-                      {clienteNombre} · {clienteTelefono}
-                    </p>
-                  </div>
-                </div>
-              ) : (
-                <div className="rounded-2xl border border-[#C8AE5E]/50 bg-[#FAF7F0] dark:bg-[#141E16] p-3.5 space-y-2.5 text-xs">
-                  <div className="flex items-center justify-between">
-                    <span className="font-extrabold text-[#8C7330] dark:text-[#F6C700]">
-                      Identidad requerida (DNI, RUC o Pasaporte)
-                    </span>
-                    {onRequestIdentityGate && (
-                      <button
-                        type="button"
-                        onClick={onRequestIdentityGate}
-                        className="underline font-bold text-[#1D56F0]"
-                      >
-                        Mi perfil
-                      </button>
-                    )}
-                  </div>
-                  <div className="flex gap-2">
-                    <select
-                      value={docTipo}
-                      onChange={(e) => {
-                        setDocTipo(e.target.value as any);
-                        setDocVerificado(null);
-                      }}
-                      className="min-h-[40px] px-2 rounded-xl border border-[#D5CBB8] dark:border-white/15 bg-white dark:bg-[#0E150F] font-bold"
-                    >
-                      <option value="DNI">DNI</option>
-                      <option value="RUC">RUC</option>
-                      <option value="EXTRANJERO">Pasaporte</option>
-                    </select>
-                    <input
-                      type="text"
-                      value={docNumero}
-                      onChange={(e) => setDocNumero(e.target.value)}
-                      placeholder="Número de documento"
-                      className="flex-1 min-h-[40px] px-3 rounded-xl border border-[#D5CBB8] dark:border-white/15 bg-white dark:bg-[#0E150F] font-mono-tabular"
-                    />
-                    <button
-                      type="button"
-                      disabled={docLookupLoading}
-                      onClick={() => void verifyInlineDoc()}
-                      className="px-3 rounded-xl bg-[#1D56F0] text-white font-bold"
-                    >
-                      {docLookupLoading ? '...' : 'Validar'}
-                    </button>
-                  </div>
-                  {docLookupError && <p className="text-rose-600 font-bold">{docLookupError}</p>}
-                  <div className="grid grid-cols-2 gap-2">
-                    <input
-                      type="text"
-                      required
-                      value={clienteNombre}
-                      onChange={(e) => setClienteNombre(e.target.value)}
-                      placeholder="Nombre completo"
-                      className="min-h-[40px] px-3 rounded-xl border border-[#D5CBB8] dark:border-white/15 bg-white dark:bg-[#0E150F]"
-                    />
-                    <input
-                      type="tel"
-                      required
-                      value={clienteTelefono}
-                      onChange={(e) => setClienteTelefono(e.target.value)}
-                      placeholder="WhatsApp (+51...)"
-                      className="min-h-[40px] px-3 rounded-xl border border-[#D5CBB8] dark:border-white/15 bg-white dark:bg-[#0E150F]"
-                    />
-                  </div>
-                </div>
-              )}
+              <PassengersManifestSection
+                passengers={checkoutPassengers}
+                onChange={setCheckoutPassengers}
+                customerDoc={customerDoc}
+                onRequestIdentityGate={onRequestIdentityGate}
+                title={checkoutItem.paxTitle || 'Titular y Pasajeros (Pax 1 automático)'}
+                itemNoun="Pax"
+                allowAddRemove={checkoutItem.allowAddPax}
+                maxExtra={12}
+                minCount={1}
+              />
 
               {checkoutItem.allowPayAtProperty && (
                 <label className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-500/40 bg-emerald-500/10 p-3 text-xs cursor-pointer">
@@ -4117,13 +4144,11 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
 
               <button
                 type="submit"
-                disabled={submittingCheckout || !isDocValid}
+                disabled={submittingCheckout}
                 className="w-full min-h-[48px] rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white text-sm font-extrabold uppercase tracking-wider disabled:opacity-45 sf-arcade-btn"
               >
                 {submittingCheckout
                   ? 'Confirmando reserva...'
-                  : !isDocValid
-                  ? 'Valida tu DNI / RUC primero'
                   : payAtPropertyChoice
                   ? 'Confirmar Reserva (Pagar al llegar)'
                   : `Pagar ${formatPen(checkoutItem.amountPen)} y Confirmar`}

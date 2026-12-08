@@ -1285,6 +1285,25 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
     }
   });
 
+  function formatPasajerosSummary(rawPasajeros: unknown): string {
+    if (!Array.isArray(rawPasajeros) || rawPasajeros.length === 0) return '';
+    const lines = rawPasajeros
+      .slice(0, 24)
+      .map((item, idx) => {
+        if (!item || typeof item !== 'object') return '';
+        const rec = item as Record<string, unknown>;
+        const nombre = typeof rec.nombre === 'string' ? rec.nombre.trim().slice(0, 60) : '';
+        const docTipo = typeof rec.doc_tipo === 'string' ? rec.doc_tipo.trim().slice(0, 14) : 'DNI';
+        const docNum = typeof rec.doc_numero === 'string' ? rec.doc_numero.trim().slice(0, 20) : '';
+        const label = typeof rec.label === 'string' ? rec.label.trim().slice(0, 32) : '';
+        if (!nombre && !docNum) return '';
+        const prefix = label ? `Pax ${idx + 1} (${label})` : `Pax ${idx + 1}`;
+        return `${prefix}: ${nombre || 'Titular'}${docNum ? ` [${docTipo} ${docNum}]` : ''}`;
+      })
+      .filter(Boolean);
+    return lines.length > 0 ? `Manifiesto: ${lines.join(' · ')}` : '';
+  }
+
   // Pedido directo de catálogo (comida, farmacia, tour, hotel) - NUNCA acepta otra categoría o negocio ajeno
   app.post('/api/public/pedidos', publicLimiter, (req, res, next) => {
     try {
@@ -1426,7 +1445,14 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           categoria,
           item.id,
           item.nombre,
-          typeof transcripcion === 'string' && transcripcion.trim() ? transcripcion.trim() : item.nombre,
+          (() => {
+            const baseTxt =
+              typeof transcripcion === 'string' && transcripcion.trim()
+                ? transcripcion.trim()
+                : item.nombre;
+            const paxTxt = formatPasajerosSummary(req.body?.pasajeros);
+            return paxTxt ? `${baseTxt} · ${paxTxt}`.slice(0, 480) : baseTxt;
+          })(),
           item.precio_centavos, // Precio calculado estrictamente en servidor
           metodo_pago,
           cliente_nombre.trim(),
@@ -1881,9 +1907,11 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           `Pasajeros: ${paxSummary}`,
           `Origen: ${typeof origin === 'string' && origin.trim() ? origin.trim().slice(0, 60) : 'Lima'}`,
           `Servicio: ${alloc.detalle}`,
+          formatPasajerosSummary(req.body?.pasajeros),
         ]
+          .filter(Boolean)
           .join(' · ')
-          .slice(0, 460);
+          .slice(0, 480);
 
         const insertRes = insertStmt.run(
           orderCodigo,
@@ -2132,7 +2160,11 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           validPromo,
           unidad.id,
           `Taxi ${unidad.modelo} (${unidad.placa}) · ${unidad.conductor_nombre}`,
-          `Traslado desde ${origenClean} hasta ${destinoClean}`,
+          (() => {
+            const paxTxt = formatPasajerosSummary(req.body?.pasajeros);
+            const base = `Traslado desde ${origenClean} hasta ${destinoClean}`;
+            return paxTxt ? `${base} · ${paxTxt}`.slice(0, 480) : base;
+          })(),
           montoCentavos,
           metodo_pago,
           cliente_nombre.trim(),
@@ -2743,9 +2775,60 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
 
   app.post('/api/public/butacas/reservar', publicLimiter, (req, res, next) => {
     try {
-      const { asiento_servicio_id, asiento_numero, cliente_nombre, cliente_telefono } =
-        req.body || {};
-      if (!Number.isInteger(asiento_servicio_id) || !Number.isInteger(asiento_numero)) {
+      const {
+        asiento_servicio_id,
+        asiento_numero,
+        asientos,
+        pasajeros,
+        cliente_nombre,
+        cliente_telefono,
+      } = req.body || {};
+      const seatList: Array<{
+        numero: number;
+        nombre: string;
+        docTipo: string;
+        docNum: string;
+        telefono: string;
+      }> = [];
+
+      if (Array.isArray(asientos) && asientos.length > 0) {
+        const paxArr = Array.isArray(pasajeros) ? (pasajeros as Array<Record<string, unknown>>) : [];
+        asientos.forEach((rawSeat, idx) => {
+          const num = Number(rawSeat);
+          if (Number.isInteger(num)) {
+            const pax = paxArr[idx] || {};
+            seatList.push({
+              numero: num,
+              nombre:
+                typeof pax.nombre === 'string' && pax.nombre.trim().length >= 2
+                  ? pax.nombre.trim()
+                  : String(cliente_nombre || '').trim(),
+              docTipo:
+                typeof pax.doc_tipo === 'string' && pax.doc_tipo.trim()
+                  ? pax.doc_tipo.trim().toUpperCase()
+                  : String(req.body?.cliente_documento_tipo || 'DNI'),
+              docNum:
+                typeof pax.doc_numero === 'string' && pax.doc_numero.trim()
+                  ? pax.doc_numero.trim()
+                  : String(req.body?.cliente_documento_numero || ''),
+              telefono:
+                typeof pax.telefono === 'string' && pax.telefono.trim()
+                  ? pax.telefono.trim()
+                  : String(cliente_telefono || '').trim(),
+            });
+          }
+        });
+      } else if (Number.isInteger(asiento_servicio_id) && Number.isInteger(asiento_numero)) {
+        seatList.push({
+          numero: asiento_numero,
+          nombre: String(cliente_nombre || '').trim(),
+          docTipo: String(req.body?.cliente_documento_tipo || 'DNI'),
+          docNum: String(req.body?.cliente_documento_numero || ''),
+          telefono: String(cliente_telefono || '').trim(),
+        });
+      }
+
+      if (!Number.isInteger(asiento_servicio_id) || seatList.length === 0) {
         throw new HttpError(400, 'Ruta y número de asiento obligatorios');
       }
       if (typeof cliente_nombre !== 'string' || cliente_nombre.trim().length < 2) {
@@ -2761,46 +2844,70 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         | { id: number; codigo_ruta: string; ruta: string; total_asientos: number }
         | undefined;
       if (!ruta) throw new HttpError(404, 'Ruta no encontrada');
-      if (asiento_numero < 1 || asiento_numero > ruta.total_asientos) {
-        throw new HttpError(400, 'Número de asiento fuera de rango');
+      for (const s of seatList) {
+        if (s.numero < 1 || s.numero > ruta.total_asientos) {
+          throw new HttpError(400, `Número de asiento #${s.numero} fuera de rango`);
+        }
       }
 
       const pin = generateOrderPin();
       const { hash, salt } = hashPin(pin);
+      const insertStmt = db.prepare(`
+        INSERT INTO reservas_citas (asiento_servicio_id, asiento_numero, cliente_nombre, cliente_telefono, pin_hash, pin_salt, estado)
+        VALUES (?, ?, ?, ?, ?, ?, 'RESERVADO')
+      `);
+
+      let firstInsertId = 0;
       try {
-        const resInsert = db
-          .prepare(`
-            INSERT INTO reservas_citas (asiento_servicio_id, asiento_numero, cliente_nombre, cliente_telefono, pin_hash, pin_salt, estado)
-            VALUES (?, ?, ?, ?, ?, ?, 'RESERVADO')
-          `)
-          .run(
+        db.exec('BEGIN');
+        for (const s of seatList) {
+          const paxDisplay = s.docNum
+            ? `${s.nombre} (${s.docTipo} ${s.docNum})`
+            : s.nombre;
+          const r = insertStmt.run(
             asiento_servicio_id,
-            asiento_numero,
-            cliente_nombre.trim(),
-            cliente_telefono.trim(),
+            s.numero,
+            paxDisplay,
+            s.telefono || cliente_telefono.trim(),
             hash,
             salt
           );
-
-        logWhatsAppNotification(
-          db,
-          cliente_telefono.trim(),
-          'reserva_butaca',
-          ruta.codigo_ruta,
-          `Butaca #${asiento_numero} confirmada en ${ruta.ruta}. PIN de abordaje: ${pin}.`
-        );
-
-        res.status(201).json({
-          reserva_id: Number(resInsert.lastInsertRowid),
-          codigo_ruta: ruta.codigo_ruta,
-          asiento_numero,
-          cliente_pin: pin,
-          cliente_documento_tipo: docTipo,
-          cliente_documento_numero: docNum,
-        });
-      } catch {
-        throw new HttpError(409, `El asiento #${asiento_numero} ya está reservado`);
+          if (!firstInsertId) firstInsertId = Number(r.lastInsertRowid);
+        }
+        db.exec('COMMIT');
+      } catch (err) {
+        try {
+          db.exec('ROLLBACK');
+        } catch {
+          // ignore
+        }
+        const msg = err instanceof Error ? err.message : '';
+        if (msg.includes('UNIQUE')) {
+          throw new HttpError(409, `Uno de los asientos seleccionados ya está reservado`);
+        }
+        throw new HttpError(409, `El asiento #${seatList[0].numero} ya está reservado`);
       }
+
+      const paxSummary = formatPasajerosSummary(pasajeros);
+      logWhatsAppNotification(
+        db,
+        cliente_telefono.trim(),
+        'reserva_butaca',
+        ruta.codigo_ruta,
+        `Butaca(s) ${seatList.map((s) => `#${s.numero}`).join(', ')} confirmada(s) en ${ruta.ruta}. PIN de abordaje: ${pin}.${
+          paxSummary ? ` ${paxSummary}` : ''
+        }`
+      );
+
+      res.status(201).json({
+        reserva_id: firstInsertId,
+        codigo_ruta: ruta.codigo_ruta,
+        asiento_numero: seatList[0].numero,
+        asientos_numeros: seatList.map((s) => s.numero),
+        cliente_pin: pin,
+        cliente_documento_tipo: docTipo,
+        cliente_documento_numero: docNum,
+      });
     } catch (err) {
       next(err);
     }
@@ -2995,7 +3102,11 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           negocio.id,
           inferredRubro,
           `${unit.name} · ${reservedLabels.join(', ')}`,
-          `Reserva Mapa Aéreo (${dateLabel} · ${shiftLabel}): ${unit.name} [${reservedLabels.join(' + ')}]`,
+          (() => {
+            const base = `Reserva Mapa Aéreo (${dateLabel} · ${shiftLabel}): ${unit.name} [${reservedLabels.join(' + ')}]`;
+            const paxTxt = formatPasajerosSummary(body.pasajeros);
+            return paxTxt ? `${base} · ${paxTxt}`.slice(0, 480) : base;
+          })(),
           montoCentavos,
           metodoPago,
           clienteNombre,
@@ -3013,12 +3124,15 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           salt
         );
 
+      const paxLogSuffix = formatPasajerosSummary(body.pasajeros);
       logWhatsAppNotification(
         db,
         clienteTelefono,
         'reserva_mapa_aereo',
         codigo,
-        `Reserva ${codigo} confirmada (${unit.name} · ${reservedLabels.join(', ')}). PIN de abordaje/check-in: ${pin}.`
+        `Reserva ${codigo} confirmada (${unit.name} · ${reservedLabels.join(', ')}). PIN de abordaje/check-in: ${pin}.${
+          paxLogSuffix ? ` ${paxLogSuffix}` : ''
+        }`
       );
 
       const created = db

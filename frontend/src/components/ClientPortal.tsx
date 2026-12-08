@@ -113,6 +113,13 @@ import {
   YapePlinTransferCheckoutBox,
   type NegocioPagoInfo,
 } from './YapePlinTransferCheckoutBox.tsx';
+import {
+  PassengersManifestSection,
+  syncPassengersWithLabels,
+  toApiPassengersPayload,
+  validatePassengersManifest,
+  type PassengerEntry,
+} from './PassengersManifestSection.tsx';
 
 interface ClientPortalProps {
   customerDoc?: SharedCustomerDoc | null;
@@ -469,14 +476,22 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   // Butacas & Mapa Aéreo Sky View state
   const [rutasButacas, setRutasButacas] = useState<SeatRoute[]>([]);
   const [selectedSeatRoute, setSelectedSeatRoute] = useState<SeatRoute | null>(null);
-  const [selectedSeatNum, setSelectedSeatNum] = useState<number | null>(null);
+  const [selectedSeatNums, setSelectedSeatNums] = useState<number[]>([]);
+  const [seatPassengers, setSeatPassengers] = useState<PassengerEntry[]>(() =>
+    syncPassengersWithLabels([], ['Asiento por elegir'], customerDoc, customerDoc?.nombre || '', customerDoc?.whatsapp || '')
+  );
+  const [optionPassengers, setOptionPassengers] = useState<PassengerEntry[]>(() =>
+    syncPassengersWithLabels([], ['Titular Principal'], customerDoc, customerDoc?.nombre || '', customerDoc?.whatsapp || '')
+  );
   const [tourPackage, setTourPackage] = useState<'DIRECTO' | 'AGENCY'>('DIRECTO');
   const [vinicuncaOcupados, setVinicuncaOcupados] = useState<number[]>([1, 2, 5, 6, 9, 12]);
   const [seatSuccess, setSeatSuccess] = useState<{
     codigo_ruta: string;
     asiento_numero: number;
+    asientos_numeros?: number[];
     cliente_pin: string;
     nota?: string;
+    pasajeros_resumen?: string;
   } | null>(null);
   const [butacasViewMode, setButacasViewMode] = useState<'AERIAL' | 'VINICUNCA'>('AERIAL');
   const [reservablesBase, setReservablesBase] = useState<ReservableUnit[]>(() =>
@@ -615,6 +630,68 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     customerDoc?.whatsapp,
     customerDoc?.gpsVerificado,
   ]);
+
+  useEffect(() => {
+    const labels =
+      selectedSeatNums.length > 0
+        ? selectedSeatNums.map((num) => `Asiento #${num}`)
+        : ['Asiento por elegir'];
+    setSeatPassengers((prev) =>
+      syncPassengersWithLabels(
+        prev,
+        labels,
+        sharedCustomerDoc || customerDoc,
+        clienteNombre,
+        clienteTelefono
+      )
+    );
+  }, [
+    selectedSeatNums,
+    sharedCustomerDoc,
+    customerDoc,
+    clienteNombre,
+    clienteTelefono,
+  ]);
+
+  useEffect(() => {
+    const activeDocRef = sharedCustomerDoc || customerDoc;
+    if (!selectedOption) return;
+    const baseLabel =
+      selectedOption.tipo === 'TAXI' ? 'Pasajero Titular' : 'Titular del Servicio';
+    setOptionPassengers((prev) => {
+      const existingLabels =
+        prev.length > 1
+          ? [baseLabel, ...prev.slice(1).map((_, idx) => `${selectedOption.tipo === 'TAXI' ? 'Pasajero' : 'Pax'} ${idx + 2}`)]
+          : [baseLabel];
+      return syncPassengersWithLabels(
+        prev,
+        existingLabels,
+        activeDocRef,
+        clienteNombre,
+        clienteTelefono
+      );
+    });
+  }, [
+    selectedOption?.titulo,
+    selectedOption?.negocio_id,
+    selectedOption?.tipo,
+    sharedCustomerDoc,
+    customerDoc,
+    clienteNombre,
+    clienteTelefono,
+  ]);
+
+  useEffect(() => {
+    setOptionPassengers((prev) =>
+      syncPassengersWithLabels(
+        prev.slice(0, 1),
+        [selectedOption?.tipo === 'TAXI' ? 'Pasajero Titular' : 'Titular del Servicio'],
+        sharedCustomerDoc || customerDoc,
+        clienteNombre,
+        clienteTelefono
+      )
+    );
+  }, [selectedOption?.titulo, selectedOption?.negocio_id, selectedOption?.servicio_id]);
 
   useEffect(() => {
     setPendingPaymentOrder(null);
@@ -1510,11 +1587,28 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     if (!selectedOption) return;
     setSheetError(null);
 
+    const manifestError = validatePassengersManifest(optionPassengers);
+    if (manifestError) {
+      setSheetError(manifestError);
+      return;
+    }
+
+    const pax1 = optionPassengers[0];
+    const effectiveDocTipo = pax1?.docTipo || docTipo;
+    const effectiveDocNum = (pax1?.docNumero || docNumero || '').trim();
+    const effectiveNombre = (pax1?.nombre || clienteNombre || '').trim();
+    const effectiveTel = (pax1?.telefono || clienteTelefono || '').trim();
+
     let activeDoc = isDocValid ? docVerificado : null;
-    if (!activeDoc) {
+    if (
+      !activeDoc ||
+      (effectiveDocNum && activeDoc.numero !== effectiveDocNum)
+    ) {
       const clean =
-        docTipo === 'EXTRANJERO' ? docNumero.trim().toUpperCase() : docNumero.replace(/\D/g, '');
-      if (docTipo === 'EXTRANJERO' && isValidForeignDoc(clean)) {
+        effectiveDocTipo === 'EXTRANJERO'
+          ? effectiveDocNum.toUpperCase()
+          : effectiveDocNum.replace(/\D/g, '');
+      if (effectiveDocTipo === 'EXTRANJERO' && isValidForeignDoc(clean)) {
         activeDoc = await handleVerifyCustomerDoc('EXTRANJERO', clean);
       } else if (clean.length === 8 || clean.length === 11) {
         activeDoc = await handleVerifyCustomerDoc(clean.length === 11 ? 'RUC' : 'DNI', clean);
@@ -1525,6 +1619,11 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       setSheetError(
         'Valida tu DNI (8 dígitos), RUC (11 dígitos) o documento de extranjero para continuar.'
       );
+      return;
+    }
+
+    if (effectiveTel.length < 6) {
+      setSheetError('Ingresa el número de WhatsApp de Pax 1 para recibir tu PIN de confirmación.');
       return;
     }
 
@@ -1556,8 +1655,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       return;
     }
 
-    const finalNombre = (clienteNombre || activeDoc.nombre_completo || '').trim();
+    const finalNombre = (effectiveNombre || activeDoc.nombre_completo || '').trim();
     const finalDirFiscal = (clienteDireccionFiscal || activeDoc.direccion || '').trim();
+    const pasajerosPayload = toApiPassengersPayload(optionPassengers);
 
     setSubmittingOrder(true);
     const t0 = performance.now();
@@ -1583,7 +1683,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 pago_codigo_aprobacion:
                   metodoPago === 'Yape' || metodoPago === 'Plin' ? cleanPayCode : undefined,
                 cliente_nombre: finalNombre,
-                cliente_telefono: clienteTelefono,
+                cliente_telefono: effectiveTel,
                 cliente_documento_tipo: activeDoc.tipo,
                 cliente_documento_numero: activeDoc.numero,
                 cliente_documento_verificado: true,
@@ -1594,6 +1694,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 destino_lat: resolvedDest.lat,
                 destino_lng: resolvedDest.lng,
                 promotor_codigo: promotorCodigo || undefined,
+                pasajeros: pasajerosPayload,
               },
             }
           );
@@ -1611,13 +1712,14 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 pago_codigo_aprobacion:
                   metodoPago === 'Yape' || metodoPago === 'Plin' ? cleanPayCode : undefined,
                 cliente_nombre: finalNombre,
-                cliente_telefono: clienteTelefono,
+                cliente_telefono: effectiveTel,
                 cliente_documento_tipo: activeDoc.tipo,
                 cliente_documento_numero: activeDoc.numero,
                 cliente_documento_verificado: true,
                 cliente_direccion_fiscal: finalDirFiscal || undefined,
                 transcripcion: query || selectedOption.titulo,
                 promotor_codigo: promotorCodigo || undefined,
+                pasajeros: pasajerosPayload,
               },
             }
           );
@@ -1773,53 +1875,89 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     }
   }
 
+  function toggleSeatNum(num: number) {
+    setSelectedSeatNums((prev) =>
+      prev.includes(num) ? prev.filter((x) => x !== num) : [...prev, num].sort((a, b) => a - b)
+    );
+  }
+
   async function handleReserveSeat(e: React.FormEvent) {
     e.preventDefault();
-    if (!selectedSeatRoute || !selectedSeatNum) return;
-    if (!isDocValid || !docVerificado) {
+    if (!selectedSeatRoute || selectedSeatNums.length === 0) return;
+
+    const manifestError = validatePassengersManifest(seatPassengers);
+    if (manifestError) {
+      setErrorMsg(manifestError);
+      return;
+    }
+
+    const pax1 = seatPassengers[0];
+    const effectiveNombre = (pax1?.nombre || clienteNombre || '').trim();
+    const effectiveTel = (pax1?.telefono || clienteTelefono || '').trim();
+    const effectiveDocTipo = pax1?.docTipo || docVerificado?.tipo || docTipo;
+    const effectiveDocNum = (pax1?.docNumero || docVerificado?.numero || docNumero || '').trim();
+
+    if (!effectiveDocNum || (!isDocValid && !pax1?.docNumero)) {
       setErrorMsg(
-        'Es obligatorio ingresar y validar el DNI (8 dígitos) o RUC (11 dígitos) del titular antes de reservar una butaca.'
+        'Es obligatorio ingresar y validar el DNI (8 dígitos) o RUC (11 dígitos) de Pax 1 antes de reservar una butaca.'
       );
       notifyDocumentAlertIfNeeded('Reserva de Butaca');
       return;
     }
+    if (effectiveTel.length < 6) {
+      setErrorMsg('Ingresa el WhatsApp de Pax 1 para enviarte los PIN de abordaje.');
+      return;
+    }
+
+    const pasajerosPayload = toApiPassengersPayload(seatPassengers);
+    const pasajerosResumen = pasajerosPayload
+      .map((p) => `Pax ${p.index}${p.label ? ` (${p.label})` : ''}: ${p.nombre} (${p.doc_tipo} ${p.doc_numero})`)
+      .join(' · ');
+
     setErrorMsg(null);
     if (selectedSeatRoute.id === 999) {
       const pin = String(Math.floor(1000 + Math.random() * 9000));
-      setVinicuncaOcupados((prev) =>
-        prev.includes(selectedSeatNum) ? prev : [...prev, selectedSeatNum]
-      );
+      setVinicuncaOcupados((prev) => Array.from(new Set([...prev, ...selectedSeatNums])));
       setSeatSuccess({
         codigo_ruta: tourPackage === 'DIRECTO' ? 'VIN-CORDILLERA' : 'VIN-QESWACHAKA',
-        asiento_numero: selectedSeatNum,
+        asiento_numero: selectedSeatNums[0],
+        asientos_numeros: [...selectedSeatNums],
         cliente_pin: pin,
         nota:
           tourPackage === 'DIRECTO'
             ? 'Transportes Cordillera Andina (Solo Traslado S/ 45.00)'
             : "Q'eswachaka Perú Tours (Full Agency S/ 85.00)",
+        pasajeros_resumen: pasajerosResumen,
       });
-      setSelectedSeatNum(null);
+      setSelectedSeatNums([]);
       return;
     }
     try {
       const res = await apiFetch<{
         codigo_ruta: string;
         asiento_numero: number;
+        asientos_numeros?: number[];
         cliente_pin: string;
       }>('/api/public/butacas/reservar', {
         method: 'POST',
         body: {
           asiento_servicio_id: selectedSeatRoute.id,
-          asiento_numero: selectedSeatNum,
-          cliente_nombre: clienteNombre,
-          cliente_telefono: clienteTelefono,
-          cliente_documento_tipo: docVerificado.tipo,
-          cliente_documento_numero: docVerificado.numero,
+          asiento_numero: selectedSeatNums[0],
+          asientos: selectedSeatNums,
+          cliente_nombre: effectiveNombre,
+          cliente_telefono: effectiveTel,
+          cliente_documento_tipo: effectiveDocTipo,
+          cliente_documento_numero: effectiveDocNum,
           cliente_documento_verificado: true,
+          pasajeros: pasajerosPayload,
         },
       });
-      setSeatSuccess(res);
-      setSelectedSeatNum(null);
+      setSeatSuccess({
+        ...res,
+        asientos_numeros: res.asientos_numeros || [...selectedSeatNums],
+        pasajeros_resumen: pasajerosResumen,
+      });
+      setSelectedSeatNums([]);
       const updated = await apiFetch<{ rutas: SeatRoute[] }>('/api/public/butacas');
       setRutasButacas(updated.rutas);
       const match = updated.rutas.find((r) => r.id === selectedSeatRoute.id);
@@ -3182,7 +3320,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 onClick={() => {
                   setTourPackage('DIRECTO');
                   setSelectedSeatRoute(vinicuncaRoute);
-                  setSelectedSeatNum(null);
+                  setSelectedSeatNums([]);
                 }}
                 className={`rounded-2xl border p-4 text-left transition-all chuspa-tactile-btn ${
                   tourPackage === 'DIRECTO' && activeRoute.id === 999
@@ -3211,7 +3349,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 onClick={() => {
                   setTourPackage('AGENCY');
                   setSelectedSeatRoute(vinicuncaRoute);
-                  setSelectedSeatNum(null);
+                  setSelectedSeatNums([]);
                 }}
                 className={`rounded-2xl border p-4 text-left transition-all chuspa-tactile-btn ${
                   tourPackage === 'AGENCY' && activeRoute.id === 999
@@ -3243,7 +3381,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                   type="button"
                   onClick={() => {
                     setSelectedSeatRoute(r);
-                    setSelectedSeatNum(null);
+                    setSelectedSeatNums([]);
                   }}
                   className={`min-h-[44px] px-4 py-2 rounded-xl border text-left text-xs transition-colors ${
                     activeRoute.id === r.id
@@ -3261,13 +3399,22 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
             {seatSuccess && (
               <div className="rounded-2xl border border-emerald-300 bg-emerald-50 p-5 flex flex-wrap items-center justify-between gap-4">
-                <div>
+                <div className="space-y-1">
                   <p className="text-xs text-[#15803D] font-bold uppercase">
-                    ✓ Butaca apartada con garantía
+                    ✓ Butaca(s) apartada(s) con garantía
                   </p>
                   <p className="text-sm font-bold text-[#041E42]">
-                    {seatSuccess.nota || `Ruta ${seatSuccess.codigo_ruta}`} · Asiento #{seatSuccess.asiento_numero}
+                    {seatSuccess.nota || `Ruta ${seatSuccess.codigo_ruta}`} · Asiento(s):{' '}
+                    {(seatSuccess.asientos_numeros && seatSuccess.asientos_numeros.length > 0
+                      ? seatSuccess.asientos_numeros
+                      : [seatSuccess.asiento_numero]
+                    )
+                      .map((n) => `#${n}`)
+                      .join(', ')}
                   </p>
+                  {seatSuccess.pasajeros_resumen && (
+                    <p className="text-xs text-[#4F5B69]">{seatSuccess.pasajeros_resumen}</p>
+                  )}
                 </div>
                 <div className="font-mono-tabular text-xl font-black text-[#041E42] bg-white px-4 py-2 rounded-xl border border-emerald-300">
                   PIN Abordaje: {seatSuccess.cliente_pin}
@@ -3295,13 +3442,13 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                       </div>
                       {[1].map((num) => {
                         const occupied = activeRoute.asientos_ocupados.includes(num);
-                        const chosen = selectedSeatNum === num;
+                        const chosen = selectedSeatNums.includes(num);
                         return (
                           <button
                             key={num}
                             type="button"
                             disabled={occupied}
-                            onClick={() => setSelectedSeatNum(num)}
+                            onClick={() => toggleSeatNum(num)}
                             className={`h-12 rounded-xl font-mono-tabular text-xs font-bold border transition-all ${
                               occupied
                                 ? 'bg-[#ECE6DA] dark:bg-[#1E2820] border-[#D5CBB8] dark:border-white/10 text-[#7B8694] cursor-not-allowed line-through'
@@ -3324,13 +3471,13 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                       <div key={rIdx} className="grid grid-cols-4 gap-2 items-center">
                         {[row[0]].map((num) => {
                           const occupied = activeRoute.asientos_ocupados.includes(num);
-                          const chosen = selectedSeatNum === num;
+                          const chosen = selectedSeatNums.includes(num);
                           return (
                             <button
                               key={num}
                               type="button"
                               disabled={occupied}
-                              onClick={() => setSelectedSeatNum(num)}
+                              onClick={() => toggleSeatNum(num)}
                               className={`h-12 rounded-xl font-mono-tabular text-xs font-bold border transition-all ${
                                 occupied
                                   ? 'bg-[#ECE6DA] dark:bg-[#1E2820] border-[#D5CBB8] dark:border-white/10 text-[#7B8694] cursor-not-allowed line-through'
@@ -3348,13 +3495,13 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                         </div>
                         {row.slice(1).map((num) => {
                           const occupied = activeRoute.asientos_ocupados.includes(num);
-                          const chosen = selectedSeatNum === num;
+                          const chosen = selectedSeatNums.includes(num);
                           return (
                             <button
                               key={num}
                               type="button"
                               disabled={occupied}
-                              onClick={() => setSelectedSeatNum(num)}
+                              onClick={() => toggleSeatNum(num)}
                               className={`h-12 rounded-xl font-mono-tabular text-xs font-bold border transition-all ${
                                 occupied
                                   ? 'bg-[#ECE6DA] dark:bg-[#1E2820] border-[#D5CBB8] dark:border-white/10 text-[#7B8694] cursor-not-allowed line-through'
@@ -3373,13 +3520,13 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                     <div className="grid grid-cols-4 gap-2 pt-2 border-t border-[#E2D9C6] dark:border-white/15">
                       {[11, 12, 13, 14].map((num) => {
                         const occupied = activeRoute.asientos_ocupados.includes(num);
-                        const chosen = selectedSeatNum === num;
+                        const chosen = selectedSeatNums.includes(num);
                         return (
                           <button
                             key={num}
                             type="button"
                             disabled={occupied}
-                            onClick={() => setSelectedSeatNum(num)}
+                            onClick={() => toggleSeatNum(num)}
                             className={`h-12 rounded-xl font-mono-tabular text-xs font-bold border transition-all ${
                               occupied
                                 ? 'bg-[#ECE6DA] dark:bg-[#1E2820] border-[#D5CBB8] dark:border-white/10 text-[#7B8694] cursor-not-allowed line-through'
@@ -3415,13 +3562,13 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                         </div>
                         {[1].map((num) => {
                           const occupied = activeRoute.asientos_ocupados.includes(num);
-                          const chosen = selectedSeatNum === num;
+                          const chosen = selectedSeatNums.includes(num);
                           return (
                             <button
                               key={num}
                               type="button"
                               disabled={occupied}
-                              onClick={() => setSelectedSeatNum(num)}
+                              onClick={() => toggleSeatNum(num)}
                               className={`h-12 rounded-xl font-mono-tabular text-xs font-bold border transition-all ${
                                 occupied
                                   ? 'bg-[#ECE6DA] dark:bg-[#1E2820] border-[#D5CBB8] dark:border-white/10 text-[#7B8694] cursor-not-allowed line-through'
@@ -3439,13 +3586,13 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                         <div key={rIdx} className="grid grid-cols-4 gap-2 items-center">
                           {[row[0]].map((num) => {
                             const occupied = activeRoute.asientos_ocupados.includes(num);
-                            const chosen = selectedSeatNum === num;
+                            const chosen = selectedSeatNums.includes(num);
                             return (
                               <button
                                 key={num}
                                 type="button"
                                 disabled={occupied}
-                                onClick={() => setSelectedSeatNum(num)}
+                                onClick={() => toggleSeatNum(num)}
                                 className={`h-12 rounded-xl font-mono-tabular text-xs font-bold border transition-all ${
                                   occupied
                                     ? 'bg-[#ECE6DA] dark:bg-[#1E2820] border-[#D5CBB8] dark:border-white/10 text-[#7B8694] cursor-not-allowed line-through'
@@ -3463,13 +3610,13 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                           </div>
                           {row.slice(1).map((num) => {
                             const occupied = activeRoute.asientos_ocupados.includes(num);
-                            const chosen = selectedSeatNum === num;
+                            const chosen = selectedSeatNums.includes(num);
                             return (
                               <button
                                 key={num}
                                 type="button"
                                 disabled={occupied}
-                                onClick={() => setSelectedSeatNum(num)}
+                                onClick={() => toggleSeatNum(num)}
                                 className={`h-12 rounded-xl font-mono-tabular text-xs font-bold border transition-all ${
                                   occupied
                                     ? 'bg-[#ECE6DA] dark:bg-[#1E2820] border-[#D5CBB8] dark:border-white/10 text-[#7B8694] cursor-not-allowed line-through'
@@ -3492,77 +3639,39 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               <form onSubmit={handleReserveSeat} className="lg:col-span-6 space-y-4">
                 <div className="rounded-2xl chuspa-ticket-card p-4 space-y-1">
                   <span className="text-[11px] uppercase tracking-wider text-[#8C7330] font-bold">
-                    Resumen de Butaca
+                    Resumen de Butacas
                   </span>
                   <p className="text-sm font-bold text-[#041E42]">
-                    {selectedSeatNum
-                      ? `Asiento #${selectedSeatNum} (${activeRoute.id === 999 ? seatLabel(selectedSeatNum) : 'VIP Sprinter'}) · ${formatSoles(activeRoute.precio_centavos)}`
-                      : 'Toca un asiento libre en verde en el mapa de cabina'}
+                    {selectedSeatNums.length > 0
+                      ? `${selectedSeatNums.length} asiento(s): ${selectedSeatNums
+                          .map((n) => `#${n}${activeRoute.id === 999 ? ` (${seatLabel(n)})` : ''}`)
+                          .join(', ')} · Total ${formatSoles(
+                          activeRoute.precio_centavos * selectedSeatNums.length
+                        )}`
+                      : 'Toca uno o más asientos libres en verde en el mapa de cabina'}
                   </p>
                 </div>
-                <div
-                  className={`rounded-2xl border p-3.5 text-xs flex items-center justify-between gap-2 ${
-                    isDocValid && docVerificado
-                      ? 'border-emerald-300 bg-emerald-50 text-[#15803D]'
-                      : 'border-[#C8AE5E]/55 bg-[#FFFDF2] text-[#8C7330]'
-                  }`}
-                >
-                  <span className="font-semibold">
-                    {isDocValid && docVerificado
-                      ? `✓ Titular registrado: ${clienteNombre} · ${docVerificado.tipo} ${docVerificado.numero}${
-                          clienteTelefono ? ` · ${clienteTelefono}` : ''
-                        }`
-                      : 'Obligatorio: valida tu DNI, RUC o Pasaporte para reservar butaca.'}
-                  </span>
-                  {!isDocValid ? (
-                    <button
-                      type="button"
-                      onClick={() => onRequestIdentityGate?.()}
-                      className="px-3 py-1.5 rounded-lg bg-[#F6C700] text-[#041E42] font-bold shrink-0"
-                    >
-                      Validar
-                    </button>
-                  ) : (
-                    <button
-                      type="button"
-                      onClick={() => setShowEditCustomerData((v) => !v)}
-                      className="text-xs font-bold text-[#041E42] underline shrink-0"
-                    >
-                      {showEditCustomerData ? 'Listo' : 'Cambiar'}
-                    </button>
-                  )}
-                </div>
-                {(!isDocValid || clienteTelefono.trim().length < 6 || showEditCustomerData) && (
-                  <>
-                    <input
-                      type="text"
-                      required
-                      value={clienteNombre}
-                      onChange={(e) => setClienteNombre(e.target.value)}
-                      placeholder="Nombre completo del pasajero"
-                      className="w-full min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] bg-white text-sm text-[#041E42]"
-                    />
-                    <input
-                      type="tel"
-                      required
-                      value={clienteTelefono}
-                      onChange={(e) => setClienteTelefono(e.target.value)}
-                      placeholder="WhatsApp (+51...)"
-                      className="w-full min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] bg-white text-sm text-[#041E42]"
-                    />
-                  </>
-                )}
+
+                <PassengersManifestSection
+                  passengers={seatPassengers}
+                  onChange={setSeatPassengers}
+                  customerDoc={sharedCustomerDoc || customerDoc}
+                  onRequestIdentityGate={onRequestIdentityGate}
+                  title="Pasajeros por Asiento"
+                  itemNoun="Asiento"
+                />
+
                 <button
                   type="submit"
-                  disabled={!selectedSeatNum || !isDocValid}
+                  disabled={selectedSeatNums.length === 0}
                   onClick={() => {
                     if (!selectedSeatRoute) setSelectedSeatRoute(activeRoute);
                   }}
                   className="w-full min-h-[50px] rounded-xl bg-[#F6C700] hover:bg-[#E4B800] border border-[#D9B000] text-[#041E42] text-xs font-extrabold uppercase tracking-wider chuspa-tactile-btn disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  {!isDocValid
-                    ? 'Valida DNI/RUC del titular para apartar'
-                    : 'Apartar Butaca con PIN de Garantía'}
+                  {selectedSeatNums.length === 0
+                    ? 'Elige 1 o más asientos en la cabina'
+                    : `Apartar ${selectedSeatNums.length} Butaca(s) con PIN`}
                 </button>
               </form>
             </div>
@@ -3847,185 +3956,30 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 </div>
               )}
 
-              {/* Datos del Titular: si ya ingresó con documento + WhatsApp al entrar, NO se vuelven a pedir */}
-              {isDocValid && docVerificado && clienteTelefono.trim().length >= 6 && !showEditCustomerData ? (
-                <div className="rounded-2xl border border-[#16A34A]/40 bg-[#16A34A]/10 p-3.5 flex items-start justify-between gap-3">
-                  <div className="space-y-0.5 text-xs">
-                    <p className="font-bold text-[#15803D] dark:text-[#4ADE80] flex items-center gap-1.5">
-                      <BadgeCheck className="w-4 h-4 shrink-0" />
-                      <span>
-                        Titular registrado al ingreso ·{' '}
-                        {selectedOption.tipo === 'TAXI'
-                          ? 'Identidad de Pasajero'
-                          : docVerificado.tipo === 'RUC'
-                          ? 'Factura Electrónica'
-                          : 'Boleta Electrónica'}
-                      </span>
-                    </p>
-                    <p className="font-semibold text-[#041E42] dark:text-[#F5F2E9]">
-                      {clienteNombre || docVerificado.nombre_completo}
-                    </p>
-                    <p className="font-mono-tabular text-[11px] text-[#4F5B69] dark:text-[#B8B2A4]">
-                      {docVerificado.tipo}: {docVerificado.numero} · WhatsApp: {clienteTelefono}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowEditCustomerData(true)}
-                    className="text-[11px] font-bold text-[#2563EB] dark:text-[#06B6D4] underline shrink-0"
-                  >
-                    Cambiar datos
-                  </button>
-                </div>
-              ) : (
-                <>
-                  <div
-                    className={`rounded-2xl border p-3.5 space-y-2.5 ${
-                      isDocValid
-                        ? 'border-emerald-500/40 bg-emerald-500/8'
-                        : 'border-amber-500/45 bg-amber-500/10'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] uppercase tracking-wider font-bold text-[#1E40AF] dark:text-[#06B6D4]">
-                        {selectedOption.tipo === 'TAXI'
-                          ? 'Identidad del Pasajero * (Sin facturación electrónica)'
-                          : 'DNI (8), RUC (11) o Extranjero *'}
-                      </span>
-                      <div className="flex items-center gap-2">
-                        {isDocValid && docVerificado ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
-                            <BadgeCheck className="w-3.5 h-3.5" /> {docVerificado.tipo}{' '}
-                            {selectedOption.tipo === 'TAXI'
-                              ? 'Verificado'
-                              : `· ${
-                                  docVerificado.tipo === 'RUC'
-                                    ? 'Factura Electrónica'
-                                    : 'Boleta Electrónica'
-                                }`}
-                          </span>
-                        ) : (
-                          <span className="text-[10px] font-bold text-amber-700 dark:text-amber-300">
-                            Obligatorio
-                          </span>
-                        )}
-                        {showEditCustomerData && (
-                          <button
-                            type="button"
-                            onClick={() => setShowEditCustomerData(false)}
-                            className="text-[10px] font-bold text-[#2563EB] dark:text-[#06B6D4] underline"
-                          >
-                            Ocultar
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <select
-                        value={docTipo}
-                        onChange={(e) => {
-                          setDocTipo(e.target.value as 'DNI' | 'RUC' | 'EXTRANJERO');
-                          setDocVerificado(null);
-                          setDocLookupError(null);
-                        }}
-                        className="min-h-[40px] px-2.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] text-xs font-semibold"
-                      >
-                        <option value="DNI">DNI (8)</option>
-                        <option value="RUC">RUC (11)</option>
-                        <option value="EXTRANJERO">Extranjero</option>
-                      </select>
-                      <input
-                        type="text"
-                        required
-                        inputMode={docTipo === 'EXTRANJERO' ? 'text' : 'numeric'}
-                        maxLength={docTipo === 'DNI' ? 8 : docTipo === 'RUC' ? 11 : 20}
-                        value={docNumero}
-                        onChange={(e) => {
-                          if (docTipo === 'EXTRANJERO') {
-                            setDocNumero(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''));
-                          } else {
-                            const digits = e.target.value.replace(/\D/g, '');
-                            setDocNumero(digits);
-                            if (digits.length > 8 && docTipo !== 'RUC') setDocTipo('RUC');
-                          }
-                          setDocVerificado(null);
-                          setDocLookupError(null);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            void handleVerifyCustomerDoc();
-                          }
-                        }}
-                        placeholder={
-                          docTipo === 'DNI'
-                            ? 'Ej: 44556677'
-                            : docTipo === 'RUC'
-                            ? 'Ej: 20601234565'
-                            : 'Pasaporte / CE'
-                        }
-                        className="flex-1 min-h-[40px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-white dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] text-xs font-mono-tabular placeholder:text-[#7B8694]"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => void handleVerifyCustomerDoc()}
-                        disabled={docLookupLoading}
-                        className="min-h-[40px] px-3 rounded-xl bg-[#1D56F0] hover:bg-[#1647CC] text-white text-xs font-bold whitespace-nowrap"
-                      >
-                        {docLookupLoading ? 'Validando...' : 'Validar'}
-                      </button>
-                    </div>
-                    {selectedOption.tipo !== 'TAXI' && docTipo === 'RUC' && (
-                      <input
-                        type="text"
-                        value={clienteDireccionFiscal}
-                        onChange={(e) => setClienteDireccionFiscal(e.target.value)}
-                        placeholder="Dirección fiscal SUNAT (se completa automáticamente)"
-                        className="w-full min-h-[38px] px-3 rounded-xl border border-[#D5CBB8] dark:border-white/15 bg-white dark:bg-[#141E16] text-xs"
-                      />
-                    )}
-                    {docLookupError && <p className="text-[11px] text-[#C81E5B]">{docLookupError}</p>}
-                  </div>
+              <PassengersManifestSection
+                passengers={optionPassengers}
+                onChange={setOptionPassengers}
+                customerDoc={sharedCustomerDoc || customerDoc}
+                onRequestIdentityGate={onRequestIdentityGate}
+                title={
+                  selectedOption.tipo === 'TAXI'
+                    ? 'Pasajeros del Viaje'
+                    : 'Titular y Beneficiarios (Pax 1 automático)'
+                }
+                itemNoun={selectedOption.tipo === 'TAXI' ? 'Pasajero' : 'Pax'}
+                allowAddRemove
+                maxExtra={12}
+                minCount={1}
+              />
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                    <div>
-                      <label className="block text-xs text-[#4F5B69] dark:text-[#B9C4BA] mb-1">
-                        {docTipo === 'RUC' ? 'Razón Social' : 'Nombre completo'}
-                      </label>
-                      <div className="relative flex items-center">
-                        <input
-                          type="text"
-                          required
-                          value={clienteNombre}
-                          onChange={(e) => setClienteNombre(e.target.value)}
-                          placeholder="Camila Mendoza"
-                          className="w-full min-h-[44px] pl-4 pr-10 rounded-xl border border-[#D5CBB8] dark:border-white/15 bg-[#FAF7F0] dark:bg-[#0E150F] text-sm"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => handleVoiceCapture((txt) => setClienteNombre(txt))}
-                          aria-label="Dictar nombre por voz"
-                          className="absolute right-2 w-7 h-7 rounded-lg flex items-center justify-center text-[#4F5B69] hover:text-[#1D56F0]"
-                        >
-                          <Mic className="w-3.5 h-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                    <div>
-                      <label className="block text-xs text-[#4F5B69] dark:text-[#B9C4BA] mb-1">
-                        WhatsApp (recibirás tu PIN)
-                      </label>
-                      <input
-                        type="tel"
-                        required
-                        value={clienteTelefono}
-                        onChange={(e) => setClienteTelefono(e.target.value)}
-                        placeholder="+51984123456"
-                        className="w-full min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] dark:border-white/15 bg-[#FAF7F0] dark:bg-[#0E150F] text-sm"
-                      />
-                    </div>
-                  </div>
-                </>
+              {selectedOption.tipo !== 'TAXI' && optionPassengers[0]?.docTipo === 'RUC' && (
+                <input
+                  type="text"
+                  value={clienteDireccionFiscal}
+                  onChange={(e) => setClienteDireccionFiscal(e.target.value)}
+                  placeholder="Dirección fiscal SUNAT (se completa automáticamente)"
+                  className="w-full min-h-[40px] px-3 rounded-xl border border-[#D5CBB8] dark:border-white/15 bg-white dark:bg-[#141E16] text-xs text-[#041E42] dark:text-[#F5F2E9]"
+                />
               )}
 
               <div className="space-y-2.5">
@@ -4098,14 +4052,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 </button>
                 <button
                   type="submit"
-                  disabled={submittingOrder || docLookupLoading || !isDocValid}
+                  disabled={submittingOrder || docLookupLoading}
                   className="flex-1 min-h-[48px] rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white text-sm font-semibold hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed sf-arcade-btn"
                 >
-                  {submittingOrder
-                    ? 'Enviando...'
-                    : !isDocValid
-                    ? 'Valida DNI/RUC'
-                    : 'Confirmar'}
+                  {submittingOrder ? 'Enviando...' : 'Confirmar'}
                 </button>
               </div>
             </form>

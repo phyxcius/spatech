@@ -56,6 +56,13 @@ import {
   YapePlinTransferCheckoutBox,
   type NegocioPagoInfo,
 } from './YapePlinTransferCheckoutBox.tsx';
+import {
+  PassengersManifestSection,
+  syncPassengersWithLabels,
+  toApiPassengersPayload,
+  validatePassengersManifest,
+  type PassengerEntry,
+} from './PassengersManifestSection.tsx';
 
 export interface TravelCompositorCuscoProps {
   directorio: DirectorioNegocio[];
@@ -198,6 +205,21 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
   const mapContainerRef = useRef<HTMLDivElement>(null);
   const leafletMapRef = useRef<L.Map | null>(null);
   const leafletLayerRef = useRef<L.LayerGroup | null>(null);
+  const [tcPassengers, setTcPassengers] = useState<PassengerEntry[]>(() =>
+    syncPassengersWithLabels([], ['Adulto 1 (Titular)', 'Adulto 2'], customerDoc, customerDoc?.nombre || '', customerDoc?.whatsapp || '')
+  );
+
+  useEffect(() => {
+    const labels = [
+      ...Array.from({ length: Math.max(1, adults) }, (_, i) =>
+        i === 0 ? 'Adulto 1 (Titular)' : `Adulto ${i + 1}`
+      ),
+      ...Array.from({ length: children }, (_, i) => `Niño ${i + 1}`),
+    ];
+    setTcPassengers((prev) =>
+      syncPassengersWithLabels(prev, labels, customerDoc, clienteNombre, clienteTelefono)
+    );
+  }, [adults, children, customerDoc]);
 
   // Sincronizar con servidor /api/public/travel-compositor/ideas + directorio vivo
   useEffect(() => {
@@ -648,26 +670,41 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
     e.preventDefault();
     setCheckoutError(null);
 
+    const manifestError = validatePassengersManifest(tcPassengers);
+    if (manifestError) {
+      setCheckoutError(manifestError);
+      return;
+    }
+
+    const pax1 = tcPassengers[0];
+    const effectiveNombre = (pax1?.nombre || clienteNombre).trim();
+    const effectiveTel = (pax1?.telefono || clienteTelefono).trim();
+    const effectiveDocTipo = pax1?.docTipo || docTipo;
+    const effectiveDocNum = (pax1?.docNumero || docNumero || '').trim();
+
     let activeDoc = docVerificado && (docVerificado.valid || docVerificado.validado) ? docVerificado : null;
-    if (!activeDoc) {
-      const clean = docTipo === 'EXTRANJERO' ? docNumero.trim().toUpperCase() : docNumero.replace(/\D/g, '');
-      if (docTipo === 'EXTRANJERO' && isValidForeignDoc(clean)) {
+    if (!activeDoc || (effectiveDocNum && activeDoc.numero !== effectiveDocNum)) {
+      const clean =
+        effectiveDocTipo === 'EXTRANJERO'
+          ? effectiveDocNum.toUpperCase()
+          : effectiveDocNum.replace(/\D/g, '');
+      if (effectiveDocTipo === 'EXTRANJERO' && isValidForeignDoc(clean)) {
         activeDoc = await handleVerifyDoc('EXTRANJERO', clean);
       } else if (clean.length === 8 || clean.length === 11) {
         activeDoc = await handleVerifyDoc(clean.length === 11 ? 'RUC' : 'DNI', clean);
       }
     }
     if (!activeDoc || !(activeDoc.valid || activeDoc.validado)) {
-      setCheckoutError('Valida tu DNI (8 dígitos), RUC (11 dígitos) o Pasaporte para continuar.');
+      setCheckoutError('Valida tu DNI (8 dígitos), RUC (11 dígitos) o Pasaporte de Pax 1 para continuar.');
       return;
     }
 
-    if (clienteNombre.trim().length < 2) {
-      setCheckoutError('Ingresa el nombre completo del viajero titular.');
+    if (effectiveNombre.length < 2) {
+      setCheckoutError('Ingresa el nombre completo de Pax 1 (viajero titular).');
       return;
     }
-    if (clienteTelefono.trim().length < 6) {
-      setCheckoutError('Ingresa tu número de WhatsApp para recibir los vouchers.');
+    if (effectiveTel.length < 6) {
+      setCheckoutError('Ingresa el número de WhatsApp de Pax 1 para recibir los vouchers.');
       return;
     }
 
@@ -697,6 +734,8 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
       setCheckoutError('Confirma los datos de transferencia bancaria antes de reservar.');
       return;
     }
+
+    const pasajerosPayload = toApiPassengersPayload(tcPassengers);
 
     setSubmitting(true);
     try {
@@ -733,12 +772,13 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
           pago_telefono: metodoPago === 'Yape' || metodoPago === 'Plin' ? cleanPayPhone : undefined,
           pago_codigo_aprobacion:
             metodoPago === 'Yape' || metodoPago === 'Plin' ? cleanPayCode : undefined,
-          cliente_nombre: clienteNombre.trim() || activeDoc.nombre_completo,
-          cliente_telefono: clienteTelefono.trim(),
+          cliente_nombre: effectiveNombre || activeDoc.nombre_completo,
+          cliente_telefono: effectiveTel,
           cliente_documento_tipo: activeDoc.tipo,
           cliente_documento_numero: activeDoc.numero,
           cliente_documento_verificado: true,
           cliente_direccion_fiscal: (clienteDireccionFiscal || activeDoc.direccion || '').trim() || undefined,
+          pasajeros: pasajerosPayload,
         },
       });
 
@@ -1883,83 +1923,22 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
               </span>
             </div>
 
-            {/* Verificación DNI / RUC / Extranjero */}
-            <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/20 bg-white dark:bg-[#18241A] p-4 space-y-2.5">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-extrabold text-[#041E42] dark:text-[#F5F2E9] flex items-center gap-1.5">
-                  <ShieldCheck className="w-4 h-4 text-[#15803D] dark:text-[#4ADE80]" />
-                  <span>Documento del titular (Boleta / Factura)</span>
-                </span>
-                <div className="inline-flex rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] p-0.5 text-[11px] font-bold">
-                  {(['DNI', 'RUC', 'EXTRANJERO'] as const).map((dt) => (
-                    <button
-                      key={dt}
-                      type="button"
-                      onClick={() => {
-                        setDocTipo(dt);
-                        setDocVerificado(null);
-                      }}
-                      className={`px-2.5 py-1 rounded-lg ${
-                        docTipo === dt ? 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white' : 'text-[#4F5B69] dark:text-[#D5CBB8]'
-                      }`}
-                    >
-                      {dt}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  value={docNumero}
-                  onChange={(e) => {
-                    setDocNumero(e.target.value);
-                    setDocVerificado(null);
-                  }}
-                  placeholder={
-                    docTipo === 'DNI'
-                      ? 'DNI 8 dígitos'
-                      : docTipo === 'RUC'
-                      ? 'RUC 11 dígitos'
-                      : 'Pasaporte o CE'
-                  }
-                  className="flex-1 min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
-                />
-                <button
-                  type="button"
-                  disabled={docLoading}
-                  onClick={() => void handleVerifyDoc()}
-                  className="min-h-[42px] px-4 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-white text-xs font-bold"
-                >
-                  {docLoading ? '...' : 'Validar'}
-                </button>
-              </div>
-
-              {docVerificado && (
-                <p className="text-[11px] text-[#15803D] dark:text-[#4ADE80] font-bold">
-                  ✓ Verificado ({docVerificado.fuente || docVerificado.source}): {docVerificado.nombre_completo}
-                </p>
-              )}
-              {docError && <p className="text-[11px] text-[#E11D48] dark:text-[#FB7185] font-semibold">{docError}</p>}
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
-                <input
-                  type="text"
-                  value={clienteNombre}
-                  onChange={(e) => setClienteNombre(e.target.value)}
-                  placeholder="Nombre completo del viajero"
-                  className="min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-xs text-[#041E42] dark:text-[#F5F2E9]"
-                />
-                <input
-                  type="tel"
-                  value={clienteTelefono}
-                  onChange={(e) => setClienteTelefono(e.target.value)}
-                  placeholder="WhatsApp (ej: +51984000111)"
-                  className="min-h-[42px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-xs font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]"
-                />
-              </div>
-            </div>
+            <PassengersManifestSection
+              passengers={tcPassengers}
+              onChange={setTcPassengers}
+              customerDoc={customerDoc}
+              title="Viajeros del Paquete (Pax 1 automático)"
+              itemNoun="Viajero"
+            />
+            {tcPassengers[0]?.docTipo === 'RUC' && (
+              <input
+                type="text"
+                value={clienteDireccionFiscal}
+                onChange={(e) => setClienteDireccionFiscal(e.target.value)}
+                placeholder="Dirección fiscal SUNAT (para factura)"
+                className="w-full min-h-[40px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#0E150F] text-xs text-[#041E42] dark:text-[#F5F2E9]"
+              />
+            )}
 
             {/* Selector de método de pago: TAPP, Plin, Yape, Tarjeta, Efectivo */}
             <div className="space-y-2.5">

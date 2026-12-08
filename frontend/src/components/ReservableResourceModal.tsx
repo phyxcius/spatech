@@ -60,6 +60,13 @@ import {
   YapePlinTransferCheckoutBox,
   type NegocioPagoInfo,
 } from './YapePlinTransferCheckoutBox.tsx';
+import {
+  PassengersManifestSection,
+  syncPassengersWithLabels,
+  toApiPassengersPayload,
+  validatePassengersManifest,
+  type PassengerEntry,
+} from './PassengersManifestSection.tsx';
 
 export interface ReservableResourceModalProps {
   unit: ReservableUnit | null;
@@ -99,16 +106,21 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [fullVehicleMode, setFullVehicleMode] = useState(false);
   const [nights, setNights] = useState(1);
-  const [guests, setGuests] = useState(2);
+  const [guests, setGuests] = useState(1);
 
   // Booking.com hotel catalog state
   const [roomFilter, setRoomFilter] = useState<RoomTypeFilter>(initialRoomFilter);
   const [inspectedRoomId, setInspectedRoomId] = useState<string | null>(null);
   const [photoIndex, setPhotoIndex] = useState(0);
 
-  const [clienteNombre, setClienteNombre] = useState(customerDoc?.nombre || defaultName || '');
-  const [clienteTelefono, setClienteTelefono] = useState(
-    customerDoc?.whatsapp || defaultPhone || ''
+  const [passengers, setPassengers] = useState<PassengerEntry[]>(() =>
+    syncPassengersWithLabels(
+      [],
+      ['Titular Principal'],
+      customerDoc,
+      defaultName,
+      defaultPhone
+    )
   );
   const [metodoPago, setMetodoPago] = useState<MetodoPago>('Yape');
   const [pagoPhone, setPagoPhone] = useState('');
@@ -125,6 +137,7 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
     labels: string[];
     totalSoles: number;
     pedido: PedidoPublico;
+    pasajeros: PassengerEntry[];
   } | null>(null);
 
   const triggerFlyOutClose = (dir: 'out-left' | 'out-right', afterCb: () => void) => {
@@ -140,7 +153,7 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
     setRoomFilter(initialRoomFilter);
     setFullVehicleMode(false);
     setNights(1);
-    setGuests(2);
+    setGuests(1);
     setErrorMsg(null);
     setConfirmedReceipt(null);
     setClosingAnim('idle');
@@ -168,19 +181,72 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
     }
   }, [unit?.id, initialRoomFilter, preselectedRoomId]);
 
+  const paxLabels = useMemo(() => {
+    if (!unit) return ['Titular Principal'];
+    const veh = unit.type === 'sprinter' || unit.type === 'van' || unit.type === 'bus';
+    if (veh) {
+      if (fullVehicleMode) {
+        return ['Titular (Vehículo Completo)'];
+      }
+      if (selectedIds.length > 0) {
+        const seatList = unit.seats || [];
+        return selectedIds.map((id) => {
+          const found = seatList.find((s) => s.id === id);
+          const num = found?.seatNumber || id.replace('seat-', '');
+          return `Asiento #${num}`;
+        });
+      }
+      return ['Titular Principal'];
+    }
+    if (unit.type === 'hotel') {
+      const count = Math.max(1, guests, selectedIds.length);
+      return Array.from({ length: count }, (_, i) =>
+        i === 0 ? 'Huésped Titular' : `Huésped ${i + 1}`
+      );
+    }
+    return Array.from({ length: Math.max(1, guests) }, (_, i) =>
+      i === 0 ? 'Participante Titular' : `Participante ${i + 1}`
+    );
+  }, [unit?.id, unit?.type, unit?.seats, fullVehicleMode, selectedIds, guests]);
+
+  const paxLabelsKey = paxLabels.join('|');
   useEffect(() => {
-    if (customerDoc?.nombre) setClienteNombre(customerDoc.nombre);
-    const rawPhone = customerDoc?.whatsapp || defaultPhone || '';
+    setPassengers((prev) => {
+      if (fullVehicleMode && prev.length > 1) {
+        return syncPassengersWithLabels(
+          prev,
+          prev.map((_, idx) => (idx === 0 ? 'Titular (Vehículo Completo)' : `Pasajero ${idx + 1}`)),
+          customerDoc,
+          defaultName,
+          defaultPhone
+        );
+      }
+      return syncPassengersWithLabels(prev, paxLabels, customerDoc, defaultName, defaultPhone);
+    });
+  }, [
+    unit?.id,
+    paxLabelsKey,
+    fullVehicleMode,
+    customerDoc?.nombre,
+    customerDoc?.numero,
+    customerDoc?.tipo,
+    customerDoc?.whatsapp,
+    customerDoc?.verificado,
+    defaultName,
+    defaultPhone,
+  ]);
+
+  useEffect(() => {
+    const rawPhone = customerDoc?.whatsapp || passengers[0]?.telefono || defaultPhone || '';
     if (rawPhone) {
-      setClienteTelefono(rawPhone);
       const digits = rawPhone.replace(/\D/g, '');
       const localNine = digits.length >= 9 ? digits.slice(-9) : '';
       if (/^9\d{8}$/.test(localNine)) {
-        setPagoPhone(localNine);
+        setPagoPhone((prev) => prev || localNine);
         setPayerTappId((prev) => prev || localNine);
       }
     }
-  }, [customerDoc?.nombre, customerDoc?.whatsapp, defaultPhone]);
+  }, [customerDoc?.whatsapp, defaultPhone, passengers]);
 
   const negocioPagoConfig = useMemo<NegocioPagoInfo | null>(() => {
     if (!unit) return null;
@@ -291,6 +357,10 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
     if (!unit) return;
     setErrorMsg(null);
 
+    const pax1 = passengers[0];
+    const clienteNombre = (pax1?.nombre || customerDoc?.nombre || defaultName || '').trim();
+    const clienteTelefono = (pax1?.telefono || customerDoc?.whatsapp || defaultPhone || '').trim();
+
     if (!isDocValid || !customerDoc) {
       setErrorMsg('Valida tu DNI, RUC o Pasaporte antes de confirmar la reserva.');
       onRequestIdentityGate?.();
@@ -306,12 +376,17 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
       );
       return;
     }
-    if (clienteNombre.trim().length < 2) {
-      setErrorMsg('Ingresa el nombre del titular de la reserva.');
+    const manifestError = validatePassengersManifest(passengers, { requireExtraDocs: true });
+    if (manifestError) {
+      setErrorMsg(manifestError);
       return;
     }
-    if (clienteTelefono.trim().length < 6) {
-      setErrorMsg('Ingresa un número WhatsApp válido.');
+    if (clienteNombre.length < 2) {
+      setErrorMsg('Ingresa el nombre del titular de la reserva (Pax 1).');
+      return;
+    }
+    if (clienteTelefono.length < 6) {
+      setErrorMsg('Ingresa un número WhatsApp válido en Pax 1.');
       return;
     }
     if (metodoPago === 'Yape' || metodoPago === 'Plin') {
@@ -357,12 +432,13 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
           metodo_pago: metodoPago,
           pago_telefono: pagoPhone.trim() || undefined,
           pago_codigo_aprobacion: pagoCode.trim() || undefined,
-          cliente_nombre: clienteNombre.trim(),
-          cliente_telefono: clienteTelefono.trim(),
-          cliente_documento_tipo: customerDoc.tipo,
-          cliente_documento_numero: customerDoc.numero,
+          cliente_nombre: clienteNombre,
+          cliente_telefono: clienteTelefono,
+          cliente_documento_tipo: pax1?.docTipo || customerDoc.tipo,
+          cliente_documento_numero: pax1?.docNumero || customerDoc.numero,
           cliente_documento_verificado: true,
           cliente_direccion_fiscal: customerDoc.direccionFiscal || undefined,
+          pasajeros: toApiPassengersPayload(passengers),
         },
       });
 
@@ -373,6 +449,7 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
         labels: res.reserved_labels || [],
         totalSoles: (res.pedido.monto_centavos || 0) / 100,
         pedido: res.pedido,
+        pasajeros: [...passengers],
       });
 
       emitCenterNotification({
@@ -380,7 +457,7 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
         sender: unit.businessName || unit.name,
         title: `Reserva Confirmada · ${res.pedido.codigo}`,
         subtitle: `${unit.name} · PIN ${res.cliente_pin}`,
-        detail: `${(res.reserved_labels || []).join(', ')} (${dateLabel}) · ${formatSoles(
+        detail: `${(res.reserved_labels || []).join(', ')} (${dateLabel}) · ${passengers.length} pax · ${formatSoles(
           res.pedido.monto_centavos
         )}`,
         tone: 'success',
@@ -561,25 +638,47 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
               </div>
             </div>
 
-            <div className="flex items-center gap-2 bg-white dark:bg-[#141E16] border border-[#D5CBB8] dark:border-white/15 rounded-xl px-2.5 py-1">
-              <span className="text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]">Noches:</span>
-              <button
-                type="button"
-                onClick={() => setNights((n) => Math.max(1, n - 1))}
-                className="w-8 h-8 rounded-lg bg-[#FAF7F0] dark:bg-[#1F2D21] flex items-center justify-center"
-                aria-label="Menos noches"
-              >
-                <Minus className="w-3.5 h-3.5" />
-              </button>
-              <span className="font-mono-tabular text-sm font-black w-5 text-center">{nights}</span>
-              <button
-                type="button"
-                onClick={() => setNights((n) => Math.min(14, n + 1))}
-                className="w-8 h-8 rounded-lg bg-[#FAF7F0] dark:bg-[#1F2D21] flex items-center justify-center"
-                aria-label="Más noches"
-              >
-                <Plus className="w-3.5 h-3.5" />
-              </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <div className="flex items-center gap-1.5 bg-white dark:bg-[#141E16] border border-[#D5CBB8] dark:border-white/15 rounded-xl px-2.5 py-1">
+                <span className="text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]">Noches:</span>
+                <button
+                  type="button"
+                  onClick={() => setNights((n) => Math.max(1, n - 1))}
+                  className="w-8 h-8 rounded-lg bg-[#FAF7F0] dark:bg-[#1F2D21] flex items-center justify-center"
+                  aria-label="Menos noches"
+                >
+                  <Minus className="w-3.5 h-3.5" />
+                </button>
+                <span className="font-mono-tabular text-sm font-black w-5 text-center">{nights}</span>
+                <button
+                  type="button"
+                  onClick={() => setNights((n) => Math.min(14, n + 1))}
+                  className="w-8 h-8 rounded-lg bg-[#FAF7F0] dark:bg-[#1F2D21] flex items-center justify-center"
+                  aria-label="Más noches"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div className="flex items-center gap-1.5 bg-white dark:bg-[#141E16] border border-[#D5CBB8] dark:border-white/15 rounded-xl px-2.5 py-1">
+                <span className="text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]">Huésp.:</span>
+                <button
+                  type="button"
+                  onClick={() => setGuests((g) => Math.max(1, g - 1))}
+                  className="w-8 h-8 rounded-lg bg-[#FAF7F0] dark:bg-[#1F2D21] flex items-center justify-center"
+                  aria-label="Menos huéspedes"
+                >
+                  <Minus className="w-3.5 h-3.5" />
+                </button>
+                <span className="font-mono-tabular text-sm font-black w-5 text-center">{guests}</span>
+                <button
+                  type="button"
+                  onClick={() => setGuests((g) => Math.min(10, g + 1))}
+                  className="w-8 h-8 rounded-lg bg-[#FAF7F0] dark:bg-[#1F2D21] flex items-center justify-center"
+                  aria-label="Más huéspedes"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           </div>
 
@@ -1070,6 +1169,20 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
             <p className="font-mono-tabular text-sm font-black text-[#041E42] dark:text-[#F5F2E9]">
               Total registrado: S/ {confirmedReceipt.totalSoles.toFixed(2)} ({metodoPago})
             </p>
+            {confirmedReceipt.pasajeros.length > 0 && (
+              <div className="max-w-md mx-auto rounded-2xl border border-emerald-300/70 bg-white/85 dark:bg-[#141E16] p-3 text-left space-y-1">
+                <p className="text-[10px] font-extrabold uppercase tracking-wider text-[#15803D] dark:text-[#4ADE80]">
+                  Manifiesto Registrado ({confirmedReceipt.pasajeros.length} pax)
+                </p>
+                {confirmedReceipt.pasajeros.map((p) => (
+                  <p key={`rcp-pax-${p.index}`} className="text-xs text-[#041E42] dark:text-[#F5F2E9]">
+                    <span className="font-bold">Pax {p.index}</span>
+                    {p.seatOrSlotLabel ? ` (${p.seatOrSlotLabel})` : ''}: {p.nombre} ·{' '}
+                    <span className="font-mono-tabular">{p.docTipo} {p.docNumero}</span>
+                  </p>
+                ))}
+              </div>
+            )}
             <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
               <button
                 type="button"
@@ -1130,50 +1243,23 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
                 </div>
               </div>
 
-              <div
-                className={`rounded-2xl border p-3 text-xs flex items-center justify-between gap-2 ${
-                  isDocValid && customerDoc
-                    ? 'border-emerald-300 bg-emerald-50 dark:bg-emerald-950/35 text-[#15803D] dark:text-[#4ADE80]'
-                    : 'border-[#C8AE5E] bg-[#FFFDF2] dark:bg-[#1F2D21] text-[#8C7330] dark:text-[#F6C700]'
-                }`}
-              >
-                <div className="flex items-center gap-2 min-w-0">
-                  <BadgeCheck className="w-4 h-4 shrink-0" />
-                  <span className="font-semibold truncate">
-                    {isDocValid && customerDoc
-                      ? `${customerDoc.nombre} · ${customerDoc.tipo} ${customerDoc.numero}`
-                      : 'Obligatorio: valida DNI, RUC o Pasaporte'}
-                  </span>
-                </div>
-                {!isDocValid && (
-                  <button
-                    type="button"
-                    onClick={() => onRequestIdentityGate?.()}
-                    className="min-h-[34px] px-3 rounded-lg bg-[#F6C700] text-[#041E42] font-extrabold shrink-0"
-                  >
-                    Validar
-                  </button>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                <input
-                  type="text"
-                  required
-                  value={clienteNombre}
-                  onChange={(e) => setClienteNombre(e.target.value)}
-                  placeholder="Nombre del titular"
-                  className="glass-input min-h-[44px] px-3.5 rounded-xl text-xs"
-                />
-                <input
-                  type="tel"
-                  required
-                  value={clienteTelefono}
-                  onChange={(e) => setClienteTelefono(e.target.value)}
-                  placeholder="WhatsApp (+51...)"
-                  className="glass-input min-h-[44px] px-3.5 rounded-xl text-xs"
-                />
-              </div>
+              <PassengersManifestSection
+                passengers={passengers}
+                onChange={setPassengers}
+                customerDoc={customerDoc}
+                onRequestIdentityGate={onRequestIdentityGate}
+                title={
+                  isVehicle
+                    ? 'Pasajeros por Asiento'
+                    : unit.type === 'hotel'
+                    ? 'Registro de Huéspedes'
+                    : 'Participantes del Servicio'
+                }
+                itemNoun={isVehicle ? 'Pasajero' : unit.type === 'hotel' ? 'Huésped' : 'Participante'}
+                allowAddRemove={fullVehicleMode}
+                maxExtra={unit.capacity || 15}
+                compact
+              />
 
               <div className="space-y-2">
                 <span className="text-[11px] uppercase tracking-wider font-bold text-[#8C7330] dark:text-[#C8AE5E]">

@@ -42,6 +42,13 @@ import {
   YapePlinTransferCheckoutBox,
   type NegocioPagoInfo,
 } from './YapePlinTransferCheckoutBox.tsx';
+import {
+  PassengersManifestSection,
+  syncPassengersWithLabels,
+  toApiPassengersPayload,
+  validatePassengersManifest,
+  type PassengerEntry,
+} from './PassengersManifestSection.tsx';
 
 interface TaxiInDriveFlowProps {
   userLat: number;
@@ -211,6 +218,9 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [osrmRoute, setOsrmRoute] = useState<{ km: number; etaMin: number } | null>(null);
+  const [taxiPassengers, setTaxiPassengers] = useState<PassengerEntry[]>(() =>
+    syncPassengersWithLabels([], ['Pasajero Titular'], customerDoc, customerDoc?.nombre || '', customerDoc?.whatsapp || '')
+  );
   const isDocValid = Boolean(docVerificado && (docVerificado.valid || docVerificado.validado));
 
   useEffect(() => {
@@ -242,6 +252,16 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
     customerDoc?.nombre,
     customerDoc?.whatsapp,
   ]);
+
+  useEffect(() => {
+    setTaxiPassengers((prev) => {
+      const labels =
+        prev.length > 1
+          ? ['Pasajero Titular', ...prev.slice(1).map((_, i) => `Pasajero ${i + 2}`)]
+          : ['Pasajero Titular'];
+      return syncPassengersWithLabels(prev, labels, customerDoc, clienteNombre, clienteTelefono);
+    });
+  }, [customerDoc, confirmDriver?.driver.unidad_id]);
 
   useEffect(() => {
     setPendingTaxiOrder(null);
@@ -462,21 +482,35 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
     if (!confirmDriver) return;
     setErrorMsg(null);
 
-    const cleanDoc =
-      docTipo === 'EXTRANJERO' ? docNumero.trim().toUpperCase() : docNumero.replace(/\D/g, '');
-    let activeVerif = docVerificado;
-    let activeNombre = clienteNombre.trim();
+    const manifestError = validatePassengersManifest(taxiPassengers);
+    if (manifestError) {
+      setErrorMsg(manifestError);
+      return;
+    }
 
-    if (!activeVerif || !(activeVerif.valid || activeVerif.validado)) {
+    const pax1 = taxiPassengers[0];
+    const effectiveDocTipo = pax1?.docTipo || docTipo;
+    const rawDoc = (pax1?.docNumero || docNumero || '').trim();
+    const cleanDoc =
+      effectiveDocTipo === 'EXTRANJERO' ? rawDoc.toUpperCase() : rawDoc.replace(/\D/g, '');
+    let activeVerif = docVerificado;
+    let activeNombre = (pax1?.nombre || clienteNombre).trim();
+    const effectiveTel = (pax1?.telefono || clienteTelefono).trim();
+
+    if (
+      !activeVerif ||
+      !(activeVerif.valid || activeVerif.validado) ||
+      (cleanDoc && activeVerif.numero !== cleanDoc)
+    ) {
       if (!cleanDoc) {
-        setErrorMsg('Es obligatorio validar el DNI, RUC o Pasaporte/CE del pasajero para pedir un taxi.');
+        setErrorMsg('Es obligatorio validar el DNI, RUC o Pasaporte/CE de Pax 1 para pedir un taxi.');
         return;
       }
       setDocLookupLoading(true);
       try {
         const res = await apiFetch<PeruDocumentLookupResult>(
-          `/api/public/consulta-documento?tipo=${docTipo}&numero=${encodeURIComponent(cleanDoc)}${
-            docTipo === 'EXTRANJERO' && activeNombre
+          `/api/public/consulta-documento?tipo=${effectiveDocTipo}&numero=${encodeURIComponent(cleanDoc)}${
+            effectiveDocTipo === 'EXTRANJERO' && activeNombre
               ? `&nombre=${encodeURIComponent(activeNombre)}`
               : ''
           }`
@@ -492,6 +526,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
           numero: res.numero,
           nombre: activeNombre || res.nombre_completo,
           direccionFiscal: res.direccion,
+          whatsapp: effectiveTel || undefined,
           verificado: true,
           fuente: res.fuente || res.source,
         });
@@ -501,6 +536,11 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
         return;
       }
       setDocLookupLoading(false);
+    }
+
+    if (effectiveTel.length < 6) {
+      setErrorMsg('Ingresa el WhatsApp de Pax 1 para recibir tu PIN de abordaje.');
+      return;
     }
 
     const cleanPayPhone = pagoTelefono.replace(/\D/g, '').slice(0, 9);
@@ -519,6 +559,8 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
       return;
     }
 
+    const pasajerosPayload = toApiPassengersPayload(taxiPassengers);
+
     setSubmitting(true);
     const t0 = performance.now();
     try {
@@ -535,8 +577,8 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
               pago_codigo_aprobacion:
                 metodoPago === 'Yape' || metodoPago === 'Plin' ? cleanPayCode : undefined,
               cliente_nombre: activeNombre || clienteNombre,
-              cliente_telefono: clienteTelefono,
-              cliente_documento_tipo: activeVerif?.tipo || docTipo,
+              cliente_telefono: effectiveTel,
+              cliente_documento_tipo: activeVerif?.tipo || effectiveDocTipo,
               cliente_documento_numero: activeVerif?.numero || cleanDoc,
               cliente_documento_verificado: Boolean(activeVerif && (activeVerif.valid || activeVerif.validado)),
               origen_texto: gpsLive ? 'Mi ubicación GPS Cusco' : 'Plaza de Armas, Cusco',
@@ -546,6 +588,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
               destino_lat: destCoords.lat,
               destino_lng: destCoords.lng,
               promotor_codigo: promotorCodigo || undefined,
+              pasajeros: pasajerosPayload,
             },
           }
         );
@@ -1084,158 +1127,25 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                 </div>
               )}
 
-              {/* Identidad del pasajero: si ya validó DNI/RUC + WhatsApp al entrar, no vuelve a pedirlos */}
-              {isDocValid && docVerificado && clienteTelefono.trim().length >= 6 && !showEditCustomerData ? (
-                <div className="space-y-2.5">
-                  <div className="rounded-2xl border border-[#16A34A]/40 bg-[#16A34A]/10 p-3.5 flex items-start justify-between gap-3">
-                    <div className="text-xs space-y-0.5">
-                      <p className="font-bold text-[#16A34A] dark:text-[#4ADE80] flex items-center gap-1.5">
-                        <BadgeCheck className="w-4 h-4 shrink-0" />
-                        <span>Pasajero verificado al ingreso (Sin facturación electrónica)</span>
-                      </p>
-                      <p className="font-semibold text-[#041E42] dark:text-[#F5F2E9]">
-                        {clienteNombre || docVerificado.nombre_completo}
-                      </p>
-                      <p className="font-mono-tabular text-[11px] text-[#4F5B69] dark:text-[#C8CFC4]">
-                        {docVerificado.tipo}: {docVerificado.numero} · WhatsApp: {clienteTelefono}
-                      </p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setShowEditCustomerData(true)}
-                      className="text-[11px] font-bold text-[#1D56F0] dark:text-[#C8AE5E] underline shrink-0"
-                    >
-                      Cambiar datos
-                    </button>
-                  </div>
-                  <input
-                    type="text"
-                    value={promotorCodigo}
-                    onChange={(e) => setPromotorCodigo(e.target.value)}
-                    placeholder="Código referido (opcional)"
-                    className="w-full min-h-[42px] px-4 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#7B8694] text-xs uppercase font-mono-tabular"
-                  />
-                </div>
-              ) : (
-                <>
-                  <div
-                    className={`rounded-2xl border p-3.5 space-y-2 ${
-                      isDocValid
-                        ? 'border-[#16A34A]/40 bg-[#16A34A]/8'
-                        : 'border-[#C8AE5E]/50 bg-[#FFF6D6]/70 dark:bg-[#A6904B]/12'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] uppercase tracking-wider font-bold text-[#16A34A] dark:text-[#4ADE80] flex items-center gap-1">
-                        <Receipt className="w-3.5 h-3.5" />
-                        Identidad del Pasajero * (Sin facturación electrónica)
-                      </span>
-                      <div className="flex items-center gap-2">
-                        {isDocValid && docVerificado ? (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#16A34A] dark:text-[#4ADE80]">
-                            <BadgeCheck className="w-3.5 h-3.5" /> {docVerificado.tipo} Verificado
-                          </span>
-                        ) : (
-                          <span className="text-[10px] font-bold text-[#8C7330] dark:text-[#C8AE5E]">
-                            Obligatorio
-                          </span>
-                        )}
-                        {showEditCustomerData && (
-                          <button
-                            type="button"
-                            onClick={() => setShowEditCustomerData(false)}
-                            className="text-[10px] font-bold text-[#1D56F0] dark:text-[#C8AE5E] underline"
-                          >
-                            Ocultar
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <select
-                        value={docTipo}
-                        onChange={(e) => {
-                          setDocTipo(e.target.value as 'DNI' | 'RUC' | 'EXTRANJERO');
-                          setDocVerificado(null);
-                          setDocLookupError(null);
-                        }}
-                        className="min-h-[42px] px-2.5 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] text-xs font-bold"
-                      >
-                        <option value="DNI">DNI (RENIEC)</option>
-                        <option value="RUC">RUC (SUNAT)</option>
-                        <option value="EXTRANJERO">Extranjero</option>
-                      </select>
-                      <input
-                        required
-                        type="text"
-                        inputMode={docTipo === 'EXTRANJERO' ? 'text' : 'numeric'}
-                        maxLength={docTipo === 'DNI' ? 8 : docTipo === 'RUC' ? 11 : 20}
-                        value={docNumero}
-                        onChange={(e) => {
-                          if (docTipo === 'EXTRANJERO') {
-                            setDocNumero(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''));
-                          } else {
-                            const digits = e.target.value.replace(/\D/g, '');
-                            setDocNumero(digits);
-                            if (digits.length > 8 && docTipo !== 'RUC') setDocTipo('RUC');
-                          }
-                          setDocVerificado(null);
-                          setDocLookupError(null);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter') {
-                            e.preventDefault();
-                            void handleVerifyTaxiDoc();
-                          }
-                        }}
-                        placeholder={
-                          docTipo === 'DNI'
-                            ? 'DNI 8 dígitos'
-                            : docTipo === 'RUC'
-                            ? 'RUC 11 dígitos'
-                            : 'Pasaporte / CE'
-                        }
-                        className="flex-1 min-h-[42px] px-3 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] text-xs font-mono-tabular"
-                      />
-                      <button
-                        type="button"
-                        onClick={handleVerifyTaxiDoc}
-                        disabled={docLookupLoading}
-                        className="min-h-[42px] px-3.5 rounded-xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#F6C700] dark:text-[#0E150F] text-xs font-bold whitespace-nowrap"
-                      >
-                        {docLookupLoading ? 'Validando...' : 'Validar'}
-                      </button>
-                    </div>
-                    {docLookupError && <p className="text-[11px] text-[#E11D48] dark:text-[#FB7185]">{docLookupError}</p>}
-                  </div>
-
-                  <div className="space-y-2.5">
-                    <input
-                      required
-                      type="text"
-                      value={clienteNombre}
-                      onChange={(e) => setClienteNombre(e.target.value)}
-                      placeholder="Nombre completo del pasajero"
-                      className="w-full min-h-[44px] px-4 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#7B8694] text-sm"
-                    />
-                    <input
-                      required
-                      type="tel"
-                      value={clienteTelefono}
-                      onChange={(e) => setClienteTelefono(e.target.value)}
-                      placeholder="WhatsApp (+51 9...)"
-                      className="w-full min-h-[44px] px-4 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#7B8694] text-sm"
-                    />
-                    <input
-                      type="text"
-                      value={promotorCodigo}
-                      onChange={(e) => setPromotorCodigo(e.target.value)}
-                      placeholder="Código referido (opcional)"
-                      className="w-full min-h-[42px] px-4 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#7B8694] text-xs uppercase font-mono-tabular"
-                    />
-                  </div>
-                </>
-              )}
+              <div className="space-y-2.5">
+                <PassengersManifestSection
+                  passengers={taxiPassengers}
+                  onChange={setTaxiPassengers}
+                  customerDoc={customerDoc}
+                  title="Pasajeros del Viaje (Pax 1 automático)"
+                  itemNoun="Pasajero"
+                  allowAddRemove
+                  maxExtra={4}
+                  minCount={1}
+                />
+                <input
+                  type="text"
+                  value={promotorCodigo}
+                  onChange={(e) => setPromotorCodigo(e.target.value)}
+                  placeholder="Código referido (opcional)"
+                  className="w-full min-h-[42px] px-4 rounded-xl border border-[#D8D0BE] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#7B8694] text-xs uppercase font-mono-tabular"
+                />
+              </div>
 
               <div className="space-y-2.5">
                 <label className="block text-xs font-semibold text-[#4F5B69] dark:text-[#B8B2A4]">
