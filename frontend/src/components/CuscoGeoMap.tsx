@@ -65,6 +65,8 @@ export interface CuscoGeoMapProps {
   driverNavInfoText?: string;
   driverNavStartLabel?: string;
   onDriverNavStart?: () => void;
+  inDrivePickupStyle?: boolean;
+  compactHud?: boolean;
 }
 
 const MAPS_API_KEY = String(
@@ -360,6 +362,7 @@ const GoogleCuscoInner: React.FC<GoogleCuscoInnerProps> = ({
   followDriver = false,
   activeLeg = 'BOTH',
   driverNavStyle = false,
+  inDrivePickupStyle = false,
   onStatusFail,
 }) => {
   const status = useApiLoadingStatus();
@@ -552,6 +555,20 @@ const GoogleCuscoInner: React.FC<GoogleCuscoInnerProps> = ({
               <div className="w-8 h-8 rounded-full bg-[#5B21B6] text-white border-2 border-white shadow-lg flex items-center justify-center text-xs font-extrabold">
                 A
               </div>
+            ) : inDrivePickupStyle ? (
+              <div className="flex flex-col items-center pointer-events-none select-none">
+                <div className="w-10 h-10 rounded-xl bg-[#111827] text-white border-2 border-white shadow-xl flex items-center justify-center">
+                  <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current" aria-hidden="true">
+                    <circle cx="12" cy="5.5" r="2.2" />
+                    <path d="M16.8 6.8a1 1 0 0 0-1.4.2L13 10.2h-2.5L7.6 8.1a1 1 0 1 0-1.2 1.6l3.2 2.4V20a1 1 0 1 0 2 0v-4.5h1V20a1 1 0 1 0 2 0v-7.9l2.6-3.9a1 1 0 0 0-.4-1.4z" />
+                  </svg>
+                </div>
+                <div className="w-0.5 h-3 bg-[#111827]" />
+                <div className="relative w-5 h-5 flex items-center justify-center -mt-0.5">
+                  <span className="absolute w-5 h-5 rounded-full bg-[#2563EB]/30 animate-ping" />
+                  <span className="w-3 h-3 rounded-full bg-[#2563EB] border-2 border-white shadow" />
+                </div>
+              </div>
             ) : (
               <div className="flex items-center gap-1.5 bg-[#041E42] text-white px-2.5 py-1 rounded-xl border-2 border-white shadow-lg text-[11px] font-bold whitespace-nowrap">
                 <span className="w-4 h-4 rounded bg-[#1D56F0] text-white inline-flex items-center justify-center text-[10px] font-extrabold">
@@ -686,6 +703,7 @@ const CuscoGeoLeafletFallback: React.FC<
   followDriver = false,
   activeLeg = 'BOTH',
   driverNavStyle = false,
+  inDrivePickupStyle = false,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<L.Map | null>(null);
@@ -967,12 +985,19 @@ const CuscoGeoLeafletFallback: React.FC<
               iconAnchor: [17, 17],
               html: `<div style="width:32px;height:32px;border-radius:9999px;background:#5B21B6;color:#FFFFFF;border:2.5px solid #FFFFFF;box-shadow:0 6px 16px rgba(91,33,182,0.45);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;">A</div>`,
             })
-          : L.divIcon({
-              className: 'cusco-leaflet-pin',
-              iconSize: [148, 38],
-              iconAnchor: [18, 34],
-              html: `<div style="display:flex;align-items:center;gap:6px;background:#041E42;color:#FFFFFF;padding:5px 10px;border-radius:12px;border:2px solid #FFFFFF;box-shadow:0 8px 20px rgba(0,0,0,0.35);font-size:11px;font-weight:700;white-space:nowrap;"><span style="width:18px;height:18px;border-radius:6px;background:#1D56F0;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;">A</span><span style="max-width:105px;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(originLabel)}</span></div>`,
-            });
+          : inDrivePickupStyle
+            ? L.divIcon({
+                className: 'cusco-leaflet-pin',
+                iconSize: [44, 66],
+                iconAnchor: [22, 56],
+                html: `<div style="display:flex;flex-direction:column;align-items:center;"><div style="width:40px;height:40px;border-radius:12px;background:#111827;color:#FFFFFF;border:2px solid #FFFFFF;box-shadow:0 8px 20px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;"><svg viewBox="0 0 24 24" width="20" height="20" fill="#FFFFFF"><circle cx="12" cy="5.5" r="2.2"/><path d="M16.8 6.8a1 1 0 0 0-1.4.2L13 10.2h-2.5L7.6 8.1a1 1 0 1 0-1.2 1.6l3.2 2.4V20a1 1 0 1 0 2 0v-4.5h1V20a1 1 0 1 0 2 0v-7.9l2.6-3.9a1 1 0 0 0-.4-1.4z"/></svg></div><div style="width:2px;height:11px;background:#111827;"></div><div style="width:14px;height:14px;border-radius:9999px;background:#2563EB;border:2.5px solid #FFFFFF;box-shadow:0 2px 8px rgba(37,99,235,0.5);"></div></div>`,
+              })
+            : L.divIcon({
+                className: 'cusco-leaflet-pin',
+                iconSize: [148, 38],
+                iconAnchor: [18, 34],
+                html: `<div style="display:flex;align-items:center;gap:6px;background:#041E42;color:#FFFFFF;padding:5px 10px;border-radius:12px;border:2px solid #FFFFFF;box-shadow:0 8px 20px rgba(0,0,0,0.35);font-size:11px;font-weight:700;white-space:nowrap;"><span style="width:18px;height:18px;border-radius:6px;background:#1D56F0;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;">A</span><span style="max-width:105px;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(originLabel)}</span></div>`,
+              });
         L.marker([userLat, userLng], { icon: originIcon, zIndexOffset: 500 }).addTo(group);
       }
 
@@ -1097,6 +1122,7 @@ const CuscoGeoLeafletFallback: React.FC<
     pins,
     selectedPinId,
     driverNavStyle,
+    inDrivePickupStyle,
   ]);
 
   useEffect(() => {
@@ -1136,6 +1162,7 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
     driverNavInfoText,
     driverNavStartLabel,
     onDriverNavStart,
+    compactHud = false,
   } = props;
 
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -1281,7 +1308,7 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
             </a>
           </div>
         </div>
-      ) : (
+      ) : compactHud ? null : (
         <div className="pointer-events-none absolute top-3 left-3 z-[400] flex flex-wrap items-center gap-1.5">
           <span className="px-3 py-1.5 rounded-full bg-white/97 dark:bg-[#141E16]/97 border border-[#C8AE5E]/55 text-[11px] font-bold text-[#041E42] dark:text-[#F5F2E9] flex items-center gap-1.5 shadow-lg">
             <Navigation className="w-3.5 h-3.5 text-[#1D56F0] dark:text-[#C8AE5E]" />
@@ -1299,6 +1326,7 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
       )}
 
       {/* Controles flotantes Luxury Andino */}
+      {!compactHud && (
       <div className="absolute top-3 right-3 z-[400] flex flex-col gap-1.5">
         <button
           type="button"
@@ -1369,6 +1397,7 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
           </a>
         )}
       </div>
+      )}
 
       {/* Tarjeta interactiva en mapa cuando el usuario toca un pin */}
       {selectedPin && (
@@ -1403,7 +1432,7 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
       )}
 
       {/* Leyenda (solo fuera del modo compacto conductor) */}
-      {!driverNavStyle && (
+      {!driverNavStyle && !compactHud && (
         <div className="hidden sm:flex absolute bottom-3 right-3 z-[400] items-center gap-2 bg-white/97 dark:bg-[#141E16]/97 border border-[#C8AE5E]/55 rounded-full px-3 py-1.5 text-[10px] font-bold shadow-md">
           <span className="flex items-center gap-1 text-[#16A34A] dark:text-[#4ADE80]">
             <span className="w-2.5 h-2.5 rounded-full bg-[#16A34A] inline-block" /> Mejor tarifa

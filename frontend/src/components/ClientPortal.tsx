@@ -259,6 +259,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       setSkyPlanetContext(null);
       setSubTab('CONCIERGE');
       setConciergeMode('TAXI_INDRIVE');
+      setDestino('');
       setQuery('quiero un taxi');
       return;
     }
@@ -1384,24 +1385,18 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           ? res.opciones.filter((o) => o.tipo === 'TAXI' && o.categoria === 'TRANSPORTE')
           : [];
         setTaxiOpciones(opts);
-        const resolvedDestText = nextDestino || res.destino_sugerido || '';
-        if (resolvedDestText && resolvedDestText !== nextDestino) {
-          setDestino(resolvedDestText);
-        }
+        const resolvedDestText = nextDestino;
         const ms = Math.max(1, Math.round(performance.now() - t0));
         setLastResponseMs(ms);
-        const bestTaxi = opts.find((o) => o.mejor_precio) || opts[0];
-        const msg = bestTaxi
-          ? `Solo taxis disponibles${resolvedDestText ? ` rumbo a ${resolvedDestText}` : ''}: ${bestTaxi.titulo} desde ${formatSoles(bestTaxi.precio_centavos)}. Revisa los pines en el mapa.`
-          : 'Taxistas cercanos listos en el mapa. Elige o escribe tu destino en Cusco.';
+        const msg = resolvedDestText
+          ? `Ruta lista hacia ${resolvedDestText}. Ajusta tu oferta y presiona Buscar conductores.`
+          : 'Indica o elige tu destino recomendado en Cusco para pedir taxi.';
         setReplyText(msg);
-        if (!silent) {
+        if (!silent && resolvedDestText) {
           emitCenterNotification({
             id: `concierge-taxi-${Date.now()}`,
-            title: resolvedDestText ? `Taxis hacia ${resolvedDestText}` : 'Taxis Disponibles en tu Ubicación',
-            subtitle: bestTaxi
-              ? `${bestTaxi.titulo} · ${formatSoles(bestTaxi.precio_centavos)}`
-              : 'Taxistas geolocalizados en mapa',
+            title: `Ruta hacia ${resolvedDestText}`,
+            subtitle: 'Ajusta tu tarifa y presiona Buscar conductores',
             detail: msg,
             tone: 'ai',
             responseMs: ms,
@@ -2253,7 +2248,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       icon: <CarFront className="w-4 h-4" />,
       onClick: () => {
         setSubTab('CONCIERGE');
-        handleSearch('Quiero un taxi al aeropuerto', 'TRANSPORTE', true);
+        setDestino('');
+        handleSearch('Quiero un taxi', 'TRANSPORTE', true);
         notifyDocumentAlertIfNeeded('Taxi InDrive', false);
       },
     },
@@ -3318,6 +3314,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 else if (pl === 'TAXI') {
                   setSubTab('CONCIERGE');
                   setConciergeMode('TAXI_INDRIVE');
+                  setDestino('');
                   setQuery('quiero un taxi');
                 } else if (pl === 'COMERCIOS') {
                   openComerciosFlipcard();
