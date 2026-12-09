@@ -690,13 +690,13 @@ const LeafletAerialScene: React.FC<{
         { maxZoom: 19 }
       ).addTo(map);
       labelLayerRef.current = L.tileLayer(
-        'https://{s}.basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}{r}.png',
+        'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
         { maxZoom: 19, opacity: 0.9 }
       ).addTo(map);
     } else {
       tileLayerRef.current = L.tileLayer(
-        'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png',
-        { maxZoom: 19 }
+        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+        { maxZoom: 19, attribution: '&copy; OpenStreetMap' }
       ).addTo(map);
     }
   }, [satelliteLayer]);

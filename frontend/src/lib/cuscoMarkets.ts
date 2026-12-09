@@ -225,6 +225,12 @@ export const CUSCO_LANDMARKS: CuscoLandmark[] = [
     aliases: ['real plaza', 'mall cusco'],
   },
   {
+    label: 'Mercado de San Pedro',
+    lat: -13.5211,
+    lng: -71.9813,
+    aliases: ['san pedro', 'mercado san pedro'],
+  },
+  {
     label: 'Plaza Túpac Amaru',
     lat: -13.5218,
     lng: -71.9629,
@@ -291,16 +297,94 @@ export const CUSCO_LANDMARKS: CuscoLandmark[] = [
     aliases: ['santiago', 'puente almudena'],
   },
   {
-    label: 'Larapa, San Jerónimo',
+    label: 'Larapa, Cusco',
     lat: -13.5364,
     lng: -71.9114,
-    aliases: ['larapa', 'san jeronimo'],
+    aliases: ['larapa', 'uac', 'universidad andina'],
+  },
+  {
+    label: 'San Jerónimo, Cusco',
+    lat: -13.5438,
+    lng: -71.8842,
+    aliases: ['san jeronimo'],
+  },
+  {
+    label: 'Angostura, Cusco Sur',
+    lat: -13.5565,
+    lng: -71.8554,
+    aliases: ['angostura', 'represa angostura'],
+  },
+  {
+    label: 'Saylla, Cusco Sur',
+    lat: -13.5718,
+    lng: -71.8256,
+    aliases: ['saylla', 'sailla', 'chicharrones saylla'],
+  },
+  {
+    label: 'Huasao, Valle Sur',
+    lat: -13.5818,
+    lng: -71.7995,
+    aliases: ['huasao'],
+  },
+  {
+    label: 'Tipón, Valle Sur',
+    lat: -13.5705,
+    lng: -71.7825,
+    aliases: ['tipon'],
+  },
+  {
+    label: 'Oropesa, Valle Sur',
+    lat: -13.5924,
+    lng: -71.7712,
+    aliases: ['oropesa'],
+  },
+  {
+    label: 'Lucre / Laguna Huacarpay',
+    lat: -13.6311,
+    lng: -71.7375,
+    aliases: ['lucre', 'huacarpay', 'wakarpay'],
+  },
+  {
+    label: 'Urcos, Quispicanchi',
+    lat: -13.6868,
+    lng: -71.6225,
+    aliases: ['urcos'],
   },
   {
     label: 'Estación de Poroy',
     lat: -13.4958,
     lng: -72.0447,
     aliases: ['poroy', 'estacion poroy'],
+  },
+  {
+    label: 'Cachimayo, Anta',
+    lat: -13.4831,
+    lng: -72.0785,
+    aliases: ['cachimayo'],
+  },
+  {
+    label: 'Izcuchaca / Anta',
+    lat: -13.4619,
+    lng: -72.1489,
+    aliases: ['izcuchaca', 'anta'],
+  },
+  {
+    label: 'Chinchero, Valle Sagrado',
+    lat: -13.3924,
+    lng: -72.0478,
+    aliases: ['chinchero'],
+  },
+  {
+    label: 'Písac, Valle Sagrado',
+    lat: -13.4226,
+    lng: -71.8473,
+    aliases: ['pisac'],
+  },
+  {
+    label: 'Calca, Valle Sagrado',
+    lat: -13.3228,
+    lng: -71.9564,
+    aliases: ['calca'],
   },
   {
     label: 'Ollantaytambo, Valle Sagrado',
@@ -315,6 +399,33 @@ export const CUSCO_LANDMARKS: CuscoLandmark[] = [
     aliases: ['urubamba', 'valle sagrado'],
   },
 ];
+
+function roundHalfSoles(val: number): number {
+  return Number((Math.round(val * 2) / 2).toFixed(2));
+}
+
+export function computeCuscoTaxiMarketQuote(
+  distanceKm: number,
+  tierMultiplier = 1,
+  isActualRoadKm = false
+): {
+  roadKm: number;
+  etaMin: number;
+  minSoles: number;
+  recommendedSoles: number;
+} {
+  const safeKm = Math.max(0.8, distanceKm);
+  const roadKm = isActualRoadKm
+    ? Number(safeKm.toFixed(1))
+    : Number(Math.max(1.2, safeKm * 1.22).toFixed(1));
+  const etaMin = Math.max(5, Math.round(roadKm * 2.5 + 3));
+  // Tarifa mínima de mercado realista en Cusco (ej. tramo urbano mín S/ 7.00; Cusco -> Saylla ~17-20 km >= S/ 20.50)
+  const rawMin = Math.max(7.0, (4.5 + roadKm * 0.95) * tierMultiplier);
+  const minSoles = roundHalfSoles(rawMin);
+  const rawRec = Math.max(minSoles + 1.5, (5.0 + roadKm * 1.15) * tierMultiplier);
+  const recommendedSoles = roundHalfSoles(rawRec);
+  return { roadKm, etaMin, minSoles, recommendedSoles };
+}
 
 export function resolveCuscoDestination(
   rawText: string,

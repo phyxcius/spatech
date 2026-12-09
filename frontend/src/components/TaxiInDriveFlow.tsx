@@ -25,7 +25,11 @@ import {
   X,
 } from 'lucide-react';
 import { apiFetch, speakSpanish } from '../lib/api.ts';
-import { haversineKm, resolveCuscoDestination } from '../lib/cuscoMarkets.ts';
+import {
+  computeCuscoTaxiMarketQuote,
+  haversineKm,
+  resolveCuscoDestination,
+} from '../lib/cuscoMarkets.ts';
 import { emitCenterNotification } from '../lib/notifications.ts';
 import {
   playArcadeMenuConfirm,
@@ -206,6 +210,27 @@ const RECOMMENDED_CUSCO_LANDMARKS: RecommendedLandmark[] = [
     subtitle: 'Av. de la Cultura s/n · Wanchaq',
     lat: -13.5236,
     lng: -71.9577,
+  },
+  {
+    id: 'lm-san-jeronimo',
+    label: 'San Jerónimo, Cusco',
+    subtitle: 'Av. La Cultura / Control Sur',
+    lat: -13.5438,
+    lng: -71.8842,
+  },
+  {
+    id: 'lm-saylla',
+    label: 'Saylla, Cusco Sur',
+    subtitle: 'Valle Sur · Zona Chicharronera',
+    lat: -13.5718,
+    lng: -71.8256,
+  },
+  {
+    id: 'lm-oropesa',
+    label: 'Oropesa / Tipón, Valle Sur',
+    subtitle: 'Carretera Cusco - Urcos · Valle Sur',
+    lat: -13.5924,
+    lng: -71.7712,
   },
   {
     id: 'lm-poroy',
@@ -436,7 +461,8 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
   const [destinoText, setDestinoText] = useState(initialCleanDest);
   const [destinationInputQuery, setDestinationInputQuery] = useState('');
   const [selectedTier, setSelectedTier] = useState<RideTierId>('TAXI');
-  const [offerSoles, setOfferSoles] = useState<number>(initialOfferSoles || 8.5);
+  const [offerSoles, setOfferSoles] = useState<number>(initialOfferSoles || 9.5);
+  const userEditedOfferRef = useRef<boolean>(Boolean(initialOfferSoles));
   const [offerConfirmPending, setOfferConfirmPending] = useState(false);
   const [autoAccept, setAutoAccept] = useState(false);
   const [metodoPago, setMetodoPago] = useState<MetodoPago>('Efectivo');
@@ -630,29 +656,41 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
     );
   }, [hasDestination, pickupCoords.lat, pickupCoords.lng, destCoords.lat, destCoords.lng]);
 
-  const routeDistanceKm = osrmRoute?.km ?? haversineRouteKm;
-  const routeEtaMin = hasDestination
-    ? osrmRoute?.etaMin ?? Math.max(5, Math.round(routeDistanceKm * 3.1 + 3))
-    : 0;
+  const marketQuote = useMemo(
+    () =>
+      computeCuscoTaxiMarketQuote(
+        osrmRoute?.km ?? haversineRouteKm,
+        activeTierSpec.multiplier,
+        Boolean(osrmRoute?.km)
+      ),
+    [osrmRoute?.km, haversineRouteKm, activeTierSpec.multiplier]
+  );
 
-  const baseRecommendedSoles = useMemo(() => {
-    if (!hasDestination) return 8.5;
-    const raw = Math.max(6.0, routeDistanceKm * 1.9 + 3.2) * activeTierSpec.multiplier;
-    return Number((Math.round(raw * 2) / 2).toFixed(2));
-  }, [hasDestination, routeDistanceKm, activeTierSpec.multiplier]);
+  const routeDistanceKm = hasDestination ? marketQuote.roadKm : 0;
+  const routeEtaMin = hasDestination ? osrmRoute?.etaMin ?? marketQuote.etaMin : 0;
+  const minMarketSoles = hasDestination ? marketQuote.minSoles : 7.0;
+  const baseRecommendedSoles = hasDestination ? marketQuote.recommendedSoles : 9.5;
+  const maxAllowedSoles = Math.max(250, Number((minMarketSoles + 100).toFixed(2)));
 
   useEffect(() => {
-    if (!initialOfferSoles && hasDestination) {
-      setOfferSoles(baseRecommendedSoles);
-    }
-  }, [baseRecommendedSoles, initialOfferSoles, hasDestination]);
+    if (!hasDestination) return;
+    setOfferSoles((prev) => {
+      if (!userEditedOfferRef.current) {
+        return baseRecommendedSoles;
+      }
+      return prev < minMarketSoles ? minMarketSoles : prev;
+    });
+  }, [baseRecommendedSoles, minMarketSoles, hasDestination]);
 
-  // Recomendaciones filtradas con distancias reales desde Punto A
+  // Recomendaciones filtradas con distancias reales en ruta desde Punto A
   const filteredRecommendations = useMemo(() => {
     const q = destinationInputQuery.trim().toLowerCase();
     return RECOMMENDED_CUSCO_LANDMARKS.map((lm) => ({
       ...lm,
-      distKm: Math.max(0.2, haversineKm(pickupCoords.lat, pickupCoords.lng, lm.lat, lm.lng)),
+      distKm: Math.max(
+        0.5,
+        Number((haversineKm(pickupCoords.lat, pickupCoords.lng, lm.lat, lm.lng) * 1.22).toFixed(1))
+      ),
     })).filter(
       (lm) =>
         !q ||
@@ -672,7 +710,8 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
         !nonCarRx.test(`${c.modelo || ''} ${c.titulo || ''} ${c.descripcion || ''}`)
     );
     const offerCentavos = Math.round(offerSoles * 100);
-    const factors = [1.0, 0.96, 1.08, 1.15];
+    const floorCentavos = Math.round(minMarketSoles * 100);
+    const factors = [1.0, 1.03, 1.09, 1.16];
 
     const list: DriverBidCard[] =
       realUnits.length > 0
@@ -685,7 +724,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
             const eta = Math.max(2, Math.round(dist * 3.1 + 1));
             const factor = factors[idx % factors.length];
             const rawCentavos = Math.max(
-              600,
+              floorCentavos,
               Math.round((offerCentavos * factor) / 50) * 50
             );
             return {
@@ -703,7 +742,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
               distanciaKm: dist,
               etaMin: eta,
               priceCentavos: rawCentavos,
-              isFairPrice: rawCentavos <= Math.round(baseRecommendedSoles * 100) + 100,
+              isFairPrice: rawCentavos <= Math.round(baseRecommendedSoles * 100) + 150,
               priceTier: 'mid',
             };
           })
@@ -713,9 +752,10 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
             const lng = seed.lng - jitter;
             const dist = Math.max(0.5, haversineKm(pickupCoords.lat, pickupCoords.lng, lat, lng));
             const eta = Math.max(2, Math.round(dist * 3.1 + 1));
+            const factor = Math.max(1.0, seed.deltaFactor);
             const rawCentavos = Math.max(
-              600,
-              Math.round((offerCentavos * seed.deltaFactor) / 50) * 50
+              floorCentavos,
+              Math.round((offerCentavos * factor) / 50) * 50
             );
             return {
               id: seed.id,
@@ -732,7 +772,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
               distanciaKm: dist,
               etaMin: eta,
               priceCentavos: rawCentavos,
-              isFairPrice: rawCentavos <= Math.round(baseRecommendedSoles * 100) + 100,
+              isFairPrice: rawCentavos <= Math.round(baseRecommendedSoles * 100) + 150,
               priceTier: 'mid',
             };
           });
@@ -753,6 +793,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
   }, [
     driverCatalog,
     offerSoles,
+    minMarketSoles,
     searchingRound,
     pickupCoords.lat,
     pickupCoords.lng,
@@ -800,6 +841,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
     setArrivedDriverCount(0);
     setSelectedDriverId('');
     setOsrmRoute(null);
+    userEditedOfferRef.current = false;
     setDestinoText(clean);
     setDestinationInputQuery('');
     setTaxiStage('CONFIGURE_OFFER');
@@ -988,6 +1030,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
               origen_lng: pickupCoords.lng,
               destino_lat: destCoords.lat,
               destino_lng: destCoords.lng,
+              oferta_centavos: confirmDriver.finalCentavos,
               promotor_codigo: promotorCodigo || undefined,
               pasajeros: pasajerosPayload,
             },
@@ -1089,6 +1132,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
             selectedPinId={selectedDriverId}
             inDrivePickupStyle
             compactHud
+            showExpandToggle
             onMapClick={
               taxiStage === 'CONFIRM_PICKUP'
                 ? (lat, lng) => {
@@ -1119,7 +1163,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
               onRequestGps();
             }}
             gpsLive={gpsLive}
-            heightClass="h-[46vh] sm:h-[52vh] lg:h-[640px] min-h-[300px]"
+            heightClass="h-[58vh] sm:h-[64vh] lg:h-[740px] min-h-[430px]"
           />
 
           {/* Overlay superior en Mapa según etapa */}
@@ -1463,7 +1507,10 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                   </div>
                   <button
                     type="button"
-                    onClick={() => setOfferSoles(baseRecommendedSoles)}
+                    onClick={() => {
+                      userEditedOfferRef.current = false;
+                      setOfferSoles(baseRecommendedSoles);
+                    }}
                     title="Restablecer tarifa recomendada"
                     className="w-9 h-9 rounded-full bg-white dark:bg-[#1F2D21] border border-[#E2D9C6] dark:border-[#2E3D31] text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center shrink-0"
                   >
@@ -1471,15 +1518,19 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                   </button>
                 </div>
 
-                {/* Stepper - S/ X.XX + */}
+                {/* Stepper - S/ X.XX + con tope mínimo de mercado por km */}
                 <div className="flex items-center justify-between gap-3">
                   <button
                     type="button"
                     aria-label="Bajar tarifa"
-                    onClick={() =>
-                      setOfferSoles((v) => Math.max(5.0, Number((v - 0.5).toFixed(2))))
-                    }
-                    className="w-12 h-12 rounded-full bg-white dark:bg-[#1F2D21] border border-[#E2D9C6] dark:border-[#2E3D31] text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center shadow-sm hover:border-[#041E42] dark:hover:border-[#C8AE5E] active:scale-95 transition-transform"
+                    disabled={offerSoles <= minMarketSoles}
+                    onClick={() => {
+                      userEditedOfferRef.current = true;
+                      setOfferSoles((v) =>
+                        Math.max(minMarketSoles, Number((v - 0.5).toFixed(2)))
+                      );
+                    }}
+                    className="w-12 h-12 rounded-full bg-white dark:bg-[#1F2D21] border border-[#E2D9C6] dark:border-[#2E3D31] text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center shadow-sm hover:border-[#041E42] dark:hover:border-[#C8AE5E] active:scale-95 transition-transform disabled:opacity-40 disabled:cursor-not-allowed"
                   >
                     <Minus className="w-5 h-5" />
                   </button>
@@ -1487,16 +1538,26 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                     <p className="font-mono-tabular text-3xl font-extrabold text-[#041E42] dark:text-[#F5F2E9]">
                       S/{offerSoles.toFixed(2)}
                     </p>
-                    <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
-                      Tarifa recomendada · S/ {baseRecommendedSoles.toFixed(2)}
+                    <p className="text-[11px] font-medium text-[#4F5B69] dark:text-[#B8B2A4]">
+                      Mínimo ({routeDistanceKm.toFixed(1)} km):{' '}
+                      <strong className="font-mono-tabular text-[#041E42] dark:text-[#F5F2E9]">
+                        S/ {minMarketSoles.toFixed(2)}
+                      </strong>{' '}
+                      · Rec.{' '}
+                      <strong className="font-mono-tabular text-[#16A34A] dark:text-[#4ADE80]">
+                        S/ {baseRecommendedSoles.toFixed(2)}
+                      </strong>
                     </p>
                   </div>
                   <button
                     type="button"
                     aria-label="Subir tarifa"
-                    onClick={() =>
-                      setOfferSoles((v) => Math.min(120.0, Number((v + 0.5).toFixed(2))))
-                    }
+                    onClick={() => {
+                      userEditedOfferRef.current = true;
+                      setOfferSoles((v) =>
+                        Math.min(maxAllowedSoles, Number((v + 0.5).toFixed(2)))
+                      );
+                    }}
                     className="w-12 h-12 rounded-full bg-white dark:bg-[#1F2D21] border border-[#E2D9C6] dark:border-[#2E3D31] text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center shadow-sm hover:border-[#041E42] dark:hover:border-[#C8AE5E] active:scale-95 transition-transform"
                   >
                     <Plus className="w-5 h-5" />
@@ -1508,19 +1569,18 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
               <div className="space-y-1.5">
                 {RIDE_TIERS.filter((t) => t.id !== selectedTier && ['TAXI', 'CONFORT', 'TAXI_PLUS', 'XL'].includes(t.id)).map(
                   (tier) => {
-                    const estFare = Number(
-                      (
-                        (Math.round(
-                          Math.max(6.0, routeDistanceKm * 1.9 + 3.2) * tier.multiplier * 2
-                        ) /
-                          2)
-                      ).toFixed(2)
+                    const estQuote = computeCuscoTaxiMarketQuote(
+                      osrmRoute?.km ?? haversineRouteKm,
+                      tier.multiplier,
+                      Boolean(osrmRoute?.km)
                     );
+                    const estFare = estQuote.recommendedSoles;
                     return (
                       <button
                         key={tier.id}
                         type="button"
                         onClick={() => {
+                          userEditedOfferRef.current = false;
                           setSelectedTier(tier.id);
                           setOfferSoles(estFare);
                         }}
@@ -1752,11 +1812,15 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                     <button
                       type="button"
                       aria-label="Bajar tarifa ofrecida"
+                      disabled={offerSoles <= minMarketSoles}
                       onClick={() => {
-                        setOfferSoles((v) => Math.max(5.0, Number((v - 0.5).toFixed(2))));
+                        userEditedOfferRef.current = true;
+                        setOfferSoles((v) =>
+                          Math.max(minMarketSoles, Number((v - 0.5).toFixed(2)))
+                        );
                         setOfferConfirmPending(true);
                       }}
-                      className="w-11 h-11 rounded-full bg-white dark:bg-[#1F2D21] border border-[#E2D9C6] dark:border-[#2E3D31] text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center"
+                      className="w-11 h-11 rounded-full bg-white dark:bg-[#1F2D21] border border-[#E2D9C6] dark:border-[#2E3D31] text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center disabled:opacity-40 disabled:cursor-not-allowed"
                     >
                       <Minus className="w-4 h-4" />
                     </button>
@@ -1767,7 +1831,10 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                       type="button"
                       aria-label="Subir tarifa ofrecida"
                       onClick={() => {
-                        setOfferSoles((v) => Math.min(120.0, Number((v + 0.5).toFixed(2))));
+                        userEditedOfferRef.current = true;
+                        setOfferSoles((v) =>
+                          Math.min(maxAllowedSoles, Number((v + 0.5).toFixed(2)))
+                        );
                         setOfferConfirmPending(true);
                       }}
                       className="w-11 h-11 rounded-full bg-white dark:bg-[#1F2D21] border border-[#E2D9C6] dark:border-[#2E3D31] text-[#041E42] dark:text-[#F5F2E9] flex items-center justify-center"

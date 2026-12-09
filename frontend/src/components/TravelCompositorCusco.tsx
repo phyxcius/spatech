@@ -559,7 +559,7 @@ export const TravelCompositorCusco: React.FC<TravelCompositorCuscoProps> = ({
         zoomControl: true,
         attributionControl: false,
       });
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
         maxZoom: 18,
       }).addTo(map);
       leafletMapRef.current = map;

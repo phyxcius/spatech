@@ -155,7 +155,22 @@ const SERVER_CUSCO_DESTINATIONS: Array<{ label: string; lat: number; lng: number
   { label: 'San Blas, Cusco', lat: -13.5142, lng: -71.9746, aliases: ['san blas'] },
   { label: 'Wanchaq, Cusco', lat: -13.5245, lng: -71.9632, aliases: ['wanchaq', 'la cultura'] },
   { label: 'Óvalo Pachacútec', lat: -13.5266, lng: -71.9675, aliases: ['ovalo pachacutec', 'pachacutec'] },
+  { label: 'San Sebastián, Cusco', lat: -13.5298, lng: -71.9362, aliases: ['san sebastian'] },
+  { label: 'Larapa, Cusco', lat: -13.5364, lng: -71.9114, aliases: ['larapa', 'uac', 'universidad andina'] },
+  { label: 'San Jerónimo, Cusco', lat: -13.5438, lng: -71.8842, aliases: ['san jeronimo'] },
+  { label: 'Angostura, Cusco Sur', lat: -13.5565, lng: -71.8554, aliases: ['angostura'] },
+  { label: 'Saylla, Cusco Sur', lat: -13.5718, lng: -71.8256, aliases: ['saylla', 'sailla', 'chicharrones saylla'] },
+  { label: 'Huasao, Valle Sur', lat: -13.5818, lng: -71.7995, aliases: ['huasao'] },
+  { label: 'Tipón, Valle Sur', lat: -13.5705, lng: -71.7825, aliases: ['tipon'] },
+  { label: 'Oropesa, Valle Sur', lat: -13.5924, lng: -71.7712, aliases: ['oropesa'] },
+  { label: 'Lucre / Laguna Huacarpay', lat: -13.6311, lng: -71.7375, aliases: ['lucre', 'huacarpay'] },
+  { label: 'Urcos, Quispicanchi', lat: -13.6868, lng: -71.6225, aliases: ['urcos'] },
   { label: 'Estación de Poroy', lat: -13.4958, lng: -72.0447, aliases: ['poroy'] },
+  { label: 'Cachimayo, Anta', lat: -13.4831, lng: -72.0785, aliases: ['cachimayo'] },
+  { label: 'Izcuchaca / Anta', lat: -13.4619, lng: -72.1489, aliases: ['izcuchaca', 'anta'] },
+  { label: 'Chinchero, Valle Sagrado', lat: -13.3924, lng: -72.0478, aliases: ['chinchero'] },
+  { label: 'Písac, Valle Sagrado', lat: -13.4226, lng: -71.8473, aliases: ['pisac'] },
+  { label: 'Calca, Valle Sagrado', lat: -13.3228, lng: -71.9564, aliases: ['calca'] },
   { label: 'Ollantaytambo, Valle Sagrado', lat: -13.2584, lng: -72.2633, aliases: ['ollantaytambo', 'ollantay'] },
   { label: 'Urubamba, Valle Sagrado', lat: -13.3046, lng: -72.1167, aliases: ['urubamba', 'valle sagrado'] },
 ];
@@ -818,15 +833,23 @@ export async function runConciergeSearch(
   // Si es TRANSPORTE de pasajeros (y NO un oficio especializado como estibador/mudanza): buscar SOLO unidades de taxi
   if (detectedCategory === 'TRANSPORTE' && (!isCustomTradeSearch || matchedOficio?.oficio_id === 'taxi_movilidad_chofer')) {
     const destResolved = extractServerDestination(params.query, destinoExtraido);
-    const tripKmEstimate =
+    const directKmEstimate =
       destResolved.lat !== null && destResolved.lng !== null
         ? Math.min(
             MAX_CUSCO_DESTINATION_KM,
             Math.max(1.5, haversineKm(userLat, userLng, destResolved.lat, destResolved.lng))
           )
         : destinoExtraido
-          ? Math.max(2.4, Math.min(18, 2.5 + (destinoExtraido.length % 7) * 0.9))
+          ? Math.max(2.4, Math.min(24, 2.5 + (destinoExtraido.length % 7) * 0.9))
           : 3.2;
+    const tripKmEstimate =
+      destResolved.lat !== null
+        ? Number(Math.max(1.5, directKmEstimate * 1.22).toFixed(1))
+        : directKmEstimate;
+    const marketFloorCentavos = Math.max(
+      1200,
+      Math.round(((4.5 + tripKmEstimate * 0.95) * 100) / 50) * 50
+    );
 
     const units = db
       .prepare(`
@@ -856,10 +879,13 @@ export async function runConciergeSearch(
       .map((u) => {
         const distConductorKm = haversineKm(userLat, userLng, u.lat, u.lng);
         const etaMin = Math.max(2, Math.round(distConductorKm * 3.8 + 2));
-        const precioCentavos = calculateTaxiFareServer(
-          u.tarifa_base_centavos,
-          u.tarifa_km_centavos,
-          tripKmEstimate
+        const precioCentavos = Math.max(
+          marketFloorCentavos,
+          calculateTaxiFareServer(
+            u.tarifa_base_centavos,
+            u.tarifa_km_centavos,
+            tripKmEstimate
+          )
         );
         return {
           tipo: 'TAXI' as const,

@@ -2074,20 +2074,39 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
       const dLat = typeof destino_lat === 'number' ? destino_lat : -13.5356;
       const dLng = typeof destino_lng === 'number' ? destino_lng : -71.9388;
 
-      const tripKm =
-        typeof destino_lat === 'number' && typeof destino_lng === 'number'
-          ? Math.max(1.5, haversineKm(oLat, oLng, dLat, dLng))
-          : destino_texto
-          ? Math.max(2.4, Math.min(18, 2.5 + (String(destino_texto).trim().length % 7) * 0.9))
-          : 3.2;
+      const hasExactCoords = typeof destino_lat === 'number' && typeof destino_lng === 'number';
+      const rawDirectKm = hasExactCoords
+        ? Math.max(1.5, haversineKm(oLat, oLng, dLat, dLng))
+        : destino_texto
+        ? Math.max(2.4, Math.min(24, 2.5 + (String(destino_texto).trim().length % 7) * 0.9))
+        : 3.2;
+      const tripKm = hasExactCoords
+        ? Number(Math.max(1.5, rawDirectKm * 1.22).toFixed(1))
+        : rawDirectKm;
 
       const pickupDistKm = haversineKm(oLat, oLng, unidad.lat, unidad.lng);
       const etaMin = Math.max(2, Math.round(pickupDistKm * 3.8 + 2));
-      const montoCentavos = calculateTaxiFareServer(
-        unidad.tarifa_base_centavos,
-        unidad.tarifa_km_centavos,
-        tripKm
+      const marketFloorCentavos = Math.max(
+        1200,
+        Math.round(((4.5 + tripKm * 0.95) * 100) / 50) * 50
       );
+      const computedServerCentavos = Math.max(
+        marketFloorCentavos,
+        calculateTaxiFareServer(
+          unidad.tarifa_base_centavos,
+          unidad.tarifa_km_centavos,
+          tripKm
+        )
+      );
+      const requestedOffer =
+        typeof req.body?.oferta_centavos === 'number' &&
+        Number.isFinite(req.body.oferta_centavos)
+          ? Math.round(req.body.oferta_centavos)
+          : 0;
+      const montoCentavos =
+        requestedOffer >= marketFloorCentavos && requestedOffer <= 200000
+          ? requestedOffer
+          : computedServerCentavos;
 
       let validPromo: string | null = null;
       if (typeof promotor_codigo === 'string' && promotor_codigo.trim()) {

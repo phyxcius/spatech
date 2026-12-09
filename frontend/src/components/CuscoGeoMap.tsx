@@ -67,6 +67,7 @@ export interface CuscoGeoMapProps {
   onDriverNavStart?: () => void;
   inDrivePickupStyle?: boolean;
   compactHud?: boolean;
+  showExpandToggle?: boolean;
 }
 
 const MAPS_API_KEY = String(
@@ -511,9 +512,23 @@ const GoogleCuscoInner: React.FC<GoogleCuscoInnerProps> = ({
         <GoogleRouteLine
           origin={destinationOrigin}
           destination={{ lat: destLat, lng: destLng }}
-          strokeColor={driverNavStyle ? '#7C3AED' : activeLeg === 'TO_DESTINATION' ? '#4F46E5' : '#16A34A'}
-          outlineColor={driverNavStyle ? '#FFFFFF' : activeLeg === 'TO_DESTINATION' ? '#1E1B4B' : '#041E42'}
-          badgeText={driverNavStyle ? undefined : routeBadge || routeSummary}
+          strokeColor={
+            driverNavStyle
+              ? '#7C3AED'
+              : activeLeg === 'TO_DESTINATION'
+                ? '#4F46E5'
+                : inDrivePickupStyle
+                  ? '#111827'
+                  : '#16A34A'
+          }
+          outlineColor={
+            driverNavStyle || inDrivePickupStyle
+              ? '#FFFFFF'
+              : activeLeg === 'TO_DESTINATION'
+                ? '#1E1B4B'
+                : '#041E42'
+          }
+          badgeText={driverNavStyle || inDrivePickupStyle ? undefined : routeBadge || routeSummary}
           onRouteComputed={onRouteComputed}
         />
       )}
@@ -598,6 +613,15 @@ const GoogleCuscoInner: React.FC<GoogleCuscoInnerProps> = ({
           {driverNavStyle ? (
             <div className="w-8 h-8 rounded-full bg-[#16A34A] text-white border-2 border-white shadow-lg flex items-center justify-center text-xs font-extrabold">
               B
+            </div>
+          ) : inDrivePickupStyle ? (
+            <div className="flex flex-col items-center pointer-events-none select-none">
+              <div className="w-10 h-10 rounded-xl bg-[#111827] text-white border-2 border-white shadow-xl flex items-center justify-center">
+                <svg viewBox="0 0 24 24" className="w-5 h-5 fill-current" aria-hidden="true">
+                  <path d="M5 3v18h2v-7h5.6l.4 2H20V6h-5.6L14 4H5z" />
+                </svg>
+              </div>
+              <div className="w-3 h-3 rounded-full bg-[#2563EB] border-2 border-white shadow -mt-1" />
             </div>
           ) : (
             <div className="flex items-center gap-1.5 bg-[#041E42] text-white px-2.5 py-1 rounded-xl border-2 border-[#C8AE5E] shadow-lg text-[11px] font-bold whitespace-nowrap">
@@ -788,11 +812,10 @@ const CuscoGeoLeafletFallback: React.FC<
         }
       ).addTo(baseGroup);
     } else {
-      L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-        subdomains: 'abcd',
-        maxNativeZoom: 20,
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxNativeZoom: 19,
         maxZoom: 21,
-        attribution: '&copy; OpenStreetMap &amp; CARTO',
+        attribution: '&copy; OpenStreetMap',
       }).addTo(baseGroup);
     }
   }, [mapTypeId]);
@@ -818,9 +841,13 @@ const CuscoGeoLeafletFallback: React.FC<
     pins.forEach((p) => pts.push([p.lat, p.lng]));
 
     if (pts.length > 1) {
-      map.fitBounds(L.latLngBounds(pts), { padding: [46, 46], maxZoom: 17 });
+      map.fitBounds(L.latLngBounds(pts), {
+        paddingTopLeft: [44, 118],
+        paddingBottomRight: [44, 56],
+        maxZoom: 17,
+      });
     } else {
-      map.setView([userLat, userLng], 15.5);
+      map.setView([userLat, userLng], 15.8);
     }
   }, [mode, userLat, userLng, destLat, destLng, driverLat, driverLng, pins, followDriver, activeLeg]);
 
@@ -944,7 +971,7 @@ const CuscoGeoLeafletFallback: React.FC<
           opacity: 0.98,
           lineJoin: 'round',
         }).addTo(group);
-        if (driverEtaBadge) {
+        if (driverEtaBadge && !inDrivePickupStyle) {
           const midApproach = approachPts[Math.floor(approachPts.length / 2)] || [
             (driverLat + userLat) / 2,
             (driverLng + userLng) / 2,
@@ -1010,20 +1037,22 @@ const CuscoGeoLeafletFallback: React.FC<
           ? '#7C3AED'
           : activeLeg === 'TO_DESTINATION'
             ? '#4F46E5'
-            : '#16A34A';
-        const navHalo = driverNavStyle
+            : inDrivePickupStyle
+              ? '#111827'
+              : '#16A34A';
+        const navHalo = driverNavStyle || inDrivePickupStyle
           ? '#FFFFFF'
           : activeLeg === 'TO_DESTINATION'
             ? '#1E1B4B'
             : '#041E42';
-        L.polyline(linePts, { color: navHalo, weight: 8, opacity: 0.92, lineJoin: 'round' }).addTo(
+        L.polyline(linePts, { color: navHalo, weight: 8, opacity: 0.94, lineJoin: 'round' }).addTo(
           group
         );
-        L.polyline(linePts, { color: navColor, weight: 5.5, opacity: 0.98, lineJoin: 'round' }).addTo(
+        L.polyline(linePts, { color: navColor, weight: 5, opacity: 0.98, lineJoin: 'round' }).addTo(
           group
         );
 
-        const routeLabel = driverNavStyle ? undefined : routeBadge || routeSummary;
+        const routeLabel = driverNavStyle || inDrivePickupStyle ? undefined : routeBadge || routeSummary;
         if (routeLabel) {
           const midPt = linePts[Math.floor(linePts.length / 2)] || [
             (activeStartLat + destLat) / 2,
@@ -1045,12 +1074,19 @@ const CuscoGeoLeafletFallback: React.FC<
               iconAnchor: [17, 17],
               html: `<div style="width:32px;height:32px;border-radius:9999px;background:#16A34A;color:#FFFFFF;border:2.5px solid #FFFFFF;box-shadow:0 6px 16px rgba(22,163,74,0.45);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;">B</div>`,
             })
-          : L.divIcon({
-              className: 'cusco-leaflet-pin',
-              iconSize: [160, 38],
-              iconAnchor: [18, 34],
-              html: `<div style="display:flex;align-items:center;gap:6px;background:#041E42;color:#FFFFFF;padding:5px 10px;border-radius:12px;border:2px solid #C8AE5E;box-shadow:0 8px 20px rgba(0,0,0,0.35);font-size:11px;font-weight:700;white-space:nowrap;"><span style="width:18px;height:18px;border-radius:6px;background:#16A34A;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;">B</span><span style="max-width:118px;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(destLabel || 'Destino')}</span></div>`,
-            });
+          : inDrivePickupStyle
+            ? L.divIcon({
+                className: 'cusco-leaflet-pin',
+                iconSize: [44, 54],
+                iconAnchor: [22, 46],
+                html: `<div style="display:flex;flex-direction:column;align-items:center;"><div style="width:40px;height:40px;border-radius:12px;background:#111827;color:#FFFFFF;border:2px solid #FFFFFF;box-shadow:0 8px 20px rgba(0,0,0,0.35);display:flex;align-items:center;justify-content:center;"><svg viewBox="0 0 24 24" width="18" height="18" fill="#FFFFFF"><path d="M5 3v18h2v-7h5.6l.4 2H20V6h-5.6L14 4H5z"/></svg></div><div style="width:12px;height:12px;border-radius:9999px;background:#2563EB;border:2px solid #FFFFFF;margin-top:-4px;box-shadow:0 2px 6px rgba(0,0,0,0.35);"></div></div>`,
+              })
+            : L.divIcon({
+                className: 'cusco-leaflet-pin',
+                iconSize: [160, 38],
+                iconAnchor: [18, 34],
+                html: `<div style="display:flex;align-items:center;gap:6px;background:#041E42;color:#FFFFFF;padding:5px 10px;border-radius:12px;border:2px solid #C8AE5E;box-shadow:0 8px 20px rgba(0,0,0,0.35);font-size:11px;font-weight:700;white-space:nowrap;"><span style="width:18px;height:18px;border-radius:6px;background:#16A34A;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;font-size:10px;font-weight:800;">B</span><span style="max-width:118px;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(destLabel || 'Destino')}</span></div>`,
+              });
         L.marker([destLat, destLng], { icon: destIcon, zIndexOffset: 650 }).addTo(group);
       }
     } else {
@@ -1163,6 +1199,7 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
     driverNavStartLabel,
     onDriverNavStart,
     compactHud = false,
+    showExpandToggle = false,
   } = props;
 
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -1397,6 +1434,23 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
           </a>
         )}
       </div>
+      )}
+
+      {/* Botón compacto de pantalla completa cuando compactHud está activo */}
+      {compactHud && showExpandToggle && (
+        <button
+          type="button"
+          onClick={() => setIsFullscreen((f) => !f)}
+          aria-label={isFullscreen ? 'Encoger mapa' : 'Agrandar mapa'}
+          title={isFullscreen ? 'Encoger mapa' : 'Agrandar mapa'}
+          className="absolute bottom-3 left-[56px] z-[420] w-11 h-11 rounded-full bg-white/95 dark:bg-[#141E16]/95 border border-[#E2D9C6] dark:border-[#C8AE5E]/40 text-[#041E42] dark:text-[#F5F2E9] shadow-xl flex items-center justify-center hover:bg-[#FAF7F0] dark:hover:bg-[#1B2A1E] active:scale-95 transition-transform"
+        >
+          {isFullscreen ? (
+            <Minimize2 className="w-4 h-4" />
+          ) : (
+            <Maximize2 className="w-4 h-4" />
+          )}
+        </button>
       )}
 
       {/* Tarjeta interactiva en mapa cuando el usuario toca un pin */}

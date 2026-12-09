@@ -440,7 +440,7 @@ const EmergencyLeafletFallback: React.FC<EmergencyGoogleMapProps> = ({
       zoomControl: true,
       attributionControl: false,
     });
-    const tile = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+    const tile = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
       maxZoom: 19,
     }).addTo(map);
     tileRef.current = tile;
@@ -462,7 +462,7 @@ const EmergencyLeafletFallback: React.FC<EmergencyGoogleMapProps> = ({
     }
     const url = satelliteMode
       ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
-      : 'https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png';
+      : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
     tileRef.current = L.tileLayer(url, { maxZoom: 19 }).addTo(map);
   }, [satelliteMode]);
 

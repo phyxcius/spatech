@@ -29,6 +29,7 @@ import {
 } from './oficiosUniversal.ts';
 import {
   classifyRecordSectorClient,
+  computeCuscoTaxiMarketQuote,
   detectConciergeIntent,
   detectSectorIntent,
   extractCuscoDestination,
@@ -1398,9 +1399,11 @@ function buildOptionsPrecision(
   if (cat === 'TRANSPORTE' && targetSectorKey !== 'OFICIO_ESPECIFICO') {
     const destText = destino || extractCuscoDestination(rawQuery) || '';
     const destCoords = destText ? resolveCuscoDestination(destText, lat, lng) : null;
-    const tripKm = destCoords
+    const directKm = destCoords
       ? Math.max(1.5, Number(haversineKm(lat, lng, destCoords.lat, destCoords.lng).toFixed(2)))
       : 3.5;
+    const quote = computeCuscoTaxiMarketQuote(directKm, 1, false);
+    const tripKm = quote.roadKm;
 
     const unidades = toArray(snap.unidades).filter((u) => {
       if (u.certificada !== 1 || u.estado !== 'DISPONIBLE') return false;
@@ -1412,7 +1415,10 @@ function buildOptionsPrecision(
       .map((u) => {
         const distKm = Number(haversineKm(lat, lng, u.lat, u.lng).toFixed(2));
         const eta = Math.max(3, Math.round(distKm * 3.5 + 2));
-        const precio = Math.round(u.tarifa_base_centavos + u.tarifa_km_centavos * tripKm);
+        const precio = Math.max(
+          Math.round(quote.minSoles * 100),
+          Math.round(u.tarifa_base_centavos + u.tarifa_km_centavos * tripKm)
+        );
         const biz = negById.get(u.negocio_id);
         return {
           tipo: 'TAXI' as const,
@@ -3007,9 +3013,22 @@ export async function handleFirebaseRtdbRequest<T>(
     const oLng = typeof payload.origen_lng === 'number' ? payload.origen_lng : -71.9788;
     const dLat = typeof payload.destino_lat === 'number' ? payload.destino_lat : -13.5356;
     const dLng = typeof payload.destino_lng === 'number' ? payload.destino_lng : -71.9388;
-    const tripKm = Number(Math.max(1.5, haversineKm(oLat, oLng, dLat, dLng)).toFixed(2));
+    const directKm = Number(Math.max(1.5, haversineKm(oLat, oLng, dLat, dLng)).toFixed(2));
+    const tripKm = Number(Math.max(1.5, directKm * 1.22).toFixed(1));
     const etaMin = Math.max(2, Math.round(haversineKm(oLat, oLng, unit.lat, unit.lng) * 3.8 + 2));
-    const monto = unit.tarifa_base_centavos + Math.round(unit.tarifa_km_centavos * tripKm);
+    const marketFloorCentavos = Math.max(
+      1200,
+      Math.round(((4.5 + tripKm * 0.95) * 100) / 50) * 50
+    );
+    const computedMonto = Math.max(
+      marketFloorCentavos,
+      unit.tarifa_base_centavos + Math.round(unit.tarifa_km_centavos * tripKm)
+    );
+    const reqOffer =
+      typeof payload.oferta_centavos === 'number' && Number.isFinite(payload.oferta_centavos)
+        ? Math.round(payload.oferta_centavos)
+        : 0;
+    const monto = reqOffer >= marketFloorCentavos && reqOffer <= 200000 ? reqOffer : computedMonto;
     const comPlat = Math.round(monto * 0.03);
 
     const metodoTaxi = (payload.metodo_pago as MetodoPago) || 'Yape';

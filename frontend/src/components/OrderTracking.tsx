@@ -6,7 +6,10 @@ import {
   BellRing,
   CarFront,
   CheckCircle2,
+  ExternalLink,
+  Flag,
   KeyRound,
+  MapPin,
   MessageSquare,
   Printer,
   RefreshCw,
@@ -466,18 +469,109 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({
                 const hasArrived = pedido.viaje_etapa === 'LLEGADO_DESTINO';
                 const activeStartLat = isOnBoard && typeof cLat === 'number' ? cLat : oLat;
                 const activeStartLng = isOnBoard && typeof cLng === 'number' ? cLng : oLng;
-                const tripKm = Math.max(0.2, haversineKm(activeStartLat, activeStartLng, dLat, dLng));
+                const directTripKm = Math.max(0.4, haversineKm(activeStartLat, activeStartLng, dLat, dLng));
+                const tripKm = Number(Math.max(0.6, directTripKm * 1.22).toFixed(1));
                 const tripEta = isOnBoard
-                  ? Math.max(1, Math.round(tripKm * 3.1 + 1))
-                  : pedido.eta_min || Math.max(5, Math.round(tripKm * 3.1 + 2));
+                  ? Math.max(1, Math.round(tripKm * 2.5 + 1))
+                  : pedido.eta_min || Math.max(5, Math.round(tripKm * 2.5 + 3));
                 const drvDistKm =
                   typeof cLat === 'number' && typeof cLng === 'number'
-                    ? Math.max(0.2, haversineKm(cLat, cLng, oLat, oLng))
+                    ? Number(Math.max(0.3, haversineKm(cLat, cLng, oLat, oLng) * 1.15).toFixed(1))
                     : null;
-                const drvEta = drvDistKm !== null ? Math.max(1, Math.round(drvDistKm * 3.2 + 1)) : null;
+                const drvEta = drvDistKm !== null ? Math.max(1, Math.round(drvDistKm * 3.0 + 1)) : null;
+                const externalGoogleUrl = `https://www.google.com/maps/dir/?api=1&origin=${activeStartLat},${activeStartLng}&destination=${dLat},${dLng}&travelmode=driving`;
 
                 return (
                   <div className="space-y-3">
+                    {/* Mapa grande en tiempo real estilo inDrive sin badges ni botones encimados */}
+                    <div className="relative rounded-3xl overflow-hidden border border-[#E2D9C6] dark:border-[#C8AE5E]/25 shadow-2xl bg-white dark:bg-[#141E16]">
+                      <CuscoGeoMap
+                        mode="TAXI"
+                        userLat={oLat}
+                        userLng={oLng}
+                        originLabel={pedido.origen_texto || 'Punto de recojo A'}
+                        destLat={dLat}
+                        destLng={dLng}
+                        destLabel={pedido.destino_texto || 'Destino B'}
+                        driverLat={cLat}
+                        driverLng={cLng}
+                        driverLabel={
+                          pedido.conductor_nombre
+                            ? `${pedido.conductor_nombre.split(' ')[0]} · ${pedido.placa || 'Taxi'}`
+                            : 'Conductor'
+                        }
+                        inDrivePickupStyle
+                        compactHud
+                        showExpandToggle
+                        followDriver={isOnBoard && pedido.estado === 'CONFIRMADO_PREPARACION'}
+                        activeLeg={isOnBoard ? 'TO_DESTINATION' : 'BOTH'}
+                        pins={[]}
+                        heightClass="h-[58vh] sm:h-[64vh] lg:h-[680px] min-h-[440px]"
+                      />
+
+                      {/* Tarjeta superior flotante A -> B estilo inDrive */}
+                      <div className="absolute top-3 left-3 right-3 z-[420] rounded-2xl bg-white/97 dark:bg-[#141E16]/97 border border-[#E2D9C6] dark:border-[#C8AE5E]/35 shadow-xl px-3.5 py-2.5 space-y-2">
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="w-6 h-6 rounded-lg bg-[#111827] text-white flex items-center justify-center shrink-0">
+                              <MapPin className="w-3.5 h-3.5" />
+                            </span>
+                            <span className="text-xs sm:text-sm font-semibold text-[#041E42] dark:text-[#F5F2E9] truncate">
+                              {pedido.origen_texto || 'Mi ubicación GPS Cusco'}
+                            </span>
+                          </div>
+                          <span
+                            className={`px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${
+                              hasArrived
+                                ? 'bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300'
+                                : isOnBoard
+                                  ? 'bg-[#1D56F0]/15 text-[#1D56F0] dark:text-[#93C5FD]'
+                                  : 'bg-[#F3F1EA] text-[#041E42] dark:bg-[#1E2C20] dark:text-[#C8AE5E]'
+                            }`}
+                          >
+                            {hasArrived
+                              ? 'En destino'
+                              : isOnBoard
+                                ? `~${tripEta} min`
+                                : drvEta !== null
+                                  ? `Llega ${drvEta} min`
+                                  : 'En camino'}
+                          </span>
+                        </div>
+
+                        <div className="h-px bg-[#EFEAE0] dark:bg-[#243227]" />
+
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5 min-w-0">
+                            <span className="w-6 h-6 rounded-lg bg-[#16A34A] text-white flex items-center justify-center shrink-0">
+                              <Flag className="w-3.5 h-3.5" />
+                            </span>
+                            <div className="min-w-0">
+                              <p className="text-xs sm:text-sm font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">
+                                {pedido.destino_texto || 'Destino Cusco'}
+                              </p>
+                              <p className="text-[11px] font-mono-tabular text-[#4F5B69] dark:text-[#B8B2A4]">
+                                ~{tripEta} min · {tripKm.toFixed(1)} km
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {/* Acceso discreto a Google Maps externo en la esquina inferior derecha */}
+                      <a
+                        href={externalGoogleUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Abrir ruta en Google Maps"
+                        aria-label="Abrir ruta en Google Maps"
+                        className="absolute bottom-3 right-3 z-[420] w-11 h-11 rounded-full bg-white/95 dark:bg-[#141E16]/95 border border-[#E2D9C6] dark:border-[#C8AE5E]/40 text-[#1D56F0] dark:text-[#C8AE5E] shadow-xl flex items-center justify-center hover:bg-[#FAF7F0] dark:hover:bg-[#1B2A1E] active:scale-95 transition-transform"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                      </a>
+                    </div>
+
+                    {/* Barra inferior limpia de estado del conductor */}
                     <div
                       className={`rounded-2xl border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs ${
                         hasArrived
@@ -505,37 +599,10 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({
                           : isOnBoard
                             ? `Restante: ${tripEta} min · ${tripKm.toFixed(1)} km`
                             : drvDistKm !== null && drvEta !== null
-                              ? `Acercándose: ${drvEta} min · ${drvDistKm.toFixed(1)} km del punto A`
+                              ? `Acercándose: ${drvEta} min · ${drvDistKm.toFixed(1)} km`
                               : `Ruta A → B: ${tripKm.toFixed(1)} km`}
                       </span>
                     </div>
-
-                    <CuscoGeoMap
-                      mode="TAXI"
-                      userLat={oLat}
-                      userLng={oLng}
-                      originLabel={pedido.origen_texto || 'Punto de recojo A'}
-                      destLat={dLat}
-                      destLng={dLng}
-                      destLabel={pedido.destino_texto || 'Destino B'}
-                      driverLat={cLat}
-                      driverLng={cLng}
-                      driverLabel={
-                        pedido.conductor_nombre
-                          ? `${pedido.conductor_nombre.split(' ')[0]} · ${pedido.placa || 'Taxi'}`
-                          : 'Conductor'
-                      }
-                      driverEtaBadge={
-                        !isOnBoard && drvEta !== null && drvDistKm !== null
-                          ? `${drvEta} min\n${drvDistKm.toFixed(1)} km`
-                          : undefined
-                      }
-                      routeBadge={`${tripEta} min\n${tripKm.toFixed(1)} km`}
-                      followDriver={isOnBoard && pedido.estado === 'CONFIRMADO_PREPARACION'}
-                      activeLeg={isOnBoard ? 'TO_DESTINATION' : 'BOTH'}
-                      pins={[]}
-                      heightClass="h-[270px] sm:h-[320px]"
-                    />
 
                     {/* Resumen Inferior Ruta Punto A -> Punto B */}
                     <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/30 bg-white dark:bg-[#141E16] p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
