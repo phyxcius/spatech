@@ -60,8 +60,14 @@ import {
 } from './lib/notificationSounds.ts';
 import { emitCenterNotification } from './lib/notifications.ts';
 import {
+  readDualJson,
+  removeDualStorage,
+  writeDualJson,
+} from './lib/dualStorage.ts';
+import {
   ESTADO_LABELS,
   formatSoles,
+  type ActiveOrderLockInfo,
   type MainWeChatTab,
   type PedidoPublico,
   type Rubro,
@@ -130,11 +136,19 @@ function readPersistedTabSession(): {
 } | null {
   try {
     if (typeof window === 'undefined') return null;
-    const raw = window.sessionStorage.getItem(APP_SESSION_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
+    const parsed = readDualJson<{
+      token?: string;
+      usuario?: UserAccount;
+      lastOrderCodigo?: string | null;
+      lastOrderPin?: string | null;
+    }>(APP_SESSION_KEY);
     if (parsed && typeof parsed.token === 'string' && parsed.usuario?.id) {
-      return parsed;
+      return {
+        token: parsed.token,
+        usuario: parsed.usuario,
+        lastOrderCodigo: parsed.lastOrderCodigo ?? null,
+        lastOrderPin: parsed.lastOrderPin ?? null,
+      };
     }
     return null;
   } catch {
@@ -229,6 +243,7 @@ function AppContent({
   const [lastOrderPin, setLastOrderPin] = useState<string | null>(
     () => initialTabSession?.lastOrderPin || null
   );
+  const [activeOrderLock, setActiveOrderLock] = useState<ActiveOrderLockInfo | null>(null);
   const [assistantSignal, setAssistantSignal] = useState(0);
   const [sosSignal, setSosSignal] = useState(0);
   const [externalPromptSignal, setExternalPromptSignal] = useState<{
@@ -309,17 +324,14 @@ function AppContent({
   useEffect(() => {
     try {
       if (userSession) {
-        window.sessionStorage.setItem(
-          APP_SESSION_KEY,
-          JSON.stringify({
-            token: userSession.token,
-            usuario: userSession.usuario,
-            lastOrderCodigo,
-            lastOrderPin,
-          })
-        );
+        writeDualJson(APP_SESSION_KEY, {
+          token: userSession.token,
+          usuario: userSession.usuario,
+          lastOrderCodigo,
+          lastOrderPin,
+        });
       } else {
-        window.sessionStorage.removeItem(APP_SESSION_KEY);
+        removeDualStorage(APP_SESSION_KEY);
       }
     } catch {
       // ignore storage errors
@@ -372,6 +384,7 @@ function AppContent({
         );
         if (cancelled || !res?.pedido) return;
         const p = res.pedido;
+        syncActiveOrderLockFromPedido(p);
         const prevEstado = lastKnownOrderEstadoRef.current[code];
         lastKnownOrderEstadoRef.current[code] = p.estado;
 
@@ -471,9 +484,28 @@ function AppContent({
     }));
   }
 
+  function syncActiveOrderLockFromPedido(p: PedidoPublico | null) {
+    if (!p) {
+      setActiveOrderLock(null);
+      return;
+    }
+    if (p.estado === 'PENDIENTE_CONFIRMACION' || p.estado === 'CONFIRMADO_PREPARACION') {
+      setActiveOrderLock({
+        codigo: p.codigo,
+        estado: p.estado,
+        categoria: p.categoria,
+        itemNombre: p.item_nombre,
+        negocioNombre: p.negocio_nombre || 'La Chuspa Cusco',
+      });
+    } else {
+      setActiveOrderLock(null);
+    }
+  }
+
   function handleUserAuthenticated(payload: { token: string; usuario: UserAccount }) {
     try {
-      window.sessionStorage.removeItem('lachuspa_client_subtab_v1');
+      removeDualStorage('lachuspa_client_subtab_v1');
+      removeDualStorage('lachuspa_client_workflow_v1');
       window.history.replaceState(null, '', '#/centro');
     } catch {
       // ignore history errors
@@ -498,8 +530,10 @@ function AppContent({
 
   function handleLogout() {
     try {
-      window.sessionStorage.removeItem(APP_SESSION_KEY);
-      window.sessionStorage.removeItem('lachuspa_client_subtab_v1');
+      removeDualStorage(APP_SESSION_KEY);
+      removeDualStorage('lachuspa_client_subtab_v1');
+      removeDualStorage('lachuspa_client_workflow_v1');
+      removeDualStorage('lachuspa_tracking_codigo_v1');
       const rawDraft =
         window.sessionStorage.getItem('lachuspa_auth_flow_state_v1') ||
         window.localStorage.getItem('lachuspa_auth_flow_state_v1');
@@ -513,6 +547,9 @@ function AppContent({
     }
     setUserSession(null);
     setCustomerDoc(null);
+    setLastOrderCodigo(null);
+    setLastOrderPin(null);
+    setActiveOrderLock(null);
     setWechatTab('CENTER_HUB');
     setView('CONCIERGE');
     setCenterMenuOpen(false);
@@ -534,8 +571,27 @@ function AppContent({
   function handleOrderCreated(pedido: PedidoPublico, pin: string) {
     setLastOrderCodigo(pedido.codigo);
     setLastOrderPin(pin);
+    syncActiveOrderLockFromPedido(pedido);
     setWechatTab('CENTER_HUB');
     setView('SEGUIMIENTO');
+  }
+
+  function redirectLockedOrder(label: string): boolean {
+    if (!activeOrderLock) return false;
+    emitCenterNotification({
+      id: `active-order-lock-${activeOrderLock.codigo}`,
+      badge: 'Servicio en curso',
+      title: `Pedido ${activeOrderLock.codigo} activo (${ESTADO_LABELS[activeOrderLock.estado]})`,
+      subtitle: `${activeOrderLock.itemNombre} · ${activeOrderLock.negocioNombre}`,
+      detail: `Finaliza o cancela tu servicio actual antes de abrir "${label}". Te llevamos al seguimiento en vivo.`,
+      tone: 'warning',
+      placement: 'top',
+    });
+    setExplore3DMode(false);
+    setCenterMenuOpen(false);
+    setWechatTab('CENTER_HUB');
+    setView('SEGUIMIENTO');
+    return true;
   }
 
   function triggerAssistantSphere() {
@@ -553,6 +609,7 @@ function AppContent({
   }
 
   function handleOpenConciergeQuery(query: string, categoria?: Rubro) {
+    if (redirectLockedOrder(query || 'otro servicio')) return;
     setExplore3DMode(false);
     setWechatTab('CENTER_HUB');
     setView('CONCIERGE');
@@ -590,6 +647,7 @@ function AppContent({
   }
 
   function handleOpenBusinessCatalog(negocioId: number) {
+    if (redirectLockedOrder('otro negocio')) return;
     setExplore3DMode(false);
     setCenterMenuOpen(false);
     setView('CONCIERGE');
@@ -614,6 +672,7 @@ function AppContent({
       triggerAssistantSphere();
       return;
     }
+    if (redirectLockedOrder(action)) return;
     setCenterMenuOpen(false);
     setView('CONCIERGE');
     setWechatTab('CENTER_HUB');
@@ -1351,74 +1410,6 @@ function AppContent({
         <GlowingNotificationCardHost />
       </div>
 
-      {/* Cinta de Menú Rápido (oculta en la pantalla principal estática para cero recortes y cero scroll) */}
-      {userSession && !(view === 'CONCIERGE' && wechatTab === 'CENTER_HUB' && isStaticHome) && (
-        <div className="pointer-events-auto max-w-[1440px] w-full mx-auto px-4 sm:px-6 pt-2">
-          <nav
-            aria-label="Menú rápido turismo Cusco"
-            className="flex flex-wrap items-center gap-1.5 pb-0.5"
-          >
-            {[
-              {
-                id: 'top-alojamiento',
-                label: 'Alojamiento',
-                icon: <BedDouble className="w-3.5 h-3.5" />,
-                q: 'booking:alojamiento',
-              },
-              {
-                id: 'top-vuelos',
-                label: 'Vuelos',
-                icon: <Plane className="w-3.5 h-3.5" />,
-                q: 'booking:vuelos',
-              },
-              {
-                id: 'top-coches',
-                label: 'Alquiler coches',
-                icon: <CarFront className="w-3.5 h-3.5" />,
-                q: 'booking:coches',
-              },
-              {
-                id: 'top-atracciones',
-                label: 'Atracciones',
-                icon: <Compass className="w-3.5 h-3.5" />,
-                q: 'booking:atracciones',
-              },
-              {
-                id: 'top-traslados',
-                label: 'Traslados',
-                icon: <PlaneLanding className="w-3.5 h-3.5" />,
-                q: 'booking:traslados',
-              },
-              {
-                id: 'top-taxi',
-                label: 'Pedir Taxi',
-                icon: <CarFront className="w-3.5 h-3.5" />,
-                q: 'quiero un taxi',
-              },
-              {
-                id: 'top-comercios',
-                label: 'Comercios',
-                icon: <Store className="w-3.5 h-3.5" />,
-                q: 'comercios:flipcard',
-              },
-            ].map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => {
-                  playArcadeMenuConfirm();
-                  handleOpenConciergeQuery(item.q);
-                }}
-                className="min-h-[36px] px-3 rounded-full glass-card-interactive border border-[#C8AE5E]/40 text-xs font-extrabold text-[#041E42] dark:text-[#F6C700] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 hover:border-[#F6C700] sf-arcade-btn"
-              >
-                {item.icon}
-                <span>{item.label}</span>
-              </button>
-            ))}
-          </nav>
-        </div>
-      )}
-
       {/* Layout Principal: Sidebar Glassmorphism (Desktop) + Contenido Principal */}
       <div
         className={`flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 flex items-start gap-6 ${
@@ -1427,7 +1418,7 @@ function AppContent({
           userSession
             ? view === 'CONCIERGE' && wechatTab === 'CENTER_HUB' && isStaticHome
               ? 'pb-4'
-              : 'pb-24'
+              : 'pb-28'
             : 'pb-10'
         }`}
       >
@@ -1539,6 +1530,11 @@ function AppContent({
               onCustomerDocVerified={handleCustomerDocVerified}
               onRequestIdentityGate={() => setWechatTab('YO')}
               onOrderCreated={handleOrderCreated}
+              activeOrderLock={activeOrderLock}
+              onOpenActiveTracking={() => {
+                setWechatTab('CENTER_HUB');
+                setView('SEGUIMIENTO');
+              }}
               openAssistantSignal={assistantSignal}
               openSosSignal={sosSignal}
               externalPromptSignal={externalPromptSignal}
@@ -1558,7 +1554,11 @@ function AppContent({
               }
             />
           ) : view === 'SEGUIMIENTO' ? (
-            <OrderTracking initialCodigo={lastOrderCodigo} clientPin={lastOrderPin} />
+            <OrderTracking
+              initialCodigo={lastOrderCodigo}
+              clientPin={lastOrderPin}
+              onPedidoSynced={(p) => syncActiveOrderLockFromPedido(p)}
+            />
           ) : view === 'NEGOCIO' ? (
             <BusinessPanel />
           ) : view === 'CENTRAL_SOS' ? (

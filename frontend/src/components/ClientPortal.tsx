@@ -48,9 +48,18 @@ import {
   type PeruDocumentLookupResult,
 } from '../lib/peruDocs.ts';
 import {
+  readDualJson,
+  readDualString,
+  removeDualStorage,
+  writeDualJson,
+  writeDualString,
+} from '../lib/dualStorage.ts';
+import {
+  ESTADO_LABELS,
   formatSoles,
   OFICIO_TARIFA_LABELS,
   RUBRO_LABELS,
+  type ActiveOrderLockInfo,
   type ConciergeOpcion,
   type DirectorioNegocio,
   type MetodoPago,
@@ -126,6 +135,8 @@ interface ClientPortalProps {
   onCustomerDocVerified?: (doc: SharedCustomerDoc) => void;
   onRequestIdentityGate?: () => void;
   onOrderCreated: (pedido: PedidoPublico, pin: string) => void;
+  activeOrderLock?: ActiveOrderLockInfo | null;
+  onOpenActiveTracking?: () => void;
   openAssistantSignal: number;
   openSosSignal?: number;
   openVoiceSignal?: number;
@@ -178,11 +189,43 @@ interface SeatRoute {
   asientos_ocupados: number[];
 }
 
+const CLIENT_SUBTAB_KEY = 'lachuspa_client_subtab_v1';
+const CLIENT_WORKFLOW_KEY = 'lachuspa_client_workflow_v1';
+
+interface PersistedClientWorkflow {
+  subTab?: ClientTab;
+  conciergeMode?: ConciergeMode;
+  activeCategory?: Rubro;
+  bookingInitialTab?: BookingPillarTab;
+  bookingActiveTab?: BookingPillarTab;
+  catalogForceMode?: 'AERIAL_SKY' | 'FLIPCARD' | 'BENTO_MAP';
+  query?: string;
+  destino?: string;
+  tourismViewMode?: 'COMPOSITOR' | 'MAPA_AGENCIAS';
+  aerialTypeFilter?: AerialTypeFilter;
+  aerialRadiusKm?: number;
+}
+
+function isValidClientTab(val: unknown): val is ClientTab {
+  return (
+    val === 'CONCIERGE' ||
+    val === 'BOOKING_HUB' ||
+    val === 'DIVISAS' ||
+    val === 'BUTACAS' ||
+    val === 'BODEGA' ||
+    val === 'OFICIOS' ||
+    val === 'CAMPO' ||
+    val === 'DESPACHO'
+  );
+}
+
 export const ClientPortal: React.FC<ClientPortalProps> = ({
   customerDoc = null,
   onCustomerDocVerified,
   onRequestIdentityGate,
   onOrderCreated,
+  activeOrderLock = null,
+  onOpenActiveTracking,
   openAssistantSignal,
   openSosSignal = 0,
   openVoiceSignal = 0,
@@ -194,6 +237,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   onStaticHomeChange,
   on3DScenarioChange,
 }) => {
+  const initialWorkflow = useMemo(
+    () => readDualJson<PersistedClientWorkflow>(CLIENT_WORKFLOW_KEY) || {},
+    []
+  );
   const [activeEarthPlanet, setActiveEarthPlanet] = useState<Cusco3DLandmarkAction | null>(null);
   const [skyPlanetContext, setSkyPlanetContext] = useState<{
     seq: number;
@@ -207,6 +254,15 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     if (!earthPlanetSignal || earthPlanetSignal.seq <= 0) return;
     const p = earthPlanetSignal.planet;
     setActiveEarthPlanet(null);
+
+    if (p === 'TAXI') {
+      setSkyPlanetContext(null);
+      setSubTab('CONCIERGE');
+      setConciergeMode('TAXI_INDRIVE');
+      setQuery('quiero un taxi');
+      return;
+    }
+
     setButacasViewMode('AERIAL');
     setSubTab('BUTACAS');
 
@@ -233,7 +289,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         focusCenter: { lat: -13.5357, lng: -71.9388 },
       });
     } else if (p === 'COCHES') {
-      setAerialTypeFilter('sprinter_van');
+      setAerialTypeFilter('all');
       setAerialRoomFilter('all');
       setAerialRadiusKm(10);
       setSkyPlanetContext({
@@ -262,18 +318,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         seq: earthPlanetSignal.seq,
         planet: p,
         label: 'Traslados VIP · Sky View',
-        ctaLabel: 'Ver Butacas & Traslados VIP',
-        focusCenter: null,
-      });
-    } else if (p === 'TAXI') {
-      setAerialTypeFilter('sprinter_van');
-      setAerialRoomFilter('all');
-      setAerialRadiusKm(5);
-      setSkyPlanetContext({
-        seq: earthPlanetSignal.seq,
-        planet: p,
-        label: 'Pedir Taxi · GPS Sky View',
-        ctaLabel: 'Tarifa InDrive A→B',
+        ctaLabel: 'Ver Traslados Aeropuerto → Hotel',
         focusCenter: null,
       });
     } else if (p === 'COMERCIOS') {
@@ -301,31 +346,30 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     }
   }, [earthPlanetSignal?.seq]);
   const [subTab, setSubTab] = useState<ClientTab>(() => {
-    try {
-      const saved = window.sessionStorage.getItem('lachuspa_client_subtab_v1');
-      if (
-        saved === 'CONCIERGE' ||
-        saved === 'BOOKING_HUB' ||
-        saved === 'DIVISAS' ||
-        saved === 'BUTACAS' ||
-        saved === 'BODEGA' ||
-        saved === 'OFICIOS' ||
-        saved === 'CAMPO' ||
-        saved === 'DESPACHO'
-      ) {
-        return saved;
-      }
-    } catch {
-      // ignore storage errors
-    }
-    return 'CONCIERGE';
+    if (isValidClientTab(initialWorkflow.subTab)) return initialWorkflow.subTab;
+    const saved = readDualString(CLIENT_SUBTAB_KEY);
+    return isValidClientTab(saved) ? saved : 'CONCIERGE';
   });
-  const [bookingInitialTab, setBookingInitialTab] = useState<BookingPillarTab>('ALOJAMIENTO');
-  const [bookingActiveTab, setBookingActiveTab] = useState<BookingPillarTab>('ALOJAMIENTO');
+  const [bookingInitialTab, setBookingInitialTab] = useState<BookingPillarTab>(
+    () => initialWorkflow.bookingInitialTab || 'ALOJAMIENTO'
+  );
+  const [bookingActiveTab, setBookingActiveTab] = useState<BookingPillarTab>(
+    () => initialWorkflow.bookingActiveTab || initialWorkflow.bookingInitialTab || 'ALOJAMIENTO'
+  );
   const [bookingTabSeq, setBookingTabSeq] = useState(0);
-  const [bookingInitialQuery, setBookingInitialQuery] = useState<string>('');
-  const [conciergeMode, setConciergeMode] = useState<ConciergeMode>('SPHERE_IDLE');
-  const [catalogForceMode, setCatalogForceMode] = useState<'AERIAL_SKY' | 'FLIPCARD' | 'BENTO_MAP'>('AERIAL_SKY');
+  const [bookingInitialQuery, setBookingInitialQuery] = useState<string>(
+    () => initialWorkflow.query || ''
+  );
+  const [conciergeMode, setConciergeMode] = useState<ConciergeMode>(() =>
+    initialWorkflow.conciergeMode === 'TAXI_INDRIVE' ||
+    initialWorkflow.conciergeMode === 'MARKET_MAP' ||
+    initialWorkflow.conciergeMode === 'CATALOG'
+      ? initialWorkflow.conciergeMode
+      : 'SPHERE_IDLE'
+  );
+  const [catalogForceMode, setCatalogForceMode] = useState<'AERIAL_SKY' | 'FLIPCARD' | 'BENTO_MAP'>(
+    () => initialWorkflow.catalogForceMode || 'AERIAL_SKY'
+  );
   const [catalogViewSeq, setCatalogViewSeq] = useState(0);
   const [sphereExpanded, setSphereExpanded] = useState(false);
   const [liveVoiceMode, setLiveVoiceMode] = useState(false);
@@ -336,17 +380,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     onStaticHomeChange?.(subTab === 'CONCIERGE' && conciergeMode === 'SPHERE_IDLE');
   }, [subTab, conciergeMode, onStaticHomeChange]);
 
-  useEffect(() => {
-    try {
-      window.sessionStorage.setItem('lachuspa_client_subtab_v1', subTab);
-    } catch {
-      // ignore storage errors
-    }
-  }, [subTab]);
-
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(() => initialWorkflow.query || '');
   const [selectedRubro, setSelectedRubro] = useState<Rubro | null>(null);
-  const [destino, setDestino] = useState('');
+  const [destino, setDestino] = useState(() => initialWorkflow.destino || '');
   const [coords, setCoords] = useState<{ lat: number; lng: number }>({
     lat: initialCoords?.lat ?? -13.5167,
     lng: initialCoords?.lng ?? -71.9788,
@@ -358,13 +394,17 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   const [voiceActive, setVoiceActive] = useState(false);
   const [avatarSpeaking, setAvatarSpeaking] = useState(false);
   const [avatarMouthLevel, setAvatarMouthLevel] = useState(0);
-  const [lastTranscript, setLastTranscript] = useState<string | null>(null);
+  const [lastTranscript, setLastTranscript] = useState<string | null>(
+    () => initialWorkflow.query || null
+  );
   const [speakReplies] = useState(true);
   const [lastResponseMs, setLastResponseMs] = useState<number | null>(null);
   const [replyText, setReplyText] = useState<string>(
     'Busca cualquier cosa. Desde un taxi o pedir una pizza o pollo a la brasa. Presiona el botón y habla.'
   );
-  const [activeCategory, setActiveCategory] = useState<Rubro>('TRANSPORTE');
+  const [activeCategory, setActiveCategory] = useState<Rubro>(
+    () => initialWorkflow.activeCategory || 'TRANSPORTE'
+  );
   const [taxiOpciones, setTaxiOpciones] = useState<ConciergeOpcion[]>([]);
   const [opciones, setOpciones] = useState<ConciergeOpcion[]>([]);
   const [rubroSolicitado, setRubroSolicitado] = useState<string>('');
@@ -374,7 +414,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   const [modoResultado, setModoResultado] = useState<'NEGOCIOS' | 'PRODUCTOS'>('NEGOCIOS');
   const [directorio, setDirectorio] = useState<DirectorioNegocio[]>([]);
   const [allServicios, setAllServicios] = useState<ServicioCatalogo[]>([]);
-  const [tourismViewMode, setTourismViewMode] = useState<'COMPOSITOR' | 'MAPA_AGENCIAS'>('COMPOSITOR');
+  const [tourismViewMode, setTourismViewMode] = useState<'COMPOSITOR' | 'MAPA_AGENCIAS'>(
+    () => initialWorkflow.tourismViewMode || 'COMPOSITOR'
+  );
   const resultsSectionRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -497,14 +539,70 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   const [reservablesBase, setReservablesBase] = useState<ReservableUnit[]>(() =>
     buildSeedReservableUnits()
   );
-  const [aerialTypeFilter, setAerialTypeFilter] = useState<AerialTypeFilter>('all');
+  const [aerialTypeFilter, setAerialTypeFilter] = useState<AerialTypeFilter>(
+    () => initialWorkflow.aerialTypeFilter || 'all'
+  );
   const [aerialRoomFilter, setAerialRoomFilter] = useState<RoomTypeFilter>('all');
-  const [aerialRadiusKm, setAerialRadiusKm] = useState<number>(10);
+  const [aerialRadiusKm, setAerialRadiusKm] = useState<number>(
+    () => initialWorkflow.aerialRadiusKm || 10
+  );
   const [aerialDateFilter, setAerialDateFilter] = useState<ReservableDateKey>('today');
   const [aerialShiftFilter, setAerialShiftFilter] = useState<ReservableShiftKey>('all');
   const [aerialFleetSearchActive, setAerialFleetSearchActive] = useState(false);
   const [activeReservableUnit, setActiveReservableUnit] = useState<ReservableUnit | null>(null);
   const [preselectedRoomId, setPreselectedRoomId] = useState<string | null>(null);
+
+  useEffect(() => {
+    writeDualString(CLIENT_SUBTAB_KEY, subTab);
+    if (subTab === 'CONCIERGE' && conciergeMode === 'SPHERE_IDLE') {
+      removeDualStorage(CLIENT_WORKFLOW_KEY);
+      return;
+    }
+    writeDualJson(CLIENT_WORKFLOW_KEY, {
+      subTab,
+      conciergeMode,
+      activeCategory,
+      bookingInitialTab,
+      bookingActiveTab,
+      catalogForceMode,
+      query,
+      destino,
+      tourismViewMode,
+      aerialTypeFilter,
+      aerialRadiusKm,
+    } satisfies PersistedClientWorkflow);
+  }, [
+    subTab,
+    conciergeMode,
+    activeCategory,
+    bookingInitialTab,
+    bookingActiveTab,
+    catalogForceMode,
+    query,
+    destino,
+    tourismViewMode,
+    aerialTypeFilter,
+    aerialRadiusKm,
+  ]);
+
+  const workflowRestoredRef = useRef(false);
+  useEffect(() => {
+    if (workflowRestoredRef.current) return;
+    workflowRestoredRef.current = true;
+    if (initialWorkflow.subTab === 'CONCIERGE' && initialWorkflow.conciergeMode === 'CATALOG') {
+      if (initialWorkflow.catalogForceMode === 'FLIPCARD') {
+        openComerciosFlipcard();
+      } else {
+        void handleSearch(initialWorkflow.query || '', initialWorkflow.activeCategory, true);
+      }
+    } else if (
+      initialWorkflow.subTab === 'CONCIERGE' &&
+      initialWorkflow.conciergeMode === 'MARKET_MAP' &&
+      initialWorkflow.query
+    ) {
+      setRequestedMarketItems(parseMarketQuery(initialWorkflow.query));
+    }
+  }, []);
 
   // SOS modal + persistencia en vivo de auxilio activo
   const { t } = useI18n();
@@ -1009,7 +1107,23 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     );
   }
 
+  function checkActiveOrderCategoryLock(targetLabel: string): boolean {
+    if (!activeOrderLock) return false;
+    emitCenterNotification({
+      id: `lock-order-${activeOrderLock.codigo}`,
+      badge: 'Pedido activo en curso',
+      title: `Tienes el pedido ${activeOrderLock.codigo} (${ESTADO_LABELS[activeOrderLock.estado]})`,
+      subtitle: `${activeOrderLock.itemNombre} · ${activeOrderLock.negocioNombre}`,
+      detail: `Para proteger tu servicio en curso no puedes abrir "${targetLabel}" hasta completar o cancelar el actual.`,
+      tone: 'warning',
+      placement: 'top',
+    });
+    onOpenActiveTracking?.();
+    return true;
+  }
+
   function openBookingHubTab(pillar: BookingPillarTab, customQuery = '') {
+    if (checkActiveOrderCategoryLock(pillar)) return;
     playArcadeMenuConfirm();
     const friendlyTitle =
       pillar === 'ALOJAMIENTO'
@@ -1045,6 +1159,9 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   async function handleSearch(customQuery?: string, forcedCat?: Rubro, silent = false) {
     const t0 = performance.now();
     const q = (customQuery ?? query).trim();
+    if (!silent && checkActiveOrderCategoryLock(q || forcedCat || 'otro servicio')) {
+      return;
+    }
     if (/^comercios\s*:?\s*flipcard$/i.test(q)) {
       openComerciosFlipcard();
       return;
@@ -2009,6 +2126,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
 
   function handleResetHome() {
     playArcadeMenuWhoosh();
+    removeDualStorage(CLIENT_WORKFLOW_KEY);
+    removeDualStorage(CLIENT_SUBTAB_KEY);
     setSubTab('CONCIERGE');
     setConciergeMode('SPHERE_IDLE');
     setCatalogForceMode('AERIAL_SKY');
@@ -2028,6 +2147,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   }
 
   function openComerciosFlipcard() {
+    if (checkActiveOrderCategoryLock('Comercios')) return;
     playArcadeMenuConfirm();
     setSubTab('CONCIERGE');
     setErrorMsg(null);
@@ -2406,24 +2526,57 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         </div>
       )}
 
+      {/* BANNER BLOQUEO POR SERVICIO ACTIVO EN CURSO */}
+      {activeOrderLock && (
+        <div className="pointer-events-auto rounded-2xl border-2 border-[#D9B000] dark:border-[#C8AE5E] bg-[#FFFBEB]/96 dark:bg-[#191508]/95 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md">
+          <div className="flex items-start gap-3 min-w-0">
+            <span className="w-10 h-10 rounded-xl bg-[#F6C700] text-[#041E42] flex items-center justify-center shrink-0">
+              <MapPin className="w-5 h-5" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="px-2 py-0.5 rounded-md bg-[#041E42] text-[#F6C700] font-mono-tabular text-[11px] font-black">
+                  {activeOrderLock.codigo}
+                </span>
+                <span className="text-xs sm:text-sm font-extrabold text-[#041E42] dark:text-[#F5F2E9]">
+                  {t.activeOrderLockBannerTitle || 'Servicio en curso · Categorías bloqueadas'}
+                </span>
+              </div>
+              <p className="text-xs text-[#4F5B69] dark:text-[#D5CBB8] truncate mt-0.5">
+                {activeOrderLock.itemNombre} · {activeOrderLock.negocioNombre} (
+                {ESTADO_LABELS[activeOrderLock.estado]})
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => onOpenActiveTracking?.()}
+            className="min-h-[44px] px-4 rounded-xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#F6C700] dark:text-white text-xs font-extrabold whitespace-nowrap shrink-0 flex items-center justify-center gap-1.5 shadow-xs chuspa-tactile-btn"
+          >
+            <MapPin className="w-4 h-4" />
+            <span>{t.activeOrderGoTracking || 'Ir al Seguimiento en Vivo'}</span>
+          </button>
+        </div>
+      )}
+
       {/* ==================================================================== */}
       {/* BARRA COMPACTA DE SOLICITUD ACTIVA (SIN DISCO SOLAR NI CAJA INICIAL) */}
       {/* ==================================================================== */}
       {(subTab !== 'CONCIERGE' || conciergeMode !== 'SPHERE_IDLE') && (
-        <div className="glass-card rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-2.5 sf-fly-left">
+        <div className="glass-card rounded-2xl px-3.5 sm:px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 sf-fly-left">
           <div className="flex items-center gap-2.5 min-w-0 flex-1">
             <button
               type="button"
               onClick={handleResetHome}
-              className="min-h-[40px] px-3 rounded-xl glass-card-interactive text-xs font-bold text-[#041E42] dark:text-[#F5F2E9] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 sf-arcade-btn"
+              className="min-h-[40px] px-3.5 rounded-xl glass-card-interactive text-xs font-bold text-[#041E42] dark:text-[#F5F2E9] inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 sf-arcade-btn"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              <span>Inicio</span>
+              <span>{t.back || 'Regresar'}</span>
             </button>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               {lastTranscript && (
                 <p className="text-[11px] font-bold text-[#8C7330] dark:text-[#F6C700] truncate">
-                  Solicitaste: «{lastTranscript}»
+                  {lastTranscript}
                 </p>
               )}
               <p className="text-xs text-[#4F5B69] dark:text-[#C8CFC4] truncate">
@@ -2432,7 +2585,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-2 shrink-0">
+          <div className="flex items-center justify-end gap-2 shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -2442,7 +2595,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               className="min-h-[40px] px-3.5 rounded-xl bg-[#F6C700] hover:bg-[#E4B800] border border-[#D9B000] text-[#041E42] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] dark:border-[#C8AE5E]/50 dark:text-white text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 chuspa-tactile-btn sf-arcade-btn"
             >
               <Mic className="w-3.5 h-3.5" />
-              <span>Hablar / Otro pedido</span>
+              <span>{t.speakAnotherOrder || 'Hablar / Otro pedido'}</span>
             </button>
             <button
               type="button"
@@ -2473,120 +2626,23 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       )}
 
       {/* ==================================================================== */}
-      {/* MODO 1: TAXI -> DYNAMIC VIEWS FLIPCARD (POR DEFECTO) + FLUJO INDRIVE */}
+      {/* MODO 1: TAXI EXCLUSIVO AUTOS (PUNTO A GPS -> PUNTO B + OFERTAS UBER) */}
       {/* ==================================================================== */}
       <div ref={resultsSectionRef} className="scroll-mt-36 space-y-5">
-      {subTab === 'CONCIERGE' && conciergeMode === 'TAXI_INDRIVE' && (() => {
-        const taxiFlipOptions: ConciergeOpcion[] =
-          taxiOpciones.length > 0
-            ? taxiOpciones
-            : directorio
-                .filter((b) => b.rubro === 'TRANSPORTE')
-                .map((b) => ({
-                  tipo: 'TAXI',
-                  es_negocio: true,
-                  negocio_id: b.id,
-                  negocio_nombre: b.nombre,
-                  categoria: 'TRANSPORTE',
-                  titulo: b.nombre,
-                  descripcion: b.descripcion || `Taxi verificado en ${b.zona || 'Cusco'}`,
-                  zona: b.zona,
-                  lat: b.lat,
-                  lng: b.lng,
-                  abierto_ahora: b.en_linea === 1,
-                  horario: b.en_linea === 1 ? 'Disponible ahora' : 'Sujeto a disponibilidad',
-                  calificacion: b.calificacion || 4.8,
-                  eta_min: 5,
-                  precio_centavos: 1200,
-                  mejor_precio: true,
-                  disponible: b.en_linea === 1,
-                }));
-
-        const taxiAerialUnits = conciergeOpcionesToReservableUnits({
-          opciones: taxiFlipOptions,
-          directorio,
-          servicios: allServicios,
-          baseUnits: aerialUnits,
-          userLat: coords.lat,
-          userLng: coords.lng,
-        });
-
-        return (
-          <div className="space-y-6">
-            {taxiFlipOptions.length > 0 && (
-              <GenerativeBentoFlipcards
-                defaultViewMode="AERIAL_SKY"
-                eyebrow="Mapa Aéreo Sky View · Explora Cusco"
-                title={`Taxis y Movilidad Conectada en Cusco (${taxiFlipOptions.length})`}
-                subtitle="Mapa Aéreo Sky View & Reserva Visual abierto por defecto. Toca un pin verde para confirmar tu unidad, o cambia a Dynamic Flipcard, Bento + Mapa, Rollo de Categorías o Cover Flow 3D."
-                query={query || 'quiero un taxi'}
-                activeCategory="TRANSPORTE"
-                modoResultado="NEGOCIOS"
-                opciones={taxiFlipOptions}
-                directorio={directorio}
-                allServicios={allServicios}
-                userLat={coords.lat}
-                userLng={coords.lng}
-                gpsLive={gpsStatus === 'live'}
-                onRequestGps={requestGps}
-                selectedKey={selectedCatalogKey}
-                onSelectKey={(k) => setSelectedCatalogKey(k)}
-                onOrderOption={(op) => openCatalogItemOrBusiness(op)}
-                onOpenBusinessChat={onOpenBusinessChat}
-                onResetHome={handleResetHome}
-                onQuickPrompt={(promptQ, cat) => {
-                  setQuery(promptQ);
-                  setSelectedRubro(cat || null);
-                  void handleSearch(promptQ, cat);
-                }}
-                showRoller={showRoller}
-                onToggleRoller={handleToggleRoller}
-                showCoverFlow={showCoverFlow}
-                onToggleCoverFlow={handleToggleCoverFlow}
-                extraNavPanel={navPanelsNode}
-                renderAerialMap={({ onSwitchToView, onOpenRoller, onOpenCoverFlow }) => (
-                  <AerialSkyReservationMap
-                    embedded
-                    fullScreenDefault
-                    units={taxiAerialUnits}
-                    userLat={coords.lat}
-                    userLng={coords.lng}
-                    gpsLive={gpsStatus === 'live'}
-                    onRequestGps={requestGps}
-                    typeFilter={aerialTypeFilter}
-                    onChangeTypeFilter={setAerialTypeFilter}
-                    roomFilter={aerialRoomFilter}
-                    onChangeRoomFilter={setAerialRoomFilter}
-                    radiusKm={aerialRadiusKm}
-                    onChangeRadiusKm={setAerialRadiusKm}
-                    dateFilter={aerialDateFilter}
-                    onChangeDateFilter={setAerialDateFilter}
-                    shiftFilter={aerialShiftFilter}
-                    onChangeShiftFilter={setAerialShiftFilter}
-                    onOpenUnitModal={openReservableOrOption}
-                    onSwitchToView={onSwitchToView}
-                    onOpenRoller={onOpenRoller}
-                    onOpenCoverFlow={onOpenCoverFlow}
-                  />
-                )}
-              />
-            )}
-
-            <TaxiInDriveFlow
-              userLat={coords.lat}
-              userLng={coords.lng}
-              gpsLive={gpsStatus === 'live'}
-              onRequestGps={requestGps}
-              initialDestination={destino}
-              driverCatalog={taxiOpciones}
-              speakEnabled={speakReplies}
-              customerDoc={sharedCustomerDoc}
-              onCustomerDocVerified={handleSharedDocSynced}
-              onOrderCreated={onOrderCreated}
-            />
-          </div>
-        );
-      })()}
+      {subTab === 'CONCIERGE' && conciergeMode === 'TAXI_INDRIVE' && (
+        <TaxiInDriveFlow
+          userLat={coords.lat}
+          userLng={coords.lng}
+          gpsLive={gpsStatus === 'live'}
+          onRequestGps={requestGps}
+          initialDestination={destino}
+          driverCatalog={taxiOpciones}
+          speakEnabled={speakReplies}
+          customerDoc={sharedCustomerDoc}
+          onCustomerDocVerified={handleSharedDocSynced}
+          onOrderCreated={onOrderCreated}
+        />
+      )}
 
       {/* ==================================================================== */}
       {/* MODO 2: MARKETS ABIERTOS EN MAPA + COMPARADOR DE PRODUCTOS           */}
@@ -2703,6 +2759,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             <BookingCuscoHub
               initialTab="ATRACCIONES"
               initialQuery={query}
+              hideCategorySwitcher
               directorio={directorio}
               aerialUnits={aerialUnits}
               customerDoc={sharedCustomerDoc}
@@ -3004,6 +3061,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           initialTab={bookingInitialTab}
           initialTabSeq={bookingTabSeq}
           initialQuery={bookingInitialQuery}
+          hideCategorySwitcher
           directorio={directorio}
           aerialUnits={aerialUnits}
           customerDoc={sharedCustomerDoc}
@@ -3249,11 +3307,11 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                 else if (pl === 'VUELOS') openBookingHubTab('VUELOS');
                 else if (pl === 'COCHES') openBookingHubTab('COCHES');
                 else if (pl === 'ATRACCIONES') openBookingHubTab('ATRACCIONES');
-                else if (pl === 'TRASLADOS') setButacasViewMode('VINICUNCA');
+                else if (pl === 'TRASLADOS') openBookingHubTab('TRASLADOS');
                 else if (pl === 'TAXI') {
                   setSubTab('CONCIERGE');
+                  setConciergeMode('TAXI_INDRIVE');
                   setQuery('quiero un taxi');
-                  void handleSearch('quiero un taxi', 'TRANSPORTE');
                 } else if (pl === 'COMERCIOS') {
                   openComerciosFlipcard();
                 }

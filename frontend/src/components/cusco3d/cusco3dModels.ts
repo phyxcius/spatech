@@ -25,8 +25,7 @@ export type Cusco3DLandmarkAction =
   | 'ATRACCIONES'
   | 'TRASLADOS'
   | 'TAXI'
-  | 'COMERCIOS'
-  | 'MAPA_SKY';
+  | 'COMERCIOS';
 
 export interface ChasquiRig {
   root: THREE.Group;
@@ -663,31 +662,6 @@ export function buildPortalLandmarks(
       const stall = new THREE.Mesh(stallGeo, mats.chuspaWeave);
       stall.position.set(1.42, 0.18, 0);
       sat.add(stall);
-    }
-  );
-
-  // 8. GOOGLE EARTH SKY VIEW (Photorealistic Spinning Earth Globe Planet!)
-  createPlanetShell(
-    'MAPA_SKY',
-    'Google Earth Cusco',
-    'Vuela y gira hacia negocios 3D',
-    '#34D399',
-    1.15,
-    mats.earthGlobe,
-    1.66,
-    mats.cobaltBeacon,
-    8.9,
-    -3.1,
-    -0.35,
-    0.044,
-    5.7,
-    0.6,
-    (_group, sat) => {
-      const satGeo = new THREE.OctahedronGeometry(0.18, 0);
-      geometries.push(satGeo);
-      const orbiter = new THREE.Mesh(satGeo, mats.goldMetal);
-      orbiter.position.set(1.66, 0.25, 0);
-      sat.add(orbiter);
     }
   );
 

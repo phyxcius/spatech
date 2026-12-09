@@ -262,6 +262,7 @@ function bindServiceWorkerMessages(): void {
       if (orderCode) {
         try {
           window.sessionStorage.setItem(TRACKING_CODIGO_STORAGE_KEY, orderCode);
+          window.localStorage.setItem(TRACKING_CODIGO_STORAGE_KEY, orderCode);
         } catch {
           // ignore
         }

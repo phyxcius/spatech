@@ -565,6 +565,42 @@ export const UNIVERSAL_OFICIOS_SEED: OficioNormalizado[] = [
     etiquetas_busqueda: ['casa de cambio', 'dolar', 'dolares', 'euro', 'divisas', 'cambista'],
     generado_por: 'semilla_universal',
   },
+  {
+    oficio_id: 'productor_agricola',
+    nombre_oficial: 'Agricultor / Productor Agrícola',
+    macro_categoria: 'Agricultura, Jardinería y Veterinaria',
+    rubro_base: 'RESTAURANTE',
+    sinonimos: [
+      'agricultor',
+      'agricultores',
+      'agricultura',
+      'productor agricola',
+      'productos del campo',
+      'papa nativa',
+      'quinua organica',
+      'cosecha',
+      'agroecologico',
+    ],
+    modalidades_disponibles: ['Por kilo', 'Por arroba (11.5 kg)', 'Venta directa a restaurantes', 'Entrega en Cusco'],
+    tipo_tarifa_sugerida: 'por_servicio_fijo',
+    atributos_clave: [
+      { clave: 'origen_cosecha', etiqueta: 'Origen de cosecha (Valle Sagrado / Chinchero)', tipo_dato: 'texto' },
+      { clave: 'cultivo_organico', etiqueta: 'Cultivo agroecológico sin pesticidas', tipo_dato: 'booleano' },
+    ],
+    etiquetas_busqueda: [
+      'agricultor',
+      'campo',
+      'papa',
+      'quinua',
+      'palta',
+      'fresa',
+      'queso',
+      'cosecha',
+      'organico',
+      'abastecimiento',
+    ],
+    generado_por: 'semilla_universal',
+  },
 ];
 
 export function inferMacroAndRubroFromText(raw: string): {

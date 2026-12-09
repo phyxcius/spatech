@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { apiFetch, speakSpanish } from '../lib/api.ts';
 import { haversineKm, resolveCuscoDestination } from '../lib/cuscoMarkets.ts';
+import { useI18n } from '../lib/i18n.tsx';
 import { emitCenterNotification } from '../lib/notifications.ts';
 import {
   playArcadeMenuConfirm,
@@ -164,6 +165,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
   onCustomerDocVerified,
   onOrderCreated,
 }) => {
+  const { t } = useI18n();
   const [destinoText, setDestinoText] = useState(
     initialDestination?.trim() || 'Plaza de Armas Cusco'
   );
@@ -317,8 +319,13 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
   }, [recommendedSoles, initialOfferSoles]);
 
   const driverBids = useMemo<DriverBidCard[]>(() => {
+    const nonCarRx = /(sprinter|minivan|buseta|staria|\bvan\b|\bbus\b|\bh1\b|coaster)/i;
     const realUnits = driverCatalog.filter(
-      (c) => c.tipo === 'TAXI' && c.categoria === 'TRANSPORTE' && c.unidad_id
+      (c) =>
+        c.tipo === 'TAXI' &&
+        c.categoria === 'TRANSPORTE' &&
+        c.unidad_id &&
+        !nonCarRx.test(`${c.modelo || ''} ${c.titulo || ''} ${c.descripcion || ''}`)
     );
     const offerCentavos = Math.round(offerSoles * 100);
     const factors = [0.94, 1.0, 1.08, 1.16];
@@ -669,10 +676,10 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-[#1D56F0] dark:text-[#C8AE5E]">
-              Taxi por Geolocalización · Modo InDrive / La Chuspa
+              {t.taxiHeaderTag}
             </p>
             <h2 className="font-display text-xl sm:text-2xl font-semibold text-[#041E42] dark:text-[#F5F2E9]">
-              Mapa centrado en vivo · Toca un precio para solicitar tu taxi
+              {t.taxiHeaderTitle}
             </h2>
           </div>
         </div>
@@ -685,7 +692,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                 A
               </span>
               <span className="text-xs sm:text-sm font-medium text-[#041E42] dark:text-[#F5F2E9] truncate">
-                {gpsLive ? 'Mi ubicación GPS actual' : 'Plaza de Armas, Centro Histórico'}
+                {gpsLive ? t.taxiOriginGps : t.taxiOriginDefault}
               </span>
             </div>
             <button
@@ -693,7 +700,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
               onClick={onRequestGps}
               className="text-[11px] font-semibold text-[#1D56F0] dark:text-[#60A5FA] shrink-0 hover:underline"
             >
-              {gpsLive ? 'Actualizado' : 'Usar GPS'}
+              {gpsLive ? t.taxiGpsUpdated : t.taxiUseGps}
             </button>
           </div>
 
@@ -705,7 +712,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
               type="text"
               value={destinoText}
               onChange={(e) => setDestinoText(e.target.value)}
-              placeholder="¿A dónde vas en Cusco?"
+              placeholder={t.taxiWhereToPlaceholder}
               className="w-full bg-transparent text-xs sm:text-sm font-medium text-[#041E42] dark:text-[#F5F2E9] focus:outline-none"
             />
             <span className="text-[11px] font-mono-tabular text-[#4F5B69] dark:text-[#B8B2A4] shrink-0">
@@ -762,7 +769,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
               }
               className="min-h-[38px] px-4 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold shrink-0 transition-colors chuspa-google-btn"
             >
-              Pedir Mejor Precio
+              {t.taxiBestPriceBtn}
             </button>
           </div>
         )}
@@ -822,7 +829,7 @@ export const TaxiInDriveFlow: React.FC<TaxiInDriveFlowProps> = ({
                 </div>
               </div>
               <div className="flex flex-wrap items-center gap-1.5">
-                {(['Yape', 'Plin', 'Efectivo', 'Tarjeta'] as MetodoPago[]).map((m) => (
+                {(['Yape', 'Plin', 'TAPP', 'Efectivo', 'Tarjeta'] as MetodoPago[]).map((m) => (
                   <button
                     key={m}
                     type="button"

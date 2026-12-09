@@ -1959,7 +1959,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           logWhatsAppNotification(
             db,
             targetBiz.telefono,
-            'la_chuspa_paquete_proveedor',
+            'travel_compositor_proveedor',
             orderCodigo,
             `Nueva reserva pendiente La Chuspa (${orderCodigo}): ${alloc.item_nombre} · Fecha ${startDateClean} · Cliente ${cliente_nombre.trim()} (${paxSummary}).`
           );
@@ -3954,6 +3954,22 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         )
         .get(negocioId, `negocio_${negocioId}`) as { cnt: number } | undefined;
 
+      const refAcreditadoRow = db
+        .prepare(
+          "SELECT COALESCE(SUM(monto_centavos), 0) AS total FROM ledger_movimientos WHERE cuenta_tipo = 'NEGOCIO' AND negocio_id = ? AND tipo = 'CREDITO_REFERIDO'"
+        )
+        .get(negocioId) as { total: number } | undefined;
+      const refPendienteRow = db
+        .prepare(
+          "SELECT COALESCE(SUM(comision_referido_centavos), 0) AS total, COUNT(*) AS cnt FROM pedidos_ordenes WHERE referido_negocio_id = ? AND estado = 'CONFIRMADO_PREPARACION'"
+        )
+        .get(negocioId) as { total: number; cnt: number } | undefined;
+      const refCompletadosRow = db
+        .prepare(
+          "SELECT COUNT(*) AS cnt FROM pedidos_ordenes WHERE referido_negocio_id = ? AND estado = 'ENTREGADO_PAGADO'"
+        )
+        .get(negocioId) as { cnt: number } | undefined;
+
       res.json({
         negocio: sanitizeNegocioForOwner(negocio),
         regla_comision: regla,
@@ -3967,6 +3983,12 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         unidades,
         tasas,
         chats_sin_leer: Number(chatUnreadRow?.cnt || 0),
+        referidos_stats: {
+          acreditado_centavos: Number(refAcreditadoRow?.total || 0),
+          pendiente_centavos: Number(refPendienteRow?.total || 0),
+          aceptados_count: Number(refPendienteRow?.cnt || 0),
+          completados_count: Number(refCompletadosRow?.cnt || 0),
+        },
       });
     } catch (err) {
       next(err);
@@ -4704,6 +4726,133 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           `)
           .all(negocioId);
         res.json({ guias: tours });
+      } catch (err) {
+        next(err);
+      }
+    }
+  );
+
+  // Canal Multiservicios B2B: permite a cualquier negocio buscar y recomendar servicios de otros negocios (por nombre, servicio o rubro) ganando porcentaje de referido
+  // Y exclusivo para agencias TURISMO: incluye buscador de flota Buses & Sprinters para sus tours.
+  app.get(
+    '/api/negocio/:negocioId/multiservicios',
+    requireBusinessAuth,
+    (req: AuthedRequest, res, next) => {
+      try {
+        const negocioId = Number(req.params.negocioId);
+        const caller = db.prepare('SELECT id, rubro FROM negocios WHERE id = ?').get(negocioId) as
+          | { id: number; rubro: Rubro }
+          | undefined;
+        if (!caller) throw new HttpError(404, 'Negocio no encontrado');
+
+        const q = typeof req.query.q === 'string' ? req.query.q.trim().toLowerCase() : '';
+        const rubroFilter = typeof req.query.rubro === 'string' ? req.query.rubro.trim().toUpperCase() : 'TODOS';
+
+        const reglasRows = db
+          .prepare('SELECT rubro, porcentaje_plataforma, porcentaje_referido FROM reglas_comision')
+          .all() as Array<{ rubro: Rubro; porcentaje_plataforma: number; porcentaje_referido: number }>;
+        const reglasMap = new Map(reglasRows.map((r) => [r.rubro, r]));
+
+        const rows = db
+          .prepare(`
+            SELECT
+              s.id AS servicio_id,
+              s.nombre AS servicio_nombre,
+              s.descripcion AS servicio_descripcion,
+              s.precio_centavos,
+              s.duracion_min,
+              s.unidad_medida,
+              n.id AS negocio_id,
+              n.codigo AS negocio_codigo,
+              n.nombre AS negocio_nombre,
+              n.rubro,
+              n.tipo_negocio,
+              n.oficio_especifico,
+              n.macro_categoria,
+              n.zona,
+              n.calificacion,
+              n.telefono
+            FROM servicios_catalogo s
+            JOIN negocios n ON n.id = s.negocio_id
+            WHERE n.activo = 1
+              AND n.en_linea = 1
+              AND s.disponible = 1
+              AND s.stock > 0
+              AND s.categoria = n.rubro
+              AND n.id != ?
+            ORDER BY n.calificacion DESC, s.precio_centavos ASC
+          `)
+          .all(negocioId) as Array<Record<string, unknown>>;
+
+        const normalizeStr = (s: unknown) =>
+          String(s || '')
+            .normalize('NFD')
+            .replace(/[\u0300-\u036f]/g, '')
+            .toLowerCase();
+        const qNorm = normalizeStr(q);
+
+        const servicios = rows
+          .filter((r) => {
+            const rRubro = String(r.rubro || '').toUpperCase();
+            const rTipo = normalizeStr(r.tipo_negocio);
+            if (rubroFilter === 'AGRICULTOR') {
+              if (!rTipo.includes('agricult') && !rTipo.includes('campo')) return false;
+            } else if (rubroFilter !== 'TODOS' && RUBROS.includes(rubroFilter as Rubro)) {
+              if (rRubro !== rubroFilter) return false;
+            }
+            if (!qNorm) return true;
+            const hay = normalizeStr(
+              `${r.negocio_nombre} ${r.servicio_nombre} ${r.servicio_descripcion} ${r.tipo_negocio} ${r.oficio_especifico} ${r.zona} ${r.rubro}`
+            );
+            return qNorm.split(/\s+/).filter(Boolean).every((tok) => hay.includes(tok));
+          })
+          .map((r) => {
+            const regla = reglasMap.get(r.rubro as Rubro);
+            const pctRef = Number(regla?.porcentaje_referido ?? 5);
+            const pctPlat = Number(regla?.porcentaje_plataforma ?? 3);
+            const precio = Number(r.precio_centavos || 0);
+            return {
+              ...r,
+              porcentaje_referido: pctRef,
+              porcentaje_plataforma: pctPlat,
+              comision_estimada_centavos: Math.round((precio * pctRef) / 100),
+            };
+          });
+
+        const flota_turismo =
+          caller.rubro === 'TURISMO'
+            ? listReservablesFromDb(db)
+                .filter(
+                  (u) =>
+                    u.type === 'sprinter' ||
+                    u.type === 'van' ||
+                    u.type === 'bus' ||
+                    /bus|sprinter|minivan|van|staria|buseta/i.test(`${u.name} ${u.model || ''}`)
+                )
+                .filter((u) => {
+                  if (!qNorm) return true;
+                  const hay = normalizeStr(
+                    `${u.name} ${u.model || ''} ${u.businessName || ''} ${u.zone || ''}`
+                  );
+                  return qNorm.split(/\s+/).filter(Boolean).every((tok) => hay.includes(tok));
+                })
+                .map((u) => ({
+                  id: u.id,
+                  title: u.name,
+                  subtitle: [u.model, u.plate, u.shiftLabel].filter(Boolean).join(' · '),
+                  kind: u.type,
+                  providerName: u.businessName || 'Flota Turismo Cusco',
+                  zone: u.zone || 'Cusco',
+                  capacity: u.capacity,
+                  pricePen: u.fullVehiclePrice || u.priceFrom,
+                }))
+            : [];
+
+        res.json({
+          caller_rubro: caller.rubro,
+          servicios,
+          flota_turismo,
+        });
       } catch (err) {
         next(err);
       }

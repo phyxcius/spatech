@@ -3,15 +3,31 @@ import { createRoot } from 'react-dom/client';
 import App from './App.tsx';
 import './index.css';
 
-(window as unknown as { gm_authFailure?: () => void }).gm_authFailure = () => {
+const gWin = window as unknown as {
+  gm_authFailure?: () => void;
+  __cuscoGoogleMapsFailed?: boolean;
+};
+const markGoogleMapsFailed = () => {
+  gWin.__cuscoGoogleMapsFailed = true;
   window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
 };
+gWin.gm_authFailure = markGoogleMapsFailed;
 const origConsoleError = console.error;
 console.error = (...args: unknown[]) => {
   origConsoleError.apply(console, args);
   const msg = args.map((a) => String(a)).join(' ');
-  if (msg.includes('OverQuotaMapError') || msg.includes('QuotaExceededError')) {
-    window.dispatchEvent(new CustomEvent('gmp-quota-exceeded'));
+  if (
+    msg.includes('OverQuotaMapError') ||
+    msg.includes('QuotaExceededError') ||
+    msg.includes('InvalidKeyMapError') ||
+    msg.includes('RefererNotAllowedMapError') ||
+    msg.includes('ApiNotActivatedMapError') ||
+    msg.includes('BillingNotEnabledMapError') ||
+    msg.includes('NoApiKeys') ||
+    msg.includes('DeletedApiProjectMapError') ||
+    msg.includes('KEY REQUIRED')
+  ) {
+    markGoogleMapsFailed();
   }
 };
 

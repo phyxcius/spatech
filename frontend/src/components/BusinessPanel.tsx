@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   BarChart3,
   BadgeCheck,
@@ -52,6 +52,7 @@ import {
   type FcmPushState,
 } from '../lib/fcmPush.ts';
 import { subscribeFirebaseRtdbPath } from '../lib/firebaseRtdb.ts';
+import { useI18n } from '../lib/i18n.tsx';
 import { compressCatalogImageFile, isSafePhotoUrl } from '../lib/imageUpload.ts';
 import {
   playInDriveNotificationSound,
@@ -211,6 +212,12 @@ interface ResumenData {
   }>;
   chats_sin_leer?: number;
   facturacion_apisperu_activa?: boolean;
+  referidos_stats?: {
+    acreditado_centavos: number;
+    pendiente_centavos: number;
+    aceptados_count: number;
+    completados_count: number;
+  };
 }
 
 const RUBRO_PANEL_THEME: Record<
@@ -289,30 +296,69 @@ const DEMO_ACCESS_GUIDE: Array<{ codigo: string; rubro: string; pin: string; not
 const BIZ_SESSION_STORAGE_KEY = 'lachuspa_biz_session_v1';
 const BIZ_TAB_STORAGE_KEY = 'lachuspa_biz_tab_v1';
 
-function readPersistedBizSession(): NegocioSession | null {
+interface BizWorkflowDraft {
+  tab?: BizTab;
+  authMode?: 'LOGIN' | 'REGISTER';
+  driverSubTab?: 'SOLICITUDES' | 'DESEMPENO';
+  multiQuery?: string;
+  multiRubro?: string;
+}
+
+function readBizDualJson<T>(key: string): T | null {
   try {
     if (typeof window === 'undefined') return null;
-    const raw = window.sessionStorage.getItem(BIZ_SESSION_STORAGE_KEY);
+    const raw =
+      window.sessionStorage.getItem(key) || window.localStorage.getItem(key);
     if (!raw) return null;
-    const parsed = JSON.parse(raw) as NegocioSession;
-    return parsed && typeof parsed.token === 'string' && parsed.negocioId ? parsed : null;
+    return JSON.parse(raw) as T;
   } catch {
     return null;
   }
 }
 
+function writeBizDualJson(key: string, value: unknown): void {
+  const payload = JSON.stringify(value);
+  try {
+    window.sessionStorage.setItem(key, payload);
+  } catch {
+    // ignore storage errors
+  }
+  try {
+    window.localStorage.setItem(key, payload);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function removeBizDualStorage(key: string): void {
+  try {
+    window.sessionStorage.removeItem(key);
+  } catch {
+    // ignore storage errors
+  }
+  try {
+    window.localStorage.removeItem(key);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function readPersistedBizSession(): NegocioSession | null {
+  const parsed = readBizDualJson<NegocioSession>(BIZ_SESSION_STORAGE_KEY);
+  return parsed && typeof parsed.token === 'string' && parsed.negocioId ? parsed : null;
+}
+
 export const BusinessPanel: React.FC = () => {
+  const { t } = useI18n();
+  const initialBizDraft = useMemo(
+    () => readBizDualJson<BizWorkflowDraft>(BIZ_TAB_STORAGE_KEY) || {},
+    []
+  );
   const [directorio, setDirectorio] = useState<DirectorioNegocio[]>([]);
   const [session, setSession] = useState<NegocioSession | null>(() => readPersistedBizSession());
-  const [authMode, setAuthMode] = useState<'LOGIN' | 'REGISTER'>(() => {
-    try {
-      const raw = window.sessionStorage.getItem(BIZ_TAB_STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : null;
-      return parsed?.authMode === 'REGISTER' ? 'REGISTER' : 'LOGIN';
-    } catch {
-      return 'LOGIN';
-    }
-  });
+  const [authMode, setAuthMode] = useState<'LOGIN' | 'REGISTER'>(() =>
+    initialBizDraft.authMode === 'REGISTER' ? 'REGISTER' : 'LOGIN'
+  );
   const [loginCodigo, setLoginCodigo] = useState('NEG-TX-01');
   const [loginPin, setLoginPin] = useState('');
   const [loginError, setLoginError] = useState<string | null>(null);
@@ -340,23 +386,17 @@ export const BusinessPanel: React.FC = () => {
   const [regPanelIa, setRegPanelIa] = useState<AiBusinessPanelSchema | null>(null);
 
   const [tab, setTab] = useState<BizTab>(() => {
-    try {
-      const raw = window.sessionStorage.getItem(BIZ_TAB_STORAGE_KEY);
-      const parsed = raw ? JSON.parse(raw) : null;
-      const t = parsed?.tab;
-      return t === 'NUEVOS' ||
-        t === 'CHATS' ||
-        t === 'EN_CURSO' ||
-        t === 'HISTORIAL' ||
-        t === 'REFERIDOS' ||
-        t === 'RUTAS_SOS' ||
-        t === 'CONFIGURACION' ||
-        t === 'GESTION'
-        ? t
-        : 'NUEVOS';
-    } catch {
-      return 'NUEVOS';
-    }
+    const t = initialBizDraft.tab;
+    return t === 'NUEVOS' ||
+      t === 'CHATS' ||
+      t === 'EN_CURSO' ||
+      t === 'HISTORIAL' ||
+      t === 'REFERIDOS' ||
+      t === 'RUTAS_SOS' ||
+      t === 'CONFIGURACION' ||
+      t === 'GESTION'
+      ? t
+      : 'NUEVOS';
   });
   const [resumen, setResumen] = useState<ResumenData | null>(null);
   const [pedidos, setPedidos] = useState<PedidoNegocio[]>([]);
@@ -390,7 +430,7 @@ export const BusinessPanel: React.FC = () => {
   const [recargaMetodo, setRecargaMetodo] = useState<MetodoRecarga>('Yape');
   const [recargaOpCode, setRecargaOpCode] = useState('');
 
-  // Reservar referido
+  // Reservar referido & Canal Multiservicios B2B
   const [guias, setGuias] = useState<
     Array<{
       servicio_id: number;
@@ -400,6 +440,42 @@ export const BusinessPanel: React.FC = () => {
       precio_centavos: number;
     }>
   >([]);
+  const [multiServicios, setMultiServicios] = useState<
+    Array<{
+      servicio_id: number;
+      servicio_nombre: string;
+      servicio_descripcion?: string;
+      precio_centavos: number;
+      duracion_min?: number;
+      unidad_medida?: string;
+      negocio_id: number;
+      negocio_codigo?: string;
+      negocio_nombre: string;
+      rubro: Rubro;
+      tipo_negocio?: string;
+      oficio_especifico?: string;
+      zona?: string;
+      calificacion?: number;
+      telefono?: string;
+      porcentaje_referido: number;
+      comision_estimada_centavos: number;
+    }>
+  >([]);
+  const [flotaTurismo, setFlotaTurismo] = useState<
+    Array<{
+      id: string;
+      title: string;
+      subtitle?: string;
+      kind?: string;
+      providerName?: string;
+      zone?: string;
+      capacity?: number;
+      pricePen?: number;
+    }>
+  >([]);
+  const [multiQuery, setMultiQuery] = useState(() => initialBizDraft.multiQuery || '');
+  const [multiRubro, setMultiRubro] = useState<string>(() => initialBizDraft.multiRubro || 'TODOS');
+  const [multiLoading, setMultiLoading] = useState(false);
   const [refGuiaKey, setRefGuiaKey] = useState('');
   const [refClienteNombre, setRefClienteNombre] = useState('');
   const [refClienteTelefono, setRefClienteTelefono] = useState('');
@@ -450,7 +526,9 @@ export const BusinessPanel: React.FC = () => {
   const seenClientMsgIdsRef = useRef<Set<number>>(new Set());
 
   // Modo Conductor (TRANSPORTE) & SUNAT (Otros rubros)
-  const [driverSubTab, setDriverSubTab] = useState<'SOLICITUDES' | 'DESEMPENO'>('SOLICITUDES');
+  const [driverSubTab, setDriverSubTab] = useState<'SOLICITUDES' | 'DESEMPENO'>(() =>
+    initialBizDraft.driverSubTab === 'DESEMPENO' ? 'DESEMPENO' : 'SOLICITUDES'
+  );
   const [activeUnitId, setActiveUnitId] = useState<number | null>(null);
   const [selectedRideOrder, setSelectedRideOrder] = useState<PedidoNegocio | null>(null);
   const [selectedBizOrder, setSelectedBizOrder] = useState<PedidoNegocio | null>(null);
@@ -480,27 +558,22 @@ export const BusinessPanel: React.FC = () => {
   }, []);
 
   useEffect(() => {
-    try {
-      if (session) {
-        window.sessionStorage.setItem(BIZ_SESSION_STORAGE_KEY, JSON.stringify(session));
-      } else {
-        window.sessionStorage.removeItem(BIZ_SESSION_STORAGE_KEY);
-      }
-    } catch {
-      // ignore storage errors
+    if (session) {
+      writeBizDualJson(BIZ_SESSION_STORAGE_KEY, session);
+    } else {
+      removeBizDualStorage(BIZ_SESSION_STORAGE_KEY);
     }
   }, [session]);
 
   useEffect(() => {
-    try {
-      window.sessionStorage.setItem(
-        BIZ_TAB_STORAGE_KEY,
-        JSON.stringify({ tab, authMode })
-      );
-    } catch {
-      // ignore storage errors
-    }
-  }, [tab, authMode]);
+    writeBizDualJson(BIZ_TAB_STORAGE_KEY, {
+      tab,
+      authMode,
+      driverSubTab,
+      multiQuery,
+      multiRubro,
+    });
+  }, [tab, authMode, driverSubTab, multiQuery, multiRubro]);
 
   useEffect(() => {
     if (!session) {
@@ -634,6 +707,10 @@ export const BusinessPanel: React.FC = () => {
       if (nextGuias.length > 0 && !refGuiaKey) {
         const g = nextGuias[0];
         setRefGuiaKey(`${g.negocio_id}:${g.servicio_id}`);
+      }
+
+      if (tab === 'REFERIDOS' || multiServicios.length === 0) {
+        void fetchMultiservicios(multiQuery, multiRubro, true);
       }
 
       const pendingItems = nextPedidos.filter(
@@ -1498,6 +1575,38 @@ export const BusinessPanel: React.FC = () => {
     }
   }
 
+  async function fetchMultiservicios(
+    qOverride?: string,
+    rubroOverride?: string,
+    silent = false
+  ) {
+    if (!session) return;
+    if (!silent) setMultiLoading(true);
+    try {
+      const qVal = qOverride ?? multiQuery;
+      const rVal = rubroOverride ?? multiRubro;
+      const params = new URLSearchParams();
+      if (qVal.trim()) params.set('q', qVal.trim());
+      if (rVal && rVal !== 'TODOS') params.set('rubro', rVal);
+      const res = await apiFetch<{
+        servicios?: typeof multiServicios;
+        flota_turismo?: typeof flotaTurismo;
+      }>(`/api/negocio/${session.negocioId}/multiservicios?${params.toString()}`, {
+        token: session.token,
+      });
+      const list = Array.isArray(res?.servicios) ? res.servicios : [];
+      setMultiServicios(list);
+      setFlotaTurismo(Array.isArray(res?.flota_turismo) ? res.flota_turismo : []);
+      if (list.length > 0 && !refGuiaKey) {
+        setRefGuiaKey(`${list[0].negocio_id}:${list[0].servicio_id}`);
+      }
+    } catch {
+      // keep previous multiservicios snapshot
+    } finally {
+      if (!silent) setMultiLoading(false);
+    }
+  }
+
   async function handleCreateReferral(e: React.FormEvent) {
     e.preventDefault();
     if (!session || !refGuiaKey) return;
@@ -1523,7 +1632,7 @@ export const BusinessPanel: React.FC = () => {
       setRefClienteTelefono('');
       setActionMsg({
         type: 'ok',
-        text: `Reserva referida ${res.pedido.codigo} enviada al guía. Al finalizar, el guía te dará su PIN para validarlo aquí y recibir tu crédito interno.`,
+        text: `Recomendación ${res.pedido.codigo} enviada al comercio socio. Al finalizar, ingresa su PIN de 4 dígitos aquí para cobrar tu comisión B2B.`,
       });
       await loadWorkspace(true);
     } catch (err) {
@@ -2396,6 +2505,13 @@ export const BusinessPanel: React.FC = () => {
           hint: `${nuevos.length} nuevos · ${enCurso.length} en curso`,
           tone: 'accent',
         },
+        {
+          id: 'comisiones-b2b',
+          label: 'Comisiones B2B',
+          value: formatSoles(resumen.referidos_stats?.acreditado_centavos || 0),
+          hint: `${resumen.referidos_stats?.aceptados_count || 0} en curso · ${resumen.referidos_stats?.completados_count || 0} pagadas (+${resumen.regla_comision.porcentaje_referido ?? 5}%)`,
+          tone: 'positive',
+        },
       ]
     : [];
 
@@ -2647,7 +2763,7 @@ export const BusinessPanel: React.FC = () => {
                 },
                 { id: 'EN_CURSO', label: `En curso (${enCurso.length})` },
                 { id: 'HISTORIAL', label: `Historial (${historial.length})` },
-                { id: 'REFERIDOS', label: `Reservas Referidas (${referidosPorMi.length})` },
+                { id: 'REFERIDOS', label: `Canal Multiservicios (${referidosPorMi.length})` },
                 { id: 'RUTAS_SOS', label: 'Ruta Colectivo & Despacho' },
                 { id: 'CONFIGURACION', label: 'Configurar Mi Panel' },
                 { id: 'GESTION', label: 'Catálogo y Movimientos' },
@@ -2784,7 +2900,7 @@ export const BusinessPanel: React.FC = () => {
                   className="min-h-[40px] px-3.5 rounded-xl bg-[#FAF7F0] dark:bg-[#18241A] hover:bg-[#F0ECE1] dark:hover:bg-[#1F2D21] border border-[#D5CBB8] dark:border-[#2E3D31] text-[#041E42] dark:text-[#F5F2E9] text-xs font-bold inline-flex items-center gap-1.5"
                 >
                   <UserPlus className="w-3.5 h-3.5" />
-                  <span>Referidos ({referidosPorMi.length})</span>
+                  <span>Canal Multiservicios ({referidosPorMi.length})</span>
                 </button>
               </div>
             </div>
@@ -4022,132 +4138,343 @@ export const BusinessPanel: React.FC = () => {
           </div>
         ))}
 
-      {/* TAB RESERVAS REFERIDAS */}
-      {tab === 'REFERIDOS' && (
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          <form
-            onSubmit={handleCreateReferral}
-            className="lg:col-span-5 chuspa-paper-card p-6 space-y-4"
-          >
-            <div className="flex items-center gap-2">
-              <UserPlus className="w-4 h-4 text-[#8C7330] dark:text-[#C8AE5E]" />
-              <h2 className="font-display text-2xl font-bold text-[#041E42] dark:text-[#F5F2E9]">Reservar Guía para Cliente</h2>
-            </div>
-            <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
-              Reserva un tour verificado para tu pasajero. Al finalizar, ingresa el PIN que te entregará el guía para ganar crédito interno en tu saldo.
-            </p>
-            <select
-              value={refGuiaKey}
-              onChange={(e) => setRefGuiaKey(e.target.value)}
-              className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-medium text-[#041E42] dark:text-[#F5F2E9]"
-            >
-              {guias.map((g) => (
-                <option key={`${g.negocio_id}:${g.servicio_id}`} value={`${g.negocio_id}:${g.servicio_id}`}>
-                  {g.negocio_nombre} · {g.nombre} ({formatSoles(g.precio_centavos)})
-                </option>
-              ))}
-            </select>
-            <input
-              type="text"
-              required
-              value={refClienteNombre}
-              onChange={(e) => setRefClienteNombre(e.target.value)}
-              placeholder="Nombre del turista"
-              className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9]"
-            />
-            <input
-              type="tel"
-              required
-              value={refClienteTelefono}
-              onChange={(e) => setRefClienteTelefono(e.target.value)}
-              placeholder="WhatsApp del turista"
-              className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9]"
-            />
-            <div className="grid grid-cols-2 gap-2">
-              <input
-                type="text"
-                value={refFechaHora}
-                onChange={(e) => setRefFechaHora(e.target.value)}
-                placeholder="Fecha y hora"
-                className="min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs text-[#041E42] dark:text-[#F5F2E9]"
-              />
-              <select
-                value={refMetodoPago}
-                onChange={(e) => setRefMetodoPago(e.target.value as MetodoPago)}
-                className="min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs text-[#041E42] dark:text-[#F5F2E9]"
-              >
-                <option value="Efectivo">Efectivo</option>
-                <option value="Yape">Yape</option>
-                <option value="Plin">Plin</option>
-                <option value="Tarjeta">Tarjeta</option>
-              </select>
-            </div>
-            <button
-              type="submit"
-              className="w-full min-h-[48px] rounded-xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-white dark:text-[#0E150F] text-sm font-bold flex items-center justify-center gap-2 chuspa-tactile-btn"
-            >
-              <Send className="w-4 h-4" />
-              <span>Enviar Reserva Referida</span>
-            </button>
-          </form>
-
-          <div className="lg:col-span-7 space-y-4">
-            {referidosPorMi.length === 0 ? (
-              <div className="chuspa-paper-card p-10 text-center text-sm font-medium text-[#4F5B69] dark:text-[#B8B2A4]">
-                Aún no has referido servicios a otros socios.
+      {/* TAB CANAL MULTISERVICIOS & RESERVAS REFERIDAS B2B */}
+      {tab === 'REFERIDOS' && (() => {
+        const selectedPartner =
+          multiServicios.find((s) => `${s.negocio_id}:${s.servicio_id}` === refGuiaKey) || null;
+        const pctBase = resumen?.regla_comision?.porcentaje_referido ?? 5;
+        return (
+          <div className="space-y-6">
+            {/* Buscador Multiservicios Cross-Rubro (Guías, Restaurantes, Agricultores, Taxis, Hoteles, Farmacias) */}
+            <section className="chuspa-paper-card p-5 sm:p-6 space-y-4 border-2 border-[#C8AE5E]/50">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#8C7330] dark:text-[#F6C700]">
+                    Economía B2B La Chuspa · Gana +{pctBase}% por cada cliente recomendado
+                  </span>
+                  <h2 className="font-display text-2xl font-bold text-[#041E42] dark:text-[#F5F2E9]">
+                    {t.bizMultiservicesTitle}
+                  </h2>
+                  <p className="text-xs text-[#4F5B69] dark:text-[#C8CFC4]">
+                    Busca cualquier comercio aliado (guía turístico, restaurante por nombre, agricultor con papa o quinua orgánica, taxi o hotel). Cuando acepten y completes el PIN, recibes tu comisión.
+                  </p>
+                </div>
+                <div className="rounded-2xl bg-emerald-500/12 border border-emerald-500/35 px-4 py-2.5 text-right">
+                  <span className="block text-[10px] font-bold uppercase text-emerald-700 dark:text-emerald-300">
+                    {t.bizEarnedB2bLabel}
+                  </span>
+                  <span className="font-mono-tabular text-lg font-black text-[#16A34A] dark:text-[#4ADE80]">
+                    {formatSoles(resumen?.referidos_stats?.acreditado_centavos || 0)}
+                  </span>
+                </div>
               </div>
-            ) : (
-              referidosPorMi.map((p) => (
-                <article
-                  key={p.id}
-                  className="chuspa-ticket-card p-5 space-y-3"
+
+              <div className="flex flex-col sm:flex-row gap-2.5">
+                <input
+                  type="text"
+                  value={multiQuery}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    setMultiQuery(val);
+                    void fetchMultiservicios(val, multiRubro, true);
+                  }}
+                  placeholder="Buscar por nombre del negocio, restaurante, agricultor, tour, producto..."
+                  className="flex-1 min-h-[44px] px-4 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9]"
+                />
+                <button
+                  type="button"
+                  onClick={() => void fetchMultiservicios(multiQuery, multiRubro, false)}
+                  className="min-h-[44px] px-5 rounded-xl bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] text-xs font-extrabold whitespace-nowrap chuspa-tactile-btn"
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="font-mono-tabular text-xs font-bold text-[#8C7330] dark:text-[#C8AE5E]">
-                        {p.codigo} · {ESTADO_LABELS[p.estado]}
-                      </p>
-                      <h3 className="font-display text-xl font-bold text-[#041E42] dark:text-[#F5F2E9]">{p.item_nombre}</h3>
-                      <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
-                        Prestador: {p.prestador_nombre} · Turista: {p.cliente_nombre}
-                      </p>
-                    </div>
-                    <p className="font-mono-tabular text-lg font-extrabold text-[#041E42] dark:text-[#F5F2E9]">
-                      {formatSoles(p.monto_centavos)}
+                  {multiLoading ? 'Buscando...' : t.bizSearchPartnersBtn}
+                </button>
+              </div>
+
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  { id: 'TODOS', label: 'Todos los rubros' },
+                  { id: 'TURISMO', label: 'Guías & Turismo' },
+                  { id: 'RESTAURANTE', label: 'Restaurantes' },
+                  { id: 'AGRICULTOR', label: 'Agricultores & Campo' },
+                  { id: 'HOTEL', label: 'Hoteles' },
+                  { id: 'TRANSPORTE', label: 'Taxis & Autos' },
+                  { id: 'FARMACIA', label: 'Farmacias' },
+                ].map((pill) => (
+                  <button
+                    key={pill.id}
+                    type="button"
+                    onClick={() => {
+                      setMultiRubro(pill.id);
+                      void fetchMultiservicios(multiQuery, pill.id, false);
+                    }}
+                    className={`min-h-[36px] px-3.5 rounded-full text-xs font-bold border transition-colors ${
+                      multiRubro === pill.id
+                        ? 'bg-[#041E42] text-[#F6C700] border-[#041E42] dark:bg-[#A6904B] dark:text-[#0E150F]'
+                        : 'bg-white dark:bg-[#18241A] text-[#4F5B69] dark:text-[#C8CFC4] border-[#D5CBB8] dark:border-white/15'
+                    }`}
+                  >
+                    {pill.label}
+                  </button>
+                ))}
+              </div>
+
+              {multiServicios.length === 0 ? (
+                <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4] py-4 text-center">
+                  No se encontraron servicios para este filtro. Prueba otro término o cambia de rubro.
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 max-h-[360px] overflow-y-auto pr-1">
+                  {multiServicios.map((srv) => {
+                    const keyStr = `${srv.negocio_id}:${srv.servicio_id}`;
+                    const isSel = refGuiaKey === keyStr;
+                    return (
+                      <div
+                        key={keyStr}
+                        className={`rounded-2xl border p-3.5 flex flex-col justify-between gap-2.5 transition-all ${
+                          isSel
+                            ? 'border-[#16A34A] bg-emerald-50/70 dark:bg-emerald-950/30 ring-2 ring-[#16A34A]/40'
+                            : 'border-[#E2D9C6] dark:border-[#243227] bg-white dark:bg-[#101812]'
+                        }`}
+                      >
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between gap-1.5">
+                            <span className="px-2 py-0.5 rounded-md bg-[#041E42]/10 dark:bg-[#F6C700]/15 text-[#041E42] dark:text-[#F6C700] text-[10px] font-extrabold uppercase truncate">
+                              {srv.oficio_especifico || srv.tipo_negocio || RUBRO_LABELS[srv.rubro]}
+                            </span>
+                            <span className="px-2 py-0.5 rounded-md bg-emerald-500/15 text-[#15803D] dark:text-[#4ADE80] font-mono-tabular text-[10px] font-black shrink-0">
+                              Ganas {srv.porcentaje_referido}% (+{formatSoles(srv.comision_estimada_centavos)})
+                            </span>
+                          </div>
+                          <h3 className="text-xs font-extrabold text-[#041E42] dark:text-[#F5F2E9] line-clamp-2">
+                            {srv.servicio_nombre}
+                          </h3>
+                          <p className="text-[11px] font-semibold text-[#8C7330] dark:text-[#C8AE5E] truncate">
+                            {srv.negocio_nombre} · {srv.zona || 'Cusco'}
+                          </p>
+                        </div>
+                        <div className="flex items-center justify-between gap-2 pt-1 border-t border-[#E2D9C6]/70 dark:border-white/10">
+                          <span className="font-mono-tabular text-sm font-black text-[#041E42] dark:text-white">
+                            {formatSoles(srv.precio_centavos)}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setRefGuiaKey(keyStr)}
+                            className={`min-h-[34px] px-3 rounded-xl text-[11px] font-extrabold ${
+                              isSel
+                                ? 'bg-[#16A34A] text-white'
+                                : 'bg-[#F6C700] hover:bg-[#E4B800] text-[#041E42]'
+                            }`}
+                          >
+                            {isSel ? '✓ Seleccionado' : 'Recomendar'}
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+
+            {/* BUSCADOR EXCLUSIVO DE BUSES Y SPRINTERS SOLO PARA AGENCIAS DE TURISMO */}
+            {session.rubro === 'TURISMO' && (
+              <section className="chuspa-paper-card p-5 sm:p-6 space-y-3 border-2 border-[#1D56F0]/40">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#1D56F0] dark:text-[#60A5FA]">
+                      Exclusivo Agencias de Turismo · Flota Mayor Cusco
+                    </span>
+                    <h3 className="font-display text-xl font-bold text-[#041E42] dark:text-[#F5F2E9]">
+                      Buscador Privado de Sprinters, Minivans y Buses ({flotaTurismo.length})
+                    </h3>
+                  </div>
+                </div>
+                {flotaTurismo.length === 0 ? (
+                  <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
+                    No hay Sprinters o Buses coincidentes con la búsqueda actual.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {flotaTurismo.map((unit) => (
+                      <div
+                        key={unit.id}
+                        className="rounded-2xl border border-[#1D56F0]/30 bg-white dark:bg-[#101812] p-3.5 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="px-2 py-0.5 rounded-md bg-[#1D56F0]/12 text-[#1D56F0] dark:text-[#60A5FA] text-[10px] font-extrabold uppercase">
+                            {unit.kind || 'Sprinter / Bus'}
+                          </span>
+                          <span className="font-mono-tabular text-xs font-black text-[#16A34A] dark:text-[#4ADE80]">
+                            S/ {unit.pricePen || 120}
+                          </span>
+                        </div>
+                        <p className="text-xs font-extrabold text-[#041E42] dark:text-white">{unit.title}</p>
+                        <p className="text-[11px] text-[#4F5B69] dark:text-[#C8CFC4]">
+                          {unit.providerName || 'Operador Flota Cusco'} · {unit.capacity || 15} pax · {unit.zone || 'Cusco'}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            )}
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+              <form
+                onSubmit={handleCreateReferral}
+                className="lg:col-span-5 chuspa-paper-card p-6 space-y-4"
+              >
+                <div className="flex items-center gap-2">
+                  <UserPlus className="w-4 h-4 text-[#8C7330] dark:text-[#C8AE5E]" />
+                  <h2 className="font-display text-2xl font-bold text-[#041E42] dark:text-[#F5F2E9]">
+                    Enviar Solicitud / Recomendación
+                  </h2>
+                </div>
+                {selectedPartner ? (
+                  <div className="rounded-2xl border border-emerald-500/35 bg-emerald-50/70 dark:bg-emerald-950/30 p-3 text-xs space-y-1">
+                    <p className="font-extrabold text-[#041E42] dark:text-white">
+                      {selectedPartner.negocio_nombre} · {selectedPartner.servicio_nombre}
+                    </p>
+                    <p className="font-bold text-[#15803D] dark:text-[#4ADE80]">
+                      Tarifa {formatSoles(selectedPartner.precio_centavos)} · Tu comisión {selectedPartner.porcentaje_referido}% = {formatSoles(selectedPartner.comision_estimada_centavos)}
                     </p>
                   </div>
+                ) : (
+                  <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
+                    Selecciona un socio en el Canal Multiservicios arriba o elige directo de la lista. Al validar el PIN del prestador ganas tu comisión al instante.
+                  </p>
+                )}
+                <select
+                  value={refGuiaKey}
+                  onChange={(e) => setRefGuiaKey(e.target.value)}
+                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs font-medium text-[#041E42] dark:text-[#F5F2E9]"
+                >
+                  {(multiServicios.length > 0
+                    ? multiServicios.map((s) => ({
+                        key: `${s.negocio_id}:${s.servicio_id}`,
+                        label: `${s.negocio_nombre} · ${s.servicio_nombre} (${formatSoles(s.precio_centavos)})`,
+                      }))
+                    : guias.map((g) => ({
+                        key: `${g.negocio_id}:${g.servicio_id}`,
+                        label: `${g.negocio_nombre} · ${g.nombre} (${formatSoles(g.precio_centavos)})`,
+                      }))
+                  ).map((opt) => (
+                    <option key={opt.key} value={opt.key}>
+                      {opt.label}
+                    </option>
+                  ))}
+                </select>
+                <input
+                  type="text"
+                  required
+                  value={refClienteNombre}
+                  onChange={(e) => setRefClienteNombre(e.target.value)}
+                  placeholder="Nombre del turista / cliente"
+                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9]"
+                />
+                <input
+                  type="tel"
+                  required
+                  value={refClienteTelefono}
+                  onChange={(e) => setRefClienteTelefono(e.target.value)}
+                  placeholder="WhatsApp del cliente"
+                  className="w-full min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-sm text-[#041E42] dark:text-[#F5F2E9]"
+                />
+                <div className="grid grid-cols-2 gap-2">
+                  <input
+                    type="text"
+                    value={refFechaHora}
+                    onChange={(e) => setRefFechaHora(e.target.value)}
+                    placeholder="Fecha y hora"
+                    className="min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs text-[#041E42] dark:text-[#F5F2E9]"
+                  />
+                  <select
+                    value={refMetodoPago}
+                    onChange={(e) => setRefMetodoPago(e.target.value as MetodoPago)}
+                    className="min-h-[44px] px-3 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] text-xs text-[#041E42] dark:text-[#F5F2E9]"
+                  >
+                    <option value="Efectivo">Efectivo</option>
+                    <option value="Yape">Yape</option>
+                    <option value="Plin">Plin</option>
+                    <option value="TAPP">TAPP</option>
+                    <option value="Tarjeta">Tarjeta</option>
+                  </select>
+                </div>
+                <button
+                  type="submit"
+                  className="w-full min-h-[48px] rounded-xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-white dark:text-[#0E150F] text-sm font-bold flex items-center justify-center gap-2 chuspa-tactile-btn"
+                >
+                  <Send className="w-4 h-4" />
+                  <span>Enviar Recomendación B2B</span>
+                </button>
+              </form>
 
-                  {p.estado === 'CONFIRMADO_PREPARACION' && p.pin_bloqueado === 0 && (
-                    <form onSubmit={(e) => handleValidatePin(e, p.id)} className="flex gap-2">
-                      <input
-                        type="text"
-                        inputMode="numeric"
-                        maxLength={4}
-                        required
-                        value={pinInputs[p.id] || ''}
-                        onChange={(e) =>
-                          setPinInputs((prev) => ({
-                            ...prev,
-                            [p.id]: e.target.value.replace(/\D/g, '').slice(0, 4),
-                          }))
-                        }
-                        placeholder="PIN entregado por el prestador"
-                        className="flex-1 min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] font-mono-tabular text-sm text-[#041E42] dark:text-[#F5F2E9]"
-                      />
-                      <button
-                        type="submit"
-                        className="min-h-[44px] px-5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold whitespace-nowrap chuspa-tactile-btn"
+              <div className="lg:col-span-7 space-y-4">
+                {referidosPorMi.length === 0 ? (
+                  <div className="chuspa-paper-card p-10 text-center text-sm font-medium text-[#4F5B69] dark:text-[#B8B2A4]">
+                    Aún no has recomendado servicios o productos a otros negocios socios.
+                  </div>
+                ) : (
+                  referidosPorMi.map((p) => {
+                    const estCommission = Math.round((p.monto_centavos * pctBase) / 100);
+                    return (
+                      <article
+                        key={p.id}
+                        className="chuspa-ticket-card p-5 space-y-3"
                       >
-                        Validar y Ganar Crédito
-                      </button>
-                    </form>
-                  )}
-                </article>
-              ))
-            )}
+                        <div className="flex items-start justify-between gap-3">
+                          <div>
+                            <p className="font-mono-tabular text-xs font-bold text-[#8C7330] dark:text-[#C8AE5E]">
+                              {p.codigo} · {ESTADO_LABELS[p.estado]}
+                            </p>
+                            <h3 className="font-display text-xl font-bold text-[#041E42] dark:text-[#F5F2E9]">{p.item_nombre}</h3>
+                            <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
+                              Socio prestador: {p.prestador_nombre} · Cliente: {p.cliente_nombre}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <p className="font-mono-tabular text-lg font-extrabold text-[#041E42] dark:text-[#F5F2E9]">
+                              {formatSoles(p.monto_centavos)}
+                            </p>
+                            <p className="font-mono-tabular text-[11px] font-bold text-[#16A34A] dark:text-[#4ADE80]">
+                              Comisión B2B: +{formatSoles(p.comision_referido_centavos || estCommission)}
+                            </p>
+                          </div>
+                        </div>
+
+                        {p.estado === 'CONFIRMADO_PREPARACION' && p.pin_bloqueado === 0 && (
+                          <form onSubmit={(e) => handleValidatePin(e, p.id)} className="flex gap-2">
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={4}
+                              required
+                              value={pinInputs[p.id] || ''}
+                              onChange={(e) =>
+                                setPinInputs((prev) => ({
+                                  ...prev,
+                                  [p.id]: e.target.value.replace(/\D/g, '').slice(0, 4),
+                                }))
+                              }
+                              placeholder="PIN de 4 dígitos del prestador"
+                              className="flex-1 min-h-[44px] px-3.5 rounded-xl border border-[#D5CBB8] dark:border-[#2E3D31] bg-[#FAF7F0] dark:bg-[#18241A] font-mono-tabular text-sm text-[#041E42] dark:text-[#F5F2E9]"
+                            />
+                            <button
+                              type="submit"
+                              className="min-h-[44px] px-5 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold whitespace-nowrap chuspa-tactile-btn"
+                            >
+                              Validar PIN y Cobrar
+                            </button>
+                          </form>
+                        )}
+                      </article>
+                    );
+                  })
+                )}
+              </div>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* TAB RUTA COLECTIVO & DESPACHO SOS */}
       {tab === 'RUTAS_SOS' && (

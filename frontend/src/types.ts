@@ -678,3 +678,11 @@ export interface ReservableUnit {
   rooms?: RoomItem[];
   serviceSlots?: ServiceSlotItem[];
 }
+
+export interface ActiveOrderLockInfo {
+  codigo: string;
+  estado: EstadoPedido;
+  categoria: Rubro;
+  itemNombre: string;
+  negocioNombre: string;
+}

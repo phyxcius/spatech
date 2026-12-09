@@ -1141,15 +1141,37 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [mapTypeId, setMapTypeId] = useState<'roadmap' | 'hybrid'>('roadmap');
   const [fitSignal, setFitSignal] = useState(0);
-  const [googleFailed, setGoogleFailed] = useState(false);
+  const [googleFailed, setGoogleFailed] = useState(() =>
+    Boolean((window as unknown as { __cuscoGoogleMapsFailed?: boolean }).__cuscoGoogleMapsFailed)
+  );
 
   useEffect(() => {
-    const onQuota = () => setGoogleFailed(true);
-    window.addEventListener('gmp-quota-exceeded', onQuota);
-    return () => window.removeEventListener('gmp-quota-exceeded', onQuota);
+    const win = window as unknown as {
+      gm_authFailure?: () => void;
+      __cuscoGoogleMapsFailed?: boolean;
+    };
+    const onFail = () => {
+      win.__cuscoGoogleMapsFailed = true;
+      setGoogleFailed(true);
+    };
+    const prevAuthFail = win.gm_authFailure;
+    win.gm_authFailure = () => {
+      onFail();
+      prevAuthFail?.();
+    };
+    window.addEventListener('gmp-quota-exceeded', onFail);
+    return () => {
+      window.removeEventListener('gmp-quota-exceeded', onFail);
+      if (win.gm_authFailure !== prevAuthFail) {
+        win.gm_authFailure = prevAuthFail;
+      }
+    };
   }, []);
 
-  const canUseGoogleSdk = Boolean(MAPS_API_KEY) && !googleFailed;
+  const canUseGoogleSdk =
+    Boolean(MAPS_API_KEY) &&
+    !/key\s*required|your_api_key/i.test(MAPS_API_KEY) &&
+    !googleFailed;
 
   const selectedPin = useMemo(
     () => pins.find((p) => p.id === selectedPinId) || null,

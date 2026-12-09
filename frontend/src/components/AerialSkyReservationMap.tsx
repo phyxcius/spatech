@@ -805,22 +805,34 @@ const GoogleApiWrapper: React.FC<{
   children: (googleReady: boolean) => React.ReactNode;
 }> = ({ apiKey, children }) => {
   const status = useApiLoadingStatus();
-  const [authFailed, setAuthFailed] = useState(false);
+  const [authFailed, setAuthFailed] = useState(() =>
+    Boolean((window as unknown as { __cuscoGoogleMapsFailed?: boolean }).__cuscoGoogleMapsFailed)
+  );
 
   useEffect(() => {
-    const win = window as unknown as { gm_authFailure?: () => void };
+    const win = window as unknown as {
+      gm_authFailure?: () => void;
+      __cuscoGoogleMapsFailed?: boolean;
+    };
     const prev = win.gm_authFailure;
-    win.gm_authFailure = () => {
+    const onFail = () => {
+      win.__cuscoGoogleMapsFailed = true;
       setAuthFailed(true);
+    };
+    win.gm_authFailure = () => {
+      onFail();
       prev?.();
     };
+    window.addEventListener('gmp-quota-exceeded', onFail);
     return () => {
+      window.removeEventListener('gmp-quota-exceeded', onFail);
       win.gm_authFailure = prev;
     };
   }, []);
 
   const ready =
     Boolean(apiKey) &&
+    !/key\s*required|your_api_key/i.test(apiKey) &&
     !authFailed &&
     status !== APILoadingStatus.FAILED &&
     status !== APILoadingStatus.AUTH_FAILURE;

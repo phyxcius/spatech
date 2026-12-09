@@ -150,17 +150,6 @@ const PLANET_META: Record<Cusco3DLandmarkAction, PlanetMeta> = {
     matchRubros: ['RESTAURANTE', 'FARMACIA', 'CASA_CAMBIO', 'HOTEL', 'TURISMO'],
     matchUnitTypes: ['hotel', 'service'],
   },
-  MAPA_SKY: {
-    title: 'Google Earth Cusco · Explorador 3D',
-    subtitle: 'Busca cualquier negocio o lugar, vuela y gira 360° sobre él',
-    searchPlaceholder: 'Buscar cualquier lugar, hotel, negocio o destino en Cusco...',
-    ctaLabel: 'Mapa Sky Reservas 3D',
-    accentBg: 'bg-[#16A34A]',
-    accentText: 'text-white',
-    defaultQuery: 'Centro Histórico Cusco',
-    matchRubros: ['HOTEL', 'TURISMO', 'TRANSPORTE', 'RESTAURANTE', 'FARMACIA', 'CASA_CAMBIO'],
-    matchUnitTypes: ['hotel', 'sprinter', 'van', 'bus', 'service'],
-  },
   CHASQUI: {
     title: 'Google Earth Cusco · Explorador 3D',
     subtitle: 'Busca cualquier negocio o lugar, vuela y gira 360° sobre él',
@@ -564,7 +553,7 @@ const GoogleEarthExplorerInner: React.FC<GoogleEarthInnerProps> = ({
       const typeMatch =
         meta.matchUnitTypes.includes(String(u.type)) ||
         (u.rubro ? meta.matchRubros.includes(u.rubro) : false);
-      if (!typeMatch && planet !== 'MAPA_SKY' && planet !== 'CHASQUI') return;
+      if (!typeMatch && planet !== 'CHASQUI') return;
       const textMatch =
         !qLower ||
         u.name.toLowerCase().includes(qLower) ||
@@ -586,7 +575,7 @@ const GoogleEarthExplorerInner: React.FC<GoogleEarthInnerProps> = ({
 
     directorio.forEach((b) => {
       const rubroMatch = meta.matchRubros.includes(b.rubro);
-      if (!rubroMatch && planet !== 'MAPA_SKY' && planet !== 'CHASQUI') return;
+      if (!rubroMatch && planet !== 'CHASQUI') return;
       const alreadyUnit = spots.some((s) => s.name.toLowerCase() === b.nombre.toLowerCase());
       if (alreadyUnit) return;
       const textMatch =

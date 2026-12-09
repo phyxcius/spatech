@@ -571,11 +571,37 @@ export function initDatabase(dbPath = path.resolve(process.cwd(), 'data', 'lachu
 export function seedDatabase(db: DatabaseSync): void {
   const existing = db.prepare('SELECT COUNT(*) AS count FROM negocios').get() as { count: number };
   if (existing.count > 0) {
-    // Asegurar nuevas cuentas de categoría (Alquiler de Autos 4x4 y Vuelos/Atracciones) si la BD ya estaba creada
+    // Activar porcentaje de comisión por recomendación B2B (5%) en reglas existentes que estaban en 0%
+    db.exec(`
+      UPDATE reglas_comision
+      SET porcentaje_referido = 5, updated_at = datetime('now')
+      WHERE porcentaje_referido = 0 AND porcentaje_plataforma <= 45;
+    `);
+
+    // Asegurar servicio referible para NEG-TX-01 si aún no existe en servicios_catalogo
+    const tx01 = db.prepare("SELECT id FROM negocios WHERE codigo = 'NEG-TX-01'").get() as
+      | { id: number }
+      | undefined;
+    if (tx01) {
+      const txSrv = db
+        .prepare("SELECT id FROM servicios_catalogo WHERE negocio_id = ? AND categoria = 'TRANSPORTE' LIMIT 1")
+        .get(tx01.id) as { id: number } | undefined;
+      if (!txSrv) {
+        db.prepare(
+          `INSERT INTO servicios_catalogo (negocio_id, categoria, nombre, descripcion, precio_centavos, duracion_min, stock, disponible, unidad_medida)
+           VALUES (?, 'TRANSPORTE', 'Traslado Ejecutivo Privado Cusco', 'Auto sedán o SUV privado con recojo inmediato en hotel o punto turístico.', 4500, 30, 30, 1, 'Viaje')`
+        ).run(tx01.id);
+      }
+    }
+
+    // Asegurar nuevas cuentas de categoría (Alquiler de Autos 4x4, Vuelos/Atracciones y Agricultores) si la BD ya estaba creada
     const ensureBizSpecs: Array<{
       codigo: string;
       rubro: Rubro;
       tipo_negocio: string;
+      macro_categoria?: string;
+      oficio_especifico?: string;
+      oficio_id?: string;
       nombre: string;
       telefono: string;
       descripcion: string;
@@ -585,7 +611,7 @@ export function seedDatabase(db: DatabaseSync): void {
       saldo: number;
       calificacion: number;
       demoPin: string;
-      items: Array<{ nombre: string; descripcion: string; precio: number; duracion: number; stock: number }>;
+      items: Array<{ nombre: string; descripcion: string; precio: number; duracion: number; stock: number; unidad_medida?: string }>;
     }> = [
       {
         codigo: 'NEG-RC-01',
@@ -647,6 +673,84 @@ export function seedDatabase(db: DatabaseSync): void {
           },
         ],
       },
+      {
+        codigo: 'NEG-AG-01',
+        rubro: 'RESTAURANTE',
+        tipo_negocio: 'Agricultor / Productor Agrícola',
+        macro_categoria: 'Agricultura, Jardinería y Veterinaria',
+        oficio_especifico: 'Agricultor / Productor Agrícola',
+        oficio_id: 'productor_agricola',
+        nombre: 'Cooperativa Agroecológica Valle Sagrado',
+        telefono: '+51984990301',
+        descripcion: 'Productores directos de papa nativa, quinua orgánica, palta fuerte y fresas del Valle para restaurantes y familias en Cusco.',
+        lat: -13.3046,
+        lng: -72.1167,
+        zona: 'Urubamba / Valle Sagrado, Cusco',
+        saldo: 16000,
+        calificacion: 4.96,
+        demoPin: '5190',
+        items: [
+          {
+            nombre: 'Papa Nativa Seleccionada (Saco 11.5 kg / Arroba)',
+            descripcion: 'Cosecha fresca de altura sin pesticidas para cocina gourmet y hogar.',
+            precio: 4200,
+            duracion: 60,
+            stock: 40,
+            unidad_medida: 'Arroba',
+          },
+          {
+            nombre: 'Quinua Orgánica Blanca & Negra del Valle (x 5 kg)',
+            descripcion: 'Lavada y seleccionada de origen campesino con despacho directo a Cusco.',
+            precio: 6500,
+            duracion: 60,
+            stock: 30,
+            unidad_medida: 'Saco 5kg',
+          },
+          {
+            nombre: 'Palta Fuerte & Fresas Agroecológicas (Canasta 6 kg)',
+            descripcion: 'Maduración controlada ideal para restaurantes y consumo familiar.',
+            precio: 5400,
+            duracion: 60,
+            stock: 25,
+            unidad_medida: 'Canasta',
+          },
+        ],
+      },
+      {
+        codigo: 'NEG-AG-02',
+        rubro: 'RESTAURANTE',
+        tipo_negocio: 'Agricultor / Productor Agrícola',
+        macro_categoria: 'Agricultura, Jardinería y Veterinaria',
+        oficio_especifico: 'Agricultor / Productor Agrícola',
+        oficio_id: 'productor_agricola',
+        nombre: 'Productores Orgánicos de Chinchero',
+        telefono: '+51984990302',
+        descripcion: 'Abastecimiento campesino directo: quesos artesanales, hierbas aromáticas andinas y tubérculos orgánicos.',
+        lat: -13.3917,
+        lng: -72.0472,
+        zona: 'Chinchero, Cusco',
+        saldo: 14000,
+        calificacion: 4.91,
+        demoPin: '5191',
+        items: [
+          {
+            nombre: 'Queso Fresco Artesanal de Altura (Molde 1 kg)',
+            descripcion: 'Elaborado con leche pura de vacas de pastoreo en Chinchero.',
+            precio: 2800,
+            duracion: 45,
+            stock: 35,
+            unidad_medida: 'Kilo',
+          },
+          {
+            nombre: 'Mix Hierbas Andinas & Hortalizas Orgánicas (Caja Restaurante)',
+            descripcion: 'Muña, huacatay, perejil, zapallo y zanahoria recién cosechados.',
+            precio: 4800,
+            duracion: 60,
+            stock: 28,
+            unidad_medida: 'Caja',
+          },
+        ],
+      },
     ];
 
     for (const b of ensureBizSpecs) {
@@ -656,10 +760,25 @@ export function seedDatabase(db: DatabaseSync): void {
       if (!found) {
         const res = db
           .prepare(
-            `INSERT INTO negocios (codigo, rubro, nombre, telefono, descripcion, lat, lng, zona, en_linea, activo, saldo, saldo_retenido, calificacion, horario_apertura, horario_cierre, abierto_24h, tipo_negocio)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?, 0, ?, '07:00', '22:30', 0, ?)`
+            `INSERT INTO negocios (codigo, rubro, nombre, telefono, descripcion, lat, lng, zona, en_linea, activo, saldo, saldo_retenido, calificacion, horario_apertura, horario_cierre, abierto_24h, tipo_negocio, macro_categoria, oficio_especifico, oficio_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?, 0, ?, '07:00', '22:30', 0, ?, ?, ?, ?)`
           )
-          .run(b.codigo, b.rubro, b.nombre, b.telefono, b.descripcion, b.lat, b.lng, b.zona, b.saldo, b.calificacion, b.tipo_negocio);
+          .run(
+            b.codigo,
+            b.rubro,
+            b.nombre,
+            b.telefono,
+            b.descripcion,
+            b.lat,
+            b.lng,
+            b.zona,
+            b.saldo,
+            b.calificacion,
+            b.tipo_negocio,
+            b.macro_categoria || 'Comercio, Abastecimiento y Ferretería',
+            b.oficio_especifico || b.tipo_negocio,
+            b.oficio_id || null
+          );
         const id = Number(res.lastInsertRowid);
         const { hash, salt } = hashPin(b.demoPin);
         db.prepare('INSERT INTO seguridad_credenciales (negocio_id, pin_hash, pin_salt) VALUES (?, ?, ?)').run(
@@ -675,9 +794,9 @@ export function seedDatabase(db: DatabaseSync): void {
         }
         for (const it of b.items) {
           db.prepare(
-            `INSERT INTO servicios_catalogo (negocio_id, categoria, nombre, descripcion, precio_centavos, duracion_min, stock, disponible)
-             VALUES (?, ?, ?, ?, ?, ?, ?, 1)`
-          ).run(id, b.rubro, it.nombre, it.descripcion, it.precio, it.duracion, it.stock);
+            `INSERT INTO servicios_catalogo (negocio_id, categoria, nombre, descripcion, precio_centavos, duracion_min, stock, disponible, unidad_medida)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)`
+          ).run(id, b.rubro, it.nombre, it.descripcion, it.precio, it.duracion, it.stock, it.unidad_medida || 'UNIDAD');
         }
       }
     }
@@ -687,18 +806,18 @@ export function seedDatabase(db: DatabaseSync): void {
   db.exec('BEGIN;');
   try {
 
-  // Reglas iniciales de comisión según sección 3.7: 3% plataforma, 0% referido
+  // Reglas iniciales de comisión: 3% plataforma, 5% referido B2B entre negocios
   const insertRegla = db.prepare(
     'INSERT INTO reglas_comision (rubro, porcentaje_plataforma, porcentaje_referido) VALUES (?, ?, ?)'
   );
   const rubros: Rubro[] = ['TRANSPORTE', 'TURISMO', 'HOTEL', 'RESTAURANTE', 'FARMACIA', 'CASA_CAMBIO'];
   for (const r of rubros) {
-    insertRegla.run(r, 3, 0);
+    insertRegla.run(r, 3, 5);
   }
 
   const insertNegocio = db.prepare(`
-    INSERT INTO negocios (codigo, rubro, nombre, telefono, descripcion, lat, lng, zona, en_linea, activo, saldo, saldo_retenido, calificacion, horario_apertura, horario_cierre, abierto_24h, tipo_negocio)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?, 0, ?, ?, ?, ?, ?)
+    INSERT INTO negocios (codigo, rubro, nombre, telefono, descripcion, lat, lng, zona, en_linea, activo, saldo, saldo_retenido, calificacion, horario_apertura, horario_cierre, abierto_24h, tipo_negocio, macro_categoria, oficio_especifico, oficio_id)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 1, 1, ?, 0, ?, ?, ?, ?, ?, ?, ?, ?)
   `);
   const insertCred = db.prepare(
     'INSERT INTO seguridad_credenciales (negocio_id, pin_hash, pin_salt) VALUES (?, ?, ?)'
@@ -712,6 +831,9 @@ export function seedDatabase(db: DatabaseSync): void {
     codigo: string;
     rubro: Rubro;
     tipo_negocio: string;
+    macro_categoria?: string;
+    oficio_especifico?: string;
+    oficio_id?: string;
     nombre: string;
     telefono: string;
     descripcion: string;
@@ -890,6 +1012,40 @@ export function seedDatabase(db: DatabaseSync): void {
       calificacion: 4.95,
       demoPin: '8520',
     },
+    {
+      codigo: 'NEG-AG-01',
+      rubro: 'RESTAURANTE',
+      tipo_negocio: 'Agricultor / Productor Agrícola',
+      macro_categoria: 'Agricultura, Jardinería y Veterinaria',
+      oficio_especifico: 'Agricultor / Productor Agrícola',
+      oficio_id: 'productor_agricola',
+      nombre: 'Cooperativa Agroecológica Valle Sagrado',
+      telefono: '+51984990301',
+      descripcion: 'Productores directos de papa nativa, quinua orgánica, palta fuerte y fresas del Valle para restaurantes y familias en Cusco.',
+      lat: -13.3046,
+      lng: -72.1167,
+      zona: 'Urubamba / Valle Sagrado, Cusco',
+      saldo: 16000,
+      calificacion: 4.96,
+      demoPin: '5190',
+    },
+    {
+      codigo: 'NEG-AG-02',
+      rubro: 'RESTAURANTE',
+      tipo_negocio: 'Agricultor / Productor Agrícola',
+      macro_categoria: 'Agricultura, Jardinería y Veterinaria',
+      oficio_especifico: 'Agricultor / Productor Agrícola',
+      oficio_id: 'productor_agricola',
+      nombre: 'Productores Orgánicos de Chinchero',
+      telefono: '+51984990302',
+      descripcion: 'Abastecimiento campesino directo: quesos artesanales, hierbas aromáticas andinas y tubérculos orgánicos.',
+      lat: -13.3917,
+      lng: -72.0472,
+      zona: 'Chinchero, Cusco',
+      saldo: 14000,
+      calificacion: 4.91,
+      demoPin: '5191',
+    },
   ];
 
   const negocioIds: Record<string, number> = {};
@@ -909,7 +1065,10 @@ export function seedDatabase(db: DatabaseSync): void {
       is24h ? '00:00' : '07:00',
       is24h ? '23:59' : '22:30',
       is24h ? 1 : 0,
-      b.tipo_negocio
+      b.tipo_negocio,
+      b.macro_categoria || 'Comercio, Abastecimiento y Ferretería',
+      b.oficio_especifico || b.tipo_negocio,
+      b.oficio_id || null
     );
     const id = Number(res.lastInsertRowid);
     negocioIds[b.codigo] = id;
@@ -932,30 +1091,38 @@ export function seedDatabase(db: DatabaseSync): void {
 
   // Catálogo por negocio y categoría estricta
   const insertItem = db.prepare(`
-    INSERT INTO servicios_catalogo (negocio_id, categoria, nombre, descripcion, precio_centavos, duracion_min, stock, disponible)
-    VALUES (?, ?, ?, ?, ?, ?, ?, 1)
+    INSERT INTO servicios_catalogo (negocio_id, categoria, nombre, descripcion, precio_centavos, duracion_min, stock, disponible, unidad_medida)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?)
   `);
+  // Taxi referible
+  insertItem.run(negocioIds['NEG-TX-01'], 'TRANSPORTE', 'Traslado Ejecutivo Privado Cusco', 'Auto sedán o SUV privado con recojo inmediato en hotel o punto turístico.', 4500, 30, 30, 'Viaje');
   // Turismo
-  insertItem.run(negocioIds['NEG-TU-01'], 'TURISMO', 'Guía Privado Machu Picchu + Tren Vistadome', 'Tour curado con guía arqueólogo bilingüe y traslados puerta a puerta.', 95000, 720, 12);
-  insertItem.run(negocioIds['NEG-TU-01'], 'TURISMO', 'Expedición Privada Valle Sagrado, Maras y Moray', 'Recorrido VIP por Pisac, salineras de Maras y andenes de Moray.', 38000, 480, 15);
-  insertItem.run(negocioIds['NEG-TU-02'], 'TURISMO', 'City Tour Arqueológico Privado Sacsayhuamán', 'Circuito privado de medio día con guía historiador y acceso preferente.', 24000, 240, 20);
+  insertItem.run(negocioIds['NEG-TU-01'], 'TURISMO', 'Guía Privado Machu Picchu + Tren Vistadome', 'Tour curado con guía arqueólogo bilingüe y traslados puerta a puerta.', 95000, 720, 12, 'Tour');
+  insertItem.run(negocioIds['NEG-TU-01'], 'TURISMO', 'Expedición Privada Valle Sagrado, Maras y Moray', 'Recorrido VIP por Pisac, salineras de Maras y andenes de Moray.', 38000, 480, 15, 'Tour');
+  insertItem.run(negocioIds['NEG-TU-02'], 'TURISMO', 'City Tour Arqueológico Privado Sacsayhuamán', 'Circuito privado de medio día con guía historiador y acceso preferente.', 24000, 240, 20, 'Tour');
   // Restaurante
-  insertItem.run(negocioIds['NEG-RE-01'], 'RESTAURANTE', 'Degustación Trucha del Valle y Lomo Saltado Wagyu', 'Dos tiempos de alta cocina cusqueña con empaque térmico artesanal.', 14500, 35, 30);
-  insertItem.run(negocioIds['NEG-RE-01'], 'RESTAURANTE', 'Ceviche Clásico de Lenguado & Pisco Sour Reserva', 'Fresco al instante con ají limo y maíz chulpi crocante.', 9800, 25, 25);
-  insertItem.run(negocioIds['NEG-RE-02'], 'RESTAURANTE', 'Ceviche Andino de Trucha & Quinoto', 'Preparación tradicional cusqueña con delivery prioritario.', 7600, 25, 40);
+  insertItem.run(negocioIds['NEG-RE-01'], 'RESTAURANTE', 'Degustación Trucha del Valle y Lomo Saltado Wagyu', 'Dos tiempos de alta cocina cusqueña con empaque térmico artesanal.', 14500, 35, 30, 'Plato');
+  insertItem.run(negocioIds['NEG-RE-01'], 'RESTAURANTE', 'Ceviche Clásico de Lenguado & Pisco Sour Reserva', 'Fresco al instante con ají limo y maíz chulpi crocante.', 9800, 25, 25, 'Plato');
+  insertItem.run(negocioIds['NEG-RE-02'], 'RESTAURANTE', 'Ceviche Andino de Trucha & Quinoto', 'Preparación tradicional cusqueña con delivery prioritario.', 7600, 25, 40, 'Plato');
+  // Agricultores & Productores del Campo
+  insertItem.run(negocioIds['NEG-AG-01'], 'RESTAURANTE', 'Papa Nativa Seleccionada (Saco 11.5 kg / Arroba)', 'Cosecha fresca de altura sin pesticidas para cocina gourmet y hogar.', 4200, 60, 40, 'Arroba');
+  insertItem.run(negocioIds['NEG-AG-01'], 'RESTAURANTE', 'Quinua Orgánica Blanca & Negra del Valle (x 5 kg)', 'Lavada y seleccionada de origen campesino con despacho directo a Cusco.', 6500, 60, 30, 'Saco 5kg');
+  insertItem.run(negocioIds['NEG-AG-01'], 'RESTAURANTE', 'Palta Fuerte & Fresas Agroecológicas (Canasta 6 kg)', 'Maduración controlada ideal para restaurantes y consumo familiar.', 5400, 60, 25, 'Canasta');
+  insertItem.run(negocioIds['NEG-AG-02'], 'RESTAURANTE', 'Queso Fresco Artesanal de Altura (Molde 1 kg)', 'Elaborado con leche pura de vacas de pastoreo en Chinchero.', 2800, 45, 35, 'Kilo');
+  insertItem.run(negocioIds['NEG-AG-02'], 'RESTAURANTE', 'Mix Hierbas Andinas & Hortalizas Orgánicas (Caja Restaurante)', 'Muña, huacatay, perejil, zapallo y zanahoria recién cosechados.', 4800, 60, 28, 'Caja');
   // Farmacia
-  insertItem.run(negocioIds['NEG-FA-01'], 'FARMACIA', 'Kit Soroche Imperial (Oxígeno 15L + Acetazolamida)', 'Alivio inmediato para el mal de altura con entrega en 15 minutos.', 8500, 15, 25);
-  insertItem.run(negocioIds['NEG-FA-01'], 'FARMACIA', 'Infusión Concentrada de Muña + Electrolitos Suizos', 'Hidratación de altura y alivio digestivo inmediato.', 4200, 15, 50);
-  insertItem.run(negocioIds['NEG-FA-02'], 'FARMACIA', 'Kit Soroche Esencial + Analgésico Express', 'Atención farmacéutica bilingüe directo a tu hotel.', 6900, 18, 35);
+  insertItem.run(negocioIds['NEG-FA-01'], 'FARMACIA', 'Kit Soroche Imperial (Oxígeno 15L + Acetazolamida)', 'Alivio inmediato para el mal de altura con entrega en 15 minutos.', 8500, 15, 25, 'Kit');
+  insertItem.run(negocioIds['NEG-FA-01'], 'FARMACIA', 'Infusión Concentrada de Muña + Electrolitos Suizos', 'Hidratación de altura y alivio digestivo inmediato.', 4200, 15, 50, 'Unidad');
+  insertItem.run(negocioIds['NEG-FA-02'], 'FARMACIA', 'Kit Soroche Esencial + Analgésico Express', 'Atención farmacéutica bilingüe directo a tu hotel.', 6900, 18, 35, 'Kit');
   // Hotel
-  insertItem.run(negocioIds['NEG-HO-01'], 'HOTEL', 'Suite Claustro Oxigenada (Noche VIP)', 'Habitación patrimonial enriquecida con oxígeno y desayuno andino.', 89000, 60, 6);
-  insertItem.run(negocioIds['NEG-HO-01'], 'HOTEL', 'Day-Use Spa Andino & Oxigenoterapia (4h)', 'Acceso privado a piscina climatizada y recuperación de altura.', 34000, 240, 8);
+  insertItem.run(negocioIds['NEG-HO-01'], 'HOTEL', 'Suite Claustro Oxigenada (Noche VIP)', 'Habitación patrimonial enriquecida con oxígeno y desayuno andino.', 89000, 60, 6, 'Noche');
+  insertItem.run(negocioIds['NEG-HO-01'], 'HOTEL', 'Day-Use Spa Andino & Oxigenoterapia (4h)', 'Acceso privado a piscina climatizada y recuperación de altura.', 34000, 240, 8, 'Pase');
   // Alquiler de Autos 4x4 & Traslados
-  insertItem.run(negocioIds['NEG-RC-01'], 'TRANSPORTE', 'Toyota Hilux 4x4 Automática (Día)', 'Recojo en Aeropuerto CUZ, kilometraje ilimitado y seguro todo riesgo.', 29000, 1440, 6);
-  insertItem.run(negocioIds['NEG-RC-01'], 'TRANSPORTE', 'Hyundai Staria Van VIP 11 pax + Traslado', 'Servicio aeropuerto o Valle Sagrado con chofer bilingüe certificado.', 24000, 240, 5);
+  insertItem.run(negocioIds['NEG-RC-01'], 'TRANSPORTE', 'Toyota Hilux 4x4 Automática (Día)', 'Recojo en Aeropuerto CUZ, kilometraje ilimitado y seguro todo riesgo.', 29000, 1440, 6, 'Día');
+  insertItem.run(negocioIds['NEG-RC-01'], 'TRANSPORTE', 'Hyundai Staria Van VIP 11 pax + Traslado', 'Servicio aeropuerto o Valle Sagrado con chofer bilingüe certificado.', 24000, 240, 5, 'Servicio');
   // Vuelos & Paquetes Cusco
-  insertItem.run(negocioIds['NEG-VU-01'], 'TURISMO', 'Vuelo Directo LIM → CUZ Flex + Equipaje', 'Tarifa flexible con selección de asiento en ventana y cobertura de viaje.', 36500, 80, 20);
-  insertItem.run(negocioIds['NEG-VU-01'], 'TURISMO', 'Paquete Machu Picchu & Valle Sagrado 2D/1N', 'Incluye itinerario día por día, tren panorámico, hotel y guía oficial.', 145000, 1440, 10);
+  insertItem.run(negocioIds['NEG-VU-01'], 'TURISMO', 'Vuelo Directo LIM → CUZ Flex + Equipaje', 'Tarifa flexible con selección de asiento en ventana y cobertura de viaje.', 36500, 80, 20, 'Boleto');
+  insertItem.run(negocioIds['NEG-VU-01'], 'TURISMO', 'Paquete Machu Picchu & Valle Sagrado 2D/1N', 'Incluye itinerario día por día, tren panorámico, hotel y guía oficial.', 145000, 1440, 10, 'Paquete');
 
   // Tasas de cambio
   const insertRate = db.prepare(`

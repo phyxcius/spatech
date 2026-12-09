@@ -105,7 +105,10 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
 }) => {
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [fullVehicleMode, setFullVehicleMode] = useState(false);
-  const [nights, setNights] = useState(1);
+  const [nights, setNights] = useState(2);
+  const [checkInDay, setCheckInDay] = useState(7);
+  const [checkOutDay, setCheckOutDay] = useState(9);
+  const [hotelCalOpen, setHotelCalOpen] = useState(false);
   const [guests, setGuests] = useState(1);
 
   // Booking.com hotel catalog state
@@ -152,7 +155,10 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
   useEffect(() => {
     setRoomFilter(initialRoomFilter);
     setFullVehicleMode(false);
-    setNights(1);
+    setCheckInDay(7);
+    setCheckOutDay(9);
+    setNights(2);
+    setHotelCalOpen(false);
     setGuests(1);
     setErrorMsg(null);
     setConfirmedReceipt(null);
@@ -414,6 +420,11 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
         ? 'rooms'
         : 'slots';
 
+      const effectiveDateLabel =
+        unit.type === 'hotel'
+          ? `${checkInDay} dic – ${checkOutDay} dic 2026 (${nights} noches)`
+          : dateLabel;
+
       const res = await apiFetch<{
         pedido: PedidoPublico;
         cliente_pin: string;
@@ -427,7 +438,7 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
           selected_item_ids: selectedIds,
           nights,
           guests,
-          date_label: dateLabel,
+          date_label: effectiveDateLabel,
           shift_label: shiftLabel,
           metodo_pago: metodoPago,
           pago_telefono: pagoPhone.trim() || undefined,
@@ -639,11 +650,23 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() => setHotelCalOpen(true)}
+                className="flex items-center gap-1.5 bg-[#FFFDF2] dark:bg-[#141E16] border-2 border-[#1D56F0] dark:border-[#F6C700] rounded-xl px-3 py-1.5 text-xs font-extrabold text-[#041E42] dark:text-[#F6C700] sf-arcade-btn"
+              >
+                <Calendar className="w-3.5 h-3.5" />
+                <span>{checkInDay} dic – {checkOutDay} dic ({nights}n)</span>
+              </button>
               <div className="flex items-center gap-1.5 bg-white dark:bg-[#141E16] border border-[#D5CBB8] dark:border-white/15 rounded-xl px-2.5 py-1">
                 <span className="text-xs font-bold text-[#041E42] dark:text-[#F5F2E9]">Noches:</span>
                 <button
                   type="button"
-                  onClick={() => setNights((n) => Math.max(1, n - 1))}
+                  onClick={() => {
+                    const nextN = Math.max(1, nights - 1);
+                    setNights(nextN);
+                    setCheckOutDay(checkInDay + nextN);
+                  }}
                   className="w-8 h-8 rounded-lg bg-[#FAF7F0] dark:bg-[#1F2D21] flex items-center justify-center"
                   aria-label="Menos noches"
                 >
@@ -652,7 +675,11 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
                 <span className="font-mono-tabular text-sm font-black w-5 text-center">{nights}</span>
                 <button
                   type="button"
-                  onClick={() => setNights((n) => Math.min(14, n + 1))}
+                  onClick={() => {
+                    const nextN = Math.min(14, nights + 1);
+                    setNights(nextN);
+                    setCheckOutDay(Math.min(31, checkInDay + nextN));
+                  }}
                   className="w-8 h-8 rounded-lg bg-[#FAF7F0] dark:bg-[#1F2D21] flex items-center justify-center"
                   aria-label="Más noches"
                 >
@@ -1123,7 +1150,10 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
                 <span className="uppercase tracking-wider">{unit.businessName || 'La Chuspa Cusco'}</span>
                 <span>·</span>
                 <span className="flex items-center gap-1">
-                  <Calendar className="w-3 h-3" /> {dateLabel}
+                  <Calendar className="w-3 h-3" />{' '}
+                  {unit.type === 'hotel'
+                    ? `${checkInDay} dic – ${checkOutDay} dic (${nights} noches)`
+                    : dateLabel}
                 </span>
               </div>
               <h3 className="font-display text-lg sm:text-2xl font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">
@@ -1324,6 +1354,85 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
                 </span>
               </button>
             </form>
+          </div>
+        )}
+
+        {hotelCalOpen && unit.type === 'hotel' && (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Calendario Check-in y Check-out"
+            className="fixed inset-0 z-[1420] bg-slate-950/75 flex items-end sm:items-center justify-center p-0 sm:p-4"
+            onClick={() => setHotelCalOpen(false)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl bg-white dark:bg-[#141E16] border border-[#C8AE5E]/40 p-5 space-y-4 shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b border-[#E2D9C6] dark:border-white/10 pb-3">
+                <div>
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#8C7330] dark:text-[#F6C700]">
+                    Calendario Booking · Diciembre 2026
+                  </span>
+                  <h4 className="font-display text-lg font-bold text-[#041E42] dark:text-white">
+                    {checkInDay} dic – {checkOutDay} dic ({nights} {nights === 1 ? 'noche' : 'noches'})
+                  </h4>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setHotelCalOpen(false)}
+                  className="w-9 h-9 rounded-xl border border-[#D5CBB8] dark:border-white/15 flex items-center justify-center"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="grid grid-cols-7 gap-1.5 text-center text-xs">
+                {['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'].map((d) => (
+                  <span key={d} className="text-[10px] font-bold text-[#7B8694]">
+                    {d}
+                  </span>
+                ))}
+                {Array.from({ length: 24 }, (_, i) => i + 6).map((day) => {
+                  const isStart = day === checkInDay;
+                  const isEnd = day === checkOutDay;
+                  const inRange = day > checkInDay && day < checkOutDay;
+                  return (
+                    <button
+                      key={day}
+                      type="button"
+                      onClick={() => {
+                        playArcadeMenuConfirm();
+                        if (day <= checkInDay || checkOutDay > checkInDay + 1) {
+                          setCheckInDay(day);
+                          const nextOut = Math.min(31, day + 1);
+                          setCheckOutDay(nextOut);
+                          setNights(Math.max(1, nextOut - day));
+                        } else {
+                          setCheckOutDay(day);
+                          setNights(Math.max(1, day - checkInDay));
+                        }
+                      }}
+                      className={`h-10 rounded-xl font-mono-tabular font-bold transition-colors ${
+                        isStart || isEnd
+                          ? 'bg-[#1D56F0] text-white'
+                          : inRange
+                          ? 'bg-[#1D56F0]/18 text-[#041E42] dark:text-white'
+                          : 'text-[#041E42] dark:text-white hover:bg-[#FAF7F0] dark:hover:bg-white/10'
+                      }`}
+                    >
+                      {day}
+                    </button>
+                  );
+                })}
+              </div>
+              <button
+                type="button"
+                onClick={() => setHotelCalOpen(false)}
+                className="w-full min-h-[46px] rounded-xl bg-[#1D56F0] hover:bg-[#1647CC] text-white text-sm font-extrabold"
+              >
+                Confirmar fechas ({nights} {nights === 1 ? 'noche' : 'noches'})
+              </button>
+            </div>
           </div>
         )}
       </motion.div>

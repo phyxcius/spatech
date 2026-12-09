@@ -44,21 +44,26 @@ import {
   ElectronicInvoiceModal,
 } from './ElectronicInvoiceModal.tsx';
 
+import { readDualString, writeDualString } from '../lib/dualStorage.ts';
+import { useI18n } from '../lib/i18n.tsx';
+
 interface OrderTrackingProps {
   initialCodigo: string | null;
   clientPin: string | null;
+  onPedidoSynced?: (pedido: PedidoPublico | null) => void;
 }
 
 const TRACKING_CODIGO_STORAGE_KEY = 'lachuspa_tracking_codigo_v1';
 
-export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, clientPin }) => {
+export const OrderTracking: React.FC<OrderTrackingProps> = ({
+  initialCodigo,
+  clientPin,
+  onPedidoSynced,
+}) => {
+  const { t } = useI18n();
   const [codigoInput, setCodigoInput] = useState(() => {
     if (initialCodigo) return initialCodigo;
-    try {
-      return window.sessionStorage.getItem(TRACKING_CODIGO_STORAGE_KEY) || '';
-    } catch {
-      return '';
-    }
+    return readDualString(TRACKING_CODIGO_STORAGE_KEY) || '';
   });
   const [pedido, setPedido] = useState<PedidoPublico | null>(null);
   const [logs, setLogs] = useState<WhatsAppLog[]>([]);
@@ -101,14 +106,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
 
   useEffect(() => {
     const targetCodigo =
-      initialCodigo ||
-      (() => {
-        try {
-          return window.sessionStorage.getItem(TRACKING_CODIGO_STORAGE_KEY) || '';
-        } catch {
-          return '';
-        }
-      })();
+      initialCodigo || readDualString(TRACKING_CODIGO_STORAGE_KEY) || '';
     if (targetCodigo) {
       setCodigoInput(targetCodigo);
       prevEstadoRef.current = null;
@@ -246,11 +244,8 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
       prevEstadoRef.current = res.pedido.estado;
       prevPagoEstadoRef.current = res.pedido.pago_estado || null;
       setPedido(res.pedido);
-      try {
-        window.sessionStorage.setItem(TRACKING_CODIGO_STORAGE_KEY, res.pedido.codigo);
-      } catch {
-        // ignore storage errors
-      }
+      onPedidoSynced?.(res.pedido);
+      writeDualString(TRACKING_CODIGO_STORAGE_KEY, res.pedido.codigo);
       setLogs(res.notificaciones_whatsapp);
       setHasReview(Boolean(res.resena));
       setPuntos(res.puntos_cliente);
@@ -330,6 +325,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
         }
       );
       setPedido(res.pedido);
+      onPedidoSynced?.(res.pedido);
       setShowCancelBox(false);
       fetchOrder(pedido.codigo, true);
     } catch (err) {
@@ -371,7 +367,7 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
         <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 min-w-0">
           <div className="min-w-0">
             <p className="text-xs uppercase tracking-[0.16em] font-bold text-[#8C7330] dark:text-[#C8AE5E]">
-              Seguimiento en Tiempo Real
+              {t.trackingSubtitle}
             </p>
             <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#041E42] dark:text-[#F5F2E9] mt-1">
               Consulta tu solicitud
@@ -455,6 +451,125 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-2 min-w-0">
             <div className="lg:col-span-7 space-y-6 min-w-0">
+              {/* Mapa en Vivo A -> B EN LA PARTE SUPERIOR cuando es Taxi (Modo Cliente) */}
+              {pedido.categoria === 'TRANSPORTE' && (() => {
+                const oLat = pedido.origen_lat ?? -13.5167;
+                const oLng = pedido.origen_lng ?? -71.9788;
+                const dLat = pedido.destino_lat ?? -13.5357;
+                const dLng = pedido.destino_lng ?? -71.9388;
+                const cLat = pedido.conductor_lat ?? pedido.unidad_lat ?? undefined;
+                const cLng = pedido.conductor_lng ?? pedido.unidad_lng ?? undefined;
+                const isOnBoard =
+                  pedido.pin_validado === 1 ||
+                  pedido.viaje_etapa === 'EN_RUTA_DESTINO' ||
+                  pedido.viaje_etapa === 'LLEGADO_DESTINO';
+                const hasArrived = pedido.viaje_etapa === 'LLEGADO_DESTINO';
+                const activeStartLat = isOnBoard && typeof cLat === 'number' ? cLat : oLat;
+                const activeStartLng = isOnBoard && typeof cLng === 'number' ? cLng : oLng;
+                const tripKm = Math.max(0.2, haversineKm(activeStartLat, activeStartLng, dLat, dLng));
+                const tripEta = isOnBoard
+                  ? Math.max(1, Math.round(tripKm * 3.1 + 1))
+                  : pedido.eta_min || Math.max(5, Math.round(tripKm * 3.1 + 2));
+                const drvDistKm =
+                  typeof cLat === 'number' && typeof cLng === 'number'
+                    ? Math.max(0.2, haversineKm(cLat, cLng, oLat, oLng))
+                    : null;
+                const drvEta = drvDistKm !== null ? Math.max(1, Math.round(drvDistKm * 3.2 + 1)) : null;
+
+                return (
+                  <div className="space-y-3">
+                    <div
+                      className={`rounded-2xl border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs ${
+                        hasArrived
+                          ? 'border-emerald-300 dark:border-emerald-600/40 bg-emerald-50 dark:bg-emerald-950/35'
+                          : isOnBoard
+                            ? 'border-[#1D56F0]/40 dark:border-[#C8AE5E]/40 bg-[#1D56F0]/5 dark:bg-[#18241A]'
+                            : 'border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16]'
+                      }`}
+                    >
+                      <div className="flex items-center gap-2 font-bold text-[#041E42] dark:text-[#F5F2E9]">
+                        <CarFront className="w-4 h-4 shrink-0 text-[#1D56F0] dark:text-[#C8AE5E]" />
+                        <span>
+                          {hasArrived
+                            ? `¡Llegaste a tu destino! · ${pedido.conductor_nombre || 'Taxi Cusco'}`
+                            : isOnBoard
+                              ? `Pasajero a bordo · Rumbo a ${pedido.destino_texto || 'Destino B'}`
+                              : pedido.conductor_nombre
+                                ? `${pedido.conductor_nombre} (${pedido.placa || 'Taxi Cusco'})`
+                                : 'Buscando ubicación del conductor'}
+                        </span>
+                      </div>
+                      <span className="font-mono-tabular font-bold text-[#041E42] dark:text-[#C8AE5E]">
+                        {hasArrived
+                          ? 'En Destino B · Listo para finalizar'
+                          : isOnBoard
+                            ? `Restante: ${tripEta} min · ${tripKm.toFixed(1)} km`
+                            : drvDistKm !== null && drvEta !== null
+                              ? `Acercándose: ${drvEta} min · ${drvDistKm.toFixed(1)} km del punto A`
+                              : `Ruta A → B: ${tripKm.toFixed(1)} km`}
+                      </span>
+                    </div>
+
+                    <CuscoGeoMap
+                      mode="TAXI"
+                      userLat={oLat}
+                      userLng={oLng}
+                      originLabel={pedido.origen_texto || 'Punto de recojo A'}
+                      destLat={dLat}
+                      destLng={dLng}
+                      destLabel={pedido.destino_texto || 'Destino B'}
+                      driverLat={cLat}
+                      driverLng={cLng}
+                      driverLabel={
+                        pedido.conductor_nombre
+                          ? `${pedido.conductor_nombre.split(' ')[0]} · ${pedido.placa || 'Taxi'}`
+                          : 'Conductor'
+                      }
+                      driverEtaBadge={
+                        !isOnBoard && drvEta !== null && drvDistKm !== null
+                          ? `${drvEta} min\n${drvDistKm.toFixed(1)} km`
+                          : undefined
+                      }
+                      routeBadge={`${tripEta} min\n${tripKm.toFixed(1)} km`}
+                      followDriver={isOnBoard && pedido.estado === 'CONFIRMADO_PREPARACION'}
+                      activeLeg={isOnBoard ? 'TO_DESTINATION' : 'BOTH'}
+                      pins={[]}
+                      heightClass="h-[270px] sm:h-[320px]"
+                    />
+
+                    {/* Resumen Inferior Ruta Punto A -> Punto B */}
+                    <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/30 bg-white dark:bg-[#141E16] p-3.5 grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+                      <div className="flex items-center gap-2.5 rounded-xl bg-[#FAF7F0] dark:bg-[#18241A] px-3 py-2 border border-[#E2D9C6]/80 dark:border-[#243227]">
+                        <span className="w-6 h-6 rounded-lg bg-[#1D56F0] text-white font-black flex items-center justify-center shrink-0">
+                          A
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#8C7330] dark:text-[#C8AE5E]">
+                            {t.trackingPointALabel}
+                          </p>
+                          <p className="font-semibold text-[#041E42] dark:text-[#F5F2E9] truncate">
+                            {pedido.origen_texto || 'Mi ubicación GPS Cusco'}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-2.5 rounded-xl bg-[#FAF7F0] dark:bg-[#18241A] px-3 py-2 border border-[#E2D9C6]/80 dark:border-[#243227]">
+                        <span className="w-6 h-6 rounded-lg bg-[#16A34A] text-white font-black flex items-center justify-center shrink-0">
+                          B
+                        </span>
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold uppercase tracking-wider text-[#15803D] dark:text-[#4ADE80]">
+                            {t.trackingPointBLabel}
+                          </p>
+                          <p className="font-semibold text-[#041E42] dark:text-[#F5F2E9] truncate">
+                            {pedido.destino_texto || 'Destino Cusco'}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
+
               {/* Ticket principal perforado del pedido */}
               <div className="rounded-3xl chuspa-cream-card p-4 sm:p-6 space-y-4 min-w-0 overflow-hidden">
                 <div className="flex items-center justify-between gap-3">
@@ -550,95 +665,6 @@ export const OrderTracking: React.FC<OrderTrackingProps> = ({ initialCodigo, cli
                     )}
                   </div>
                 )}
-
-                {/* Mapa en Vivo A -> B + Ubicación del Conductor acercándose (Modo Cliente Taxi) */}
-                {pedido.categoria === 'TRANSPORTE' && (() => {
-                  const oLat = pedido.origen_lat ?? -13.5167;
-                  const oLng = pedido.origen_lng ?? -71.9788;
-                  const dLat = pedido.destino_lat ?? -13.5357;
-                  const dLng = pedido.destino_lng ?? -71.9388;
-                  const cLat = pedido.conductor_lat ?? pedido.unidad_lat ?? undefined;
-                  const cLng = pedido.conductor_lng ?? pedido.unidad_lng ?? undefined;
-                  const isOnBoard =
-                    pedido.pin_validado === 1 ||
-                    pedido.viaje_etapa === 'EN_RUTA_DESTINO' ||
-                    pedido.viaje_etapa === 'LLEGADO_DESTINO';
-                  const hasArrived = pedido.viaje_etapa === 'LLEGADO_DESTINO';
-                  const activeStartLat = isOnBoard && typeof cLat === 'number' ? cLat : oLat;
-                  const activeStartLng = isOnBoard && typeof cLng === 'number' ? cLng : oLng;
-                  const tripKm = Math.max(0.2, haversineKm(activeStartLat, activeStartLng, dLat, dLng));
-                  const tripEta = isOnBoard
-                    ? Math.max(1, Math.round(tripKm * 3.1 + 1))
-                    : pedido.eta_min || Math.max(5, Math.round(tripKm * 3.1 + 2));
-                  const drvDistKm =
-                    typeof cLat === 'number' && typeof cLng === 'number'
-                      ? Math.max(0.2, haversineKm(cLat, cLng, oLat, oLng))
-                      : null;
-                  const drvEta = drvDistKm !== null ? Math.max(1, Math.round(drvDistKm * 3.2 + 1)) : null;
-
-                  return (
-                    <div className="space-y-2.5">
-                      <div
-                        className={`rounded-2xl border px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs ${
-                          hasArrived
-                            ? 'border-emerald-300 dark:border-emerald-600/40 bg-emerald-50 dark:bg-emerald-950/35'
-                            : isOnBoard
-                              ? 'border-[#1D56F0]/40 dark:border-[#C8AE5E]/40 bg-[#1D56F0]/5 dark:bg-[#18241A]'
-                              : 'border-[#D5CBB8] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16]'
-                        }`}
-                      >
-                        <div className="flex items-center gap-2 font-bold text-[#041E42] dark:text-[#F5F2E9]">
-                          <CarFront className="w-4 h-4 shrink-0 text-[#1D56F0] dark:text-[#C8AE5E]" />
-                          <span>
-                            {hasArrived
-                              ? `¡Llegaste a tu destino! · ${pedido.conductor_nombre || 'Taxi Cusco'}`
-                              : isOnBoard
-                                ? `Pasajero a bordo · Rumbo a ${pedido.destino_texto || 'Destino B'}`
-                                : pedido.conductor_nombre
-                                  ? `${pedido.conductor_nombre} (${pedido.placa || 'Taxi Cusco'})`
-                                  : 'Buscando ubicación del conductor'}
-                          </span>
-                        </div>
-                        <span className="font-mono-tabular font-bold text-[#041E42] dark:text-[#C8AE5E]">
-                          {hasArrived
-                            ? 'En Destino B · Listo para finalizar'
-                            : isOnBoard
-                              ? `Restante: ${tripEta} min · ${tripKm.toFixed(1)} km`
-                              : drvDistKm !== null && drvEta !== null
-                                ? `Acercándose: ${drvEta} min · ${drvDistKm.toFixed(1)} km del punto A`
-                                : `Ruta A → B: ${tripKm.toFixed(1)} km`}
-                        </span>
-                      </div>
-
-                      <CuscoGeoMap
-                        mode="TAXI"
-                        userLat={oLat}
-                        userLng={oLng}
-                        originLabel={pedido.origen_texto || 'Punto de recojo A'}
-                        destLat={dLat}
-                        destLng={dLng}
-                        destLabel={pedido.destino_texto || 'Destino B'}
-                        driverLat={cLat}
-                        driverLng={cLng}
-                        driverLabel={
-                          pedido.conductor_nombre
-                            ? `${pedido.conductor_nombre.split(' ')[0]} · ${pedido.placa || 'Taxi'}`
-                            : 'Conductor'
-                        }
-                        driverEtaBadge={
-                          !isOnBoard && drvEta !== null && drvDistKm !== null
-                            ? `${drvEta} min\n${drvDistKm.toFixed(1)} km`
-                            : undefined
-                        }
-                        routeBadge={`${tripEta} min\n${tripKm.toFixed(1)} km`}
-                        followDriver={isOnBoard && pedido.estado === 'CONFIRMADO_PREPARACION'}
-                        activeLeg={isOnBoard ? 'TO_DESTINATION' : 'BOTH'}
-                        pins={[]}
-                        heightClass="h-[260px] sm:h-[300px]"
-                      />
-                    </div>
-                  );
-                })()}
 
                 {/* PIN secreto 4 cajas en tarjeta de pergamino cálido + vista Rider */}
                 {clientPin && initialCodigo === pedido.codigo && pedido.estado !== 'CANCELADO' && (

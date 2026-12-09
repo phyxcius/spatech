@@ -315,13 +315,17 @@ interface ExecutiveKpiStripProps {
  * superficies claras, tipografía grande tabular y lectura inmediata.
  */
 export const ExecutiveKpiStrip: React.FC<ExecutiveKpiStripProps> = ({ metrics }) => {
-  const visible = metrics.slice(0, 4);
+  const visible = metrics.slice(0, 5);
   if (visible.length === 0) return null;
 
   return (
     <div
       className={`grid grid-cols-2 ${
-        visible.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'
+        visible.length === 5
+          ? 'lg:grid-cols-5'
+          : visible.length === 3
+            ? 'lg:grid-cols-3'
+            : 'lg:grid-cols-4'
       } gap-3`}
     >
       {visible.map((m) => {

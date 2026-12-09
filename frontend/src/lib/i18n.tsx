@@ -165,6 +165,44 @@ export interface TranslationDict {
   sosOpenGoogleMapsRoute: string;
   sosSendMyGps: string;
   sosMarkAttended: string;
+
+  // Navigation / Active-Order Lock / 3D Planets / Modules
+  speakAnotherOrder: string;
+  activeOrderLockBannerTitle: string;
+  activeOrderGoTracking: string;
+  planetChasquiLabel: string;
+  planetChasquiSub: string;
+  planetStayLabel: string;
+  planetStaySub: string;
+  planetFlightsLabel: string;
+  planetFlightsSub: string;
+  planetAttractionsLabel: string;
+  planetAttractionsSub: string;
+  planetCarsLabel: string;
+  planetCarsSub: string;
+  planetTransfersLabel: string;
+  planetTransfersSub: string;
+  planetTaxiLabel: string;
+  planetTaxiSub: string;
+  planetShopsLabel: string;
+  planetShopsSub: string;
+  taxiHeaderTag: string;
+  taxiHeaderTitle: string;
+  taxiOriginDefault: string;
+  taxiOriginGps: string;
+  taxiWhereToPlaceholder: string;
+  taxiUseGps: string;
+  taxiGpsUpdated: string;
+  taxiBestPriceBtn: string;
+  bookingCustomPackageCta: string;
+  bookingNewRouletteBtn: string;
+  bookingAgencyLockedBadge: string;
+  trackingPointALabel: string;
+  trackingPointBLabel: string;
+  trackingSubtitle: string;
+  bizMultiservicesTitle: string;
+  bizSearchPartnersBtn: string;
+  bizEarnedB2bLabel: string;
 }
 
 const ES: TranslationDict = {
@@ -307,6 +345,43 @@ const ES: TranslationDict = {
   sosOpenGoogleMapsRoute: 'Abrir ruta en Google Maps',
   sosSendMyGps: 'Actualizar mi GPS en vivo',
   sosMarkAttended: 'Finalizar atención',
+
+  speakAnotherOrder: 'Hablar / Otro pedido',
+  activeOrderLockBannerTitle: 'Servicio en curso · Categorías bloqueadas',
+  activeOrderGoTracking: 'Ir al Seguimiento en Vivo',
+  planetChasquiLabel: 'Chasqui · Hablar',
+  planetChasquiSub: 'Agente Solar',
+  planetStayLabel: 'Alojamiento',
+  planetStaySub: 'Hoteles · Earth',
+  planetFlightsLabel: 'Vuelos',
+  planetFlightsSub: 'LIM ↔ CUZ',
+  planetAttractionsLabel: 'Atracciones',
+  planetAttractionsSub: 'Machu Picchu',
+  planetCarsLabel: 'Alquiler coches',
+  planetCarsSub: '4x4 & SUV',
+  planetTransfersLabel: 'Traslados',
+  planetTransfersSub: 'Sprinter VIP',
+  planetTaxiLabel: 'Pedir Taxi',
+  planetTaxiSub: 'Autos GPS A→B',
+  planetShopsLabel: 'Comercios',
+  planetShopsSub: 'Flipcard',
+  taxiHeaderTag: 'Taxi por Geolocalización · Modo InDrive / La Chuspa',
+  taxiHeaderTitle: 'Mapa centrado en vivo · Toca un precio para solicitar tu taxi',
+  taxiOriginDefault: 'Plaza de Armas, Centro Histórico',
+  taxiOriginGps: 'Mi ubicación GPS actual',
+  taxiWhereToPlaceholder: '¿A dónde vas en Cusco?',
+  taxiUseGps: 'Usar GPS',
+  taxiGpsUpdated: 'Actualizado',
+  taxiBestPriceBtn: 'Pedir Mejor Precio',
+  bookingCustomPackageCta: 'Armar mi propio paquete',
+  bookingNewRouletteBtn: 'Nueva Ruleta',
+  bookingAgencyLockedBadge: 'Agencia bloqueada para todo el paquete',
+  trackingPointALabel: 'Punto de Partida (A)',
+  trackingPointBLabel: 'Destino (B)',
+  trackingSubtitle: 'Seguimiento en Tiempo Real',
+  bizMultiservicesTitle: 'Canal Multiservicios · Buscar y Recomendar Negocios',
+  bizSearchPartnersBtn: 'Buscar Aliados',
+  bizEarnedB2bLabel: 'Ganado por Recomendar',
 };
 
 const EN: TranslationDict = {
@@ -449,6 +524,43 @@ const EN: TranslationDict = {
   sosOpenGoogleMapsRoute: 'Open Route in Google Maps',
   sosSendMyGps: 'Update My Live GPS',
   sosMarkAttended: 'Complete Rescue',
+
+  speakAnotherOrder: 'Speak / New Order',
+  activeOrderLockBannerTitle: 'Active Service · Categories Locked',
+  activeOrderGoTracking: 'Go to Live Tracking',
+  planetChasquiLabel: 'Chasqui · Speak',
+  planetChasquiSub: 'Solar Agent',
+  planetStayLabel: 'Stays',
+  planetStaySub: 'Hotels · Earth',
+  planetFlightsLabel: 'Flights',
+  planetFlightsSub: 'LIM ↔ CUZ',
+  planetAttractionsLabel: 'Attractions',
+  planetAttractionsSub: 'Machu Picchu',
+  planetCarsLabel: 'Car Rentals',
+  planetCarsSub: '4x4 & SUV',
+  planetTransfersLabel: 'Transfers',
+  planetTransfersSub: 'VIP Sprinter',
+  planetTaxiLabel: 'Book a Taxi',
+  planetTaxiSub: 'Cars GPS A→B',
+  planetShopsLabel: 'Shops & Dining',
+  planetShopsSub: 'Flipcard',
+  taxiHeaderTag: 'GPS Taxi · InDrive / La Chuspa Mode',
+  taxiHeaderTitle: 'Live map centered · Tap a driver fare to request your ride',
+  taxiOriginDefault: 'Plaza de Armas, Historic Center',
+  taxiOriginGps: 'My current GPS location',
+  taxiWhereToPlaceholder: 'Where are you going in Cusco?',
+  taxiUseGps: 'Use GPS',
+  taxiGpsUpdated: 'Updated',
+  taxiBestPriceBtn: 'Book Best Price',
+  bookingCustomPackageCta: 'Build my own package',
+  bookingNewRouletteBtn: 'New Roulette',
+  bookingAgencyLockedBadge: 'Single agency locked for full package',
+  trackingPointALabel: 'Pickup Point (A)',
+  trackingPointBLabel: 'Destination (B)',
+  trackingSubtitle: 'Real-Time Live Tracking',
+  bizMultiservicesTitle: 'Multi-Service Channel · Search & Refer Partners',
+  bizSearchPartnersBtn: 'Search Partners',
+  bizEarnedB2bLabel: 'Referral Earnings',
 };
 
 const QU: TranslationDict = {
@@ -591,6 +703,23 @@ const PT: TranslationDict = {
   sosMenuRoute: 'Ver rota do socorrido',
   sosAcceptActivateRoute: 'Aceitar e Ativar Rota',
   sosOpenGoogleMapsRoute: 'Abrir rota no Google Maps',
+  speakAnotherOrder: 'Falar / Novo Pedido',
+  activeOrderLockBannerTitle: 'Serviço em andamento · Categorias bloqueadas',
+  activeOrderGoTracking: 'Ir ao Rastreio ao Vivo',
+  planetChasquiLabel: 'Chasqui · Falar',
+  planetStayLabel: 'Hospedagem',
+  planetFlightsLabel: 'Voos',
+  planetAttractionsLabel: 'Atrações',
+  planetCarsLabel: 'Aluguel de Carros',
+  planetTransfersLabel: 'Traslados',
+  planetTaxiLabel: 'Pedir Táxi',
+  planetShopsLabel: 'Comércios',
+  taxiWhereToPlaceholder: 'Para onde você vai em Cusco?',
+  taxiBestPriceBtn: 'Pedir Melhor Preço',
+  bookingCustomPackageCta: 'Montar meu próprio pacote',
+  trackingPointALabel: 'Ponto de Partida (A)',
+  trackingPointBLabel: 'Destino (B)',
+  bizMultiservicesTitle: 'Canal Multisserviços · Buscar e Indicar Parceiros',
 };
 
 const FR: TranslationDict = {
@@ -653,6 +782,21 @@ const FR: TranslationDict = {
   sosMenuRoute: 'Voir itinéraire du blessé',
   sosAcceptActivateRoute: "Accepter et Activer l'Itinéraire",
   sosOpenGoogleMapsRoute: 'Ouvrir dans Google Maps',
+  speakAnotherOrder: 'Parler / Autre commande',
+  activeOrderLockBannerTitle: 'Service en cours · Catégories verrouillées',
+  activeOrderGoTracking: 'Voir le suivi en direct',
+  planetChasquiLabel: 'Chasqui · Parler',
+  planetStayLabel: 'Hébergement',
+  planetFlightsLabel: 'Vols',
+  planetAttractionsLabel: 'Attractions',
+  planetCarsLabel: 'Location voitures',
+  planetTransfersLabel: 'Transferts',
+  planetTaxiLabel: 'Commander Taxi',
+  planetShopsLabel: 'Commerces',
+  taxiWhereToPlaceholder: 'Où allez-vous à Cusco ?',
+  bookingCustomPackageCta: 'Créer mon propre forfait',
+  trackingPointALabel: 'Point de départ (A)',
+  trackingPointBLabel: 'Destination (B)',
 };
 
 const DE: TranslationDict = {
@@ -812,6 +956,21 @@ const ZH: TranslationDict = {
   sosMenuRoute: '查看求助者路线',
   sosAcceptActivateRoute: '接单并开启导航路线',
   sosOpenGoogleMapsRoute: '在 Google 地图打开路线',
+  speakAnotherOrder: '语音 / 新订单',
+  activeOrderLockBannerTitle: '进行中服务 · 其他分类已锁定',
+  activeOrderGoTracking: '前往实时追踪',
+  planetChasquiLabel: '信使 · 语音',
+  planetStayLabel: '住宿酒店',
+  planetFlightsLabel: '机票航班',
+  planetAttractionsLabel: '景点门票',
+  planetCarsLabel: '汽车租赁',
+  planetTransfersLabel: '机场接送',
+  planetTaxiLabel: '呼叫出租车',
+  planetShopsLabel: '精选商户',
+  taxiWhereToPlaceholder: '在库斯科要去哪里？',
+  bookingCustomPackageCta: '定制我的专属套餐',
+  trackingPointALabel: '出发点 (A)',
+  trackingPointBLabel: '目的地 (B)',
 };
 
 const JA: TranslationDict = {

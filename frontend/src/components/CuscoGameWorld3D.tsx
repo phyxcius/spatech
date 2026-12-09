@@ -2,7 +2,8 @@ import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { Compass, Eye, EyeOff, Globe2, RotateCcw } from 'lucide-react';
+import { Compass, Eye, EyeOff, RotateCcw } from 'lucide-react';
+import { useI18n } from '../lib/i18n.tsx';
 import { createCuscoMaterialKit } from './cusco3d/cusco3dMaterials.ts';
 import {
   buildChasqui3D,
@@ -103,9 +104,8 @@ const PLANET_LABEL_META: Array<{
   { id: 'ATRACCIONES', label: 'Atracciones', sub: 'Machu Picchu', accentHex: '#4ADE80' },
   { id: 'COCHES', label: 'Alquiler coches', sub: '4x4 & SUV', accentHex: '#38BDF8' },
   { id: 'TRASLADOS', label: 'Traslados', sub: 'Sprinter VIP', accentHex: '#2DD4BF' },
-  { id: 'TAXI', label: 'Pedir Taxi', sub: 'Sky GPS', accentHex: '#FACC15' },
+  { id: 'TAXI', label: 'Pedir Taxi', sub: 'Autos GPS A→B', accentHex: '#FACC15' },
   { id: 'COMERCIOS', label: 'Comercios', sub: 'Flipcard', accentHex: '#FB7185' },
-  { id: 'MAPA_SKY', label: 'Google Earth', sub: 'Volar 3D', accentHex: '#34D399' },
 ];
 
 export interface CuscoGameWorld3DProps {
@@ -127,6 +127,7 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
   onSelectLandmark,
   showHud = true,
 }) => {
+  const { t } = useI18n();
   const mountRef = useRef<HTMLDivElement>(null);
   const scenarioRef = useRef<Cusco3DScenarioId>(scenario);
   const darkModeRef = useRef<boolean>(darkMode);
@@ -609,33 +610,42 @@ export const CuscoGameWorld3D: React.FC<CuscoGameWorld3DProps> = ({
 
       {/* Etiquetas 3D proyectadas sobre cada Planeta Menú flotante (60fps sin re-renders React) */}
       <div className="pointer-events-none fixed inset-0 z-[15] overflow-hidden">
-        {PLANET_LABEL_META.map((item) => (
-          <button
-            key={item.id}
-            ref={(el) => {
-              labelRefs.current[item.id] = el;
-            }}
-            type="button"
-            onClick={() => onSelectLandmark?.(item.id)}
-            style={{ opacity: 0, willChange: 'transform, opacity' }}
-            className="absolute top-0 left-0 game3d-tile px-2.5 py-1.5 rounded-2xl bg-[#041E42]/92 hover:bg-[#0A2B5C] border-2 border-[#F6C700]/80 text-white shadow-xl flex items-center gap-1.5 transition-colors cursor-pointer"
-          >
-            {item.id === 'MAPA_SKY' ? (
-              <Globe2 className="w-3.5 h-3.5 text-[#34D399] shrink-0" />
-            ) : (
+        {PLANET_LABEL_META.map((item) => {
+          const i18nMap: Record<Cusco3DLandmarkAction, { label: string; sub: string }> = {
+            CHASQUI: { label: t.planetChasquiLabel, sub: t.planetChasquiSub },
+            ALOJAMIENTO: { label: t.planetStayLabel, sub: t.planetStaySub },
+            VUELOS: { label: t.planetFlightsLabel, sub: t.planetFlightsSub },
+            ATRACCIONES: { label: t.planetAttractionsLabel, sub: t.planetAttractionsSub },
+            COCHES: { label: t.planetCarsLabel, sub: t.planetCarsSub },
+            TRASLADOS: { label: t.planetTransfersLabel, sub: t.planetTransfersSub },
+            TAXI: { label: t.planetTaxiLabel, sub: t.planetTaxiSub },
+            COMERCIOS: { label: t.planetShopsLabel, sub: t.planetShopsSub },
+          };
+          const localized = i18nMap[item.id] || { label: item.label, sub: item.sub };
+          return (
+            <button
+              key={item.id}
+              ref={(el) => {
+                labelRefs.current[item.id] = el;
+              }}
+              type="button"
+              onClick={() => onSelectLandmark?.(item.id)}
+              style={{ opacity: 0, willChange: 'transform, opacity' }}
+              className="absolute top-0 left-0 game3d-tile px-2.5 py-1.5 rounded-2xl bg-[#041E42]/92 hover:bg-[#0A2B5C] border-2 border-[#F6C700]/80 text-white shadow-xl flex items-center gap-1.5 transition-colors cursor-pointer"
+            >
               <span
                 className="w-2.5 h-2.5 rounded-full shrink-0"
                 style={{ backgroundColor: item.accentHex }}
               />
-            )}
-            <span className="text-[11px] font-extrabold text-white whitespace-nowrap leading-none">
-              {item.label}
-            </span>
-            <span className="hidden sm:inline text-[9.5px] font-bold text-[#F6C700] whitespace-nowrap leading-none">
-              · {item.sub}
-            </span>
-          </button>
-        ))}
+              <span className="text-[11px] font-extrabold text-white whitespace-nowrap leading-none">
+                {localized.label}
+              </span>
+              <span className="hidden sm:inline text-[9.5px] font-bold text-[#F6C700] whitespace-nowrap leading-none">
+                · {localized.sub}
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       {/* Tarjeta flotante de planeta seleccionado al pasar el puntero (oculta en Home y Exploración para cero colisiones) */}

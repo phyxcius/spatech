@@ -1508,6 +1508,8 @@ export const BOOKING_ATTRACTIONS_CATALOG: BookingAttractionItem[] = [
 ];
 
 // Armador de Paquetes a Medida (Cusco + Machu Picchu + Trenes + Hotel + Vuelo)
+export type PackageAgencyKey = 'NEG-TU-01' | 'NEG-TU-02' | 'NEG-VU-01';
+
 export interface CustomPackageTrainTier {
   id: string;
   name: string;
@@ -1515,6 +1517,8 @@ export interface CustomPackageTrainTier {
   badge: string;
   desc: string;
   pricePerPersonPen: number;
+  agencyKey: PackageAgencyKey;
+  agencyName: string;
 }
 
 export interface CustomPackageCircuitTier {
@@ -1522,6 +1526,8 @@ export interface CustomPackageCircuitTier {
   name: string;
   desc: string;
   pricePerPersonPen: number;
+  agencyKey: PackageAgencyKey;
+  agencyName: string;
 }
 
 export interface CustomPackageTourAddon {
@@ -1530,6 +1536,8 @@ export interface CustomPackageTourAddon {
   duration: string;
   pricePerPersonPen: number;
   photo: string;
+  agencyKey: PackageAgencyKey;
+  agencyName: string;
 }
 
 export const CUSTOM_PACKAGE_TRAINS: CustomPackageTrainTier[] = [
@@ -1540,6 +1548,8 @@ export const CUSTOM_PACKAGE_TRAINS: CustomPackageTrainTier[] = [
     badge: 'Esencial · Mejor precio',
     desc: 'Ventanas panorámicas ampliadas, ambiente andino y múltiples horarios de salida.',
     pricePerPersonPen: 390,
+    agencyKey: 'NEG-TU-02',
+    agencyName: 'Andes Heritage Concierge',
   },
   {
     id: 'train-vistadome',
@@ -1548,6 +1558,8 @@ export const CUSTOM_PACKAGE_TRAINS: CustomPackageTrainTier[] = [
     badge: 'Coupon VISTA10 · -10%',
     desc: 'Techo y ventanales panorámicos 360°, snack andino gourmet y show cultural a bordo.',
     pricePerPersonPen: 540,
+    agencyKey: 'NEG-TU-01',
+    agencyName: 'Apu Salkantay Atelier',
   },
   {
     id: 'train-observatory',
@@ -1556,6 +1568,8 @@ export const CUSTOM_PACKAGE_TRAINS: CustomPackageTrainTier[] = [
     badge: 'Luxury Andino',
     desc: 'Acceso exclusivo al coche mirador al aire libre, cata andina y asientos preferenciales.',
     pricePerPersonPen: 685,
+    agencyKey: 'NEG-VU-01',
+    agencyName: 'Cusco Sky Flights & Paquetes',
   },
 ];
 
@@ -1565,18 +1579,24 @@ export const CUSTOM_PACKAGE_CIRCUITS: CustomPackageCircuitTier[] = [
     name: 'Circuito 2 Clásico · Foto Postal + Ciudadela',
     desc: 'Ruta completa por la Casa del Guardián, Templo del Sol, Plaza Sagrada e Intihuatana.',
     pricePerPersonPen: 215,
+    agencyKey: 'NEG-TU-01',
+    agencyName: 'Apu Salkantay Atelier',
   },
   {
     id: 'circuit-1',
     name: 'Circuito 1 Panorámico · Terrazas Superiores',
     desc: 'Vista postal emblemática desde las plataformas altas sin largas escalinatas.',
     pricePerPersonPen: 195,
+    agencyKey: 'NEG-TU-02',
+    agencyName: 'Andes Heritage Concierge',
   },
   {
     id: 'circuit-3',
     name: 'Circuito 3 Realeza · Sector Agrícola & Huayna Picchu (opcional)',
     desc: 'Zona baja ceremonial ideal para caminatas tranquilas y acceso a templos reales.',
     pricePerPersonPen: 235,
+    agencyKey: 'NEG-VU-01',
+    agencyName: 'Cusco Sky Flights & Paquetes',
   },
 ];
 
@@ -1587,6 +1607,17 @@ export const CUSTOM_PACKAGE_TOURS: CustomPackageTourAddon[] = [
     duration: 'Día completo',
     pricePerPersonPen: 165,
     photo: BOOKING_IMAGES.valleSagrado,
+    agencyKey: 'NEG-TU-01',
+    agencyName: 'Apu Salkantay Atelier',
+  },
+  {
+    id: 'pkg-tour-machu-express',
+    title: 'Machu Picchu Citadel Full Day con Guía Bilingüe',
+    duration: 'Día completo',
+    pricePerPersonPen: 280,
+    photo: BOOKING_IMAGES.machuPicchu,
+    agencyKey: 'NEG-TU-01',
+    agencyName: 'Apu Salkantay Atelier',
   },
   {
     id: 'pkg-tour-vinicunca',
@@ -1594,13 +1625,8 @@ export const CUSTOM_PACKAGE_TOURS: CustomPackageTourAddon[] = [
     duration: 'Día completo',
     pricePerPersonPen: 115,
     photo: BOOKING_IMAGES.vinicunca,
-  },
-  {
-    id: 'pkg-tour-humantay',
-    title: 'Laguna Turquesa Humantay con desayuno & almuerzo',
-    duration: 'Día completo',
-    pricePerPersonPen: 120,
-    photo: BOOKING_IMAGES.humantay,
+    agencyKey: 'NEG-TU-02',
+    agencyName: 'Andes Heritage Concierge',
   },
   {
     id: 'pkg-tour-city',
@@ -1608,6 +1634,26 @@ export const CUSTOM_PACKAGE_TOURS: CustomPackageTourAddon[] = [
     duration: 'Medio día',
     pricePerPersonPen: 75,
     photo: BOOKING_IMAGES.sanBlas,
+    agencyKey: 'NEG-TU-02',
+    agencyName: 'Andes Heritage Concierge',
+  },
+  {
+    id: 'pkg-tour-humantay',
+    title: 'Laguna Turquesa Humantay con desayuno & almuerzo',
+    duration: 'Día completo',
+    pricePerPersonPen: 120,
+    photo: BOOKING_IMAGES.humantay,
+    agencyKey: 'NEG-VU-01',
+    agencyName: 'Cusco Sky Flights & Paquetes',
+  },
+  {
+    id: 'pkg-tour-maras',
+    title: 'Salineras de Maras + Andenes de Moray Atardecer',
+    duration: 'Medio día',
+    pricePerPersonPen: 95,
+    photo: BOOKING_IMAGES.valleSagrado,
+    agencyKey: 'NEG-VU-01',
+    agencyName: 'Cusco Sky Flights & Paquetes',
   },
 ];
 
@@ -1620,36 +1666,42 @@ export const CUSTOM_PACKAGE_PRESETS = [
     hotelId: 'hotel-anki-cusco',
     trainId: 'train-vistadome',
     circuitId: 'circuit-2',
-    tourIds: ['pkg-tour-valle', 'pkg-tour-city'],
+    tourIds: ['pkg-tour-valle', 'pkg-tour-machu-express'],
     includeFlight: false,
     includeTransfer: true,
     photo: BOOKING_IMAGES.machuPicchu,
+    agencyKey: 'NEG-TU-01' as PackageAgencyKey,
+    agencyName: 'Apu Salkantay Atelier',
   },
   {
     id: 'preset-aventura-5d',
-    title: 'Cusco Aventura Total (Machu Picchu + 7 Colores + Humantay) · 5D/4N',
-    subtitle: 'Hotel + Vuelo LIM-CUZ + Tren Expedition + Vinicunca + Humantay + Valle Sagrado',
+    title: 'Cusco Aventura Total (Vinicunca + City + Expedition) · 5D/4N',
+    subtitle: 'Hotel + Vuelo LIM-CUZ + Tren Expedition + Circuito 1 + Vinicunca + City Tour',
     days: 5,
     hotelId: 'hotel-paccha-cusco',
     trainId: 'train-expedition',
-    circuitId: 'circuit-2',
-    tourIds: ['pkg-tour-valle', 'pkg-tour-vinicunca', 'pkg-tour-humantay'],
+    circuitId: 'circuit-1',
+    tourIds: ['pkg-tour-vinicunca', 'pkg-tour-city'],
     includeFlight: true,
     includeTransfer: true,
     photo: BOOKING_IMAGES.vinicunca,
+    agencyKey: 'NEG-TU-02' as PackageAgencyKey,
+    agencyName: 'Andes Heritage Concierge',
   },
   {
     id: 'preset-luxury-valle',
-    title: 'Luxury Andino Retreat (Valle Sagrado + Observatory 360°) · 4D/3N',
-    subtitle: 'Tambo del Valle 5★ + Tren Observatory + Circuito 2 + SUV VIP privada',
+    title: 'Luxury Andino Retreat (Humantay + Maras + Observatory 360°) · 4D/3N',
+    subtitle: 'Tambo del Valle 5★ + Tren Observatory + Circuito 3 + Humantay + SUV VIP',
     days: 4,
     hotelId: 'hotel-valle-sagrado-lodge',
     trainId: 'train-observatory',
-    circuitId: 'circuit-2',
-    tourIds: ['pkg-tour-valle'],
+    circuitId: 'circuit-3',
+    tourIds: ['pkg-tour-humantay', 'pkg-tour-maras'],
     includeFlight: false,
     includeTransfer: true,
     photo: BOOKING_IMAGES.valleSagrado,
+    agencyKey: 'NEG-VU-01' as PackageAgencyKey,
+    agencyName: 'Cusco Sky Flights & Paquetes',
   },
 ];
 

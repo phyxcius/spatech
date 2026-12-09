@@ -15,6 +15,7 @@ import {
   ChevronUp,
   Clock,
   Compass,
+  Lock,
   Luggage,
   MapPin,
   Maximize2,
@@ -24,15 +25,18 @@ import {
   PlaneLanding,
   Plus,
   Search,
+  Shuffle,
   Sparkles,
   Star,
   Ticket,
   TrainFront,
+  Unlock,
   Users,
   Utensils,
   X,
 } from 'lucide-react';
 import { apiFetch } from '../lib/api.ts';
+import { useI18n } from '../lib/i18n.tsx';
 import { emitCenterNotification } from '../lib/notifications.ts';
 import {
   playArcadeMenuConfirm,
@@ -68,6 +72,7 @@ import {
   type BookingHotelRoomOption,
   type BookingPillarTab,
   type BookingTransferTier,
+  type PackageAgencyKey,
 } from '../lib/bookingTourismCatalog.ts';
 import {
   formatPeruLookupError,
@@ -102,6 +107,7 @@ export interface BookingCuscoHubProps {
   initialTab?: BookingPillarTab;
   initialTabSeq?: number;
   initialQuery?: string;
+  hideCategorySwitcher?: boolean;
   directorio: DirectorioNegocio[];
   aerialUnits: ReservableUnit[];
   customerDoc?: SharedCustomerDoc | null;
@@ -136,6 +142,35 @@ const PILLAR_ICONS: Record<BookingPillarTab, React.ReactNode> = {
   TRASLADOS: <PlaneLanding className="w-4 h-4 shrink-0" />,
 };
 
+type BookingCalTarget =
+  | 'FLIGHT_DEPART'
+  | 'FLIGHT_RETURN'
+  | 'CAR_PICKUP'
+  | 'CAR_RETURN'
+  | 'PKG_START'
+  | 'TRANSFER_OUT'
+  | 'TRANSFER_RETURN';
+
+function formatIsoToShortBookingDate(iso: string): string {
+  const [y, m, d] = iso.split('-').map(Number);
+  if (!y || !m || !d) return iso;
+  const months = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+  return `${d} ${months[(m - 1) % 12]} ${y}`;
+}
+
+function seededShuffle<T>(arr: readonly T[], seed: number): T[] {
+  const copy = [...arr];
+  let s = Math.abs(seed || 1) % 2147483647;
+  for (let i = copy.length - 1; i > 0; i--) {
+    s = (s * 16807) % 2147483647;
+    const j = s % (i + 1);
+    const tmp = copy[i];
+    copy[i] = copy[j];
+    copy[j] = tmp;
+  }
+  return copy;
+}
+
 function formatPen(amount: number): string {
   return `S/ ${amount.toLocaleString('es-PE', {
     minimumFractionDigits: amount % 1 === 0 ? 0 : 2,
@@ -147,6 +182,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
   initialTab = 'ALOJAMIENTO',
   initialTabSeq = 0,
   initialQuery = '',
+  hideCategorySwitcher = false,
   directorio,
   aerialUnits,
   customerDoc = null,
@@ -158,8 +194,14 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
   onBackHome,
   speakReplies = true,
 }) => {
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<BookingPillarTab>(initialTab);
   const [tabDirection, setTabDirection] = useState<1 | -1>(1);
+  const [bookingCalModal, setBookingCalModal] = useState<{
+    target: BookingCalTarget;
+    title: string;
+    monthIdx: 0 | 1;
+  } | null>(null);
 
   useEffect(() => {
     if (initialTab) {
@@ -664,7 +706,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
         : `${attrStartDay} dic 2026${attrFlexDelta !== 'exact' ? ` · ±${attrFlexDelta}d` : ''}`
       : `Flexible · ${attrFlexMonths.join(', ')}`;
 
-  // Custom Package Builder State
+  // Custom Package Builder State (Ruleta Ciega + Bloqueo de Agencia Única)
   const [pkgAdults, setPkgAdults] = useState(2);
   const [pkgChildren, setPkgChildren] = useState(0);
   const [pkgNights, setPkgNights] = useState(3);
@@ -673,8 +715,59 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
   const [pkgIncludeFlight, setPkgIncludeFlight] = useState(false);
   const [pkgTrainId, setPkgTrainId] = useState<string>(CUSTOM_PACKAGE_TRAINS[1].id);
   const [pkgCircuitId, setPkgCircuitId] = useState<string>(CUSTOM_PACKAGE_CIRCUITS[0].id);
-  const [pkgTourIds, setPkgTourIds] = useState<string[]>(['pkg-tour-valle']);
+  const [pkgTourIds, setPkgTourIds] = useState<string[]>([]);
   const [pkgIncludeTransfer, setPkgIncludeTransfer] = useState(true);
+  const [pkgShuffleSeed, setPkgShuffleSeed] = useState<number>(() => Date.now());
+  const [pkgAgencySearch, setPkgAgencySearch] = useState('');
+  const [lockedAgencyKey, setLockedAgencyKey] = useState<PackageAgencyKey | null>(null);
+  const [lockedAgencyName, setLockedAgencyName] = useState<string | null>(null);
+
+  const visiblePackageTours = useMemo(() => {
+    const shuffled = seededShuffle(CUSTOM_PACKAGE_TOURS, pkgShuffleSeed);
+    const q = pkgAgencySearch.trim().toLowerCase();
+    return shuffled.filter((t) => {
+      if (lockedAgencyKey && t.agencyKey !== lockedAgencyKey) return false;
+      if (q && !t.agencyName.toLowerCase().includes(q) && !t.title.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [pkgShuffleSeed, lockedAgencyKey, pkgAgencySearch]);
+
+  const visiblePackageTrains = useMemo(() => {
+    const q = pkgAgencySearch.trim().toLowerCase();
+    const list = CUSTOM_PACKAGE_TRAINS.filter((t) => {
+      if (lockedAgencyKey && t.agencyKey !== lockedAgencyKey) return false;
+      if (q && !t.agencyName.toLowerCase().includes(q) && !t.name.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    return list.length > 0 || lockedAgencyKey || q ? list : CUSTOM_PACKAGE_TRAINS;
+  }, [lockedAgencyKey, pkgAgencySearch]);
+
+  const visiblePackageCircuits = useMemo(() => {
+    const q = pkgAgencySearch.trim().toLowerCase();
+    const list = CUSTOM_PACKAGE_CIRCUITS.filter((c) => {
+      if (lockedAgencyKey && c.agencyKey !== lockedAgencyKey) return false;
+      if (q && !c.agencyName.toLowerCase().includes(q) && !c.name.toLowerCase().includes(q)) return false;
+      return true;
+    });
+    return list.length > 0 || lockedAgencyKey || q ? list : CUSTOM_PACKAGE_CIRCUITS;
+  }, [lockedAgencyKey, pkgAgencySearch]);
+
+  const lockPackageAgency = (key: PackageAgencyKey, name: string) => {
+    setLockedAgencyKey(key);
+    setLockedAgencyName(name);
+    const matchingTrain = CUSTOM_PACKAGE_TRAINS.find((t) => t.agencyKey === key);
+    if (matchingTrain) setPkgTrainId(matchingTrain.id);
+    const matchingCircuit = CUSTOM_PACKAGE_CIRCUITS.find((c) => c.agencyKey === key);
+    if (matchingCircuit) setPkgCircuitId(matchingCircuit.id);
+  };
+
+  const resetPackageAgencyLock = () => {
+    playArcadeMenuWhoosh();
+    setLockedAgencyKey(null);
+    setLockedAgencyName(null);
+    setPkgTourIds([]);
+    setPkgShuffleSeed(Date.now() + Math.floor(Math.random() * 9999));
+  };
 
   const filteredAttractions = useMemo(() => {
     const q = attrSearchQuery.trim().toLowerCase();
@@ -714,6 +807,8 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
     const subtotal = hotelTotal + trainTotal + circuitTotal + toursTotal + flightTotal + transferTotal;
     const discount = Math.round(subtotal * 0.1);
     const totalPen = Math.max(0, subtotal - discount);
+    const effectiveAgencyKey = lockedAgencyKey || selectedTours[0]?.agencyKey || train.agencyKey;
+    const effectiveAgencyName = lockedAgencyName || selectedTours[0]?.agencyName || train.agencyName;
 
     return {
       hotel,
@@ -729,6 +824,8 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
       subtotal,
       discount,
       totalPen,
+      effectiveAgencyKey,
+      effectiveAgencyName,
     };
   }, [
     pkgHotelId,
@@ -740,6 +837,8 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
     pkgTourIds,
     pkgIncludeFlight,
     pkgIncludeTransfer,
+    lockedAgencyKey,
+    lockedAgencyName,
   ]);
 
   // ============================================================================
@@ -772,11 +871,11 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
       aria-label="Booking Turismo Cusco La Chuspa"
       className="space-y-5 min-w-0 w-full"
     >
-      {/* CABECERA LUXURY ANDINO + SWITCHER DE LOS 5 PILARES */}
+      {/* CABECERA LUXURY ANDINO */}
       <div className="rounded-3xl bg-[#041E42] dark:bg-[#0E150F] border border-[#C8AE5E]/40 text-white p-4 sm:p-6 shadow-lg space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="flex items-center gap-3 min-w-0">
-            {onBackHome && (
+            {onBackHome && !hideCategorySwitcher && (
               <button
                 type="button"
                 onClick={() => {
@@ -794,7 +893,9 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                 La Chuspa Travel · Luxury Andino Cusco
               </p>
               <h2 className="font-display text-xl sm:text-3xl font-bold text-white leading-tight truncate">
-                Super-App de Viajes Cusco &amp; Machu Picchu
+                {hideCategorySwitcher
+                  ? BOOKING_PILLAR_META.find((p) => p.id === activeTab)?.label || 'Viajes Cusco & Machu Picchu'
+                  : 'Super-App de Viajes Cusco & Machu Picchu'}
               </h2>
             </div>
           </div>
@@ -812,33 +913,35 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
           </button>
         </div>
 
-        {/* BARRA HORIZONTAL DE 5 PÍLDORAS (ALOJAMIENTO | VUELOS | COCHES | ATRACCIONES | TRASLADOS) */}
-        <div
-          role="tablist"
-          aria-label="Servicios principales de turismo Cusco"
-          className="flex items-center gap-2 overflow-x-auto pb-1 chuspa-edge-scroll"
-        >
-          {BOOKING_PILLAR_META.map((pillar) => {
-            const isActive = activeTab === pillar.id;
-            return (
-              <button
-                key={pillar.id}
-                type="button"
-                role="tab"
-                aria-selected={isActive}
-                onClick={() => handleSelectTab(pillar.id)}
-                className={`min-h-[44px] px-4 rounded-full text-xs font-extrabold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-all sf-arcade-btn ${
-                  isActive
-                    ? 'bg-white/18 text-[#F6C700] border-2 border-[#F6C700] shadow-[0_0_20px_rgba(246,199,0,0.28)]'
-                    : 'bg-white/6 hover:bg-white/12 text-white/85 border border-white/20'
-                }`}
-              >
-                {PILLAR_ICONS[pillar.id]}
-                <span>{pillar.label}</span>
-              </button>
-            );
-          })}
-        </div>
+        {/* BARRA HORIZONTAL DE 5 PÍLDORAS (VISIBLE SOLO EN MODO MULTI-PILAR) */}
+        {!hideCategorySwitcher && (
+          <div
+            role="tablist"
+            aria-label="Servicios principales de turismo Cusco"
+            className="flex items-center gap-2 overflow-x-auto pb-1 chuspa-edge-scroll"
+          >
+            {BOOKING_PILLAR_META.map((pillar) => {
+              const isActive = activeTab === pillar.id;
+              return (
+                <button
+                  key={pillar.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isActive}
+                  onClick={() => handleSelectTab(pillar.id)}
+                  className={`min-h-[44px] px-4 rounded-full text-xs font-extrabold inline-flex items-center gap-2 whitespace-nowrap shrink-0 transition-all sf-arcade-btn ${
+                    isActive
+                      ? 'bg-white/18 text-[#F6C700] border-2 border-[#F6C700] shadow-[0_0_20px_rgba(246,199,0,0.28)]'
+                      : 'bg-white/6 hover:bg-white/12 text-white/85 border border-white/20'
+                  }`}
+                >
+                  {PILLAR_ICONS[pillar.id]}
+                  <span>{pillar.label}</span>
+                </button>
+              );
+            })}
+          </div>
+        )}
       </div>
 
       {/* CONTENIDO ANIMADO POR PILAR (TRANSICIÓN TIPO VIDEOJUEGO STREET FIGHTER) */}
@@ -1600,29 +1703,45 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                   </div>
 
                   <div className="md:col-span-4 grid grid-cols-2 gap-2">
-                    <div className="rounded-2xl border border-[#D5CBB8] dark:border-white/15 bg-[#FAF7F0] dark:bg-[#141E16] px-3 py-2">
-                      <span className="block text-[10px] font-bold uppercase text-[#4F5B69] dark:text-[#C8CFC4]">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBookingCalModal({
+                          target: 'FLIGHT_DEPART',
+                          title: 'Fecha de ida · Vuelo',
+                          monthIdx: 0,
+                        })
+                      }
+                      className="rounded-2xl border border-[#D5CBB8] dark:border-white/15 bg-[#FAF7F0] dark:bg-[#141E16] px-3 py-2 text-left hover:border-[#F6C700] transition-colors"
+                    >
+                      <span className="flex items-center gap-1 text-[10px] font-bold uppercase text-[#4F5B69] dark:text-[#C8CFC4]">
+                        <Calendar className="w-3 h-3 text-[#8C7330] dark:text-[#F6C700]" />
                         Ida
                       </span>
-                      <input
-                        type="date"
-                        value={flightDepartDate}
-                        onChange={(e) => setFlightDepartDate(e.target.value)}
-                        className="w-full bg-transparent text-xs font-bold text-[#041E42] dark:text-white focus:outline-none"
-                      />
-                    </div>
+                      <span className="block text-xs font-bold text-[#041E42] dark:text-white truncate mt-0.5">
+                        {formatIsoToShortBookingDate(flightDepartDate)}
+                      </span>
+                    </button>
                     {flightTripMode !== 'ONEWAY' && (
-                      <div className="rounded-2xl border border-[#D5CBB8] dark:border-white/15 bg-[#FAF7F0] dark:bg-[#141E16] px-3 py-2">
-                        <span className="block text-[10px] font-bold uppercase text-[#4F5B69] dark:text-[#C8CFC4]">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBookingCalModal({
+                            target: 'FLIGHT_RETURN',
+                            title: 'Fecha de retorno · Vuelo',
+                            monthIdx: 0,
+                          })
+                        }
+                        className="rounded-2xl border border-[#D5CBB8] dark:border-white/15 bg-[#FAF7F0] dark:bg-[#141E16] px-3 py-2 text-left hover:border-[#F6C700] transition-colors"
+                      >
+                        <span className="flex items-center gap-1 text-[10px] font-bold uppercase text-[#4F5B69] dark:text-[#C8CFC4]">
+                          <Calendar className="w-3 h-3 text-[#8C7330] dark:text-[#F6C700]" />
                           Vuelta
                         </span>
-                        <input
-                          type="date"
-                          value={flightReturnDate}
-                          onChange={(e) => setFlightReturnDate(e.target.value)}
-                          className="w-full bg-transparent text-xs font-bold text-[#041E42] dark:text-white focus:outline-none"
-                        />
-                      </div>
+                        <span className="block text-xs font-bold text-[#041E42] dark:text-white truncate mt-0.5">
+                          {formatIsoToShortBookingDate(flightReturnDate)}
+                        </span>
+                      </button>
                     )}
                   </div>
 
@@ -2173,13 +2292,21 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                     <span className="block text-[10px] font-bold uppercase text-[#4F5B69] dark:text-[#C8CFC4]">
                       Recogida ({carPickupTime})
                     </span>
-                    <div className="flex gap-1.5">
-                      <input
-                        type="date"
-                        value={carPickupDate}
-                        onChange={(e) => setCarPickupDate(e.target.value)}
-                        className="w-full bg-transparent text-xs font-bold focus:outline-none"
-                      />
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBookingCalModal({
+                            target: 'CAR_PICKUP',
+                            title: 'Fecha de recogida · Rent a Car',
+                            monthIdx: 0,
+                          })
+                        }
+                        className="flex-1 text-left text-xs font-bold text-[#041E42] dark:text-white inline-flex items-center gap-1 hover:text-[#1D56F0] dark:hover:text-[#F6C700]"
+                      >
+                        <Calendar className="w-3.5 h-3.5 text-[#8C7330] dark:text-[#F6C700] shrink-0" />
+                        <span className="truncate">{formatIsoToShortBookingDate(carPickupDate)}</span>
+                      </button>
                       <input
                         type="time"
                         value={carPickupTime}
@@ -2193,13 +2320,21 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                     <span className="block text-[10px] font-bold uppercase text-[#4F5B69] dark:text-[#C8CFC4]">
                       Devolución ({carRentalDays} días)
                     </span>
-                    <div className="flex gap-1.5">
-                      <input
-                        type="date"
-                        value={carReturnDate}
-                        onChange={(e) => setCarReturnDate(e.target.value)}
-                        className="w-full bg-transparent text-xs font-bold focus:outline-none"
-                      />
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBookingCalModal({
+                            target: 'CAR_RETURN',
+                            title: 'Fecha de devolución · Rent a Car',
+                            monthIdx: 0,
+                          })
+                        }
+                        className="flex-1 text-left text-xs font-bold text-[#041E42] dark:text-white inline-flex items-center gap-1 hover:text-[#1D56F0] dark:hover:text-[#F6C700]"
+                      >
+                        <Calendar className="w-3.5 h-3.5 text-[#8C7330] dark:text-[#F6C700] shrink-0" />
+                        <span className="truncate">{formatIsoToShortBookingDate(carReturnDate)}</span>
+                      </button>
                       <input
                         type="time"
                         value={carReturnTime}
@@ -2469,17 +2604,21 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                   <button
                     type="button"
                     onClick={() => {
+                      playArcadeMenuConfirm();
                       setAttrMode('CUSTOM_PACKAGE');
                       setSelectedAttraction(null);
+                      if (!lockedAgencyKey) {
+                        setPkgShuffleSeed(Date.now() + Math.floor(Math.random() * 5000));
+                      }
                     }}
-                    className={`min-h-[40px] px-4 rounded-xl text-xs font-extrabold inline-flex items-center gap-1.5 sf-arcade-btn ${
+                    className={`min-h-[44px] px-4 rounded-xl text-xs font-extrabold inline-flex items-center gap-2 sf-arcade-btn transition-all ${
                       attrMode === 'CUSTOM_PACKAGE'
-                        ? 'bg-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:text-white'
-                        : 'bg-white dark:bg-[#1B271D] text-[#4F5B69] dark:text-[#C8CFC4] border border-[#D5CBB8] dark:border-white/15'
+                        ? 'bg-[#041E42] text-[#F6C700] dark:bg-[#A6904B] dark:text-white shadow-md'
+                        : 'bg-gradient-to-r from-[#F6C700] via-[#FFD84D] to-[#E5B800] text-[#041E42] border border-[#C8AE5E] shadow-[0_0_20px_rgba(246,199,0,0.45)] animate-pulse'
                     }`}
                   >
-                    <TrainFront className="w-4 h-4" />
-                    <span>Arma tu Paquete a Medida (Machu Picchu &amp; Cusco)</span>
+                    <Sparkles className="w-4 h-4" />
+                    <span>Armar mi propio paquete (Ruleta Ciega)</span>
                   </button>
                 </div>
                 <span className="text-[11px] font-bold text-[#8C7330] dark:text-[#C8AE5E] px-2">
@@ -2504,11 +2643,18 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                       </div>
                       <button
                         type="button"
-                        onClick={() => setAttrMode('CUSTOM_PACKAGE')}
-                        className="min-h-[44px] px-4 rounded-2xl bg-[#041E42] text-[#F6C700] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 whitespace-nowrap sf-arcade-btn"
+                        onClick={() => {
+                          playArcadeMenuConfirm();
+                          setAttrMode('CUSTOM_PACKAGE');
+                          setSelectedAttraction(null);
+                          if (!lockedAgencyKey) {
+                            setPkgShuffleSeed(Date.now() + Math.floor(Math.random() * 5000));
+                          }
+                        }}
+                        className="min-h-[46px] px-5 rounded-2xl bg-gradient-to-r from-[#041E42] to-[#0D2E5E] text-[#F6C700] border-2 border-[#F6C700] text-xs font-extrabold inline-flex items-center justify-center gap-2 whitespace-nowrap shadow-[0_0_22px_rgba(246,199,0,0.32)] sf-arcade-btn"
                       >
                         <Sparkles className="w-4 h-4" />
-                        <span>Armar viaje a medida</span>
+                        <span>{t.bookingCustomPackageCta}</span>
                       </button>
                     </div>
 
@@ -3083,12 +3229,91 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                 );
               })()}
 
-              {/* MODO 4B: ARMA TU PAQUETE A MEDIDA (CUSCO & MACHU PICCHU NATIVO LA CHUSPA) */}
+              {/* MODO 4B: ARMA TU PAQUETE A MEDIDA (RULETA CIEGA + AGENCIA ÚNICA) */}
               {attrMode === 'CUSTOM_PACKAGE' && (
                 <div className="space-y-5">
+                  {/* Barra de Ruleta Ciega, Buscador por Nombre de Agencia (sin lista) y Bloqueo de Agencia */}
+                  <div className="rounded-3xl bg-[#041E42] dark:bg-[#141E16] border-2 border-[#F6C700]/70 p-4 text-white space-y-3 shadow-lg">
+                    <div className="flex flex-wrap items-center justify-between gap-2.5">
+                      <div className="space-y-0.5">
+                        <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#F6C700] flex items-center gap-1.5">
+                          <Shuffle className="w-3.5 h-3.5" />
+                          Armador Ruleta Ciega · Igualdad entre Agencias
+                        </span>
+                        <p className="text-xs text-white/85">
+                          Cada giro mezcla tours y operadores al azar sin preferencias. Al elegir tu primer tour o módulo, tu paquete queda asignado a esa única agencia.
+                        </p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        {lockedAgencyKey ? (
+                          <button
+                            type="button"
+                            onClick={resetPackageAgencyLock}
+                            className="min-h-[40px] px-3.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-[#F6C700] text-[#F6C700] text-xs font-extrabold inline-flex items-center gap-1.5 sf-arcade-btn"
+                          >
+                            <Unlock className="w-3.5 h-3.5" />
+                            <span>Cambiar / Liberar agencia</span>
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              playArcadeMenuConfirm();
+                              setPkgShuffleSeed(Date.now() + Math.floor(Math.random() * 99999));
+                            }}
+                            className="min-h-[40px] px-3.5 rounded-xl bg-[#F6C700] hover:bg-[#E4B800] text-[#041E42] text-xs font-extrabold inline-flex items-center gap-1.5 sf-arcade-btn"
+                          >
+                            <Shuffle className="w-3.5 h-3.5" />
+                            <span>{t.bookingNewRouletteBtn}</span>
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-12 gap-2.5 items-center">
+                      <div className="md:col-span-7 rounded-2xl bg-white/10 border border-white/20 px-3.5 py-2 flex items-center gap-2">
+                        <Search className="w-4 h-4 text-[#F6C700] shrink-0" />
+                        <input
+                          type="text"
+                          value={pkgAgencySearch}
+                          onChange={(e) => setPkgAgencySearch(e.target.value)}
+                          placeholder="¿Conoces el nombre exacto de una agencia? Escríbelo aquí..."
+                          className="w-full bg-transparent text-xs font-semibold text-white placeholder:text-white/60 focus:outline-none"
+                        />
+                        {pkgAgencySearch && (
+                          <button
+                            type="button"
+                            onClick={() => setPkgAgencySearch('')}
+                            className="text-white/70 hover:text-white"
+                            aria-label="Limpiar búsqueda de agencia"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </button>
+                        )}
+                      </div>
+                      <div className="md:col-span-5 rounded-2xl bg-white/10 border border-white/15 px-3.5 py-2 flex items-center gap-2 text-xs">
+                        {lockedAgencyKey ? (
+                          <>
+                            <Lock className="w-4 h-4 text-[#4ADE80] shrink-0" />
+                            <span className="truncate font-bold text-[#4ADE80]">
+                              {t.bookingAgencyLockedBadge}: {lockedAgencyName}
+                            </span>
+                          </>
+                        ) : (
+                          <>
+                            <Compass className="w-4 h-4 text-[#F6C700] shrink-0" />
+                            <span className="truncate text-white/80">
+                              Sin agencia elegida aún (elige 1er tour/módulo)
+                            </span>
+                          </>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+
                   {/* Paquetes recomendados en 1 toque */}
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                    {CUSTOM_PACKAGE_PRESETS.map((preset) => (
+                    {CUSTOM_PACKAGE_PRESETS.filter((p) => !lockedAgencyKey || p.agencyKey === lockedAgencyKey).map((preset) => (
                       <button
                         key={preset.id}
                         type="button"
@@ -3101,13 +3326,14 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                           setPkgIncludeFlight(preset.includeFlight);
                           setPkgIncludeTransfer(preset.includeTransfer);
                           setPkgNights(Math.max(2, preset.days - 1));
+                          lockPackageAgency(preset.agencyKey, preset.agencyName);
                         }}
                         className="rounded-2xl overflow-hidden border border-[#C8AE5E]/40 bg-white dark:bg-[#141E16] text-left hover:border-[#F6C700] transition-all sf-arcade-btn"
                       >
                         <div className="h-28 relative">
                           <img src={preset.photo} alt={preset.title} className="w-full h-full object-cover" />
                           <span className="absolute top-2 left-2 px-2 py-0.5 rounded-md bg-[#041E42]/90 text-[#F6C700] text-[10px] font-extrabold">
-                            {preset.days} Días · Plantilla Rápida
+                            {preset.days} Días · {preset.agencyName}
                           </span>
                         </div>
                         <div className="p-3 space-y-1">
@@ -3131,15 +3357,24 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                           1. Fecha de viaje, noches y pasajeros
                         </h4>
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-xs">
-                          <div className="rounded-xl bg-[#FAF7F0] dark:bg-[#141E16] p-2.5 border border-[#E2D9C6] dark:border-white/10">
-                            <span className="block text-[10px] font-bold uppercase text-[#4F5B69]">Inicio</span>
-                            <input
-                              type="date"
-                              value={pkgStartDate}
-                              onChange={(e) => setPkgStartDate(e.target.value)}
-                              className="w-full bg-transparent font-bold focus:outline-none"
-                            />
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setBookingCalModal({
+                                target: 'PKG_START',
+                                title: 'Fecha de inicio · Paquete Cusco',
+                                monthIdx: 0,
+                              })
+                            }
+                            className="rounded-xl bg-[#FAF7F0] dark:bg-[#141E16] p-2.5 border border-[#E2D9C6] dark:border-white/10 text-left hover:border-[#F6C700] transition-colors"
+                          >
+                            <span className="flex items-center gap-1 text-[10px] font-bold uppercase text-[#4F5B69]">
+                              <Calendar className="w-3 h-3 text-[#8C7330] dark:text-[#F6C700]" /> Inicio
+                            </span>
+                            <span className="block font-bold text-[#041E42] dark:text-white mt-0.5 truncate">
+                              {formatIsoToShortBookingDate(pkgStartDate)}
+                            </span>
+                          </button>
                           <div className="rounded-xl bg-[#FAF7F0] dark:bg-[#141E16] p-2.5 border border-[#E2D9C6] dark:border-white/10">
                             <span className="block text-[10px] font-bold uppercase text-[#4F5B69]">Noches</span>
                             <select
@@ -3215,11 +3450,14 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                           3. Tren panorámico &amp; Entrada oficial Machu Picchu
                         </h4>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                          {CUSTOM_PACKAGE_TRAINS.map((tr) => (
+                          {visiblePackageTrains.map((tr) => (
                             <button
                               key={tr.id}
                               type="button"
-                              onClick={() => setPkgTrainId(tr.id)}
+                              onClick={() => {
+                                setPkgTrainId(tr.id);
+                                if (!lockedAgencyKey) lockPackageAgency(tr.agencyKey, tr.agencyName);
+                              }}
                               className={`rounded-xl p-3 text-left border space-y-1 ${
                                 pkgTrainId === tr.id
                                   ? 'border-[#041E42] bg-[#FFFDF2] dark:bg-[#1B271D] ring-2 ring-[#F6C700]/60'
@@ -3230,6 +3468,9 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                                 {tr.badge}
                               </span>
                               <p className="text-xs font-extrabold text-[#041E42] dark:text-white">{tr.name}</p>
+                              <p className="text-[10px] text-[#4F5B69] dark:text-[#C8CFC4] truncate">
+                                Operador: {tr.agencyName}
+                              </p>
                               <p className="font-mono-tabular text-xs font-black text-[#15803D] dark:text-[#4ADE80]">
                                 {formatPen(tr.pricePerPersonPen)} / pax
                               </p>
@@ -3237,11 +3478,14 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                           ))}
                         </div>
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-                          {CUSTOM_PACKAGE_CIRCUITS.map((cir) => (
+                          {visiblePackageCircuits.map((cir) => (
                             <button
                               key={cir.id}
                               type="button"
-                              onClick={() => setPkgCircuitId(cir.id)}
+                              onClick={() => {
+                                setPkgCircuitId(cir.id);
+                                if (!lockedAgencyKey) lockPackageAgency(cir.agencyKey, cir.agencyName);
+                              }}
                               className={`rounded-xl p-3 text-left border space-y-1 ${
                                 pkgCircuitId === cir.id
                                   ? 'border-[#16A34A] bg-emerald-500/10'
@@ -3251,49 +3495,68 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                               <p className="text-xs font-extrabold text-[#041E42] dark:text-white">{cir.name}</p>
                               <p className="text-[11px] text-[#4F5B69] dark:text-[#C8CFC4]">{cir.desc}</p>
                               <p className="font-mono-tabular text-xs font-black text-[#15803D] dark:text-[#4ADE80]">
-                                +{formatPen(cir.pricePerPersonPen)} / pax
+                                +{formatPen(cir.pricePerPersonPen)} / pax · {cir.agencyName}
                               </p>
                             </button>
                           ))}
                         </div>
                       </div>
 
-                      {/* 4. Tours Adicionales + Vuelos + Traslados */}
+                      {/* 4. Tours Adicionales (Ruleta Ciega) + Vuelos + Traslados */}
                       <div className="rounded-2xl chuspa-paper-card p-4 space-y-3">
-                        <h4 className="font-display text-lg font-bold text-[#041E42] dark:text-[#F6C700]">
-                          4. Añade Tours, Vuelo LIM↔CUZ y Traslados
-                        </h4>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                          {CUSTOM_PACKAGE_TOURS.map((tour) => {
-                            const selected = pkgTourIds.includes(tour.id);
-                            return (
-                              <button
-                                key={tour.id}
-                                type="button"
-                                onClick={() =>
-                                  setPkgTourIds((prev) =>
-                                    prev.includes(tour.id)
-                                      ? prev.filter((id) => id !== tour.id)
-                                      : [...prev, tour.id]
-                                  )
-                                }
-                                className={`rounded-xl p-2.5 text-left border flex items-center gap-3 ${
-                                  selected
-                                    ? 'border-[#16A34A] bg-emerald-500/10'
-                                    : 'border-[#E2D9C6] dark:border-white/10 bg-[#FAF7F0] dark:bg-[#141E16]'
-                                }`}
-                              >
-                                <img src={tour.photo} alt={tour.title} className="w-12 h-12 rounded-lg object-cover shrink-0" />
-                                <div className="min-w-0 flex-1">
-                                  <p className="text-xs font-bold text-[#041E42] dark:text-white">{tour.title}</p>
-                                  <p className="font-mono-tabular text-[11px] font-black text-[#15803D] dark:text-[#4ADE80]">
-                                    +{formatPen(tour.pricePerPersonPen)} / pax · {tour.duration}
-                                  </p>
-                                </div>
-                              </button>
-                            );
-                          })}
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <h4 className="font-display text-lg font-bold text-[#041E42] dark:text-[#F6C700]">
+                            4. Tours en Ruleta Ciega, Vuelo &amp; Traslados
+                          </h4>
+                          <span className="text-[11px] font-bold text-[#8C7330] dark:text-[#F6C700]">
+                            {lockedAgencyKey
+                              ? `Solo tours de ${lockedAgencyName}`
+                              : 'Orden aleatorio sin preferencia'}
+                          </span>
                         </div>
+                        {visiblePackageTours.length === 0 ? (
+                          <div className="rounded-xl border border-dashed border-[#C8AE5E]/50 p-4 text-center text-xs text-[#4F5B69] dark:text-[#C8CFC4]">
+                            No hay coincidencias con «{pkgAgencySearch}». Borra el filtro o libera la agencia para ver toda la ruleta.
+                          </div>
+                        ) : (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            {visiblePackageTours.map((tour) => {
+                              const selected = pkgTourIds.includes(tour.id);
+                              return (
+                                <button
+                                  key={tour.id}
+                                  type="button"
+                                  onClick={() => {
+                                    playArcadeMenuConfirm();
+                                    const nextIds = pkgTourIds.includes(tour.id)
+                                      ? pkgTourIds.filter((id) => id !== tour.id)
+                                      : [...pkgTourIds, tour.id];
+                                    setPkgTourIds(nextIds);
+                                    if (!lockedAgencyKey && nextIds.includes(tour.id)) {
+                                      lockPackageAgency(tour.agencyKey, tour.agencyName);
+                                    }
+                                  }}
+                                  className={`rounded-xl p-2.5 text-left border flex items-center gap-3 ${
+                                    selected
+                                      ? 'border-[#16A34A] bg-emerald-500/10'
+                                      : 'border-[#E2D9C6] dark:border-white/10 bg-[#FAF7F0] dark:bg-[#141E16]'
+                                  }`}
+                                >
+                                  <img src={tour.photo} alt={tour.title} className="w-12 h-12 rounded-lg object-cover shrink-0" />
+                                  <div className="min-w-0 flex-1">
+                                    <p className="text-xs font-bold text-[#041E42] dark:text-white">{tour.title}</p>
+                                    <p className="text-[10px] font-semibold text-[#8C7330] dark:text-[#C8AE5E] truncate">
+                                      {tour.agencyName}
+                                    </p>
+                                    <p className="font-mono-tabular text-[11px] font-black text-[#15803D] dark:text-[#4ADE80]">
+                                      +{formatPen(tour.pricePerPersonPen)} / pax · {tour.duration}
+                                    </p>
+                                  </div>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        )}
                         <div className="flex flex-wrap gap-3 pt-1 text-xs">
                           <label className="flex items-center gap-2 font-bold cursor-pointer">
                             <input
@@ -3321,13 +3584,13 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                     <div className="lg:col-span-4 rounded-3xl bg-[#041E42] text-white border-2 border-[#F6C700] p-5 space-y-4 lg:sticky lg:top-20 shadow-xl">
                       <div>
                         <span className="text-[10px] font-extrabold uppercase tracking-[0.16em] text-[#F6C700]">
-                          Tu Paquete a Medida
+                          Operador Único: {packageQuote.effectiveAgencyName}
                         </span>
                         <h4 className="font-display text-2xl font-bold text-white">
                           Resumen Cusco &amp; Machu Picchu
                         </h4>
                         <p className="text-xs text-white/75">
-                          Inicio: {pkgStartDate} · {pkgNights} noches · {pkgAdults} adultos
+                          Inicio: {formatIsoToShortBookingDate(pkgStartDate)} · {pkgNights} noches · {pkgAdults} adultos
                           {pkgChildren > 0 ? `, ${pkgChildren} niños` : ''}
                         </p>
                       </div>
@@ -3383,14 +3646,17 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
 
                       <button
                         type="button"
-                        onClick={() =>
+                        onClick={() => {
+                          const targetAgencyBiz = directorio.find(
+                            (b) => b.codigo === packageQuote.effectiveAgencyKey
+                          );
                           openCheckout({
                             title: `Paquete a Medida Cusco (${pkgNights} Noches + Machu Picchu)`,
-                            subtitle: `${packageQuote.hotel.name} + ${packageQuote.train.name}`,
+                            subtitle: `${packageQuote.effectiveAgencyName} · ${packageQuote.hotel.name}`,
                             rubro: 'TURISMO',
-                            fallbackNegocioId: 2,
+                            fallbackNegocioId: targetAgencyBiz?.id || 2,
                             amountPen: packageQuote.totalPen,
-                            metaNote: `${pkgStartDate} · ${pkgAdults} adultos, ${pkgChildren} niños · ${packageQuote.circuit.name}`,
+                            metaNote: `${pkgStartDate} · Agencia: ${packageQuote.effectiveAgencyName} · ${pkgAdults} adultos, ${pkgChildren} niños · ${packageQuote.circuit.name}`,
                             paxTitle: 'Viajeros del Paquete (Tren + Machu Picchu)',
                             paxLabels: [
                               ...Array.from({ length: Math.max(1, pkgAdults) }, (_, i) =>
@@ -3399,6 +3665,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                               ...Array.from({ length: pkgChildren }, (_, i) => `Niño ${i + 1}`),
                             ],
                             summaryLines: [
+                              { label: 'Agencia Operadora', value: packageQuote.effectiveAgencyName },
                               { label: 'Hotel', value: `${packageQuote.hotel.name} (${pkgNights} noches)` },
                               { label: 'Tren', value: packageQuote.train.name },
                               { label: 'Machu Picchu', value: packageQuote.circuit.name },
@@ -3409,8 +3676,8 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                                 }${pkgIncludeTransfer ? ' + Traslados' : ''}`,
                               },
                             ],
-                          })
-                        }
+                          });
+                        }}
                         className="w-full min-h-[48px] rounded-xl bg-[#F6C700] hover:bg-[#E4B800] text-[#041E42] text-sm font-extrabold uppercase tracking-wider sf-arcade-btn"
                       >
                         Reservar Paquete Completo
@@ -3483,17 +3750,24 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                       ))}
                     </select>
                   </div>
-                  <div className="md:col-span-2 rounded-2xl border border-[#D5CBB8] dark:border-white/15 bg-[#FAF7F0] dark:bg-[#141E16] px-3 py-2">
-                    <span className="block text-[10px] font-bold uppercase text-[#4F5B69]">Fecha y hora</span>
-                    <div className="flex gap-1">
-                      <input
-                        type="date"
-                        value={transferDate}
-                        onChange={(e) => setTransferDate(e.target.value)}
-                        className="w-full bg-transparent text-xs font-bold focus:outline-none"
-                      />
-                    </div>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setBookingCalModal({
+                        target: 'TRANSFER_OUT',
+                        title: 'Fecha de traslado · Ida',
+                        monthIdx: 0,
+                      })
+                    }
+                    className="md:col-span-2 rounded-2xl border border-[#D5CBB8] dark:border-white/15 bg-[#FAF7F0] dark:bg-[#141E16] px-3 py-2 text-left hover:border-[#F6C700] transition-colors"
+                  >
+                    <span className="flex items-center gap-1 text-[10px] font-bold uppercase text-[#4F5B69]">
+                      <Calendar className="w-3 h-3 text-[#8C7330] dark:text-[#F6C700]" /> Fecha
+                    </span>
+                    <span className="block text-xs font-bold text-[#041E42] dark:text-white truncate mt-0.5">
+                      {formatIsoToShortBookingDate(transferDate)}
+                    </span>
+                  </button>
                   <div className="md:col-span-2 rounded-2xl border border-[#D5CBB8] dark:border-white/15 bg-[#FAF7F0] dark:bg-[#141E16] px-3 py-2">
                     <span className="block text-[10px] font-bold uppercase text-[#4F5B69]">Pasajeros</span>
                     <select
@@ -3511,12 +3785,20 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                 {transferRoundTrip && (
                   <div className="flex flex-wrap items-center gap-3 text-xs">
                     <span className="font-bold text-[#8C7330]">Fecha de retorno:</span>
-                    <input
-                      type="date"
-                      value={transferReturnDate}
-                      onChange={(e) => setTransferReturnDate(e.target.value)}
-                      className="px-3 py-1.5 rounded-xl border border-[#D5CBB8] dark:border-white/15 bg-white dark:bg-[#1B271D] font-bold"
-                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setBookingCalModal({
+                          target: 'TRANSFER_RETURN',
+                          title: 'Fecha de retorno · Traslado',
+                          monthIdx: 0,
+                        })
+                      }
+                      className="px-3 py-1.5 rounded-xl border border-[#D5CBB8] dark:border-white/15 bg-white dark:bg-[#1B271D] font-bold inline-flex items-center gap-1.5 hover:border-[#F6C700]"
+                    >
+                      <Calendar className="w-3.5 h-3.5 text-[#8C7330] dark:text-[#F6C700]" />
+                      <span>{formatIsoToShortBookingDate(transferReturnDate)}</span>
+                    </button>
                     <input
                       type="time"
                       value={transferTime}
@@ -4310,6 +4592,138 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
           );
         })()}
       </AnimatePresence>
+
+      {/* MODAL CALENDARIO BOOKING REUTILIZABLE (VUELOS / COCHES / PAQUETES / TRASLADOS) */}
+      {bookingCalModal && (() => {
+        const currentIso =
+          bookingCalModal.target === 'FLIGHT_DEPART'
+            ? flightDepartDate
+            : bookingCalModal.target === 'FLIGHT_RETURN'
+            ? flightReturnDate
+            : bookingCalModal.target === 'CAR_PICKUP'
+            ? carPickupDate
+            : bookingCalModal.target === 'CAR_RETURN'
+            ? carReturnDate
+            : bookingCalModal.target === 'PKG_START'
+            ? pkgStartDate
+            : bookingCalModal.target === 'TRANSFER_OUT'
+            ? transferDate
+            : transferReturnDate;
+
+        const yearMonth = bookingCalModal.monthIdx === 0 ? '2026-12' : '2027-01';
+        const daysList =
+          bookingCalModal.monthIdx === 0
+            ? Array.from({ length: 26 }, (_, i) => i + 6)
+            : Array.from({ length: 28 }, (_, i) => i + 1);
+
+        const applyPickedIso = (iso: string) => {
+          playArcadeMenuConfirm();
+          switch (bookingCalModal.target) {
+            case 'FLIGHT_DEPART':
+              setFlightDepartDate(iso);
+              break;
+            case 'FLIGHT_RETURN':
+              setFlightReturnDate(iso);
+              break;
+            case 'CAR_PICKUP':
+              setCarPickupDate(iso);
+              break;
+            case 'CAR_RETURN':
+              setCarReturnDate(iso);
+              break;
+            case 'PKG_START':
+              setPkgStartDate(iso);
+              break;
+            case 'TRANSFER_OUT':
+              setTransferDate(iso);
+              break;
+            case 'TRANSFER_RETURN':
+              setTransferReturnDate(iso);
+              break;
+          }
+          setBookingCalModal(null);
+        };
+
+        return (
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-label={bookingCalModal.title}
+            className="fixed inset-0 z-[1390] bg-slate-950/75 flex items-end sm:items-center justify-center p-0 sm:p-4"
+            onClick={() => setBookingCalModal(null)}
+          >
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl chuspa-paper-card p-5 space-y-4 shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b border-[#E2D9C6] dark:border-white/10 pb-3">
+                <div>
+                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-[#8C7330] dark:text-[#F6C700]">
+                    Calendario Booking La Chuspa
+                  </span>
+                  <h4 className="font-display text-lg font-bold text-[#041E42] dark:text-white">
+                    {bookingCalModal.title}
+                  </h4>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setBookingCalModal(null)}
+                  className="w-9 h-9 rounded-xl border border-[#D5CBB8] dark:border-white/15 flex items-center justify-center"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                {(['Diciembre 2026', 'Enero 2027'] as const).map((mLabel, mIdx) => (
+                  <button
+                    key={mLabel}
+                    type="button"
+                    onClick={() =>
+                      setBookingCalModal((prev) =>
+                        prev ? { ...prev, monthIdx: mIdx as 0 | 1 } : null
+                      )
+                    }
+                    className={`min-h-[38px] rounded-xl text-xs font-extrabold border ${
+                      bookingCalModal.monthIdx === mIdx
+                        ? 'bg-[#041E42] text-[#F6C700] border-[#041E42]'
+                        : 'border-[#D5CBB8] dark:border-white/15'
+                    }`}
+                  >
+                    {mLabel}
+                  </button>
+                ))}
+              </div>
+
+              <div className="grid grid-cols-7 gap-1.5 text-center text-xs">
+                {['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'].map((d) => (
+                  <span key={d} className="text-[10px] font-bold text-[#7B8694]">
+                    {d}
+                  </span>
+                ))}
+                {daysList.map((day) => {
+                  const iso = `${yearMonth}-${String(day).padStart(2, '0')}`;
+                  const isSel = currentIso === iso;
+                  return (
+                    <button
+                      key={iso}
+                      type="button"
+                      onClick={() => applyPickedIso(iso)}
+                      className={`h-10 rounded-xl font-mono-tabular font-bold transition-colors ${
+                        isSel
+                          ? 'bg-[#1D56F0] text-white'
+                          : 'hover:bg-[#FAF7F0] dark:hover:bg-white/10'
+                      }`}
+                    >
+                      {day}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </section>
   );
 };
