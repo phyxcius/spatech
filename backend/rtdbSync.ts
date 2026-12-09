@@ -1,5 +1,10 @@
 import crypto from 'node:crypto';
 import type { DatabaseSync } from 'node:sqlite';
+import {
+  listReservablesFromDb,
+  saveReservableToDb,
+  type ReservableUnit,
+} from './reservables.ts';
 
 const DEFAULT_RTDB_URL = 'https://spatech-b3edf-default-rtdb.firebaseio.com';
 const VALID_RUBROS = new Set([
@@ -692,6 +697,28 @@ export function applyRtdbSnapshotToSqlite(
       e.sincronizada_todas === 0 ? 0 : 1
     );
   }
+
+  // 7. Unidades Reservables (Sprinter / Van / Bus / Hoteles / Servicios)
+  const rtdbReservables = toList<ReservableUnit>(snap.reservables);
+  if (rtdbReservables.length > 0) {
+    const existingReservables = new Map(
+      listReservablesFromDb(db).map((u) => [u.id, u])
+    );
+    for (const remoteUnit of rtdbReservables) {
+      if (!remoteUnit || typeof remoteUnit.id !== 'string' || typeof remoteUnit.name !== 'string') {
+        continue;
+      }
+      const localUnit = existingReservables.get(remoteUnit.id);
+      const remoteTs = Date.parse(remoteUnit.lastUpdated || '') || 0;
+      const localTs = Date.parse(localUnit?.lastUpdated || '') || 0;
+      if (!localUnit || remoteTs > localTs) {
+        saveReservableToDb(db, {
+          ...remoteUnit,
+          lastUpdated: remoteUnit.lastUpdated || new Date().toISOString(),
+        });
+      }
+    }
+  }
 }
 
 export async function hydrateDatabaseFromFirebaseRtdb(db: DatabaseSync): Promise<void> {
@@ -993,6 +1020,23 @@ export async function syncSnapshotToFirebaseRtdb(db: DatabaseSync): Promise<void
         emergenciasMap[String(e.codigo)] = e;
       }
 
+      const reservablesMap: Record<string, any> = {};
+      const existingReservables = (existingSnap.reservables || {}) as Record<string, any>;
+      for (const [k, v] of Object.entries(existingReservables)) {
+        if (v && typeof v === 'object') {
+          reservablesMap[k.replace(/[.#$\[\]/]/g, '_')] = v;
+        }
+      }
+      for (const u of listReservablesFromDb(db)) {
+        const key = String(u.id).replace(/[.#$\[\]/]/g, '_');
+        const prev = reservablesMap[key];
+        const prevTs = Date.parse(prev?.lastUpdated || '') || 0;
+        const localTs = Date.parse(u.lastUpdated || '') || 0;
+        if (!prev || localTs >= prevTs) {
+          reservablesMap[key] = u;
+        }
+      }
+
       const nowIso = new Date().toISOString();
       const payload = {
         meta: {
@@ -1009,6 +1053,7 @@ export async function syncSnapshotToFirebaseRtdb(db: DatabaseSync): Promise<void
         pedidos: pedidosMap,
         recargas: recargasMap,
         emergencias: emergenciasMap,
+        reservables: reservablesMap,
       };
 
       const writeRes = await fetch(`${baseUrl}/lachuspa.json`, {

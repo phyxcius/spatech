@@ -1,6 +1,7 @@
 import {
   handleFirebaseRtdbRequest,
   isFirebaseRtdbMode,
+  setFirebaseRtdbMode,
 } from './firebaseRtdb.ts';
 import { playWhatsAppNotificationSound } from './notificationSounds.ts';
 
@@ -17,6 +18,23 @@ export const VITE_API_URL = (ENV_VARS?.VITE_API_URL || ENV_VARS?.VITE_API_BASE_U
   .trim()
   .replace(/\/$/, '');
 
+let remoteBackendDownUntil = 0;
+
+async function callFirebaseRtdbWithApiError<T>(
+  path: string,
+  method: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE',
+  body?: unknown,
+  token?: string | null,
+  fallbackStatus = 400
+): Promise<T> {
+  try {
+    return await handleFirebaseRtdbRequest<T>(path, method, body, token);
+  } catch (err) {
+    const status = (err as { status?: number })?.status || fallbackStatus;
+    throw new ApiError(status, err instanceof Error ? err.message : 'Error al conectar con Firebase RTDB');
+  }
+}
+
 export async function apiFetch<T>(
   path: string,
   options: {
@@ -29,62 +47,62 @@ export async function apiFetch<T>(
 
   const isGitHubPages =
     typeof window !== 'undefined' && window.location.hostname.endsWith('.github.io');
+  const remoteTemporarilyDown = Boolean(VITE_API_URL) && Date.now() < remoteBackendDownUntil;
 
-  if (!VITE_API_URL && path.startsWith('/api/') && (isFirebaseRtdbMode() || isGitHubPages)) {
-    try {
-      return await handleFirebaseRtdbRequest<T>(path, method, body, token);
-    } catch (err) {
-      const status = (err as { status?: number })?.status || 400;
-      throw new ApiError(status, err instanceof Error ? err.message : 'Error al conectar con Firebase RTDB');
-    }
+  if (
+    path.startsWith('/api/') &&
+    (isFirebaseRtdbMode() || (!VITE_API_URL && isGitHubPages) || remoteTemporarilyDown)
+  ) {
+    return await callFirebaseRtdbWithApiError<T>(path, method, body, token);
   }
 
   const targetUrl = path.startsWith('/') && VITE_API_URL ? `${VITE_API_URL}${path}` : path;
   let res: Response;
   try {
-    res = await fetch(targetUrl, {
+    const fetchOpts: RequestInit = {
       method,
       headers: {
         'Content-Type': 'application/json',
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
-    });
+      ...(VITE_API_URL && typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal
+        ? { signal: AbortSignal.timeout(9000) }
+        : {}),
+    };
+    res = await fetch(targetUrl, fetchOpts);
   } catch (networkErr) {
-    if (!VITE_API_URL && path.startsWith('/api/') && isGitHubPages) {
-      try {
-        return await handleFirebaseRtdbRequest<T>(path, method, body, token);
-      } catch (err) {
-        const status = (err as { status?: number })?.status || 400;
-        throw new ApiError(status, err instanceof Error ? err.message : 'Error conectando con Firebase RTDB');
+    if (path.startsWith('/api/')) {
+      if (VITE_API_URL) {
+        remoteBackendDownUntil = Date.now() + 60_000;
       }
+      setFirebaseRtdbMode(true);
+      return await callFirebaseRtdbWithApiError<T>(path, method, body, token);
     }
     throw networkErr;
   }
 
   const contentType = (res.headers.get('content-type') || '').toLowerCase();
   const text = await res.text();
+  const isJsonResponse = contentType.includes('application/json');
   const looksLikeHtmlOrStatic405 =
     res.status === 405 ||
     contentType.includes('text/html') ||
     text.trim().startsWith('<');
+  const isGatewayOrMissingBackend =
+    looksLikeHtmlOrStatic405 ||
+    res.status === 501 ||
+    res.status === 502 ||
+    res.status === 503 ||
+    res.status === 504 ||
+    (res.status === 404 && !isJsonResponse);
 
-  if (
-    path.startsWith('/api/') &&
-    (looksLikeHtmlOrStatic405 || (!res.ok && (res.status === 404 || res.status === 405 || res.status === 501)))
-  ) {
-    if (!VITE_API_URL) {
-      try {
-        return await handleFirebaseRtdbRequest<T>(path, method, body, token);
-      } catch (err) {
-        const status = (err as { status?: number })?.status || res.status || 502;
-        throw new ApiError(status, err instanceof Error ? err.message : 'Error consultando Firebase RTDB');
-      }
+  if (path.startsWith('/api/') && isGatewayOrMissingBackend) {
+    if (VITE_API_URL) {
+      remoteBackendDownUntil = Date.now() + 60_000;
     }
-    throw new ApiError(
-      res.status || 502,
-      'El servidor backend (/api) no está disponible en este hosting estático. Configura VITE_API_URL o abre la app en Node.js.'
-    );
+    setFirebaseRtdbMode(true);
+    return await callFirebaseRtdbWithApiError<T>(path, method, body, token, res.status || 502);
   }
 
   let parsed: any = {};

@@ -15,6 +15,9 @@ import {
 } from '../types.ts';
 import {
   buildSeedReservableUnits,
+  generateRoomsForHotel,
+  generateSeatsForVehicle,
+  generateSlotsForService,
   mergeDirectoryAndRoutesIntoReservables,
 } from './reservableUnits.ts';
 import { buildClientFallbackPanelForRubro } from './aiPanelBuilder.ts';
@@ -507,13 +510,42 @@ async function hashPinBrowser(pin: string, salt?: string): Promise<{ salt: strin
   return { salt: s, hash };
 }
 
+function sanitizeRtdbPath(rawPath: string): string {
+  return rawPath
+    .replace(/^\/+/, '')
+    .split('/')
+    .filter(Boolean)
+    .map((seg) => encodeURIComponent(seg.replace(/[.#$\[\]]/g, '_')))
+    .join('/');
+}
+
+async function fetchRtdbWithRetry(url: string, init: RequestInit): Promise<Response> {
+  let lastErr: unknown;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      return await fetch(url, {
+        ...init,
+        ...(typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal
+          ? { signal: AbortSignal.timeout(10000) }
+          : {}),
+      });
+    } catch (err) {
+      lastErr = err;
+      if (attempt === 0) {
+        await new Promise((r) => setTimeout(r, 250));
+      }
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error('No se pudo conectar con Firebase RTDB');
+}
+
 async function rtdbFetch<T>(nodePath: string, method: 'GET' | 'PUT' | 'PATCH' | 'POST' = 'GET', data?: unknown): Promise<T> {
-  const clean = nodePath.replace(/^\/+/, '');
+  const clean = sanitizeRtdbPath(nodePath);
   const url = `${FIREBASE_RTDB_URL}/lachuspa/${clean}.json`;
-  const res = await fetch(url, {
+  const res = await fetchRtdbWithRetry(url, {
     method,
     ...(method === 'GET' ? { cache: 'no-store' as RequestCache } : {}),
-    headers: { 'Content-Type': 'application/json' },
+    ...(method !== 'GET' ? { headers: { 'Content-Type': 'application/json' } } : {}),
     ...(data !== undefined ? { body: JSON.stringify(data) } : {}),
   });
   if (!res.ok) {
@@ -524,12 +556,12 @@ async function rtdbFetch<T>(nodePath: string, method: 'GET' | 'PUT' | 'PATCH' | 
 }
 
 async function rtdbRootFetch<T>(rootPath: string, method: 'GET' | 'PUT' | 'PATCH' = 'GET', data?: unknown): Promise<T> {
-  const clean = rootPath.replace(/^\/+/, '');
+  const clean = sanitizeRtdbPath(rootPath);
   const url = `${FIREBASE_RTDB_URL}/${clean}.json`;
-  const res = await fetch(url, {
+  const res = await fetchRtdbWithRetry(url, {
     method,
     ...(method === 'GET' ? { cache: 'no-store' as RequestCache } : {}),
-    headers: { 'Content-Type': 'application/json' },
+    ...(method !== 'GET' ? { headers: { 'Content-Type': 'application/json' } } : {}),
     ...(data !== undefined ? { body: JSON.stringify(data) } : {}),
   });
   if (!res.ok) {
@@ -2472,7 +2504,116 @@ export async function handleFirebaseRtdbRequest<T>(
       })),
     });
     const unitId = String(payload.unit_id || '').trim();
-    const unit = merged.find((u) => u.id === unitId);
+    const unitSnapshot =
+      payload.unit_snapshot && typeof payload.unit_snapshot === 'object'
+        ? (payload.unit_snapshot as Partial<ReservableUnit>)
+        : null;
+    const negociosList = toArray(snap.negocios);
+    const serviciosList = toArray(snap.servicios);
+    const butacasList = toArray(snap.butacas);
+
+    let unit = merged.find((u) => u.id === unitId);
+    if (!unit && unitId) {
+      const routeMatch = unitId.match(/^route-(\d+)$/);
+      const dirHotelMatch = unitId.match(/^dir-hotel-(\d+)$/);
+      const srchMatch = unitId.match(/^srch-(\d+)-/);
+      const targetRouteId =
+        Number(payload.source_route_id || unitSnapshot?.sourceRouteId || (routeMatch ? routeMatch[1] : 0)) ||
+        0;
+      const targetBizIdNum =
+        Number(
+          payload.business_id ||
+            unitSnapshot?.businessId ||
+            (dirHotelMatch ? dirHotelMatch[1] : 0) ||
+            (srchMatch ? srchMatch[1] : 0)
+        ) || 0;
+      const targetType = String(payload.unit_type || unitSnapshot?.type || '').trim();
+
+      unit =
+        (targetRouteId ? merged.find((u) => u.sourceRouteId === targetRouteId) : undefined) ||
+        (targetBizIdNum
+          ? merged.find(
+              (u) => Number(u.businessId) === targetBizIdNum && (!targetType || u.type === targetType)
+            )
+          : undefined) ||
+        (targetBizIdNum
+          ? merged.find((u) => Number(u.businessId) === targetBizIdNum)
+          : undefined);
+
+      if (!unit) {
+        const biz = targetBizIdNum
+          ? negociosList.find((n) => Number(n.id) === targetBizIdNum && n.activo !== 0)
+          : undefined;
+        const route = targetRouteId
+          ? butacasList.find((r) => Number(r.id) === targetRouteId)
+          : undefined;
+        const canReconstructFromSnapshot = Boolean(
+          unitSnapshot &&
+            unitSnapshot.id === unitId &&
+            String(unitSnapshot.name || '').trim().length >= 2 &&
+            /^(srch|dir-hotel|route|unit|biz)-/i.test(unitId)
+        );
+        if (biz || route || canReconstructFromSnapshot) {
+          const inferredType: ReservableUnit['type'] =
+            (unitSnapshot?.type as ReservableUnit['type']) ||
+            (payload.unit_type as ReservableUnit['type']) ||
+            (route ? 'sprinter' : biz?.rubro === 'HOTEL' ? 'hotel' : biz?.rubro === 'TRANSPORTE' ? 'van' : 'service');
+          const bizServices = targetBizIdNum
+            ? serviciosList.filter((s) => Number(s.negocio_id) === targetBizIdNum && s.disponible !== 0)
+            : [];
+          const minSvcCentavos = bizServices.reduce(
+            (min, s) => (s.precio_centavos > 0 && (min === 0 || s.precio_centavos < min) ? s.precio_centavos : min),
+            0
+          );
+          const minSvcSoles = minSvcCentavos > 0 ? Number((minSvcCentavos / 100).toFixed(2)) : 0;
+          const snapPrice =
+            typeof unitSnapshot?.priceFrom === 'number' && Number.isFinite(unitSnapshot.priceFrom) && unitSnapshot.priceFrom > 0
+              ? unitSnapshot.priceFrom
+              : 0;
+          const fallbackDefaultPrice =
+            inferredType === 'hotel'
+              ? 220
+              : inferredType === 'bus'
+              ? 35
+              : inferredType === 'sprinter' || inferredType === 'van'
+              ? 28
+              : 65;
+          const priceFrom = snapPrice || minSvcSoles || fallbackDefaultPrice;
+          const cap = Number(unitSnapshot?.capacity) || (inferredType === 'hotel' ? 12 : inferredType === 'bus' ? 24 : 15);
+          unit = {
+            id: unitId,
+            businessId: String(biz?.id || targetBizIdNum || unitSnapshot?.businessId || '1'),
+            businessName: biz?.nombre || unitSnapshot?.businessName || unitSnapshot?.name || 'Comercio Verificado Cusco',
+            name: String(unitSnapshot?.name || route?.ruta || biz?.nombre || 'Recurso La Chuspa'),
+            type: inferredType,
+            model: unitSnapshot?.model || biz?.descripcion || 'Reserva Verificada La Chuspa',
+            plate: unitSnapshot?.plate,
+            zone: unitSnapshot?.zone || biz?.zona || 'Cusco, Perú',
+            lat: typeof unitSnapshot?.lat === 'number' ? unitSnapshot.lat : biz?.lat ?? -13.5167,
+            lng: typeof unitSnapshot?.lng === 'number' ? unitSnapshot.lng : biz?.lng ?? -71.9788,
+            isAvailable: true,
+            capacity: cap,
+            priceFrom,
+            fullVehiclePrice:
+              unitSnapshot?.fullVehiclePrice ||
+              (inferredType === 'sprinter' || inferredType === 'van' || inferredType === 'bus'
+                ? Number((priceFrom * cap * 0.85).toFixed(2))
+                : undefined),
+            shift: unitSnapshot?.shift || 'manana',
+            shiftLabel: unitSnapshot?.shiftLabel || route?.salida_at || 'Disponible hoy',
+            availableDates: ['today', 'tomorrow', 'in_2_days'],
+            rating: biz?.calificacion || 4.85,
+            rubro:
+              unitSnapshot?.rubro ||
+              (inferredType === 'hotel' ? 'HOTEL' : inferredType === 'service' ? 'TURISMO' : 'TRANSPORTE'),
+            sourceRouteId: targetRouteId || undefined,
+            sourceServiceId: Number(payload.source_service_id || unitSnapshot?.sourceServiceId) || bizServices[0]?.id,
+            lastUpdated: new Date().toISOString(),
+          };
+        }
+      }
+    }
+
     if (!unit) {
       throw new Error('Recurso reservable no encontrado.');
     }
@@ -2486,12 +2627,17 @@ export async function handleFirebaseRtdbRequest<T>(
     const dateLabel = String(payload.date_label || 'Hoy');
     const shiftLabel = String(payload.shift_label || unit.shiftLabel || 'Turno elegido');
 
-    let updatedUnit: ReservableUnit = { ...unit, lastUpdated: new Date().toISOString() };
+    const updatedUnit: ReservableUnit = { ...unit, lastUpdated: new Date().toISOString() };
     let totalSoles = 0;
     const reservedLabels: string[] = [];
 
     if (unit.type === 'sprinter' || unit.type === 'van' || unit.type === 'bus') {
-      const currentSeats = Array.isArray(unit.seats) ? [...unit.seats] : [];
+      const baseSeatPrice = unit.priceFrom > 0 ? unit.priceFrom : unit.type === 'bus' ? 35 : 28;
+      const baseCap = unit.capacity || (unit.type === 'bus' ? 24 : unit.type === 'sprinter' ? 15 : 9);
+      const currentSeats =
+        Array.isArray(unit.seats) && unit.seats.length > 0
+          ? [...unit.seats]
+          : generateSeatsForVehicle(unit.type, baseCap, baseSeatPrice, []);
       if (bookingMode === 'full_vehicle') {
         const hasOccupied = currentSeats.some((s) => s.status === 'occupied');
         if (hasOccupied) {
@@ -2520,6 +2666,9 @@ export async function handleFirebaseRtdbRequest<T>(
           reservedLabels.push(s.label);
           return { ...s, status: 'occupied' };
         });
+        if (reservedLabels.length === 0) {
+          throw new Error('Selecciona al menos una butaca libre válida.');
+        }
         const remainingFree = updatedUnit.seats.filter((s) => s.status === 'available').length;
         if (remainingFree === 0) {
           updatedUnit.isAvailable = false;
@@ -2533,7 +2682,10 @@ export async function handleFirebaseRtdbRequest<T>(
         await rtdbFetch(`butacas/${unit.sourceRouteId}/asientos_ocupados`, 'PUT', occNums);
       }
     } else if (unit.type === 'hotel') {
-      const currentRooms = Array.isArray(unit.rooms) ? [...unit.rooms] : [];
+      const currentRooms =
+        Array.isArray(unit.rooms) && unit.rooms.length > 0
+          ? [...unit.rooms]
+          : generateRoomsForHotel(unit.priceFrom > 0 ? unit.priceFrom : 220);
       if (selectedIds.length === 0) {
         throw new Error('Selecciona al menos una habitación disponible.');
       }
@@ -2547,12 +2699,18 @@ export async function handleFirebaseRtdbRequest<T>(
         reservedLabels.push(`${r.label} (${nights} noche${nights > 1 ? 's' : ''})`);
         return { ...r, status: 'occupied' };
       });
+      if (reservedLabels.length === 0) {
+        throw new Error('Selecciona una habitación disponible válida.');
+      }
       if (updatedUnit.rooms.every((r) => r.status === 'occupied')) {
         updatedUnit.isAvailable = false;
         updatedUnit.unavailableReason = 'Sin habitaciones disponibles para la fecha seleccionada.';
       }
     } else {
-      const currentSlots = Array.isArray(unit.serviceSlots) ? [...unit.serviceSlots] : [];
+      const currentSlots =
+        Array.isArray(unit.serviceSlots) && unit.serviceSlots.length > 0
+          ? [...unit.serviceSlots]
+          : generateSlotsForService(unit.priceFrom > 0 ? unit.priceFrom : 65);
       if (selectedIds.length === 0) {
         throw new Error('Selecciona un turno disponible.');
       }
@@ -2571,13 +2729,16 @@ export async function handleFirebaseRtdbRequest<T>(
           status: nextSpots === 0 ? 'occupied' : 'available',
         };
       });
+      if (reservedLabels.length === 0) {
+        throw new Error('Selecciona un turno disponible válido.');
+      }
       if (updatedUnit.serviceSlots.every((sl) => sl.status === 'occupied')) {
         updatedUnit.isAvailable = false;
         updatedUnit.unavailableReason = 'Todos los turnos están completos.';
       }
     }
 
-    await rtdbFetch(`reservables/${updatedUnit.id}`, 'PUT', updatedUnit);
+    await rtdbFetch(`reservables/${updatedUnit.id}`, 'PUT', updatedUnit).catch(() => {});
 
     const bizIdNum = Number(unit.businessId) || 1;
     const biz = toArray(snap.negocios).find((n) => Number(n.id) === bizIdNum);

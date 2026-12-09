@@ -38,7 +38,10 @@ import {
   splitTravelCompositorByProvider,
 } from './travelCompositor.ts';
 import {
-  listReservablesFromDb,
+  generateRooms,
+  generateSeats,
+  generateSlots,
+  mergeDirectoryAndRoutesIntoServerReservables,
   saveReservableToDb,
   type ReservableUnit,
 } from './reservables.ts';
@@ -2914,7 +2917,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
   });
 
   app.get('/api/public/reservables', publicLimiter, (_req, res) => {
-    const units = listReservablesFromDb(db);
+    const units = mergeDirectoryAndRoutesIntoServerReservables(db);
     res.json({ units });
   });
 
@@ -2938,8 +2941,131 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
       }
 
       const unitId = String(body.unit_id || '').trim();
-      const units = listReservablesFromDb(db);
-      const unit = units.find((u) => u.id === unitId);
+      const unitSnapshot =
+        body.unit_snapshot && typeof body.unit_snapshot === 'object'
+          ? (body.unit_snapshot as Partial<ReservableUnit>)
+          : null;
+      const units = mergeDirectoryAndRoutesIntoServerReservables(db);
+      let unit = units.find((u) => u.id === unitId);
+
+      if (!unit && unitId) {
+        const routeMatch = unitId.match(/^route-(\d+)$/);
+        const dirHotelMatch = unitId.match(/^dir-hotel-(\d+)$/);
+        const srchMatch = unitId.match(/^srch-(\d+)-/);
+        const targetRouteId =
+          Number(body.source_route_id || unitSnapshot?.sourceRouteId || (routeMatch ? routeMatch[1] : 0)) || 0;
+        const targetBizIdNum =
+          Number(
+            body.business_id ||
+              unitSnapshot?.businessId ||
+              (dirHotelMatch ? dirHotelMatch[1] : 0) ||
+              (srchMatch ? srchMatch[1] : 0)
+          ) || 0;
+        const targetType = String(body.unit_type || unitSnapshot?.type || '').trim();
+
+        unit =
+          (targetRouteId ? units.find((u) => u.sourceRouteId === targetRouteId) : undefined) ||
+          (targetBizIdNum
+            ? units.find(
+                (u) => Number(u.businessId) === targetBizIdNum && (!targetType || u.type === targetType)
+              )
+            : undefined) ||
+          (targetBizIdNum ? units.find((u) => Number(u.businessId) === targetBizIdNum) : undefined);
+
+        if (!unit) {
+          const bizRow = targetBizIdNum
+            ? (db
+                .prepare(
+                  'SELECT id, rubro, nombre, descripcion, zona, lat, lng, calificacion FROM negocios WHERE id = ? AND activo = 1'
+                )
+                .get(targetBizIdNum) as
+                | {
+                    id: number;
+                    rubro: Rubro;
+                    nombre: string;
+                    descripcion: string;
+                    zona: string;
+                    lat: number;
+                    lng: number;
+                    calificacion: number;
+                  }
+                | undefined)
+            : undefined;
+          const canReconstructFromSnapshot = Boolean(
+            unitSnapshot &&
+              unitSnapshot.id === unitId &&
+              String(unitSnapshot.name || '').trim().length >= 2 &&
+              /^(srch|dir-hotel|route|unit|biz)-/i.test(unitId)
+          );
+          if (bizRow || canReconstructFromSnapshot) {
+            const inferredType: ReservableUnit['type'] =
+              (unitSnapshot?.type as ReservableUnit['type']) ||
+              (body.unit_type as ReservableUnit['type']) ||
+              (bizRow?.rubro === 'HOTEL' ? 'hotel' : bizRow?.rubro === 'TRANSPORTE' ? 'van' : 'service');
+            const svcRow = targetBizIdNum
+              ? (db
+                  .prepare(
+                    'SELECT id, precio_centavos FROM servicios_catalogo WHERE negocio_id = ? AND disponible = 1 ORDER BY precio_centavos ASC LIMIT 1'
+                  )
+                  .get(targetBizIdNum) as { id: number; precio_centavos: number } | undefined)
+              : undefined;
+            const minSvcSoles =
+              svcRow && svcRow.precio_centavos > 0
+                ? Number((svcRow.precio_centavos / 100).toFixed(2))
+                : 0;
+            const snapPrice =
+              typeof unitSnapshot?.priceFrom === 'number' &&
+              Number.isFinite(unitSnapshot.priceFrom) &&
+              unitSnapshot.priceFrom > 0
+                ? unitSnapshot.priceFrom
+                : 0;
+            const fallbackDefault =
+              inferredType === 'hotel'
+                ? 220
+                : inferredType === 'bus'
+                ? 35
+                : inferredType === 'sprinter' || inferredType === 'van'
+                ? 28
+                : 65;
+            const priceFrom = snapPrice || minSvcSoles || fallbackDefault;
+            const cap =
+              Number(unitSnapshot?.capacity) ||
+              (inferredType === 'hotel' ? 12 : inferredType === 'bus' ? 24 : 15);
+            unit = {
+              id: unitId,
+              businessId: String(bizRow?.id || targetBizIdNum || unitSnapshot?.businessId || '1'),
+              businessName:
+                bizRow?.nombre || unitSnapshot?.businessName || unitSnapshot?.name || 'Comercio Verificado Cusco',
+              name: String(unitSnapshot?.name || bizRow?.nombre || 'Recurso La Chuspa'),
+              type: inferredType,
+              model: unitSnapshot?.model || bizRow?.descripcion || 'Reserva Verificada La Chuspa',
+              plate: unitSnapshot?.plate,
+              zone: unitSnapshot?.zone || bizRow?.zona || 'Cusco, Perú',
+              lat: typeof unitSnapshot?.lat === 'number' ? unitSnapshot.lat : bizRow?.lat ?? -13.5167,
+              lng: typeof unitSnapshot?.lng === 'number' ? unitSnapshot.lng : bizRow?.lng ?? -71.9788,
+              isAvailable: true,
+              capacity: cap,
+              priceFrom,
+              fullVehiclePrice:
+                unitSnapshot?.fullVehiclePrice ||
+                (inferredType === 'sprinter' || inferredType === 'van' || inferredType === 'bus'
+                  ? Number((priceFrom * cap * 0.85).toFixed(2))
+                  : undefined),
+              shift: unitSnapshot?.shift || 'manana',
+              shiftLabel: unitSnapshot?.shiftLabel || 'Disponible hoy',
+              availableDates: ['today', 'tomorrow', 'in_2_days'],
+              rating: bizRow?.calificacion || 4.85,
+              rubro:
+                unitSnapshot?.rubro ||
+                (inferredType === 'hotel' ? 'HOTEL' : inferredType === 'service' ? 'TURISMO' : 'TRANSPORTE'),
+              sourceRouteId: targetRouteId || undefined,
+              sourceServiceId: Number(body.source_service_id || unitSnapshot?.sourceServiceId) || svcRow?.id,
+              lastUpdated: new Date().toISOString(),
+            };
+          }
+        }
+      }
+
       if (!unit) {
         throw new HttpError(404, 'Recurso reservable no encontrado');
       }
@@ -2961,7 +3087,12 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
       const reservedLabels: string[] = [];
 
       if (unit.type === 'sprinter' || unit.type === 'van' || unit.type === 'bus') {
-        const currentSeats = Array.isArray(unit.seats) ? [...unit.seats] : [];
+        const baseSeatPrice = unit.priceFrom > 0 ? unit.priceFrom : unit.type === 'bus' ? 35 : 28;
+        const baseCap = unit.capacity || (unit.type === 'bus' ? 24 : unit.type === 'sprinter' ? 15 : 9);
+        const currentSeats =
+          Array.isArray(unit.seats) && unit.seats.length > 0
+            ? [...unit.seats]
+            : generateSeats(unit.type, baseCap, baseSeatPrice, []);
         if (bookingMode === 'full_vehicle') {
           if (currentSeats.some((s) => s.status === 'occupied')) {
             throw new HttpError(
@@ -2990,13 +3121,19 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
             reservedLabels.push(s.label);
             return { ...s, status: 'occupied' };
           });
+          if (reservedLabels.length === 0) {
+            throw new HttpError(400, 'Selecciona al menos un asiento libre válido.');
+          }
           if (updatedUnit.seats.filter((s) => s.status === 'available').length === 0) {
             updatedUnit.isAvailable = false;
             updatedUnit.unavailableReason = 'Sin cupo · Últimos asientos completados.';
           }
         }
       } else if (unit.type === 'hotel') {
-        const currentRooms = Array.isArray(unit.rooms) ? [...unit.rooms] : [];
+        const currentRooms =
+          Array.isArray(unit.rooms) && unit.rooms.length > 0
+            ? [...unit.rooms]
+            : generateRooms(unit.priceFrom > 0 ? unit.priceFrom : 220);
         if (selectedIds.length === 0) {
           throw new HttpError(400, 'Selecciona al menos una habitación disponible.');
         }
@@ -3010,12 +3147,18 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           reservedLabels.push(`${r.label} (${nights} noche${nights > 1 ? 's' : ''})`);
           return { ...r, status: 'occupied' };
         });
+        if (reservedLabels.length === 0) {
+          throw new HttpError(400, 'Selecciona una habitación disponible válida.');
+        }
         if (updatedUnit.rooms.every((r) => r.status === 'occupied')) {
           updatedUnit.isAvailable = false;
           updatedUnit.unavailableReason = 'Sin habitaciones disponibles para la fecha.';
         }
       } else {
-        const currentSlots = Array.isArray(unit.serviceSlots) ? [...unit.serviceSlots] : [];
+        const currentSlots =
+          Array.isArray(unit.serviceSlots) && unit.serviceSlots.length > 0
+            ? [...unit.serviceSlots]
+            : generateSlots(unit.priceFrom > 0 ? unit.priceFrom : 65);
         if (selectedIds.length === 0) {
           throw new HttpError(400, 'Selecciona un turno disponible.');
         }
@@ -3034,6 +3177,9 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
             status: nextSpots === 0 ? 'occupied' : 'available',
           };
         });
+        if (reservedLabels.length === 0) {
+          throw new HttpError(400, 'Selecciona un turno disponible válido.');
+        }
         if (updatedUnit.serviceSlots.every((sl) => sl.status === 'occupied')) {
           updatedUnit.isAvailable = false;
           updatedUnit.unavailableReason = 'Todos los turnos están completos.';
@@ -3041,6 +3187,33 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
       }
 
       saveReservableToDb(db, updatedUnit);
+
+      if (
+        updatedUnit.sourceRouteId &&
+        (updatedUnit.type === 'sprinter' || updatedUnit.type === 'van' || updatedUnit.type === 'bus')
+      ) {
+        const occSeatNums = (updatedUnit.seats || [])
+          .filter((s) => s.status === 'occupied' && typeof s.seatNumber === 'number')
+          .map((s) => s.seatNumber as number);
+        if (occSeatNums.length > 0) {
+          const syncHash = hashPin('0000');
+          const syncStmt = db.prepare(`
+            INSERT OR IGNORE INTO reservas_citas
+              (asiento_servicio_id, asiento_numero, cliente_nombre, cliente_telefono, pin_hash, pin_salt, estado)
+            VALUES (?, ?, ?, ?, ?, ?, 'RESERVADO')
+          `);
+          for (const seatNum of occSeatNums) {
+            syncStmt.run(
+              updatedUnit.sourceRouteId,
+              seatNum,
+              clienteNombre,
+              clienteTelefono,
+              syncHash.hash,
+              syncHash.salt
+            );
+          }
+        }
+      }
 
       const bizIdNum = Number(unit.businessId) || 1;
       const negocio =
@@ -4821,7 +4994,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
 
         const flota_turismo =
           caller.rubro === 'TURISMO'
-            ? listReservablesFromDb(db)
+            ? mergeDirectoryAndRoutesIntoServerReservables(db)
                 .filter(
                   (u) =>
                     u.type === 'sprinter' ||

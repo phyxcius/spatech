@@ -3025,7 +3025,31 @@ test('25. Sincronización Firebase RTDB <-> SQLite: preserva IDs, verifica PIN S
           pin_salt: orderSalt,
         },
       ],
+      reservables: {
+        'rtdb-hotel-nazarenas-sync': {
+          id: 'rtdb-hotel-nazarenas-sync',
+          businessId: '9012',
+          businessName: 'Palacio Nazarenas Suites RTDB',
+          name: 'Palacio Nazarenas Suites RTDB',
+          type: 'hotel',
+          lat: -13.5152,
+          lng: -71.9765,
+          isAvailable: true,
+          capacity: 10,
+          priceFrom: 220,
+          lastUpdated: '2099-01-01T00:00:00.000Z',
+        },
+      },
     });
+
+    const syncedUnitsRes = await req('GET', '/api/public/reservables');
+    assert.equal(syncedUnitsRes.status, 200);
+    assert.ok(
+      (syncedUnitsRes.data.units as Array<{ id: string }>).some(
+        (u) => u.id === 'rtdb-hotel-nazarenas-sync'
+      ),
+      'Unidad reservable sincronizada desde RTDB debe persistirse en SQLite'
+    );
 
     // 1. El pedido sincronizado debe ser consultable en SQLite / tracking público
     const trackRes = await req('GET', '/api/public/pedidos/CH-5736');
@@ -3070,5 +3094,100 @@ test('25. Sincronización Firebase RTDB <-> SQLite: preserva IDs, verifica PIN S
     server.close();
   }
 });
+
+test('26) Reserva en hotel dinámico y unidades srch-/dir-hotel- sin error Recurso reservable no encontrado', async () => {
+  const { server, req } = await startTestServer();
+  try {
+    // Registrar un hotel nuevo dinámicamente (no presente en seed inicial de reservables)
+    const regRes = await req('POST', '/api/public/negocios/registro', {
+      rubro: 'HOTEL',
+      nombre: 'Hotel huancaro RUC 10424235496',
+      telefono: '+51969773064',
+      pin: '4321',
+      zona: 'Huancaro · Santiago, Cusco',
+      documento_tipo: 'RUC',
+      documento_numero: '10424235496',
+      razon_social: 'Empresa Verificada RUC 10424235496',
+    });
+    assert.equal(regRes.status, 201);
+    const hotelBizId = Number(regRes.data.negocio.id);
+    assert.ok(hotelBizId > 0);
+
+    // 1. GET /api/public/reservables incluye el hotel registrado dinámicamente
+    const listRes = await req('GET', '/api/public/reservables');
+    assert.equal(listRes.status, 200);
+    const dirUnit = (listRes.data.units as Array<{ id: string; businessId: string }>).find(
+      (u) => u.id === `dir-hotel-${hotelBizId}`
+    );
+    assert.ok(dirUnit, 'Debe incluir dir-hotel-<id> en /api/public/reservables');
+
+    // 2. Reservar usando unit_id generado por búsqueda (srch-<negId>-0) + unit_snapshot
+    const bookSrchRes = await req('POST', '/api/public/reservables/reservar', {
+      unit_id: `srch-${hotelBizId}-0`,
+      business_id: hotelBizId,
+      unit_type: 'hotel',
+      unit_snapshot: {
+        id: `srch-${hotelBizId}-0`,
+        businessId: String(hotelBizId),
+        businessName: 'Hotel huancaro RUC 10424235496',
+        name: 'Hotel huancaro RUC 10424235496',
+        type: 'hotel',
+        priceFrom: 220,
+        rubro: 'HOTEL',
+      },
+      booking_mode: 'rooms',
+      selected_item_ids: ['room-101'],
+      nights: 1,
+      guests: 2,
+      metodo_pago: 'Yape',
+      pago_telefono: '969773064',
+      pago_codigo_aprobacion: '123456',
+      cliente_nombre: 'EDWIN OBLITAS UBALDE',
+      cliente_telefono: '969773064',
+      cliente_documento_tipo: 'DNI',
+      cliente_documento_numero: '42423549',
+      cliente_documento_verificado: true,
+    });
+    assert.equal(bookSrchRes.status, 201);
+    assert.equal(bookSrchRes.data.pedido.monto_centavos, 22000);
+    assert.match(bookSrchRes.data.cliente_pin, /^\d{4}$/);
+
+    // 3. Reservar usando dir-hotel-<id> directamente también debe funcionar
+    const bookDirRes = await req('POST', '/api/public/reservables/reservar', {
+      unit_id: `dir-hotel-${hotelBizId}`,
+      business_id: hotelBizId,
+      unit_type: 'hotel',
+      booking_mode: 'rooms',
+      selected_item_ids: ['room-102'],
+      nights: 1,
+      guests: 2,
+      metodo_pago: 'Tarjeta',
+      cliente_nombre: 'EDWIN OBLITAS UBALDE',
+      cliente_telefono: '969773064',
+      cliente_documento_tipo: 'DNI',
+      cliente_documento_numero: '42423549',
+      cliente_documento_verificado: true,
+    });
+    assert.equal(bookDirRes.status, 201);
+    assert.ok(bookDirRes.data.pedido.monto_centavos > 0);
+
+    // 4. ID inexistente sin negocio ni snapshot sigue devolviendo 404
+    const badRes = await req('POST', '/api/public/reservables/reservar', {
+      unit_id: 'no-existe-xyz',
+      booking_mode: 'rooms',
+      selected_item_ids: ['room-101'],
+      metodo_pago: 'Efectivo',
+      cliente_nombre: 'EDWIN OBLITAS UBALDE',
+      cliente_telefono: '969773064',
+      cliente_documento_tipo: 'DNI',
+      cliente_documento_numero: '42423549',
+      cliente_documento_verificado: true,
+    });
+    assert.equal(badRes.status, 404);
+  } finally {
+    server.close();
+  }
+});
+
 
 

@@ -57,13 +57,14 @@ export interface ReservableUnit {
   rating?: number;
   fullVehiclePrice?: number;
   sourceRouteId?: number;
+  sourceServiceId?: number;
   rubro?: 'TRANSPORTE' | 'TURISMO' | 'HOTEL';
   seats?: SeatItem[];
   rooms?: RoomItem[];
   serviceSlots?: ServiceSlotItem[];
 }
 
-function generateSeats(
+export function generateSeats(
   unitType: 'sprinter' | 'van' | 'bus',
   capacity: number,
   seatPriceSoles: number,
@@ -103,7 +104,7 @@ function generateSeats(
   return seats;
 }
 
-function generateRooms(basePriceSoles: number, occupiedIds: string[] = []): RoomItem[] {
+export function generateRooms(basePriceSoles: number, occupiedIds: string[] = []): RoomItem[] {
   const occ = new Set(occupiedIds);
   const defs: Array<{
     id: string;
@@ -172,7 +173,7 @@ function generateRooms(basePriceSoles: number, occupiedIds: string[] = []): Room
   }));
 }
 
-function generateSlots(basePriceSoles: number, occupiedIds: string[] = []): ServiceSlotItem[] {
+export function generateSlots(basePriceSoles: number, occupiedIds: string[] = []): ServiceSlotItem[] {
   const occ = new Set(occupiedIds);
   const templates: Array<{
     id: string;
@@ -510,4 +511,144 @@ export function saveReservableToDb(db: DatabaseSync, unit: ReservableUnit): void
         updated_at = excluded.updated_at
     `
   ).run(unit.id, JSON.stringify(unit), unit.lastUpdated);
+}
+
+export function mergeDirectoryAndRoutesIntoServerReservables(db: DatabaseSync): ReservableUnit[] {
+  const baseList = listReservablesFromDb(db);
+  const map = new Map<string, ReservableUnit>();
+  baseList.forEach((u) => map.set(u.id, u));
+
+  const rutas = db
+    .prepare(
+      `
+      SELECT a.id, a.negocio_id, a.unidad, a.ruta, a.salida_at, a.precio_centavos, a.total_asientos,
+             n.nombre AS negocio_nombre, n.zona, n.lat, n.lng, n.calificacion
+      FROM asientos_servicios a
+      JOIN negocios n ON n.id = a.negocio_id
+      WHERE n.activo = 1
+    `
+    )
+    .all() as Array<{
+    id: number;
+    negocio_id: number;
+    unidad: string;
+    ruta: string;
+    salida_at: string;
+    precio_centavos: number;
+    total_asientos: number;
+    negocio_nombre: string;
+    zona: string;
+    lat: number;
+    lng: number;
+    calificacion: number;
+  }>;
+
+  const occStmt = db.prepare(
+    "SELECT asiento_numero FROM reservas_citas WHERE asiento_servicio_id = ? AND estado != 'CANCELADO'"
+  );
+
+  for (const route of rutas) {
+    const id = `route-${route.id}`;
+    if (map.has(id)) continue;
+    const low = `${route.unidad} ${route.ruta}`.toLowerCase();
+    const vehicleType: 'sprinter' | 'van' | 'bus' = low.includes('bus')
+      ? 'bus'
+      : low.includes('staria') || low.includes('h1') || low.includes('minivan')
+      ? 'van'
+      : 'sprinter';
+    const priceSoles = Math.max(15, Number(((route.precio_centavos || 6500) / 100).toFixed(2)));
+    const occupied = (occStmt.all(route.id) as Array<{ asiento_numero: number }>).map(
+      (x) => x.asiento_numero
+    );
+    const cap = Math.max(10, route.total_asientos || 16);
+    const seats = generateSeats(vehicleType, cap, priceSoles, occupied);
+    const freeCount = seats.filter((s) => s.status === 'available').length;
+    map.set(id, {
+      id,
+      businessId: String(route.negocio_id),
+      businessName: route.negocio_nombre || 'Operador La Chuspa',
+      name: route.ruta,
+      type: vehicleType,
+      model: route.unidad,
+      zone: route.zona || 'Centro Cusco',
+      lat: route.lat ?? -13.5189,
+      lng: route.lng ?? -71.9765,
+      isAvailable: freeCount > 0,
+      unavailableReason: freeCount === 0 ? 'Todos los asientos ocupados en esta salida.' : undefined,
+      capacity: cap,
+      priceFrom: priceSoles,
+      fullVehiclePrice: Number((priceSoles * cap * 0.82).toFixed(2)),
+      shift: low.includes('04:') || low.includes('05:') ? 'madrugada' : low.includes('mañana') ? 'manana' : 'tarde',
+      shiftLabel: route.salida_at,
+      availableDates: ['today', 'tomorrow', 'in_2_days'],
+      rating: route.calificacion || 4.9,
+      rubro: 'TRANSPORTE',
+      sourceRouteId: route.id,
+      lastUpdated: new Date().toISOString(),
+      seats,
+    });
+  }
+
+  const hoteles = db
+    .prepare(
+      `
+      SELECT id, nombre, descripcion, zona, lat, lng, en_linea, calificacion
+      FROM negocios
+      WHERE activo = 1 AND rubro = 'HOTEL'
+    `
+    )
+    .all() as Array<{
+    id: number;
+    nombre: string;
+    descripcion: string;
+    zona: string;
+    lat: number;
+    lng: number;
+    en_linea: number;
+    calificacion: number;
+  }>;
+
+  const svcStmt = db.prepare(
+    'SELECT id, precio_centavos FROM servicios_catalogo WHERE negocio_id = ? AND disponible = 1 ORDER BY precio_centavos ASC'
+  );
+
+  for (const hotelBiz of hoteles) {
+    const existingByBiz = Array.from(map.values()).some(
+      (u) => u.type === 'hotel' && u.businessId === String(hotelBiz.id)
+    );
+    if (existingByBiz) continue;
+    const svcs = svcStmt.all(hotelBiz.id) as Array<{ id: number; precio_centavos: number }>;
+    const minCentavos = svcs.reduce(
+      (min, s) => (s.precio_centavos > 0 && (min === 0 || s.precio_centavos < min) ? s.precio_centavos : min),
+      22000
+    );
+    const basePrice = Math.max(80, Number((minCentavos / 100).toFixed(2)));
+    const id = `dir-hotel-${hotelBiz.id}`;
+    map.set(id, {
+      id,
+      businessId: String(hotelBiz.id),
+      businessName: hotelBiz.nombre,
+      name: hotelBiz.nombre,
+      type: 'hotel',
+      model: hotelBiz.descripcion || 'Alojamiento Verificado Cusco',
+      zone: hotelBiz.zona,
+      lat: hotelBiz.lat,
+      lng: hotelBiz.lng,
+      isAvailable: hotelBiz.en_linea === 1,
+      unavailableReason:
+        hotelBiz.en_linea === 1 ? undefined : 'Establecimiento temporalmente sin habitaciones en línea.',
+      capacity: 12,
+      priceFrom: basePrice,
+      shift: 'tarde',
+      shiftLabel: 'Check-in 14:00',
+      availableDates: ['today', 'tomorrow', 'in_2_days'],
+      rating: hotelBiz.calificacion || 4.85,
+      rubro: 'HOTEL',
+      sourceServiceId: svcs[0]?.id,
+      lastUpdated: new Date().toISOString(),
+      rooms: generateRooms(basePrice, hotelBiz.en_linea === 1 ? [] : ['room-101', 'room-102']),
+    });
+  }
+
+  return Array.from(map.values());
 }

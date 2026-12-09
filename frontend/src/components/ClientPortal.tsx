@@ -896,16 +896,19 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       )
       .catch(() => {});
 
-    apiFetch<{ negocios?: DirectorioNegocio[]; servicios?: ServicioCatalogo[] }>('/api/public/directorio')
-      .then((res) => {
-        if (Array.isArray(res?.negocios)) {
-          setDirectorio(res.negocios);
-        }
-        if (Array.isArray(res?.servicios)) {
-          setAllServicios(res.servicios);
-        }
-      })
-      .catch(() => {});
+    const fetchDirectorio = () => {
+      apiFetch<{ negocios?: DirectorioNegocio[]; servicios?: ServicioCatalogo[] }>('/api/public/directorio')
+        .then((res) => {
+          if (Array.isArray(res?.negocios)) {
+            setDirectorio(res.negocios);
+          }
+          if (Array.isArray(res?.servicios)) {
+            setAllServicios(res.servicios);
+          }
+        })
+        .catch(() => {});
+    };
+    fetchDirectorio();
 
     const fetchReservablesAndRoutes = () => {
       apiFetch<{ units?: ReservableUnit[] }>('/api/public/reservables')
@@ -923,9 +926,13 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
         .catch(() => {});
     };
     fetchReservablesAndRoutes();
+    const unsubNegocios = subscribeFirebaseRtdbPath('negocios', fetchDirectorio);
+    const unsubServicios = subscribeFirebaseRtdbPath('servicios', fetchDirectorio);
     const unsubReservables = subscribeFirebaseRtdbPath('reservables', fetchReservablesAndRoutes);
     const unsubButacas = subscribeFirebaseRtdbPath('butacas', fetchReservablesAndRoutes);
     return () => {
+      unsubNegocios();
+      unsubServicios();
       unsubReservables();
       unsubButacas();
     };
