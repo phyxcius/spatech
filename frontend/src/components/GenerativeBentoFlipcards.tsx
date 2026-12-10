@@ -950,7 +950,9 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
                 }}
                 onRequestGps={onRequestGps}
                 gpsLive={gpsLive}
-                heightClass={plan.mapHeightClass}
+                compactHud
+                showExpandToggle
+                heightClass={plan.mapHeightClass || 'h-[54vh] sm:h-[60vh] min-h-[420px]'}
               />
             </div>
 
@@ -1353,9 +1355,12 @@ export const GenerativeBentoFlipcards: React.FC<GenerativeBentoFlipcardsProps> =
                             },
                           ]}
                           selectedPinId={activeDetailEntry.key}
+                          inDrivePickupStyle
+                          compactHud
+                          showExpandToggle
                           onRequestGps={onRequestGps}
                           gpsLive={gpsLive}
-                          heightClass="h-[300px] sm:h-[340px]"
+                          heightClass="h-[46vh] sm:h-[52vh] min-h-[360px]"
                         />
                       </div>
                     )}

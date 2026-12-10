@@ -15,12 +15,10 @@ import {
   Compass,
   Crosshair,
   ExternalLink,
-  Layers,
   Maximize2,
   Minimize2,
   Navigation,
   Play,
-  Scan,
   Send,
 } from 'lucide-react';
 
@@ -1203,7 +1201,7 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
   } = props;
 
   const [isFullscreen, setIsFullscreen] = useState(false);
-  const [mapTypeId, setMapTypeId] = useState<'roadmap' | 'hybrid'>('roadmap');
+  const mapTypeId: 'roadmap' | 'hybrid' = 'roadmap';
   const [fitSignal, setFitSignal] = useState(0);
   const [googleFailed, setGoogleFailed] = useState(() =>
     Boolean((window as unknown as { __cuscoGoogleMapsFailed?: boolean }).__cuscoGoogleMapsFailed)
@@ -1294,8 +1292,8 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
         />
       )}
 
-      {/* HUD Superior del Mapa (Modo Navegación Conductor estilo Google Maps vs Modo General) */}
-      {driverNavStyle ? (
+      {/* HUD limpio solo para navegación activa del conductor */}
+      {driverNavStyle && (
         <div className="absolute top-3 left-3 right-16 z-[400] flex flex-col items-start gap-2">
           {driverNavInfoText && (
             <div className="px-3.5 py-1.5 rounded-full bg-gradient-to-r from-[#581C87] to-[#7C3AED] text-white text-xs font-extrabold shadow-lg inline-flex items-center gap-1.5 border border-white/25">
@@ -1345,99 +1343,10 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
             </a>
           </div>
         </div>
-      ) : compactHud ? null : (
-        <div className="pointer-events-none absolute top-3 left-3 z-[400] flex flex-wrap items-center gap-1.5">
-          <span className="px-3 py-1.5 rounded-full bg-white/97 dark:bg-[#141E16]/97 border border-[#C8AE5E]/55 text-[11px] font-bold text-[#041E42] dark:text-[#F5F2E9] flex items-center gap-1.5 shadow-lg">
-            <Navigation className="w-3.5 h-3.5 text-[#1D56F0] dark:text-[#C8AE5E]" />
-            <span>
-              {canUseGoogleSdk
-                ? followDriver
-                  ? 'Google Maps · GPS en Vivo'
-                  : 'Google Maps · Cusco'
-                : followDriver
-                  ? 'Mapa en Vivo · GPS Cusco'
-                  : 'Mapa en Vivo · Cusco'}
-            </span>
-          </span>
-        </div>
       )}
 
-      {/* Controles flotantes Luxury Andino */}
-      {!compactHud && (
-      <div className="absolute top-3 right-3 z-[400] flex flex-col gap-1.5">
-        <button
-          type="button"
-          onClick={() => setIsFullscreen((f) => !f)}
-          title={isFullscreen ? 'Encoger mapa' : 'Agrandar mapa'}
-          className="min-h-[34px] px-2.5 rounded-full border border-[#C8AE5E]/55 bg-white/97 dark:bg-[#141E16]/97 text-[#041E42] dark:text-[#F5F2E9] text-[11px] font-bold flex items-center gap-1.5 shadow-md hover:bg-white dark:hover:bg-[#18241A]"
-        >
-          {isFullscreen ? (
-            <>
-              <Minimize2 className="w-3.5 h-3.5 text-[#1D56F0] dark:text-[#C8AE5E]" />
-              {!driverNavStyle && <span>Encoger</span>}
-            </>
-          ) : (
-            <>
-              <Maximize2 className="w-3.5 h-3.5 text-[#1D56F0] dark:text-[#C8AE5E]" />
-              {!driverNavStyle && <span>Agrandar</span>}
-            </>
-          )}
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setMapTypeId((t) => (t === 'roadmap' ? 'hybrid' : 'roadmap'))}
-          title="Cambiar vista Mapa / Satélite"
-          className="min-h-[34px] px-2.5 rounded-full border border-[#C8AE5E]/55 bg-white/97 dark:bg-[#141E16]/97 text-[#041E42] dark:text-[#F5F2E9] text-[11px] font-bold flex items-center gap-1.5 shadow-md hover:bg-white dark:hover:bg-[#18241A]"
-        >
-          <Layers className="w-3.5 h-3.5 text-[#1D56F0] dark:text-[#C8AE5E]" />
-          {!driverNavStyle && <span>{mapTypeId === 'roadmap' ? 'Satélite' : 'Mapa'}</span>}
-        </button>
-
-        {!driverNavStyle && onRequestGps && (
-          <button
-            type="button"
-            onClick={onRequestGps}
-            title="Centrar en mi ubicación GPS"
-            className={`min-h-[34px] px-2.5 rounded-full border text-[11px] font-bold flex items-center gap-1.5 shadow-md transition-colors ${
-              gpsLive
-                ? 'bg-[#1D56F0] border-[#60A5FA] text-white'
-                : 'bg-white/97 dark:bg-[#141E16]/97 border-[#C8AE5E]/55 text-[#041E42] dark:text-[#F5F2E9] hover:bg-white dark:hover:bg-[#18241A]'
-            }`}
-          >
-            <Crosshair className="w-3.5 h-3.5" />
-            <span>{gpsLive ? 'GPS Activo' : 'Mi GPS'}</span>
-          </button>
-        )}
-
-        {!driverNavStyle && (
-          <button
-            type="button"
-            onClick={() => setFitSignal((s) => s + 1)}
-            title="Encuadrar ruta y pines"
-            className="min-h-[34px] px-2.5 rounded-full border border-[#C8AE5E]/55 bg-white/97 dark:bg-[#141E16]/97 text-[#041E42] dark:text-[#F5F2E9] text-[11px] font-bold flex items-center gap-1.5 shadow-md hover:bg-white dark:hover:bg-[#18241A]"
-          >
-            <Scan className="w-3.5 h-3.5 text-[#8C7330] dark:text-[#C8AE5E]" />
-            <span>Encuadrar</span>
-          </button>
-        )}
-
-        {!driverNavStyle && (
-          <a
-            href={externalMapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="min-h-[34px] px-2.5 rounded-full border border-[#1D56F0]/35 dark:border-[#C8AE5E]/45 bg-white/97 dark:bg-[#141E16]/97 text-[#1D56F0] dark:text-[#C8AE5E] text-[11px] font-bold flex items-center gap-1.5 shadow-md hover:bg-white dark:hover:bg-[#18241A]"
-          >
-            <ExternalLink className="w-3.5 h-3.5" />
-            <span>Google Maps</span>
-          </a>
-        )}
-      </div>
-      )}
-
-      {/* Botón compacto de pantalla completa cuando compactHud está activo */}
-      {compactHud && showExpandToggle && (
+      {/* Botón compacto discreto para agrandar/encoger mapa en todas las categorías sin tapar pines ni calles */}
+      {!driverNavStyle && (!compactHud || showExpandToggle) && (
         <button
           type="button"
           onClick={() => setIsFullscreen((f) => !f)}
@@ -1451,6 +1360,20 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
             <Maximize2 className="w-4 h-4" />
           )}
         </button>
+      )}
+
+      {/* Botón discreto de navegación externa cuando no está en compactHud */}
+      {!driverNavStyle && !compactHud && (
+        <a
+          href={externalMapsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label="Abrir en Google Maps"
+          title="Abrir en Google Maps"
+          className="absolute bottom-3 right-3 z-[420] w-11 h-11 rounded-full bg-white/95 dark:bg-[#141E16]/95 border border-[#E2D9C6] dark:border-[#C8AE5E]/40 text-[#1D56F0] dark:text-[#C8AE5E] shadow-xl flex items-center justify-center hover:bg-[#FAF7F0] dark:hover:bg-[#1B2A1E] active:scale-95 transition-transform"
+        >
+          <ExternalLink className="w-4 h-4" />
+        </a>
       )}
 
       {/* Tarjeta interactiva en mapa cuando el usuario toca un pin */}
@@ -1482,18 +1405,6 @@ export const CuscoGeoMap: React.FC<CuscoGeoMapProps> = (props) => {
               <span>{selectedPin.kind === 'MARKET' ? 'Elegir' : 'Solicitar'}</span>
             </button>
           )}
-        </div>
-      )}
-
-      {/* Leyenda (solo fuera del modo compacto conductor) */}
-      {!driverNavStyle && !compactHud && (
-        <div className="hidden sm:flex absolute bottom-3 right-3 z-[400] items-center gap-2 bg-white/97 dark:bg-[#141E16]/97 border border-[#C8AE5E]/55 rounded-full px-3 py-1.5 text-[10px] font-bold shadow-md">
-          <span className="flex items-center gap-1 text-[#16A34A] dark:text-[#4ADE80]">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#16A34A] inline-block" /> Mejor tarifa
-          </span>
-          <span className="flex items-center gap-1 text-[#8C7330] dark:text-[#C8AE5E]">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#F6C700] inline-block" /> Estándar
-          </span>
         </div>
       )}
     </div>

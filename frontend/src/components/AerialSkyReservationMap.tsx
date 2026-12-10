@@ -24,23 +24,17 @@ import {
   ChevronUp,
   Clock,
   Compass,
-  Crosshair,
-  Globe2,
   Hotel,
-  Layers,
   MapPin,
   Maximize2,
-  Minimize2,
   Navigation,
   Radar,
-  RotateCw,
   Search,
   SlidersHorizontal,
   Sparkles,
   Truck,
   X,
 } from 'lucide-react';
-import { EarthFlyGlobe3D } from './cusco3d/EarthFlyGlobe3D.tsx';
 import { resolveHotelRoomPhotos } from '../lib/hotelCatalogMedia.ts';
 import {
   playArcadeMenuConfirm,
@@ -391,11 +385,7 @@ const GoogleAerialScene: React.FC<{
   radiusKm: number;
   selectedId: string | null;
   roomFilter: RoomTypeFilter;
-  skyTilt: boolean;
-  satelliteLayer: boolean;
-  autoOrbit: boolean;
   flyTarget: AerialFlyTarget | null;
-  onUserBreakOrbit: () => void;
   onSelectUnit: (unit: ReservableUnit) => void;
 }> = ({
   units,
@@ -404,31 +394,16 @@ const GoogleAerialScene: React.FC<{
   radiusKm,
   selectedId,
   roomFilter,
-  skyTilt,
-  satelliteLayer,
-  autoOrbit,
   flyTarget,
-  onUserBreakOrbit,
   onSelectUnit,
 }) => {
   const map = useMap();
-  const headingRef = useRef(18);
   const flySeqProcessedRef = useRef(0);
   const circleRef = useRef<{
     setCenter: (center: { lat: number; lng: number }) => void;
     setRadius: (radius: number) => void;
     setMap: (m: unknown) => void;
   } | null>(null);
-
-  useEffect(() => {
-    if (!map) return;
-    const listener = map.addListener('dragstart', () => {
-      onUserBreakOrbit();
-    });
-    return () => {
-      listener.remove();
-    };
-  }, [map, onUserBreakOrbit]);
 
   useEffect(() => {
     if (!map) return;
@@ -451,11 +426,11 @@ const GoogleAerialScene: React.FC<{
         map,
         center: { lat: userLat, lng: userLng },
         radius: radiusKm * 1000,
-        strokeColor: '#F6C700',
-        strokeOpacity: 0.9,
-        strokeWeight: 2,
+        strokeColor: '#111827',
+        strokeOpacity: 0.55,
+        strokeWeight: 1.5,
         fillColor: '#16A34A',
-        fillOpacity: 0.08,
+        fillOpacity: 0.06,
         clickable: false,
       });
     } else {
@@ -470,13 +445,11 @@ const GoogleAerialScene: React.FC<{
 
   useEffect(() => {
     if (!map) return;
-    map.setTilt(skyTilt ? 45 : 0);
-    if (!autoOrbit) {
-      map.setHeading(skyTilt ? 18 : 0);
-    }
+    map.setTilt(0);
+    map.setHeading(0);
     map.setZoom(Math.round(zoomForRadiusKm(radiusKm)));
     map.panTo({ lat: userLat, lng: userLng });
-  }, [map, skyTilt, radiusKm, userLat, userLng]);
+  }, [map, radiusKm, userLat, userLng]);
 
   useEffect(() => {
     if (!map || !selectedId) return;
@@ -486,7 +459,6 @@ const GoogleAerialScene: React.FC<{
     }
   }, [map, selectedId, units]);
 
-  // Vuelo suave Google Earth hacia lugar buscado o planeta seleccionado
   useEffect(() => {
     if (!map || !flyTarget || flyTarget.seq === flySeqProcessedRef.current) return;
     flySeqProcessedRef.current = flyTarget.seq;
@@ -503,7 +475,7 @@ const GoogleAerialScene: React.FC<{
     const t2 = window.setTimeout(() => {
       if (cancelled) return;
       map.setZoom(flyTarget.zoom);
-      map.setTilt(skyTilt ? 45 : 0);
+      map.setTilt(0);
     }, 420);
 
     return () => {
@@ -511,31 +483,16 @@ const GoogleAerialScene: React.FC<{
       window.clearTimeout(t1);
       window.clearTimeout(t2);
     };
-  }, [map, flyTarget, skyTilt]);
-
-  // Giro orbital 360° tipo Google Earth alrededor de Cusco
-  useEffect(() => {
-    if (!map || !autoOrbit) return;
-    let rafId = 0;
-    const step = () => {
-      headingRef.current = (headingRef.current + 0.25) % 360;
-      map.setHeading(headingRef.current);
-      rafId = requestAnimationFrame(step);
-    };
-    rafId = requestAnimationFrame(step);
-    return () => {
-      cancelAnimationFrame(rafId);
-    };
-  }, [map, autoOrbit]);
+  }, [map, flyTarget]);
 
   return (
     <GoogleMap
       defaultCenter={{ lat: userLat, lng: userLng }}
       defaultZoom={Math.round(zoomForRadiusKm(radiusKm))}
       mapId="DEMO_MAP_ID"
-      mapTypeId={satelliteLayer ? 'hybrid' : 'roadmap'}
-      tilt={skyTilt ? 45 : 0}
-      heading={skyTilt ? 18 : 0}
+      mapTypeId="roadmap"
+      tilt={0}
+      heading={0}
       gestureHandling="greedy"
       disableDefaultUI={true}
       internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
@@ -601,8 +558,6 @@ const LeafletAerialScene: React.FC<{
   radiusKm: number;
   selectedId: string | null;
   roomFilter: RoomTypeFilter;
-  skyTilt: boolean;
-  satelliteLayer: boolean;
   zoomDeltaSignal: number;
   onSelectUnit: (unit: ReservableUnit) => void;
 }> = ({
@@ -612,15 +567,12 @@ const LeafletAerialScene: React.FC<{
   radiusKm,
   selectedId,
   roomFilter,
-  skyTilt,
-  satelliteLayer,
   zoomDeltaSignal,
   onSelectUnit,
 }) => {
   const containerRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const tileLayerRef = useRef<L.TileLayer | null>(null);
-  const labelLayerRef = useRef<L.TileLayer | null>(null);
   const circleRef = useRef<L.Circle | null>(null);
   const layerGroupRef = useRef<L.LayerGroup | null>(null);
   const onSelectRef = useRef(onSelectUnit);
@@ -635,9 +587,15 @@ const LeafletAerialScene: React.FC<{
     const map = L.map(containerRef.current, {
       center: [userLat, userLng],
       zoom: zoomForRadiusKm(radiusKm),
+      maxZoom: 21,
+      minZoom: 11,
       zoomControl: false,
-      attributionControl: false,
+      attributionControl: true,
     });
+    tileLayerRef.current = L.tileLayer(
+      'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+      { maxNativeZoom: 19, maxZoom: 21, attribution: '&copy; OpenStreetMap' }
+    ).addTo(map);
     layerGroupRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
@@ -656,7 +614,6 @@ const LeafletAerialScene: React.FC<{
       map.remove();
       mapRef.current = null;
       tileLayerRef.current = null;
-      labelLayerRef.current = null;
       circleRef.current = null;
       layerGroupRef.current = null;
     };
@@ -674,36 +631,6 @@ const LeafletAerialScene: React.FC<{
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-
-    if (tileLayerRef.current) {
-      map.removeLayer(tileLayerRef.current);
-      tileLayerRef.current = null;
-    }
-    if (labelLayerRef.current) {
-      map.removeLayer(labelLayerRef.current);
-      labelLayerRef.current = null;
-    }
-
-    if (satelliteLayer) {
-      tileLayerRef.current = L.tileLayer(
-        'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
-        { maxZoom: 19 }
-      ).addTo(map);
-      labelLayerRef.current = L.tileLayer(
-        'https://services.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}',
-        { maxZoom: 19, opacity: 0.9 }
-      ).addTo(map);
-    } else {
-      tileLayerRef.current = L.tileLayer(
-        'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-        { maxZoom: 19, attribution: '&copy; OpenStreetMap' }
-      ).addTo(map);
-    }
-  }, [satelliteLayer]);
-
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
     map.setView([userLat, userLng], zoomForRadiusKm(radiusKm), { animate: true });
 
     if (circleRef.current) {
@@ -712,11 +639,11 @@ const LeafletAerialScene: React.FC<{
     } else {
       circleRef.current = L.circle([userLat, userLng], {
         radius: radiusKm * 1000,
-        color: '#F6C700',
-        weight: 2.5,
-        dashArray: '8 6',
+        color: '#111827',
+        weight: 1.5,
+        dashArray: '6 6',
         fillColor: '#16A34A',
-        fillOpacity: 0.08,
+        fillOpacity: 0.05,
       }).addTo(map);
     }
   }, [userLat, userLng, radiusKm]);
@@ -741,8 +668,8 @@ const LeafletAerialScene: React.FC<{
       iconAnchor: [17, 17],
       html: `
         <div style="position:relative;width:34px;height:34px;display:flex;align-items:center;justify-content:center;">
-          <span style="position:absolute;inset:0;border-radius:9999px;background:rgba(29,86,240,0.35);animation:chuspa-pulse-ring 2s infinite;"></span>
-          <span style="width:16px;height:16px;border-radius:9999px;background:#1D56F0;border:2.5px solid #ffffff;box-shadow:0 4px 10px rgba(0,0,0,0.4);"></span>
+          <span style="position:absolute;inset:0;border-radius:9999px;background:rgba(29,86,240,0.28);"></span>
+          <span style="width:15px;height:15px;border-radius:9999px;background:#1D56F0;border:2.5px solid #ffffff;box-shadow:0 3px 10px rgba(0,0,0,0.4);"></span>
         </div>
       `,
     });
@@ -753,19 +680,15 @@ const LeafletAerialScene: React.FC<{
       const bg = !unit.isAvailable ? '#E11D48' : isSelected ? '#F6C700' : '#16A34A';
       const fg = unit.isAvailable && isSelected ? '#041E42' : '#FFFFFF';
       const border = isSelected ? '#041E42' : '#FFFFFF';
-      const pulseHtml = unit.isAvailable
-        ? `<span style="position:absolute;inset:-5px;border-radius:16px;background:rgba(22,163,74,0.36);animation:chuspa-pulse-ring 2.1s infinite;pointer-events:none;"></span>`
-        : '';
       const shortPrice = formatUnitPinPrice(unit, roomFilter);
       const pinIcon = L.divIcon({
         className: 'cusco-leaflet-pin',
         iconSize: [128, 42],
         iconAnchor: [64, 21],
         html: `
-          <div style="position:relative;display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:14px;background:${bg};color:${fg};border:2px solid ${border};box-shadow:0 10px 22px rgba(4,30,66,0.36);font-family:var(--font-sans);font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;transform:${isSelected ? 'scale(1.09)' : 'scale(1)'};">
-            ${pulseHtml}
-            <span style="position:relative;z-index:2;display:inline-flex;">${inlineSvgForType(unit.type)}</span>
-            <span style="position:relative;z-index:2;font-variant-numeric:tabular-nums;">${escapeHtml(shortPrice)}</span>
+          <div style="position:relative;display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:14px;background:${bg};color:${fg};border:2px solid ${border};box-shadow:0 8px 18px rgba(4,30,66,0.32);font-family:var(--font-sans);font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer;transform:${isSelected ? 'scale(1.09)' : 'scale(1)'};">
+            <span style="display:inline-flex;">${inlineSvgForType(unit.type)}</span>
+            <span style="font-variant-numeric:tabular-nums;">${escapeHtml(shortPrice)}</span>
           </div>
         `,
       });
@@ -779,24 +702,9 @@ const LeafletAerialScene: React.FC<{
 
   return (
     <div
-      className="w-full h-full overflow-hidden relative"
-      style={{
-        perspective: '1250px',
-      }}
-    >
-      <div
-        ref={containerRef}
-        className="w-full h-full transition-transform duration-500 ease-out"
-        style={
-          skyTilt
-            ? {
-                transform: 'rotateX(20deg) scale(1.14)',
-                transformOrigin: '50% 60%',
-              }
-            : { transform: 'none' }
-        }
-      />
-    </div>
+      ref={containerRef}
+      className="w-full h-full bg-[#E5E3DF]"
+    />
   );
 };
 
@@ -844,8 +752,6 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
   units,
   userLat,
   userLng,
-  gpsLive = false,
-  onRequestGps,
   typeFilter,
   onChangeTypeFilter,
   roomFilter = 'all',
@@ -866,14 +772,9 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
   activePlanetLabel = null,
   planetCtaLabel = null,
   onPlanetCtaAction,
-  initialAutoOrbit = true,
   focusCenter = null,
 }) => {
   const [isFullScreen, setIsFullScreen] = useState(fullScreenDefault);
-  const [skyTilt, setSkyTilt] = useState(true);
-  const [satelliteLayer, setSatelliteLayer] = useState(true);
-  const [autoOrbit, setAutoOrbit] = useState(initialAutoOrbit);
-  const [showGlobe3D, setShowGlobe3D] = useState(false);
   const [flyTarget, setFlyTarget] = useState<AerialFlyTarget | null>(null);
   const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(false);
@@ -892,7 +793,6 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
         label: spot.label,
         seq: (prev?.seq || 0) + 1,
       }));
-      setSkyTilt(true);
     },
     []
   );
@@ -1026,24 +926,12 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
     <div
       className={
         fullMode
-          ? 'fixed inset-0 z-[1050] w-screen h-[100dvh] bg-[#0E150F] overflow-hidden poke-map-iris'
-          : 'relative h-[430px] sm:h-[520px] rounded-2xl overflow-hidden border border-[#C8AE5E]/40 dark:border-[#C8AE5E]/35 shadow-xl bg-[#0E150F]'
+          ? 'fixed inset-0 z-[1050] w-screen h-[100dvh] bg-[#E5E3DF] overflow-hidden'
+          : 'relative h-[58vh] sm:h-[64vh] min-h-[430px] rounded-2xl overflow-hidden border border-[#E2D9C6] dark:border-[#C8AE5E]/35 shadow-xl bg-[#E5E3DF]'
       }
     >
-      {/* Mapa Base Google / Leaflet + Buscador Earth Places */}
-      {showGlobe3D ? (
-        <div className="w-full h-full relative">
-          <EarthFlyGlobe3D
-            mode="INTERACTIVE"
-            onDiveToCusco={() => {
-              playPokemonMapEnter();
-              setShowGlobe3D(false);
-              setAutoOrbit(true);
-              triggerFlyTo({ lat: effectiveCenterLat, lng: effectiveCenterLng, zoom: 16 });
-            }}
-          />
-        </div>
-      ) : MAPS_API_KEY ? (
+      {/* Mapa callejero limpio en tiempo real estilo Taxi Cusco */}
+      {MAPS_API_KEY ? (
         <APIProvider apiKey={MAPS_API_KEY}>
           <GoogleApiWrapper apiKey={MAPS_API_KEY}>
             {(googleReady) => (
@@ -1056,11 +944,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                     radiusKm={radiusKm}
                     selectedId={selectedUnitId}
                     roomFilter={roomFilter}
-                    skyTilt={skyTilt}
-                    satelliteLayer={satelliteLayer}
-                    autoOrbit={autoOrbit}
                     flyTarget={flyTarget}
-                    onUserBreakOrbit={() => setAutoOrbit(false)}
                     onSelectUnit={handlePinSelect}
                   />
                 ) : (
@@ -1071,8 +955,6 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                     radiusKm={radiusKm}
                     selectedId={selectedUnitId}
                     roomFilter={roomFilter}
-                    skyTilt={skyTilt}
-                    satelliteLayer={satelliteLayer}
                     zoomDeltaSignal={zoomSignal}
                     onSelectUnit={handlePinSelect}
                   />
@@ -1084,7 +966,6 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                       biasCenter={{ lat: effectiveCenterLat, lng: effectiveCenterLng }}
                       units={filteredRows}
                       onFlyToSpot={(spot) => {
-                        setAutoOrbit(true);
                         triggerFlyTo(spot);
                       }}
                       onSelectUnit={handlePinSelect}
@@ -1103,33 +984,20 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
           radiusKm={radiusKm}
           selectedId={selectedUnitId}
           roomFilter={roomFilter}
-          skyTilt={skyTilt}
-          satelliteLayer={satelliteLayer}
           zoomDeltaSignal={zoomSignal}
           onSelectUnit={handlePinSelect}
         />
       )}
 
-      {/* Onda Radar Pokémon de Apertura */}
-      {fullMode && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none fixed left-1/2 top-1/2 w-[55vmax] h-[55vmax] rounded-full border-2 border-[#4ADE80]/65 bg-emerald-400/10 poke-radar-wave z-[410]"
-        />
-      )}
-
-      {/* ================================================================== */}
-      {/* HUD SUPERIOR TÁCTICO NO SUPERPUESTO (Street Fighter Arcade Bar)    */}
-      {/* ================================================================== */}
+      {/* Barra superior limpia y despejada (solo Volver, resumen y Filtros) */}
       <div className="pointer-events-none fixed sm:absolute top-0 inset-x-0 z-[430] p-2.5 sm:p-4 flex items-start justify-between gap-2">
-        {/* Columna Izquierda: Volver / Estado Radar / Chips rápidos */}
-        <div className="pointer-events-auto flex flex-col items-start gap-1.5 max-w-[calc(100%-122px)] sm:max-w-[70%] sf-fly-left">
+        <div className="pointer-events-auto flex flex-col items-start gap-1.5 max-w-[calc(100%-128px)] sm:max-w-[70%]">
           <div className="flex flex-wrap items-center gap-1.5">
             {fullMode ? (
               <button
                 type="button"
                 onClick={handleExitFullScreen}
-                className="min-h-[40px] px-3 rounded-xl bg-[#041E42]/95 hover:bg-[#0A2B5C] border-2 border-[#F6C700]/80 text-[#F6C700] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-[0_4px_0_rgba(2,16,38,0.85),0_10px_20px_rgba(4,30,66,0.45)] sf-arcade-btn"
+                className="min-h-[42px] px-3.5 rounded-2xl bg-white/97 dark:bg-[#141E16]/97 hover:bg-white border border-[#E2D9C6] dark:border-[#C8AE5E]/40 text-[#041E42] dark:text-[#F5F2E9] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xl"
               >
                 <ArrowLeft className="w-4 h-4 shrink-0" />
                 <span>Volver</span>
@@ -1141,15 +1009,15 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                   playPokemonMapEnter();
                   setIsFullScreen(true);
                 }}
-                className="min-h-[40px] px-3 rounded-xl bg-[#041E42]/95 border-2 border-[#F6C700]/80 text-[#F6C700] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-[0_4px_0_rgba(2,16,38,0.85),0_10px_20px_rgba(4,30,66,0.45)] sf-arcade-btn"
+                className="min-h-[42px] px-3.5 rounded-2xl bg-white/97 dark:bg-[#141E16]/97 border border-[#E2D9C6] dark:border-[#C8AE5E]/40 text-[#041E42] dark:text-[#F5F2E9] text-xs font-extrabold inline-flex items-center gap-1.5 shadow-xl"
               >
                 <Maximize2 className="w-3.5 h-3.5 shrink-0" />
                 <span>Pantalla Completa</span>
               </button>
             )}
 
-            <div className="min-h-[40px] px-3 py-1.5 rounded-xl bg-[#0E150F]/94 border-2 border-[#4ADE80]/65 text-[#FAF7F0] text-[11px] font-bold flex items-center gap-1.5 shadow-[0_4px_0_rgba(8,14,10,0.85),0_10px_20px_rgba(0,0,0,0.4)]">
-              <Radar className="w-3.5 h-3.5 text-[#4ADE80] shrink-0" />
+            <div className="min-h-[42px] px-3 py-1.5 rounded-2xl bg-white/97 dark:bg-[#141E16]/97 border border-[#E2D9C6] dark:border-[#C8AE5E]/40 text-[#041E42] dark:text-[#F5F2E9] text-[11px] font-bold flex items-center gap-1.5 shadow-xl">
+              <Radar className="w-3.5 h-3.5 text-[#16A34A] shrink-0" />
               <span className="truncate">
                 {activePlanetLabel
                   ? `${activePlanetLabel} · ${radiusKm} km`
@@ -1170,7 +1038,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                   setIsFullScreen(false);
                   onPlanetCtaAction();
                 }}
-                className="min-h-[40px] px-3 rounded-xl bg-[#F6C700] hover:bg-[#E4B800] border-2 border-[#041E42] text-[#041E42] text-[11px] font-black inline-flex items-center gap-1.5 shadow-lg sf-arcade-btn"
+                className="min-h-[40px] px-3 rounded-2xl bg-[#F6C700] hover:bg-[#E4B800] border border-[#041E42]/20 text-[#041E42] text-[11px] font-black inline-flex items-center gap-1.5 shadow-xl"
               >
                 <Sparkles className="w-3.5 h-3.5 shrink-0" />
                 <span>{planetCtaLabel}</span>
@@ -1178,7 +1046,6 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
             )}
           </div>
 
-          {/* Cambiadores rápidos Street Fighter (Flipcard / Bento) en desktop/tablet */}
           {fullMode && (onSwitchToView || onOpenRoller || onOpenCoverFlow) && (
             <div className="hidden md:flex flex-wrap items-center gap-1.5">
               {onSwitchToView && (
@@ -1190,7 +1057,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                       setIsFullScreen(false);
                       onSwitchToView('FLIPCARD');
                     }}
-                    className="min-h-[34px] px-3 rounded-lg bg-[#041E42]/94 hover:bg-[#0A2B5C] border border-[#C8AE5E]/40 text-white text-[11px] font-bold shadow-md sf-arcade-btn"
+                    className="min-h-[34px] px-3 rounded-xl bg-white/95 hover:bg-white border border-[#E2D9C6] text-[#041E42] text-[11px] font-bold shadow-md"
                   >
                     Dynamic Flipcard
                   </button>
@@ -1201,7 +1068,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                       setIsFullScreen(false);
                       onSwitchToView('BENTO_MAP');
                     }}
-                    className="min-h-[34px] px-3 rounded-lg bg-[#041E42]/94 hover:bg-[#0A2B5C] border border-[#C8AE5E]/40 text-white text-[11px] font-bold shadow-md sf-arcade-btn"
+                    className="min-h-[34px] px-3 rounded-xl bg-white/95 hover:bg-white border border-[#E2D9C6] text-[#041E42] text-[11px] font-bold shadow-md"
                   >
                     Bento + Mapa
                   </button>
@@ -1215,7 +1082,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                     setIsFullScreen(false);
                     onOpenRoller();
                   }}
-                  className="min-h-[34px] px-3 rounded-lg bg-[#041E42]/94 hover:bg-[#0A2B5C] border border-[#C8AE5E]/40 text-white text-[11px] font-bold shadow-md sf-arcade-btn"
+                  className="min-h-[34px] px-3 rounded-xl bg-white/95 hover:bg-white border border-[#E2D9C6] text-[#041E42] text-[11px] font-bold shadow-md"
                 >
                   Rollo
                 </button>
@@ -1228,7 +1095,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                     setIsFullScreen(false);
                     onOpenCoverFlow();
                   }}
-                  className="min-h-[34px] px-3 rounded-lg bg-[#041E42]/94 hover:bg-[#0A2B5C] border border-[#C8AE5E]/40 text-white text-[11px] font-bold shadow-md sf-arcade-btn"
+                  className="min-h-[34px] px-3 rounded-xl bg-white/95 hover:bg-white border border-[#E2D9C6] text-[#041E42] text-[11px] font-bold shadow-md"
                 >
                   Cover Flow 3D
                 </button>
@@ -1237,134 +1104,47 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
           )}
         </div>
 
-        {/* Columna Derecha: Rail de Herramientas (Cero superposición en móvil) */}
-        <div className="pointer-events-auto flex flex-col items-end gap-1.5 shrink-0 sf-fly-right">
+        {/* Columna Derecha: solo Filtros (sin Globo 3D, Satélite, GPS ni Vista Normal) */}
+        <div className="pointer-events-auto flex flex-col items-end gap-1.5 shrink-0">
           <button
             type="button"
             onClick={() => {
               playArcadeMenuConfirm();
               setFiltersOpen((v) => !v);
             }}
-            className="min-h-[40px] px-3 rounded-xl bg-[#F6C700] hover:bg-[#E4B800] border border-[#041E42]/30 text-[#041E42] text-[11px] font-black flex items-center gap-1.5 shadow-lg sf-arcade-btn"
+            className="min-h-[42px] px-3.5 rounded-2xl bg-[#F6C700] hover:bg-[#E4B800] border border-[#041E42]/20 text-[#041E42] text-[11px] font-black flex items-center gap-1.5 shadow-xl"
           >
             <SlidersHorizontal className="w-3.5 h-3.5 shrink-0" />
             <span>Filtros · {radiusKm} km</span>
           </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              playArcadeMenuConfirm();
-              setSkyTilt((v) => !v);
-            }}
-            className={`min-h-[36px] px-2.5 rounded-xl border-2 text-[11px] font-extrabold flex items-center gap-1.5 shadow-md sf-arcade-btn ${
-              skyTilt
-                ? 'bg-[#041E42]/95 border-[#F6C700]/75 text-[#F6C700]'
-                : 'bg-white/96 border-[#C8AE5E]/60 text-[#041E42]'
-            }`}
-          >
-            <Sparkles className="w-3.5 h-3.5 shrink-0" />
-            <span>{skyTilt ? 'Sky 45°' : '2D'}</span>
-          </button>
-
-          {MAPS_API_KEY && !showGlobe3D && (
-            <button
-              type="button"
-              onClick={() => {
-                playArcadeMenuConfirm();
-                setAutoOrbit((v) => !v);
-              }}
-              className={`min-h-[36px] px-2.5 rounded-xl border-2 text-[11px] font-extrabold flex items-center gap-1.5 shadow-md sf-arcade-btn ${
-                autoOrbit
-                  ? 'bg-[#16A34A] border-white text-white'
-                  : 'bg-[#041E42]/95 border-[#C8AE5E]/55 text-[#FAF7F0]'
-              }`}
-            >
-              <RotateCw className={`w-3.5 h-3.5 shrink-0 ${autoOrbit ? 'animate-spin' : ''}`} />
-              <span>{autoOrbit ? 'Girando 360°' : 'Girar 360°'}</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => {
-              playArcadeMenuConfirm();
-              setShowGlobe3D((v) => !v);
-            }}
-            className={`min-h-[36px] px-2.5 rounded-xl border-2 text-[11px] font-extrabold flex items-center gap-1.5 shadow-md sf-arcade-btn ${
-              showGlobe3D
-                ? 'bg-[#F6C700] border-[#041E42] text-[#041E42]'
-                : 'bg-[#041E42]/95 border-[#38BDF8]/65 text-[#38BDF8]'
-            }`}
-          >
-            <Globe2 className="w-3.5 h-3.5 shrink-0" />
-            <span>{showGlobe3D ? 'Ver Satélite' : 'Globo 3D'}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              playArcadeMenuConfirm();
-              setSatelliteLayer((v) => !v);
-            }}
-            className="min-h-[36px] px-2.5 rounded-xl bg-white/96 dark:bg-[#141E16]/96 border-2 border-[#C8AE5E]/55 dark:border-[#C8AE5E]/40 text-[#041E42] dark:text-[#F5F2E9] text-[11px] font-bold flex items-center gap-1.5 shadow-md sf-arcade-btn"
-          >
-            <Layers className="w-3.5 h-3.5 text-[#8C7330] dark:text-[#C8AE5E] shrink-0" />
-            <span>{satelliteLayer ? 'Satélite' : 'Mapa'}</span>
-          </button>
-
-          {onRequestGps && (
-            <button
-              type="button"
-              onClick={() => {
-                playArcadeMenuConfirm();
-                onRequestGps();
-              }}
-              className={`min-h-[36px] px-2.5 rounded-xl border-2 text-[11px] font-bold flex items-center gap-1.5 shadow-md sf-arcade-btn ${
-                gpsLive
-                  ? 'bg-[#1D56F0] border-[#93C5FD] text-white'
-                  : 'bg-white/96 dark:bg-[#141E16]/96 border-[#C8AE5E]/55 dark:border-[#C8AE5E]/40 text-[#041E42] dark:text-[#F5F2E9]'
-              }`}
-            >
-              <Crosshair className="w-3.5 h-3.5 shrink-0" />
-              <span>{gpsLive ? 'GPS Vivo' : 'Mi GPS'}</span>
-            </button>
-          )}
-
-          {!MAPS_API_KEY && (
-            <div className="flex items-center gap-1 bg-white/95 dark:bg-[#141E16]/95 rounded-xl border border-[#E2D9C6] dark:border-[#C8AE5E]/30 p-0.5 shadow-md">
-              <button
-                type="button"
-                aria-label="Acercar mapa"
-                onClick={() => setZoomSignal((z) => z + 1)}
-                className="w-8 h-8 rounded-lg flex items-center justify-center font-black text-sm text-[#041E42] dark:text-[#F5F2E9] hover:bg-black/5"
-              >
-                +
-              </button>
-              <button
-                type="button"
-                aria-label="Alejar mapa"
-                onClick={() => setZoomSignal((z) => z - 1)}
-                className="w-8 h-8 rounded-lg flex items-center justify-center font-black text-sm text-[#041E42] dark:text-[#F5F2E9] hover:bg-black/5"
-              >
-                −
-              </button>
-            </div>
-          )}
-
-          {fullMode && (
-            <button
-              type="button"
-              aria-label="Minimizar mapa"
-              onClick={handleExitFullScreen}
-              className="min-h-[34px] px-2.5 rounded-xl bg-[#041E42]/92 hover:bg-[#041E42] border border-[#C8AE5E]/40 text-white text-[10px] font-bold flex items-center gap-1"
-            >
-              <Minimize2 className="w-3 h-3" />
-              <span>Vista Normal</span>
-            </button>
-          )}
         </div>
       </div>
+
+      {/* Control discreto + / - en esquina inferior izquierda igual que en el mapa de taxis */}
+      {!MAPS_API_KEY && (
+        <div
+          className={`fixed sm:absolute ${
+            fullMode ? 'bottom-[204px] left-3' : 'bottom-3 left-3'
+          } z-[425] flex flex-col bg-white/95 dark:bg-[#141E16]/95 rounded-xl border border-[#E2D9C6] dark:border-[#C8AE5E]/35 shadow-lg overflow-hidden`}
+        >
+          <button
+            type="button"
+            aria-label="Acercar mapa"
+            onClick={() => setZoomSignal((z) => z + 1)}
+            className="w-9 h-9 flex items-center justify-center font-black text-base text-[#041E42] dark:text-[#F5F2E9] hover:bg-black/5 border-b border-[#EFEAE0] dark:border-white/10"
+          >
+            +
+          </button>
+          <button
+            type="button"
+            aria-label="Alejar mapa"
+            onClick={() => setZoomSignal((z) => z - 1)}
+            className="w-9 h-9 flex items-center justify-center font-black text-base text-[#041E42] dark:text-[#F5F2E9] hover:bg-black/5"
+          >
+            −
+          </button>
+        </div>
+      )}
 
       {/* ================================================================== */}
       {/* CAJÓN DE FILTROS FLY-IN ESTILO STREET FIGHTER                      */}
@@ -1855,20 +1635,20 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
           {!embedded ? (
             <div>
               <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-[#8C7330] dark:text-[#C8AE5E]">
-                Radar Aéreo Interactivo · Tiempo Real Cusco
+                Mapa Interactivo · Tiempo Real Cusco
               </p>
               <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#041E42] dark:text-[#F5F2E9] mt-0.5">
-                Mapa Aéreo Sky View &amp; Reserva Visual
+                Mapa en Vivo &amp; Reserva Visual
               </h2>
               <p className="text-xs sm:text-sm text-[#4F5B69] dark:text-[#C8CFC4]">
-                Toca cualquier pin verde pulsante o abre el mapa en pantalla completa.
+                Toca cualquier pin disponible o abre el mapa en pantalla completa.
               </p>
             </div>
           ) : (
             <div className="flex items-center gap-2 text-xs font-bold text-[#8C7330] dark:text-[#C8AE5E]">
               <Radar className="w-4 h-4 text-[#16A34A] shrink-0" />
               <span>
-                Toca Pantalla Completa o cualquier pin verde pulsante para ver y reservar al instante
+                Toca Pantalla Completa o cualquier pin disponible para ver y reservar al instante
               </span>
             </div>
           )}

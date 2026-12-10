@@ -274,7 +274,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       setSkyPlanetContext({
         seq: earthPlanetSignal.seq,
         planet: p,
-        label: 'Planeta Alojamiento · Sky View',
+        label: 'Planeta Alojamiento · Mapa en Vivo',
         ctaLabel: 'Catálogo Booking Hoteles',
         focusCenter: null,
       });
@@ -285,7 +285,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       setSkyPlanetContext({
         seq: earthPlanetSignal.seq,
         planet: p,
-        label: 'Aeropuerto CUZ · Vuelos Sky',
+        label: 'Aeropuerto CUZ · Mapa en Vivo',
         ctaLabel: 'Comparador Vuelos LIM ↔ CUZ',
         focusCenter: { lat: -13.5357, lng: -71.9388 },
       });
@@ -296,7 +296,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       setSkyPlanetContext({
         seq: earthPlanetSignal.seq,
         planet: p,
-        label: 'Planeta Alquiler 4x4 · Sky View',
+        label: 'Planeta Alquiler 4x4 · Mapa en Vivo',
         ctaLabel: 'Catálogo 4x4 & SUV Booking',
         focusCenter: null,
       });
@@ -307,7 +307,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       setSkyPlanetContext({
         seq: earthPlanetSignal.seq,
         planet: p,
-        label: 'Machu Picchu & Tours · Sky View',
+        label: 'Machu Picchu & Tours · Mapa en Vivo',
         ctaLabel: 'Paquetes & Tours Machu Picchu',
         focusCenter: null,
       });
@@ -318,7 +318,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       setSkyPlanetContext({
         seq: earthPlanetSignal.seq,
         planet: p,
-        label: 'Traslados VIP · Sky View',
+        label: 'Traslados VIP · Mapa en Vivo',
         ctaLabel: 'Ver Traslados Aeropuerto → Hotel',
         focusCenter: null,
       });
@@ -329,7 +329,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       setSkyPlanetContext({
         seq: earthPlanetSignal.seq,
         planet: p,
-        label: 'Comercios Cusco · Sky View',
+        label: 'Comercios Cusco · Mapa en Vivo',
         ctaLabel: 'Ver Dynamic Flipcard',
         focusCenter: null,
       });
@@ -340,7 +340,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       setSkyPlanetContext({
         seq: earthPlanetSignal.seq,
         planet: p,
-        label: 'Cusco 360° · Vista Sky',
+        label: 'Cusco · Mapa en Vivo',
         ctaLabel: null,
         focusCenter: null,
       });

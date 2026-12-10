@@ -11,7 +11,7 @@ import {
 } from '@vis.gl/react-google-maps';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { ExternalLink, Layers, MapPin, Navigation } from 'lucide-react';
+import { ExternalLink, MapPin, Navigation } from 'lucide-react';
 import { haversineKm } from '../lib/cuscoMarkets.ts';
 import { type EntidadEmergencia } from '../types.ts';
 
@@ -345,7 +345,7 @@ const GoogleMapInner: React.FC<GoogleMapInnerProps> = ({
       disableDefaultUI={false}
       fullscreenControl={false}
       streetViewControl={false}
-      mapTypeControl={true}
+      mapTypeControl={false}
       internalUsageAttributionIds={['gmp_mcp_codeassist_v1_aistudio']}
       style={{ width: '100%', height: '100%' }}
     >
@@ -422,7 +422,6 @@ const EmergencyLeafletFallback: React.FC<EmergencyGoogleMapProps> = ({
   const mapRef = useRef<L.Map | null>(null);
   const layerRef = useRef<L.LayerGroup | null>(null);
   const tileRef = useRef<L.TileLayer | null>(null);
-  const [satelliteMode, setSatelliteMode] = useState(false);
 
   const entityStyle = ENTITY_COLORS[unitEntity] || ENTITY_COLORS.SAMU;
   const hasUnit =
@@ -453,18 +452,6 @@ const EmergencyLeafletFallback: React.FC<EmergencyGoogleMapProps> = ({
       tileRef.current = null;
     };
   }, []);
-
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    if (tileRef.current) {
-      map.removeLayer(tileRef.current);
-    }
-    const url = satelliteMode
-      ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
-      : 'https://tile.openstreetmap.org/{z}/{x}/{y}.png';
-    tileRef.current = L.tileLayer(url, { maxZoom: 19 }).addTo(map);
-  }, [satelliteMode]);
 
   useEffect(() => {
     const map = mapRef.current;
@@ -582,14 +569,6 @@ const EmergencyLeafletFallback: React.FC<EmergencyGoogleMapProps> = ({
   return (
     <div className="relative w-full h-full">
       <div ref={containerRef} className="w-full h-full z-0" />
-      <button
-        type="button"
-        onClick={() => setSatelliteMode((v) => !v)}
-        className="absolute bottom-2.5 right-2.5 z-10 px-2.5 py-1.5 rounded-xl bg-white/95 dark:bg-[#141E16]/95 border border-[#E2D9C6] dark:border-[#C8AE5E]/30 text-[10px] font-bold text-[#041E42] dark:text-[#F5F2E9] shadow-xs inline-flex items-center gap-1"
-      >
-        <Layers className="w-3 h-3" />
-        <span>{satelliteMode ? 'Mapa Claro' : 'Satélite'}</span>
-      </button>
     </div>
   );
 };
