@@ -85,6 +85,7 @@ import {
   mergeDirectoryAndRoutesIntoReservables,
   reservableUnitsToConciergeOpciones,
   type AerialTypeFilter,
+  type LodgingCategoryFilter,
   type RoomTypeFilter,
 } from '../lib/reservableUnits.ts';
 import { AerialSkyReservationMap } from './AerialSkyReservationMap.tsx';
@@ -140,7 +141,16 @@ interface ClientPortalProps {
   openAssistantSignal: number;
   openSosSignal?: number;
   openVoiceSignal?: number;
-  initialCoords?: { lat: number; lng: number; gpsVerificado?: boolean } | null;
+  initialCoords?: {
+    lat: number;
+    lng: number;
+    gpsVerificado?: boolean;
+    city?: string;
+    label?: string;
+    bookingCity?: string;
+    defaultRadiusKm?: number;
+    seq?: number;
+  } | null;
   externalPromptSignal?: { seq: number; query: string; categoria?: Rubro } | null;
   openBusinessCatalogSignal?: { seq: number; negocioId: number } | null;
   earthPlanetSignal?: { seq: number; planet: Cusco3DLandmarkAction } | null;
@@ -267,21 +277,25 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     setButacasViewMode('AERIAL');
     setSubTab('BUTACAS');
 
+    const baseRadius = Math.max(10, initialCoords?.defaultRadiusKm || 10);
+
     if (p === 'ALOJAMIENTO') {
       setAerialTypeFilter('hotel');
+      setAerialLodgingFilter('all');
       setAerialRoomFilter('all');
-      setAerialRadiusKm(10);
+      setAerialRadiusKm(baseRadius);
       setSkyPlanetContext({
         seq: earthPlanetSignal.seq,
         planet: p,
-        label: 'Planeta Alojamiento · Mapa en Vivo',
+        label: `Alojamiento · ${initialCoords?.city || 'Cusco'}`,
         ctaLabel: 'Catálogo Booking Hoteles',
         focusCenter: null,
       });
     } else if (p === 'VUELOS') {
       setAerialTypeFilter('all');
+      setAerialLodgingFilter('all');
       setAerialRoomFilter('all');
-      setAerialRadiusKm(10);
+      setAerialRadiusKm(baseRadius);
       setSkyPlanetContext({
         seq: earthPlanetSignal.seq,
         planet: p,
@@ -291,56 +305,61 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
       });
     } else if (p === 'COCHES') {
       setAerialTypeFilter('all');
+      setAerialLodgingFilter('all');
       setAerialRoomFilter('all');
-      setAerialRadiusKm(10);
+      setAerialRadiusKm(baseRadius);
       setSkyPlanetContext({
         seq: earthPlanetSignal.seq,
         planet: p,
-        label: 'Planeta Alquiler 4x4 · Mapa en Vivo',
+        label: `Alquiler 4x4 · ${initialCoords?.city || 'Cusco'}`,
         ctaLabel: 'Catálogo 4x4 & SUV Booking',
         focusCenter: null,
       });
     } else if (p === 'ATRACCIONES') {
       setAerialTypeFilter('service');
+      setAerialLodgingFilter('all');
       setAerialRoomFilter('all');
-      setAerialRadiusKm(25);
+      setAerialRadiusKm(Math.max(25, baseRadius));
       setSkyPlanetContext({
         seq: earthPlanetSignal.seq,
         planet: p,
-        label: 'Machu Picchu & Tours · Mapa en Vivo',
+        label: `Tours & Atracciones · ${initialCoords?.city || 'Cusco'}`,
         ctaLabel: 'Paquetes & Tours Machu Picchu',
         focusCenter: null,
       });
     } else if (p === 'TRASLADOS') {
       setAerialTypeFilter('sprinter_van');
+      setAerialLodgingFilter('all');
       setAerialRoomFilter('all');
-      setAerialRadiusKm(25);
+      setAerialRadiusKm(Math.max(25, baseRadius));
       setSkyPlanetContext({
         seq: earthPlanetSignal.seq,
         planet: p,
-        label: 'Traslados VIP · Mapa en Vivo',
+        label: `Traslados VIP · ${initialCoords?.city || 'Cusco'}`,
         ctaLabel: 'Ver Traslados Aeropuerto → Hotel',
         focusCenter: null,
       });
     } else if (p === 'COMERCIOS') {
       setAerialTypeFilter('all');
+      setAerialLodgingFilter('all');
       setAerialRoomFilter('all');
-      setAerialRadiusKm(10);
+      setAerialRadiusKm(baseRadius);
       setSkyPlanetContext({
         seq: earthPlanetSignal.seq,
         planet: p,
-        label: 'Comercios Cusco · Mapa en Vivo',
+        label: `Comercios ${initialCoords?.city || 'Cusco'} · Mapa en Vivo`,
         ctaLabel: 'Ver Dynamic Flipcard',
         focusCenter: null,
       });
     } else {
       setAerialTypeFilter('all');
+      setAerialLodgingFilter('all');
       setAerialRoomFilter('all');
-      setAerialRadiusKm(10);
+      setAerialRadiusKm(baseRadius);
       setSkyPlanetContext({
         seq: earthPlanetSignal.seq,
         planet: p,
-        label: 'Cusco · Mapa en Vivo',
+        label: `${initialCoords?.city || 'Cusco'} · Mapa en Vivo`,
         ctaLabel: null,
         focusCenter: null,
       });
@@ -543,10 +562,20 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   const [aerialTypeFilter, setAerialTypeFilter] = useState<AerialTypeFilter>(
     () => initialWorkflow.aerialTypeFilter || 'all'
   );
+  const [aerialLodgingFilter, setAerialLodgingFilter] = useState<LodgingCategoryFilter>('all');
   const [aerialRoomFilter, setAerialRoomFilter] = useState<RoomTypeFilter>('all');
   const [aerialRadiusKm, setAerialRadiusKm] = useState<number>(
-    () => initialWorkflow.aerialRadiusKm || 10
+    () => initialWorkflow.aerialRadiusKm || initialCoords?.defaultRadiusKm || 10
   );
+  const [selectedZoneInfo, setSelectedZoneInfo] = useState<{
+    city: string;
+    bookingCity: string;
+    label: string;
+  }>(() => ({
+    city: initialCoords?.city || 'Cusco',
+    bookingCity: initialCoords?.bookingCity || 'Cuzco',
+    label: initialCoords?.label || 'Cusco · Centro Histórico',
+  }));
   const [aerialDateFilter, setAerialDateFilter] = useState<ReservableDateKey>('today');
   const [aerialShiftFilter, setAerialShiftFilter] = useState<ReservableShiftKey>('all');
   const [aerialFleetSearchActive, setAerialFleetSearchActive] = useState(false);
@@ -687,11 +716,30 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
   ]);
 
   useEffect(() => {
-    if (initialCoords?.gpsVerificado && typeof initialCoords.lat === 'number' && typeof initialCoords.lng === 'number') {
+    if (typeof initialCoords?.lat === 'number' && typeof initialCoords?.lng === 'number') {
       setCoords({ lat: initialCoords.lat, lng: initialCoords.lng });
-      setGpsStatus('live');
+      setGpsStatus(initialCoords.gpsVerificado ? 'live' : 'default');
     }
-  }, [initialCoords?.gpsVerificado, initialCoords?.lat, initialCoords?.lng]);
+    if (initialCoords?.defaultRadiusKm) {
+      setAerialRadiusKm(initialCoords.defaultRadiusKm);
+    }
+    if (initialCoords?.city || initialCoords?.bookingCity || initialCoords?.label) {
+      setSelectedZoneInfo({
+        city: initialCoords.city || 'Cusco',
+        bookingCity: initialCoords.bookingCity || 'Cuzco',
+        label: initialCoords.label || initialCoords.city || 'Cusco',
+      });
+    }
+  }, [
+    initialCoords?.seq,
+    initialCoords?.gpsVerificado,
+    initialCoords?.lat,
+    initialCoords?.lng,
+    initialCoords?.city,
+    initialCoords?.bookingCity,
+    initialCoords?.label,
+    initialCoords?.defaultRadiusKm,
+  ]);
 
   useEffect(() => {
     if (customerDoc?.verificado) {
@@ -1226,10 +1274,12 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
     setAerialShiftFilter('all');
     setAerialDateFilter('today');
     const needsRegionalRadius =
-      /\b(urubamba|ollantaytambo|pisac|calca|valle\s*sagrado|machu\s*picchu|puno|chinchero|vinicunca)\b/i.test(
+      /\b(urubamba|ollantaytambo|pisac|calca|valle\s*sagrado|machu\s*picchu|puno|arequipa|lima|chinchero|vinicunca)\b/i.test(
         q
       );
-    setAerialRadiusKm(needsRegionalRadius ? 25 : 10);
+    setAerialRadiusKm(
+      Math.max(initialCoords?.defaultRadiusKm || 10, needsRegionalRadius ? 25 : 10)
+    );
 
     if (
       !forcedCat &&
@@ -2762,6 +2812,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
             <BookingCuscoHub
               initialTab="ATRACCIONES"
               initialQuery={query}
+              selectedZone={selectedZoneInfo}
               hideCategorySwitcher
               directorio={directorio}
               aerialUnits={aerialUnits}
@@ -2769,9 +2820,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               onCustomerDocVerified={handleSharedDocSynced}
               onRequestIdentityGate={onRequestIdentityGate}
               onOrderCreated={onOrderCreated}
-              onOpenSkyMap={(typeF, roomF) => {
+              onOpenSkyMap={(typeF, roomF, lodgingF) => {
                 if (typeF) setAerialTypeFilter(typeF);
                 if (roomF) setAerialRoomFilter(roomF);
+                if (lodgingF) setAerialLodgingFilter(lodgingF);
                 setButacasViewMode('AERIAL');
                 setSubTab('BUTACAS');
               }}
@@ -2891,6 +2943,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
                     onRequestGps={requestGps}
                     typeFilter={aerialTypeFilter}
                     onChangeTypeFilter={setAerialTypeFilter}
+                    lodgingFilter={aerialLodgingFilter}
+                    onChangeLodgingFilter={setAerialLodgingFilter}
                     roomFilter={aerialRoomFilter}
                     onChangeRoomFilter={setAerialRoomFilter}
                     radiusKm={aerialRadiusKm}
@@ -3064,6 +3118,7 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           initialTab={bookingInitialTab}
           initialTabSeq={bookingTabSeq}
           initialQuery={bookingInitialQuery}
+          selectedZone={selectedZoneInfo}
           hideCategorySwitcher
           directorio={directorio}
           aerialUnits={aerialUnits}
@@ -3071,9 +3126,10 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
           onCustomerDocVerified={handleSharedDocSynced}
           onRequestIdentityGate={onRequestIdentityGate}
           onOrderCreated={onOrderCreated}
-          onOpenSkyMap={(typeF, roomF) => {
+          onOpenSkyMap={(typeF, roomF, lodgingF) => {
             if (typeF) setAerialTypeFilter(typeF);
             if (roomF) setAerialRoomFilter(roomF);
+            if (lodgingF) setAerialLodgingFilter(lodgingF);
             setButacasViewMode('AERIAL');
             setSubTab('BUTACAS');
           }}
@@ -3284,6 +3340,8 @@ export const ClientPortal: React.FC<ClientPortalProps> = ({
               onRequestGps={requestGps}
               typeFilter={aerialTypeFilter}
               onChangeTypeFilter={setAerialTypeFilter}
+              lodgingFilter={aerialLodgingFilter}
+              onChangeLodgingFilter={setAerialLodgingFilter}
               roomFilter={aerialRoomFilter}
               onChangeRoomFilter={setAerialRoomFilter}
               radiusKm={aerialRadiusKm}

@@ -3256,6 +3256,72 @@ test('27) Catálogo beta automático para hoteles/comercios y sincronización en
   }
 });
 
+test('28) Categorías de alojamiento (1★-5★, Boutique, Hospedajes, Hostel múltiple, Airbnb, Casas de campo con piscina) y tipos Simple/Triple/Cuádruple/Múltiple', async () => {
+  const { server, req } = await startTestServer();
+  try {
+    const listRes = await req('GET', '/api/public/reservables');
+    assert.equal(listRes.status, 200);
+    const units = (listRes.data.units || []) as Array<{
+      id: string;
+      type: string;
+      zone?: string;
+      lodgingCategory?: string;
+      stars?: number;
+      hasPool?: boolean;
+      rooms?: Array<{ id: string; label: string; roomType?: string }>;
+    }>;
+
+    const hotels = units.filter((u) => u.type === 'hotel');
+    assert.ok(hotels.length >= 12, 'Debe incluir catálogo completo de alojamientos beta');
+
+    const categories = new Set(hotels.map((h) => h.lodgingCategory).filter(Boolean));
+    for (const expectedCat of [
+      'hotel_1',
+      'hotel_2',
+      'hotel_3',
+      'hotel_4',
+      'hotel_5',
+      'boutique',
+      'hospedaje',
+      'hostel',
+      'hostel_multiple',
+      'airbnb',
+      'casa_campo',
+      'casa_campo_piscina',
+    ]) {
+      assert.ok(categories.has(expectedCat), `Falta categoría de alojamiento: ${expectedCat}`);
+    }
+
+    const allRoomTypes = new Set(
+      hotels.flatMap((h) => (h.rooms || []).map((r) => r.roomType).filter(Boolean))
+    );
+    for (const expectedRoom of [
+      'Simple',
+      'Estándar',
+      'Doble',
+      'Matrimonial',
+      'Triple',
+      'Cuádruple',
+      'Múltiple',
+      'Suite',
+    ]) {
+      assert.ok(allRoomTypes.has(expectedRoom), `Falta tipo de habitación: ${expectedRoom}`);
+    }
+
+    assert.ok(
+      hotels.some((h) => h.lodgingCategory === 'casa_campo_piscina' && h.hasPool === true),
+      'Debe existir al menos una Casa de Campo con Piscina'
+    );
+    assert.ok(
+      hotels.some((h) => String(h.zone || '').toLowerCase().includes('puno')),
+      'Debe existir alojamiento en zona Puno'
+    );
+  } finally {
+    server.close();
+  }
+});
+
+
 
 
 

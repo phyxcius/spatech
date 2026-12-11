@@ -36,9 +36,14 @@ import type {
 import { EmergencyDispatchCenter } from './components/DispatchAndRouteModules.tsx';
 import { GlowingNotificationCardHost } from './components/GlowingNotificationCard.tsx';
 import { OrderTracking } from './components/OrderTracking.tsx';
+import {
+  PlanetsLocationSideWidget,
+  type ActiveSearchZoneState,
+} from './components/PlanetsLocationSideWidget.tsx';
 import { WeChatAuthFlow } from './components/WeChatAuthFlow.tsx';
 import { WeChatWorkspace, type ChatTargetSignal } from './components/WeChatWorkspace.tsx';
 import { apiFetch } from './lib/api.ts';
+import { findClosestSearchZone, PERU_SEARCH_ZONES } from './lib/cuscoMarkets.ts';
 import {
   bindFcmOrderSubscription,
   notifyOrderPaidViaServiceWorker,
@@ -80,6 +85,7 @@ type ViewMode = 'CONCIERGE' | 'SEGUIMIENTO' | 'NEGOCIO' | 'CENTRAL_SOS' | 'ADMIN
 
 const APP_NAV_KEY = 'lachuspa_app_nav_state_v1';
 const APP_SESSION_KEY = 'lachuspa_tab_user_session_v1';
+const APP_SEARCH_ZONE_KEY = 'lachuspa_search_zone_v1';
 
 function navToHash(view: ViewMode, wechatTab: MainWeChatTab): string {
   if (view === 'SEGUIMIENTO') return '#/seguimiento';
@@ -265,6 +271,63 @@ function AppContent({
   const [isStaticHome, setIsStaticHome] = useState(true);
   const [portal3DScenario, setPortal3DScenario] = useState<Cusco3DScenarioId>('HOME');
   const [explore3DMode, setExplore3DMode] = useState(false);
+  const [selectedSearchZone, setSelectedSearchZone] = useState<ActiveSearchZoneState>(() => {
+    const saved = readDualJson<Partial<ActiveSearchZoneState>>(APP_SEARCH_ZONE_KEY);
+    if (
+      saved &&
+      typeof saved.lat === 'number' &&
+      typeof saved.lng === 'number' &&
+      typeof saved.city === 'string' &&
+      saved.city.trim().length > 0
+    ) {
+      return {
+        id: saved.id || 'saved-zone',
+        label: saved.label || saved.city,
+        city: saved.city,
+        bookingCity: saved.bookingCity || findClosestSearchZone(saved.lat, saved.lng).bookingCity,
+        regionLabel: saved.regionLabel || 'Perú',
+        lat: saved.lat,
+        lng: saved.lng,
+        defaultRadiusKm: saved.defaultRadiusKm || 10,
+        gpsVerificado: Boolean(saved.gpsVerificado),
+        seq: 0,
+      };
+    }
+    const base = PERU_SEARCH_ZONES[0];
+    return {
+      id: base.id,
+      label: base.label,
+      city: base.city,
+      bookingCity: base.bookingCity,
+      regionLabel: base.regionLabel,
+      lat: base.lat,
+      lng: base.lng,
+      defaultRadiusKm: base.defaultRadiusKm,
+      gpsVerificado: false,
+      seq: 0,
+    };
+  });
+
+  function handleSelectSearchZone(next: Omit<ActiveSearchZoneState, 'seq'>) {
+    setSelectedSearchZone((prev) => {
+      const updated: ActiveSearchZoneState = {
+        ...next,
+        seq: (prev?.seq || 0) + 1,
+      };
+      writeDualJson(APP_SEARCH_ZONE_KEY, updated);
+      return updated;
+    });
+    setCustomerDoc((prev) =>
+      prev
+        ? {
+            ...prev,
+            lat: next.lat,
+            lng: next.lng,
+            gpsVerificado: next.gpsVerificado,
+          }
+        : prev
+    );
+  }
 
   const [rtdbMode, setRtdbMode] = useState(() => isFirebaseRtdbMode());
   const [soundEnabled, setSoundEnabled] = useState(() => isNotificationSoundEnabled());
@@ -1125,6 +1188,13 @@ function AppContent({
     >
       {!isOperationalPanelView && world3DCanvasNode}
 
+      {isStaticUniverseHome && !centerMenuOpen && !explore3DMode && (
+        <PlanetsLocationSideWidget
+          selectedZone={selectedSearchZone}
+          onSelectZone={handleSelectSearchZone}
+        />
+      )}
+
       {explore3DMode && (
         <div className="fixed top-4 left-4 right-4 z-[900] flex items-center justify-between gap-2 pointer-events-none">
           <div className="pointer-events-auto game3d-card px-4 py-2 rounded-2xl bg-[#041E42]/94 border-2 border-[#F6C700] text-white">
@@ -1618,15 +1688,16 @@ function AppContent({
               onOpenBusinessChat={handleOpenBusinessChat}
               onStaticHomeChange={setIsStaticHome}
               on3DScenarioChange={setPortal3DScenario}
-              initialCoords={
-                typeof customerDoc?.lat === 'number' && typeof customerDoc?.lng === 'number'
-                  ? {
-                      lat: customerDoc.lat,
-                      lng: customerDoc.lng,
-                      gpsVerificado: Boolean(customerDoc.gpsVerificado),
-                    }
-                  : null
-              }
+              initialCoords={{
+                lat: selectedSearchZone.lat,
+                lng: selectedSearchZone.lng,
+                gpsVerificado: selectedSearchZone.gpsVerificado,
+                city: selectedSearchZone.city,
+                label: selectedSearchZone.label,
+                bookingCity: selectedSearchZone.bookingCity,
+                defaultRadiusKm: selectedSearchZone.defaultRadiusKm,
+                seq: selectedSearchZone.seq,
+              }}
             />
           ) : view === 'SEGUIMIENTO' ? (
             <OrderTracking

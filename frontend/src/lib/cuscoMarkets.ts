@@ -400,6 +400,201 @@ export const CUSCO_LANDMARKS: CuscoLandmark[] = [
   },
 ];
 
+export interface SearchZonePreset {
+  id: string;
+  label: string;
+  city: string;
+  bookingCity: 'Cuzco' | 'Urubamba' | 'Aguas Calientes' | 'Puno' | 'Lima' | 'Arequipa' | 'Todos';
+  regionLabel: string;
+  lat: number;
+  lng: number;
+  defaultRadiusKm: number;
+  aliases: string[];
+}
+
+export const PERU_SEARCH_ZONES: SearchZonePreset[] = [
+  {
+    id: 'cusco-centro',
+    label: 'Cusco · Centro Histórico',
+    city: 'Cusco',
+    bookingCity: 'Cuzco',
+    regionLabel: 'Plaza de Armas · Cusco',
+    lat: -13.5167,
+    lng: -71.9788,
+    defaultRadiusKm: 10,
+    aliases: ['cusco', 'cuzco', 'centro', 'plaza de armas'],
+  },
+  {
+    id: 'cusco-wanchaq',
+    label: 'Wanchaq · Av. La Cultura',
+    city: 'Wanchaq, Cusco',
+    bookingCity: 'Cuzco',
+    regionLabel: 'Wanchaq · Cusco',
+    lat: -13.5245,
+    lng: -71.9632,
+    defaultRadiusKm: 10,
+    aliases: ['wanchaq', 'la cultura', 'estadio'],
+  },
+  {
+    id: 'cusco-san-blas',
+    label: 'San Blas · Mirador',
+    city: 'San Blas, Cusco',
+    bookingCity: 'Cuzco',
+    regionLabel: 'Barrio Artesanal · Cusco',
+    lat: -13.5142,
+    lng: -71.9746,
+    defaultRadiusKm: 10,
+    aliases: ['san blas', 'cuesta san blas'],
+  },
+  {
+    id: 'cusco-santiago',
+    label: 'Santiago · Huancaro',
+    city: 'Santiago, Cusco',
+    bookingCity: 'Cuzco',
+    regionLabel: 'Santiago / Huancaro · Cusco',
+    lat: -13.5248,
+    lng: -71.9862,
+    defaultRadiusKm: 10,
+    aliases: ['santiago', 'huancaro', 'almudena'],
+  },
+  {
+    id: 'cusco-san-sebastian',
+    label: 'San Sebastián · Larapa',
+    city: 'San Sebastián, Cusco',
+    bookingCity: 'Cuzco',
+    regionLabel: 'Cusco Este',
+    lat: -13.5298,
+    lng: -71.9362,
+    defaultRadiusKm: 10,
+    aliases: ['san sebastian', 'larapa', 'aeropuerto'],
+  },
+  {
+    id: 'cusco-san-jeronimo',
+    label: 'San Jerónimo · Valle Sur',
+    city: 'San Jerónimo, Cusco',
+    bookingCity: 'Cuzco',
+    regionLabel: 'Sur Cusco · Saylla',
+    lat: -13.5438,
+    lng: -71.8842,
+    defaultRadiusKm: 15,
+    aliases: ['san jeronimo', 'angostura', 'saylla', 'valle sur'],
+  },
+  {
+    id: 'urubamba',
+    label: 'Urubamba · Valle Sagrado',
+    city: 'Urubamba',
+    bookingCity: 'Urubamba',
+    regionLabel: 'Valle Sagrado · Cusco',
+    lat: -13.3046,
+    lng: -72.1167,
+    defaultRadiusKm: 25,
+    aliases: ['urubamba', 'valle sagrado', 'pisac', 'calca', 'chinchero'],
+  },
+  {
+    id: 'ollantaytambo',
+    label: 'Ollantaytambo · Estación',
+    city: 'Ollantaytambo',
+    bookingCity: 'Urubamba',
+    regionLabel: 'Valle Sagrado Norte',
+    lat: -13.2584,
+    lng: -72.2633,
+    defaultRadiusKm: 25,
+    aliases: ['ollantaytambo', 'ollantay'],
+  },
+  {
+    id: 'aguas-calientes',
+    label: 'Machu Picchu Pueblo',
+    city: 'Aguas Calientes',
+    bookingCity: 'Aguas Calientes',
+    regionLabel: 'Machu Picchu · Cusco',
+    lat: -13.1547,
+    lng: -72.5254,
+    defaultRadiusKm: 25,
+    aliases: ['machu picchu', 'machupicchu', 'aguas calientes'],
+  },
+  {
+    id: 'puno',
+    label: 'Puno · Lago Titicaca',
+    city: 'Puno',
+    bookingCity: 'Puno',
+    regionLabel: 'Altiplano · Perú',
+    lat: -15.8402,
+    lng: -70.0219,
+    defaultRadiusKm: 25,
+    aliases: ['puno', 'titicaca', 'juliaca'],
+  },
+  {
+    id: 'arequipa',
+    label: 'Arequipa · Centro Histórico',
+    city: 'Arequipa',
+    bookingCity: 'Arequipa',
+    regionLabel: 'Ciudad Blanca · Perú',
+    lat: -16.3989,
+    lng: -71.535,
+    defaultRadiusKm: 25,
+    aliases: ['arequipa', 'yanahuara', 'cayma'],
+  },
+  {
+    id: 'lima',
+    label: 'Lima · Miraflores / Centro',
+    city: 'Lima',
+    bookingCity: 'Lima',
+    regionLabel: 'Lima Metropolitana · Perú',
+    lat: -12.1191,
+    lng: -77.0305,
+    defaultRadiusKm: 25,
+    aliases: ['lima', 'miraflores', 'barranco', 'san isidro', 'callao'],
+  },
+];
+
+export function findClosestSearchZone(lat: number, lng: number): SearchZonePreset {
+  let best = PERU_SEARCH_ZONES[0];
+  let bestDist = Infinity;
+  for (const zone of PERU_SEARCH_ZONES) {
+    const d = haversineKm(lat, lng, zone.lat, zone.lng);
+    if (d < bestDist) {
+      bestDist = d;
+      best = zone;
+    }
+  }
+  return best;
+}
+
+export function resolveSearchZoneQuery(rawText: string): SearchZonePreset | null {
+  const norm = normalizeText(rawText);
+  if (!norm) return null;
+  for (const zone of PERU_SEARCH_ZONES) {
+    if (
+      normalizeText(zone.label).includes(norm) ||
+      normalizeText(zone.city).includes(norm) ||
+      zone.aliases.some((alias) => norm.includes(alias) || alias.includes(norm))
+    ) {
+      return zone;
+    }
+  }
+  const landmarkHit = CUSCO_LANDMARKS.find(
+    (lm) =>
+      normalizeText(lm.label).includes(norm) ||
+      lm.aliases.some((alias) => norm.includes(alias))
+  );
+  if (landmarkHit) {
+    return {
+      id: `lm-${normalizeText(landmarkHit.label).replace(/\s+/g, '-')}`,
+      label: landmarkHit.label,
+      city: landmarkHit.label,
+      bookingCity: landmarkHit.label.toLowerCase().includes('urubamba')
+        ? 'Urubamba'
+        : 'Cuzco',
+      regionLabel: 'Zona buscada · Cusco',
+      lat: landmarkHit.lat,
+      lng: landmarkHit.lng,
+      defaultRadiusKm: 10,
+      aliases: landmarkHit.aliases,
+    };
+  }
+  return null;
+}
+
 function roundHalfSoles(val: number): number {
   return Number((Math.round(val * 2) / 2).toFixed(2));
 }

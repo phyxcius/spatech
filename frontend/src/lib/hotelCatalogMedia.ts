@@ -29,12 +29,37 @@ export function resolveHotelRoomPhotos(room: RoomItem, businessZone?: string): R
     : 'Vista al Centro Histórico de Cusco';
 
   switch (room.roomType) {
+    case 'Simple':
+      return [
+        { url: cuscoRoomStandardImg, caption: 'Habitación Simple Individual · 1 cama confortable' },
+        { url: cuscoRoomBathroomImg, caption: 'Baño privado con agua caliente 24h y calefacción' },
+        { url: cuscoHotelLobbyImg, caption: 'Recepción y patio colonial' },
+      ];
     case 'Doble':
       return [
         { url: cuscoRoomDoubleImg, caption: 'Dormitorio Doble · 2 camas confort andino' },
         { url: cuscoRoomBathroomImg, caption: 'Baño privado con ducha tipo lluvia y mármol' },
         { url: viewPhoto, caption: viewCaption },
         { url: cuscoHotelLobbyImg, caption: 'Áreas comunes y patio colonial' },
+      ];
+    case 'Triple':
+      return [
+        { url: cuscoRoomDoubleImg, caption: 'Habitación Triple · 3 camas individuales o 1 doble + 1 simple' },
+        { url: cuscoRoomBathroomImg, caption: 'Baño privado amplio con agua caliente 24h' },
+        { url: viewPhoto, caption: viewCaption },
+      ];
+    case 'Cuádruple':
+      return [
+        { url: cuscoRoomDoubleImg, caption: 'Habitación Cuádruple Familiar · 2 camas dobles o 4 camas' },
+        { url: cuscoRoomBathroomImg, caption: 'Baño privado espacioso con amenidades familiares' },
+        { url: viewPhoto, caption: viewCaption },
+        { url: cuscoHotelLobbyImg, caption: 'Patio colonial y desayuno buffet' },
+      ];
+    case 'Múltiple':
+      return [
+        { url: cuscoRoomDoubleImg, caption: 'Habitación Múltiple / Compartida · Literas y lockers privados' },
+        { url: cuscoRoomBathroomImg, caption: 'Duchas con agua caliente 24h y áreas comunes' },
+        { url: cuscoHotelLobbyImg, caption: 'Lounge compartido, cocina y terraza social' },
       ];
     case 'Matrimonial':
       return [

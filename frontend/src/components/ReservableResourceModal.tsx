@@ -739,8 +739,8 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
             </div>
           </div>
 
-          {/* Filtros de Tipo de Habitación (Doble, Matrimonial, Suite, Estándar) */}
-          <div className="flex flex-wrap items-center gap-1.5 pt-1">
+          {/* Filtros de Tipo de Habitación (Simple, Estándar, Doble, Matrimonial, Triple, Cuádruple, Múltiple, Suite) */}
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 pt-1">
             {(Object.keys(ROOM_TYPE_FILTER_LABELS) as RoomTypeFilter[]).map((key) => {
               const active = roomFilter === key;
               return (
@@ -757,7 +757,7 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
                       setPhotoIndex(0);
                     }
                   }}
-                  className={`min-h-[36px] px-3 rounded-xl border text-[11px] font-extrabold transition-all sf-arcade-btn ${
+                  className={`min-h-[36px] px-3 rounded-xl border text-[11px] font-extrabold transition-all whitespace-nowrap shrink-0 sf-arcade-btn ${
                     active
                       ? 'bg-[#003580] border-[#003580] text-white dark:bg-[#A6904B] dark:border-[#C8AE5E]'
                       : 'bg-white dark:bg-[#1B271D] border-[#D5CBB8] dark:border-white/15 text-[#041E42] dark:text-[#F5F2E9]'

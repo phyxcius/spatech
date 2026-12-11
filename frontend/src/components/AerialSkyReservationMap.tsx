@@ -48,9 +48,11 @@ import {
   AERIAL_TYPE_FILTER_LABELS,
   filterAndSortReservableUnits,
   findNearbyAvailableAlternatives,
+  LODGING_CATEGORY_OPTIONS,
   ROOM_TYPE_FILTER_LABELS,
   type AerialTypeFilter,
   type FilteredReservableRow,
+  type LodgingCategoryFilter,
   type RoomTypeFilter,
 } from '../lib/reservableUnits.ts';
 import type {
@@ -75,6 +77,8 @@ export interface AerialSkyReservationMapProps {
   onChangeTypeFilter: (next: AerialTypeFilter) => void;
   roomFilter?: RoomTypeFilter;
   onChangeRoomFilter?: (next: RoomTypeFilter) => void;
+  lodgingFilter?: LodgingCategoryFilter;
+  onChangeLodgingFilter?: (next: LodgingCategoryFilter) => void;
   radiusKm: number;
   onChangeRadiusKm: (km: number) => void;
   dateFilter: ReservableDateKey;
@@ -756,6 +760,8 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
   onChangeTypeFilter,
   roomFilter = 'all',
   onChangeRoomFilter,
+  lodgingFilter,
+  onChangeLodgingFilter,
   radiusKm,
   onChangeRadiusKm,
   dateFilter,
@@ -780,6 +786,13 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [dockExpanded, setDockExpanded] = useState(false);
   const [zoomSignal, setZoomSignal] = useState(0);
+  const [internalLodgingFilter, setInternalLodgingFilter] = useState<LodgingCategoryFilter>('all');
+
+  const activeLodgingFilter = lodgingFilter ?? internalLodgingFilter;
+  const handleChangeLodgingFilter = (next: LodgingCategoryFilter) => {
+    setInternalLodgingFilter(next);
+    onChangeLodgingFilter?.(next);
+  };
 
   const effectiveCenterLat = focusCenter?.lat ?? userLat;
   const effectiveCenterLng = focusCenter?.lng ?? userLng;
@@ -825,8 +838,9 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
         dateFilter,
         shiftFilter,
         roomFilter,
+        lodgingFilter: activeLodgingFilter,
       }),
-    [units, userLat, userLng, radiusKm, typeFilter, dateFilter, shiftFilter, roomFilter]
+    [units, userLat, userLng, radiusKm, typeFilter, dateFilter, shiftFilter, roomFilter, activeLodgingFilter]
   );
 
   const selectedRow = useMemo(
@@ -1124,7 +1138,11 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
       {!MAPS_API_KEY && (
         <div
           className={`fixed sm:absolute ${
-            fullMode ? 'bottom-[204px] left-3' : 'bottom-3 left-3'
+            fullMode
+              ? typeFilter === 'hotel' || roomFilter !== 'all'
+                ? 'bottom-[244px] left-3'
+                : 'bottom-[204px] left-3'
+              : 'bottom-3 left-3'
           } z-[425] flex flex-col bg-white/95 dark:bg-[#141E16]/95 rounded-xl border border-[#E2D9C6] dark:border-[#C8AE5E]/35 shadow-lg overflow-hidden`}
         >
           <button
@@ -1223,6 +1241,35 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
               </div>
             </div>
 
+            {/* Tipo de Alojamiento (Estrellas, Boutique, Hostel, Airbnb, Casas de campo) */}
+            {(typeFilter === 'hotel' || typeFilter === 'all') && (
+              <div className="space-y-1.5">
+                <span className="text-[10px] uppercase tracking-wider font-bold text-[#C8AE5E]">
+                  Categoría de Alojamiento
+                </span>
+                <div className="flex flex-wrap gap-1.5">
+                  {LODGING_CATEGORY_OPTIONS.map((opt) => (
+                    <button
+                      key={`drawer-lg-${opt.key}`}
+                      type="button"
+                      onClick={() => {
+                        playArcadeMenuConfirm();
+                        handleChangeLodgingFilter(opt.key);
+                        if (opt.key !== 'all') onChangeTypeFilter('hotel');
+                      }}
+                      className={`min-h-[34px] px-2.5 rounded-xl border text-[11px] font-bold whitespace-nowrap ${
+                        activeLodgingFilter === opt.key
+                          ? 'bg-[#16A34A] border-[#4ADE80] text-white'
+                          : 'bg-white/8 border-white/15 text-white/90'
+                      }`}
+                    >
+                      {opt.shortLabel}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
             {/* Tipo de Habitación cuando hay hoteles */}
             {(typeFilter === 'hotel' || typeFilter === 'all') && onChangeRoomFilter && (
               <div className="space-y-1.5">
@@ -1239,7 +1286,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                         onChangeRoomFilter(rk);
                         if (rk !== 'all') onChangeTypeFilter('hotel');
                       }}
-                      className={`min-h-[36px] px-3 rounded-xl border text-xs font-bold ${
+                      className={`min-h-[34px] px-2.5 rounded-xl border text-[11px] font-bold whitespace-nowrap ${
                         roomFilter === rk
                           ? 'bg-[#F6C700] border-[#F6C700] text-[#041E42]'
                           : 'bg-white/8 border-white/15 text-white/90'
@@ -1378,7 +1425,13 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
       {/* AVISO FLOTANTE PIN ROJO (SIN CUPO) + ALTERNATIVAS VERDES            */}
       {/* ================================================================== */}
       {selectedRow && !selectedRow.effectiveAvailable && (
-        <div className="absolute bottom-[196px] sm:bottom-[210px] left-2.5 right-2.5 sm:left-auto sm:right-3 sm:max-w-sm z-[445] rounded-2xl bg-white/98 dark:bg-[#141E16]/98 border-2 border-[#E11D48] p-3.5 shadow-[0_6px_0_rgba(159,18,57,0.45),0_20px_36px_rgba(4,30,66,0.45)] space-y-2.5">
+        <div
+          className={`fixed sm:absolute ${
+            typeFilter === 'hotel' || roomFilter !== 'all'
+              ? 'bottom-[242px] sm:bottom-[250px]'
+              : 'bottom-[196px] sm:bottom-[210px]'
+          } left-2.5 right-2.5 sm:left-auto sm:right-3 sm:max-w-sm z-[445] rounded-2xl bg-white/98 dark:bg-[#141E16]/98 border-2 border-[#E11D48] p-3.5 shadow-[0_6px_0_rgba(159,18,57,0.45),0_20px_36px_rgba(4,30,66,0.45)] space-y-2.5`}
+        >
           <div className="flex items-start justify-between gap-2">
             <div className="min-w-0">
               <div className="flex items-center gap-1.5 text-[#E11D48] dark:text-[#FB7185] text-[11px] font-extrabold uppercase tracking-wider">
@@ -1451,7 +1504,11 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
           transition={{ type: 'spring', stiffness: 300, damping: 28, delay: 0.08 }}
           className="fixed bottom-0 inset-x-0 z-[450] rounded-t-3xl bg-white/98 dark:bg-[#0E150F]/98 border-t-2 border-[#16A34A]/80 shadow-[0_-18px_45px_-12px_rgba(4,30,66,0.55)] flex flex-col"
           style={{
-            maxHeight: dockExpanded ? '56dvh' : '192px',
+            maxHeight: dockExpanded
+              ? '58dvh'
+              : typeFilter === 'hotel' || roomFilter !== 'all'
+              ? '234px'
+              : '192px',
           }}
         >
           {/* Barra Superior del Dock (Tocar para expandir / contraer) */}
@@ -1461,7 +1518,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
               playArcadeMenuWhoosh();
               setDockExpanded((v) => !v);
             }}
-            className="w-full px-4 pt-2.5 pb-2 flex items-center justify-between gap-2 text-left border-b border-[#E2D9C6] dark:border-[#C8AE5E]/20 shrink-0"
+            className="w-full px-4 pt-2.5 pb-1.5 flex items-center justify-between gap-2 text-left border-b border-[#E2D9C6] dark:border-[#C8AE5E]/20 shrink-0"
           >
             <div className="flex items-center gap-2 min-w-0">
               <span className="w-2.5 h-2.5 rounded-full bg-[#16A34A] ring-2 ring-[#4ADE80]/45 shrink-0" />
@@ -1470,12 +1527,12 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                   {roomFilter !== 'all'
                     ? `Habitaciones ${roomFilter} disponibles (${comparativeGreenItems.length}) · ${radiusKm} km`
                     : typeFilter === 'hotel'
-                    ? `Hoteles & Habitaciones disponibles (${comparativeGreenItems.length}) · ${radiusKm} km`
+                    ? `Alojamientos y Habitaciones (${comparativeGreenItems.length}) · ${radiusKm} km`
                     : `Comparativa de precios disponibles (${comparativeGreenItems.length}) · ${radiusKm} km`}
                 </p>
                 <p className="text-[10px] text-[#4F5B69] dark:text-[#C8CFC4] truncate">
                   {typeFilter === 'hotel' || roomFilter !== 'all'
-                    ? 'Estilo Booking · Toca una habitación para ver galería de fotos y servicios'
+                    ? 'Filtra por tipo de alojamiento y habitación · Toca una tarjeta para ver fotos'
                     : 'Pines verdes ordenados por cercanía · Toca para abrir croquis y reservar'}
                 </p>
               </div>
@@ -1495,7 +1552,30 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
             </span>
           </button>
 
-          {/* Chips rápidos de habitación cuando es búsqueda de hotel */}
+          {/* Fila 1: Categorías de alojamiento (Estrellas, Boutique, Hospedaje, Hostel, Airbnb, Casas de campo) */}
+          {(typeFilter === 'hotel' || roomFilter !== 'all') && (
+            <div className="px-3.5 py-1.5 flex items-center gap-1.5 overflow-x-auto border-b border-[#EFE9DA] dark:border-white/10 shrink-0">
+              {LODGING_CATEGORY_OPTIONS.map((opt) => (
+                <button
+                  key={`dock-lg-${opt.key}`}
+                  type="button"
+                  onClick={() => {
+                    playArcadeMenuConfirm();
+                    handleChangeLodgingFilter(opt.key);
+                  }}
+                  className={`min-h-[32px] px-2.5 rounded-lg text-[11px] font-extrabold whitespace-nowrap shrink-0 border ${
+                    activeLodgingFilter === opt.key
+                      ? 'bg-[#16A34A] border-[#16A34A] text-white'
+                      : 'bg-[#F4FAF6] dark:bg-[#162219] border-[#CBE3D1] dark:border-white/15 text-[#041E42] dark:text-[#D5EFE0]'
+                  }`}
+                >
+                  {opt.shortLabel}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* Fila 2: Chips rápidos de tipo de habitación (Simple, Estándar, Doble, Matrimonial, Triple, Cuádruple, Múltiple, Suite VIP) */}
           {(typeFilter === 'hotel' || roomFilter !== 'all') && onChangeRoomFilter && (
             <div className="px-3.5 py-1.5 flex items-center gap-1.5 overflow-x-auto border-b border-[#EFE9DA] dark:border-white/10 shrink-0">
               {(Object.keys(ROOM_TYPE_FILTER_LABELS) as RoomTypeFilter[]).map((rk) => (
@@ -1506,7 +1586,7 @@ export const AerialSkyReservationMap: React.FC<AerialSkyReservationMapProps> = (
                     playArcadeMenuConfirm();
                     onChangeRoomFilter(rk);
                   }}
-                  className={`min-h-[30px] px-2.5 rounded-lg text-[11px] font-extrabold whitespace-nowrap shrink-0 border ${
+                  className={`min-h-[32px] px-2.5 rounded-lg text-[11px] font-extrabold whitespace-nowrap shrink-0 border ${
                     roomFilter === rk
                       ? 'bg-[#003580] border-[#003580] text-white dark:bg-[#F6C700] dark:border-[#F6C700] dark:text-[#041E42]'
                       : 'bg-[#FAF7F0] dark:bg-[#1B271D] border-[#D5CBB8] dark:border-white/15 text-[#041E42] dark:text-[#F5F2E9]'

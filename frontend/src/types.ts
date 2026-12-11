@@ -260,6 +260,7 @@ export interface ServicioCatalogo {
   foto_url?: string | null;
   unidad_medida?: string;
   atributos?: Record<string, string> | null;
+  atributos_json?: string | null;
   disponible?: number;
   negocio_nombre?: string;
   zona?: string;
@@ -619,12 +620,36 @@ export interface RoomPhotoItem {
   caption: string;
 }
 
+export type HotelRoomType =
+  | 'Simple'
+  | 'Estándar'
+  | 'Doble'
+  | 'Matrimonial'
+  | 'Triple'
+  | 'Cuádruple'
+  | 'Múltiple'
+  | 'Suite';
+
+export type LodgingCategory =
+  | 'hotel_1'
+  | 'hotel_2'
+  | 'hotel_3'
+  | 'hotel_4'
+  | 'hotel_5'
+  | 'boutique'
+  | 'hospedaje'
+  | 'hostel'
+  | 'hostel_multiple'
+  | 'airbnb'
+  | 'casa_campo'
+  | 'casa_campo_piscina';
+
 export interface RoomItem {
   id: string;
   label: string;
   status: ReservableItemStatus;
   price: number;
-  roomType?: 'Estándar' | 'Doble' | 'Matrimonial' | 'Suite';
+  roomType?: HotelRoomType;
   capacityGuests?: number;
   floorLabel?: string;
   amenities?: string[];
@@ -662,6 +687,9 @@ export interface ReservableUnit {
   model?: string;
   plate?: string;
   zone?: string;
+  lodgingCategory?: LodgingCategory;
+  stars?: number;
+  hasPool?: boolean;
   shift?: Exclude<ReservableShiftKey, 'all'>;
   shiftLabel?: string;
   availableDates?: ReservableDateKey[];

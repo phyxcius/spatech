@@ -7,7 +7,13 @@ import cuscoRoomSuiteImg from '../assets/images/cusco_room_suite_1796613337387.j
 import cuscoTaxiImg from '../assets/images/cusco_taxi_card_1796238085176.jpg';
 import cuscoGastronomyImg from '../assets/images/cusco_gastronomy_card_1796238083468.jpg';
 import cuscoArcoImg from '../assets/images/cusco_arco_welcome.jpg';
-import type { DirectorioNegocio, ReservableUnit, Rubro } from '../types.ts';
+import type {
+  DirectorioNegocio,
+  HotelRoomType,
+  LodgingCategory,
+  ReservableUnit,
+  Rubro,
+} from '../types.ts';
 
 export type BookingPillarTab =
   | 'ALOJAMIENTO'
@@ -89,7 +95,7 @@ export const BOOKING_PILLAR_META: Array<{
 export interface BookingHotelRoomOption {
   id: string;
   name: string;
-  roomType: 'Estándar' | 'Doble' | 'Matrimonial' | 'Suite';
+  roomType: HotelRoomType;
   sizeM2: number;
   guests: number;
   bedLabel: string;
@@ -117,10 +123,12 @@ export interface BookingHotelProperty {
   id: string;
   negocioId: number;
   name: string;
-  city: 'Cuzco' | 'Urubamba' | 'Aguas Calientes' | 'Lima' | 'Arequipa';
+  city: 'Cuzco' | 'Urubamba' | 'Aguas Calientes' | 'Puno' | 'Lima' | 'Arequipa';
   zone: string;
   address: string;
   distanceCenterLabel: string;
+  lodgingCategory: LodgingCategory;
+  hasPool?: boolean;
   stars: number;
   score: number;
   scoreLabel: string;
@@ -169,6 +177,13 @@ export const PERU_DISCOVER_CITIES = [
     photo: BOOKING_IMAGES.machuPicchu,
   },
   {
+    city: 'Puno' as const,
+    properties: 412,
+    avgPricePen: 145,
+    tagline: 'Lago Titicaca, Islas Uros y Taquile',
+    photo: BOOKING_IMAGES.humantay,
+  },
+  {
     city: 'Lima' as const,
     properties: 3240,
     avgPricePen: 195,
@@ -193,6 +208,7 @@ export const BOOKING_HOTELS_CATALOG: BookingHotelProperty[] = [
     zone: 'Centro Histórico · Plaza de Armas',
     address: 'Calle Triunfo 348, Cusco',
     distanceCenterLabel: 'A 250 m del centro de Cuzco',
+    lodgingCategory: 'boutique',
     stars: 4,
     score: 9.1,
     scoreLabel: 'Fantástico',
@@ -315,6 +331,7 @@ export const BOOKING_HOTELS_CATALOG: BookingHotelProperty[] = [
     zone: 'Av. El Sol · Centro Histórico',
     address: 'Av. El Sol 580, Cusco',
     distanceCenterLabel: 'A 600 m del centro de Cuzco',
+    lodgingCategory: 'hotel_3',
     stars: 3,
     score: 8.5,
     scoreLabel: 'Muy bien',
@@ -405,6 +422,8 @@ export const BOOKING_HOTELS_CATALOG: BookingHotelProperty[] = [
     zone: 'Urubamba · Valle Sagrado',
     address: 'Km 68 Carretera Urubamba - Ollantaytambo',
     distanceCenterLabel: 'A 2.1 km del centro de Urubamba',
+    lodgingCategory: 'casa_campo_piscina',
+    hasPool: true,
     stars: 5,
     score: 9.4,
     scoreLabel: 'Fantástico',
@@ -496,6 +515,7 @@ export const BOOKING_HOTELS_CATALOG: BookingHotelProperty[] = [
     zone: 'Aguas Calientes · Junto al río',
     address: 'Av. Pachacútec 114, Aguas Calientes',
     distanceCenterLabel: 'A 350 m de la estación Machu Picchu',
+    lodgingCategory: 'boutique',
     stars: 4,
     score: 9.0,
     scoreLabel: 'Fantástico',
@@ -572,6 +592,305 @@ export const BOOKING_HOTELS_CATALOG: BookingHotelProperty[] = [
         originalPricePen: 340,
         pricePen: 289,
         highlights: ['Balcón al bosque nuboso', 'Cancelación gratis', 'Check-in flexible'],
+        photo: BOOKING_IMAGES.roomMatrimonial,
+      },
+    ],
+  },
+  {
+    id: 'hotel-kokopelli-hostel-multiple',
+    negocioId: 4,
+    name: 'Kokopelli Hostel San Blas · Habitaciones Múltiples',
+    city: 'Cuzco',
+    zone: 'San Blas · Centro Histórico',
+    address: 'Calle Chihuampata 540, San Blas, Cusco',
+    distanceCenterLabel: 'A 450 m del centro de Cuzco',
+    lodgingCategory: 'hostel_multiple',
+    stars: 3,
+    score: 8.9,
+    scoreLabel: 'Fabuloso',
+    reviewCount: 742,
+    discountBadge: 'Camas desde S/ 42 · Hostel Social',
+    lat: -13.5134,
+    lng: -71.9712,
+    photos: [
+      BOOKING_IMAGES.roomDouble,
+      BOOKING_IMAGES.hotelLobby,
+      BOOKING_IMAGES.sanBlas,
+      BOOKING_IMAGES.roomBathroom,
+    ],
+    subScores: {
+      ubicacion: 9.4,
+      limpieza: 8.8,
+      comodidad: 8.7,
+      personal: 9.5,
+      calidadPrecio: 9.6,
+    },
+    amenities: [
+      'Dormitorios múltiples de 4, 6 y 8 camas con cortina y locker',
+      'Habitaciones simples, triples y cuádruples privadas',
+      'Cocina compartida equipada 24h y terraza panorámica',
+      'Desayuno continental desde 05:00 AM',
+    ],
+    description:
+      'Hostel vibrante en el corazón bohemio de San Blas. Elige entre camas en habitaciones múltiples compartidas con máxima privacidad o cuartos privados simples, triples y cuádruples.',
+    nearbyLandmarks: [
+      { name: 'Mirador de San Blas', distance: '140 m', mode: 'A pie' },
+      { name: 'Plaza de Armas del Cusco', distance: '450 m', mode: 'A pie' },
+    ],
+    reviews: [
+      {
+        id: 'rev-koko-1',
+        guestName: 'Tomás Herrera',
+        country: 'Argentina',
+        score: 9.1,
+        stayType: 'Múltiple 6 camas · Mochileros',
+        comment: 'Las literas tienen cortina, enchufe y locker grande. Súper ambiente para conocer viajeros.',
+      },
+    ],
+    rooms: [
+      {
+        id: 'koko-multiple-6',
+        name: 'Habitación Múltiple Mixta 6 Camas · Con Locker',
+        roomType: 'Múltiple',
+        sizeM2: 40,
+        guests: 6,
+        bedLabel: '6 literas con cortina, luz y locker individual',
+        breakfastIncluded: true,
+        freeCancellation: true,
+        noPrepayment: true,
+        noCardNeeded: true,
+        unitsLeft: 8,
+        originalPricePen: 55,
+        pricePen: 42,
+        highlights: ['Desayuno incluido', 'Locker individual', 'Cocina 24h'],
+        photo: BOOKING_IMAGES.roomDouble,
+      },
+      {
+        id: 'koko-simple',
+        name: 'Habitación Simple Privada · Baño Privado',
+        roomType: 'Simple',
+        sizeM2: 16,
+        guests: 1,
+        bedLabel: '1 cama individual de 1.5 plazas',
+        breakfastIncluded: true,
+        freeCancellation: true,
+        noPrepayment: true,
+        noCardNeeded: true,
+        unitsLeft: 3,
+        originalPricePen: 110,
+        pricePen: 88,
+        highlights: ['Privacidad total', 'Desayuno incluido', 'Sin pago por adelantado'],
+        photo: BOOKING_IMAGES.roomStandard,
+      },
+      {
+        id: 'koko-triple',
+        name: 'Habitación Triple Amigos · 3 Camas',
+        roomType: 'Triple',
+        sizeM2: 32,
+        guests: 3,
+        bedLabel: '3 camas individuales amplias',
+        breakfastIncluded: true,
+        freeCancellation: true,
+        noPrepayment: true,
+        noCardNeeded: true,
+        unitsLeft: 2,
+        originalPricePen: 195,
+        pricePen: 158,
+        highlights: ['Ideal amigos', 'Baño privado', 'Cancelación gratis'],
+        photo: BOOKING_IMAGES.roomDouble,
+      },
+      {
+        id: 'koko-cuadruple',
+        name: 'Habitación Cuádruple Privada · 4 Camas',
+        roomType: 'Cuádruple',
+        sizeM2: 38,
+        guests: 4,
+        bedLabel: '2 literas dobles privadas con baño',
+        breakfastIncluded: true,
+        freeCancellation: true,
+        noPrepayment: true,
+        noCardNeeded: true,
+        unitsLeft: 2,
+        originalPricePen: 240,
+        pricePen: 192,
+        highlights: ['Grupo de 4 personas', 'Desayuno buffet', 'Wi-Fi Fibra'],
+        photo: BOOKING_IMAGES.roomDouble,
+      },
+    ],
+  },
+  {
+    id: 'hotel-casa-campo-piscina-cusco',
+    negocioId: 4,
+    name: 'Quinta Sol & Piscina Temperada · Casa de Campo',
+    city: 'Cuzco',
+    zone: 'Valle Sur · Larapa / Saylla',
+    address: 'Av. Los Sauces Mz. B-4, Larapa / Valle Sur, Cusco',
+    distanceCenterLabel: 'A 7.2 km del centro de Cuzco',
+    lodgingCategory: 'casa_campo_piscina',
+    hasPool: true,
+    stars: 5,
+    score: 9.5,
+    scoreLabel: 'Excepcional',
+    reviewCount: 164,
+    discountBadge: 'Piscina Temperada & Áreas Verdes',
+    geniusBadge: 'Casa de Campo',
+    lat: -13.5396,
+    lng: -71.9022,
+    photos: [
+      BOOKING_IMAGES.valleSagrado,
+      BOOKING_IMAGES.roomSuite,
+      BOOKING_IMAGES.roomDouble,
+      BOOKING_IMAGES.roomBathroom,
+    ],
+    subScores: {
+      ubicacion: 9.0,
+      limpieza: 9.7,
+      comodidad: 9.8,
+      personal: 9.6,
+      calidadPrecio: 9.3,
+    },
+    amenities: [
+      'Piscina temperada al aire libre todo el año',
+      'Jardines privados, zona de parrilla y fogata nocturna',
+      'Estacionamiento privado gratuito dentro de la quinta',
+      'Habitaciones triples, cuádruples y suites familiares',
+    ],
+    description:
+      'Exclusiva casa de campo con piscina temperada solar a minutos de Cusco. Ideal para familias, retiros o escapadas de fin de semana rodeados de naturaleza andina.',
+    nearbyLandmarks: [
+      { name: 'Parque Arqueológico Tipón', distance: '12 min', mode: 'En coche' },
+      { name: 'Plaza de Armas del Cusco', distance: '18 min', mode: 'En coche' },
+    ],
+    reviews: [
+      {
+        id: 'rev-quinta-1',
+        guestName: 'Valeria Quispe',
+        country: 'Perú',
+        score: 9.7,
+        stayType: 'Familia · Cuádruple',
+        comment: 'La piscina temperada estuvo deliciosa incluso de noche y los niños disfrutaron muchísimo del jardín.',
+      },
+    ],
+    rooms: [
+      {
+        id: 'quinta-triple',
+        name: 'Habitación Triple Jardín & Piscina',
+        roomType: 'Triple',
+        sizeM2: 36,
+        guests: 3,
+        bedLabel: '1 cama Queen + 1 cama individual',
+        breakfastIncluded: true,
+        freeCancellation: true,
+        noPrepayment: true,
+        noCardNeeded: true,
+        unitsLeft: 3,
+        originalPricePen: 320,
+        pricePen: 265,
+        highlights: ['Acceso libre a piscina', 'Desayuno campestre', 'Estacionamiento gratis'],
+        photo: BOOKING_IMAGES.roomDouble,
+      },
+      {
+        id: 'quinta-cuadruple',
+        name: 'Bungalow Cuádruple Familiar Frente a Piscina',
+        roomType: 'Cuádruple',
+        sizeM2: 50,
+        guests: 4,
+        bedLabel: '2 camas Queen + terraza privada',
+        breakfastIncluded: true,
+        freeCancellation: true,
+        noPrepayment: true,
+        noCardNeeded: false,
+        unitsLeft: 2,
+        originalPricePen: 430,
+        pricePen: 355,
+        highlights: ['Salida directa a piscina', 'Zona parrilla privada', 'Cancelación gratis'],
+        photo: BOOKING_IMAGES.roomSuite,
+      },
+    ],
+  },
+  {
+    id: 'hotel-airbnb-hospedaje-1star',
+    negocioId: 4,
+    name: 'Airbnb Lofts & Hospedaje Colonial San Blas',
+    city: 'Cuzco',
+    zone: 'San Blas · Centro Histórico',
+    address: 'Carmen Bajo 218, San Blas, Cusco',
+    distanceCenterLabel: 'A 390 m del centro de Cuzco',
+    lodgingCategory: 'airbnb',
+    stars: 4,
+    score: 9.1,
+    scoreLabel: 'Fantástico',
+    reviewCount: 231,
+    discountBadge: 'Loft Completo + Simple & Triple',
+    lat: -13.5142,
+    lng: -71.9728,
+    photos: [
+      BOOKING_IMAGES.sanBlas,
+      BOOKING_IMAGES.roomMatrimonial,
+      BOOKING_IMAGES.roomStandard,
+      BOOKING_IMAGES.roomBathroom,
+    ],
+    subScores: {
+      ubicacion: 9.6,
+      limpieza: 9.2,
+      comodidad: 9.0,
+      personal: 9.1,
+      calidadPrecio: 9.3,
+    },
+    amenities: [
+      'Check-in autónomo 24h con código inteligente',
+      'Kitchenette equipada, microondas y cafetera andina',
+      'Wi-Fi Fibra Óptica 300 Mbps ideal trabajo remoto',
+    ],
+    description:
+      'Departamentos tipo Airbnb y habitaciones privadas con cocina equipada y vista panorámica a los tejados de San Blas.',
+    nearbyLandmarks: [
+      { name: 'Piedra de los 12 Ángulos', distance: '280 m', mode: 'A pie' },
+      { name: 'Plaza de Armas Cusco', distance: '390 m', mode: 'A pie' },
+    ],
+    reviews: [
+      {
+        id: 'rev-airbnb-1',
+        guestName: 'Sebastián Paredes',
+        country: 'México',
+        score: 9.3,
+        stayType: 'Estancia larga · Airbnb',
+        comment: 'Llegamos tarde y entramos directo con el código. Muy limpio y equipado.',
+      },
+    ],
+    rooms: [
+      {
+        id: 'airbnb-simple',
+        name: 'Mini Loft Simple Privado · Escritorio + Kitchenette',
+        roomType: 'Simple',
+        sizeM2: 22,
+        guests: 1,
+        bedLabel: '1 cama individual plaza y media',
+        breakfastIncluded: false,
+        freeCancellation: true,
+        noPrepayment: true,
+        noCardNeeded: true,
+        unitsLeft: 3,
+        originalPricePen: 165,
+        pricePen: 135,
+        highlights: ['Self check-in 24h', 'Kitchenette equipada', 'Wi-Fi 300 Mbps'],
+        photo: BOOKING_IMAGES.roomStandard,
+      },
+      {
+        id: 'airbnb-matrimonial',
+        name: 'Loft Airbnb Panorámico · Matrimonial + Sala',
+        roomType: 'Matrimonial',
+        sizeM2: 40,
+        guests: 2,
+        bedLabel: '1 cama King + sofá cama',
+        breakfastIncluded: false,
+        freeCancellation: true,
+        noPrepayment: true,
+        noCardNeeded: true,
+        unitsLeft: 2,
+        originalPricePen: 245,
+        pricePen: 198,
+        highlights: ['Departamento completo', 'Balcón privado', 'Cancelación gratis'],
         photo: BOOKING_IMAGES.roomMatrimonial,
       },
     ],
@@ -1846,86 +2165,99 @@ export function mergeHotelsWithAerialUnits(
   const existingNames = new Set(baseHotels.map((h) => h.name.toLowerCase()));
   const extraHotels: BookingHotelProperty[] = aerialUnits
     .filter((u) => u.type === 'hotel' && !existingNames.has(u.name.toLowerCase()))
-    .map((u) => ({
-      id: `aerial-${u.id}`,
-      negocioId: Number(u.businessId) || 4,
-      name: u.name,
-      city: (u.zone || '').toLowerCase().includes('urubamba')
+    .map((u) => {
+      const z = (u.zone || '').toLowerCase();
+      const city: BookingHotelProperty['city'] = z.includes('urubamba')
         ? 'Urubamba'
-        : (u.zone || '').toLowerCase().includes('aguas')
+        : z.includes('aguas') || z.includes('machu picchu')
         ? 'Aguas Calientes'
-        : 'Cuzco',
-      zone: u.zone || 'Cusco Centro',
-      address: u.zone || 'Centro Histórico, Cusco',
-      distanceCenterLabel: 'A 0.6 km de tu ubicación Sky View',
-      stars: 4,
-      score: Number(((u.rating || 4.7) * 1.9).toFixed(1)),
-      scoreLabel: (u.rating || 4.7) >= 4.7 ? 'Fantástico' : 'Muy bien',
-      reviewCount: 185,
-      lat: u.lat,
-      lng: u.lng,
-      photos: [
-        BOOKING_IMAGES.hotelLobby,
-        BOOKING_IMAGES.roomDouble,
-        BOOKING_IMAGES.roomMatrimonial,
-        BOOKING_IMAGES.roomBathroom,
-      ],
-      subScores: {
-        ubicacion: 9.2,
-        limpieza: 9.0,
-        comodidad: 8.9,
-        personal: 9.1,
-        calidadPrecio: 8.8,
-      },
-      amenities: [
-        'Wi-Fi gratis',
-        'Desayuno andino incluido',
-        'Calefacción & Agua caliente 24h',
-        'Sincronizado con Mapa Aéreo Sky View',
-      ],
-      description:
-        u.subtitleBadge
-          ? `${u.subtitleBadge} · Alojamiento conectado en tiempo real con La Chuspa y disponible en el Mapa Aéreo Sky View.`
-          : 'Alojamiento conectado en tiempo real con La Chuspa y disponible en el Mapa Aéreo Sky View.',
-      nearbyLandmarks: [
-        { name: 'Plaza de Armas Cusco', distance: '450 m', mode: 'A pie' },
-        { name: 'Aeropuerto Velasco Astete', distance: '15 min', mode: 'En coche' },
-      ],
-      reviews: [
-        {
-          id: `rev-${u.id}`,
-          guestName: 'Viajero Verificado',
-          country: 'Perú',
-          score: 9.0,
-          stayType: 'Reserva verificada',
-          comment: 'Excelente atención y confirmación instantánea con PIN de La Chuspa.',
+        : z.includes('lima') || z.includes('miraflores')
+        ? 'Lima'
+        : z.includes('arequipa')
+        ? 'Arequipa'
+        : z.includes('puno') || z.includes('titicaca')
+        ? 'Puno'
+        : 'Cuzco';
+      return {
+        id: `aerial-${u.id}`,
+        negocioId: Number(u.businessId) || 4,
+        name: u.name,
+        city,
+        zone: u.zone || 'Cusco Centro',
+        address: u.zone || 'Centro Histórico, Cusco',
+        distanceCenterLabel: 'A 0.6 km de tu ubicación Sky View',
+        lodgingCategory: u.lodgingCategory || 'hotel_3',
+        hasPool: Boolean(u.hasPool),
+        stars: u.stars || 4,
+        score: Number(((u.rating || 4.7) * 1.9).toFixed(1)),
+        scoreLabel: (u.rating || 4.7) >= 4.7 ? 'Fantástico' : 'Muy bien',
+        reviewCount: 185,
+        lat: u.lat,
+        lng: u.lng,
+        photos: [
+          BOOKING_IMAGES.hotelLobby,
+          BOOKING_IMAGES.roomDouble,
+          BOOKING_IMAGES.roomMatrimonial,
+          BOOKING_IMAGES.roomBathroom,
+        ],
+        subScores: {
+          ubicacion: 9.2,
+          limpieza: 9.0,
+          comodidad: 8.9,
+          personal: 9.1,
+          calidadPrecio: 8.8,
         },
-      ],
-      rooms: (u.rooms || []).map((r) => ({
-        id: r.id,
-        name: r.label,
-        roomType: r.roomType || 'Doble',
-        sizeM2: r.sizeM2 || 28,
-        guests: r.capacityGuests || 2,
-        bedLabel: r.bedSummary || 'Cama confort andino',
-        breakfastIncluded: r.breakfastIncluded ?? true,
-        freeCancellation: r.freeCancellation ?? true,
-        noPrepayment: true,
-        noCardNeeded: true,
-        unitsLeft: r.status === 'available' ? 2 : 0,
-        originalPricePen: Math.round(r.price * 1.15),
-        pricePen: Math.round(r.price),
-        highlights: (r.amenities || []).slice(0, 3),
-        photo:
-          r.roomType === 'Suite'
-            ? BOOKING_IMAGES.roomSuite
-            : r.roomType === 'Matrimonial'
-            ? BOOKING_IMAGES.roomMatrimonial
-            : r.roomType === 'Doble'
-            ? BOOKING_IMAGES.roomDouble
-            : BOOKING_IMAGES.roomStandard,
-      })),
-      linkedUnitId: u.id,
-    }));
+        amenities: [
+          'Wi-Fi gratis',
+          'Desayuno andino incluido',
+          ...(u.hasPool ? ['Piscina temperada incluida'] : []),
+          'Calefacción & Agua caliente 24h',
+          'Sincronizado con Mapa Aéreo Sky View',
+        ],
+        description:
+          u.subtitleBadge
+            ? `${u.subtitleBadge} · Alojamiento conectado en tiempo real con La Chuspa y disponible en el Mapa Aéreo Sky View.`
+            : 'Alojamiento conectado en tiempo real con La Chuspa y disponible en el Mapa Aéreo Sky View.',
+        nearbyLandmarks: [
+          { name: 'Plaza de Armas', distance: '450 m', mode: 'A pie' },
+          { name: 'Aeropuerto / Terminal', distance: '15 min', mode: 'En coche' },
+        ],
+        reviews: [
+          {
+            id: `rev-${u.id}`,
+            guestName: 'Viajero Verificado',
+            country: 'Perú',
+            score: 9.0,
+            stayType: 'Reserva verificada',
+            comment: 'Excelente atención y confirmación instantánea con PIN de La Chuspa.',
+          },
+        ],
+        rooms: (u.rooms || []).map((r) => ({
+          id: r.id,
+          name: r.label,
+          roomType: r.roomType || 'Doble',
+          sizeM2: r.sizeM2 || 28,
+          guests: r.capacityGuests || 2,
+          bedLabel: r.bedSummary || 'Cama confort andino',
+          breakfastIncluded: r.breakfastIncluded ?? true,
+          freeCancellation: r.freeCancellation ?? true,
+          noPrepayment: true,
+          noCardNeeded: true,
+          unitsLeft: r.status === 'available' ? 2 : 0,
+          originalPricePen: Math.round(r.price * 1.15),
+          pricePen: Math.round(r.price),
+          highlights: (r.amenities || []).slice(0, 3),
+          photo:
+            r.roomType === 'Suite'
+              ? BOOKING_IMAGES.roomSuite
+              : r.roomType === 'Matrimonial'
+              ? BOOKING_IMAGES.roomMatrimonial
+              : r.roomType === 'Doble' || r.roomType === 'Triple' || r.roomType === 'Cuádruple' || r.roomType === 'Múltiple'
+              ? BOOKING_IMAGES.roomDouble
+              : BOOKING_IMAGES.roomStandard,
+        })),
+        linkedUnitId: u.id,
+      };
+    });
   return [...baseHotels, ...extraHotels];
 }

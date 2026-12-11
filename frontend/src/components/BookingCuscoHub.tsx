@@ -85,7 +85,14 @@ import {
   isValidPeruYapePhone,
   VITE_MP_PUBLIC_KEY,
 } from '../lib/mercadopago.ts';
-import type { AerialTypeFilter, RoomTypeFilter } from '../lib/reservableUnits.ts';
+import {
+  LODGING_CATEGORY_OPTIONS,
+  ROOM_TYPE_FILTER_LABELS,
+  unitMatchesLodgingFilter,
+  type AerialTypeFilter,
+  type LodgingCategoryFilter,
+  type RoomTypeFilter,
+} from '../lib/reservableUnits.ts';
 import type {
   DirectorioNegocio,
   MetodoPago,
@@ -107,6 +114,11 @@ export interface BookingCuscoHubProps {
   initialTab?: BookingPillarTab;
   initialTabSeq?: number;
   initialQuery?: string;
+  selectedZone?: {
+    city: string;
+    bookingCity: string;
+    label: string;
+  } | null;
   hideCategorySwitcher?: boolean;
   directorio: DirectorioNegocio[];
   aerialUnits: ReservableUnit[];
@@ -114,7 +126,11 @@ export interface BookingCuscoHubProps {
   onCustomerDocVerified?: (doc: SharedCustomerDoc) => void;
   onRequestIdentityGate?: () => void;
   onOrderCreated: (pedido: PedidoPublico, pin: string) => void;
-  onOpenSkyMap: (typeFilter?: AerialTypeFilter, roomFilter?: RoomTypeFilter) => void;
+  onOpenSkyMap: (
+    typeFilter?: AerialTypeFilter,
+    roomFilter?: RoomTypeFilter,
+    lodgingFilter?: LodgingCategoryFilter
+  ) => void;
   onActiveTabChange?: (tab: BookingPillarTab) => void;
   onBackHome?: () => void;
   speakReplies?: boolean;
@@ -182,6 +198,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
   initialTab = 'ALOJAMIENTO',
   initialTabSeq = 0,
   initialQuery = '',
+  selectedZone = null,
   hideCategorySwitcher = false,
   directorio,
   aerialUnits,
@@ -550,7 +567,12 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
     () => mergeHotelsWithAerialUnits(BOOKING_HOTELS_CATALOG, aerialUnits),
     [aerialUnits]
   );
-  const [hotelDest, setHotelDest] = useState<string>('Cuzco');
+  const [hotelDest, setHotelDest] = useState<string>(selectedZone?.bookingCity || 'Cuzco');
+  useEffect(() => {
+    if (selectedZone?.bookingCity) {
+      setHotelDest(selectedZone.bookingCity);
+    }
+  }, [selectedZone?.bookingCity]);
   const [hotelStartDay, setHotelStartDay] = useState<number>(7);
   const [hotelEndDay, setHotelEndDay] = useState<number>(9);
   const [hotelDateMode, setHotelDateMode] = useState<'CALENDAR' | 'FLEXIBLE'>('CALENDAR');
@@ -563,7 +585,8 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
   const [hotelChildren, setHotelChildren] = useState(0);
   const [hotelRoomsCount, setHotelRoomsCount] = useState(1);
   const [hotelWorkTrip, setHotelWorkTrip] = useState(false);
-  const [hotelRoomTypeFilter, setHotelRoomTypeFilter] = useState<'all' | 'Doble' | 'Matrimonial' | 'Suite' | 'Estándar'>('all');
+  const [hotelLodgingFilter, setHotelLodgingFilter] = useState<LodgingCategoryFilter>('all');
+  const [hotelRoomTypeFilter, setHotelRoomTypeFilter] = useState<RoomTypeFilter>('all');
   const [hotelSortBy, setHotelSortBy] = useState<'recommended' | 'price_asc' | 'score_desc'>('recommended');
   const [hotelDealsOnly, setHotelDealsOnly] = useState(false);
   const [selectedHotel, setSelectedHotel] = useState<BookingHotelProperty | null>(null);
@@ -585,6 +608,22 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
         }
       }
       if (hotelDealsOnly && !h.discountBadge) return false;
+      if (
+        hotelLodgingFilter !== 'all' &&
+        !unitMatchesLodgingFilter(
+          {
+            type: 'hotel',
+            name: h.name,
+            model: h.description,
+            lodgingCategory: h.lodgingCategory,
+            stars: h.stars,
+            hasPool: h.hasPool,
+          },
+          hotelLodgingFilter
+        )
+      ) {
+        return false;
+      }
       if (hotelRoomTypeFilter !== 'all') {
         return h.rooms.some((r) => r.roomType === hotelRoomTypeFilter && r.unitsLeft > 0);
       }
@@ -597,7 +636,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
       sorted.sort((a, b) => b.score - a.score);
     }
     return sorted;
-  }, [allHotels, hotelDest, hotelDealsOnly, hotelRoomTypeFilter, hotelSortBy]);
+  }, [allHotels, hotelDest, hotelDealsOnly, hotelLodgingFilter, hotelRoomTypeFilter, hotelSortBy]);
 
   // ============================================================================
   // STATE TAB 2: VUELOS (BUSCADOR, RESULTADOS Y CHECKOUT 4 PASOS)
@@ -976,7 +1015,10 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                         <option value="Cuzco">Cuzco (Centro Histórico &amp; San Blas)</option>
                         <option value="Urubamba">Urubamba · Valle Sagrado</option>
                         <option value="Aguas Calientes">Aguas Calientes · Machu Picchu</option>
-                        <option value="Todos">Todo Cusco &amp; Valle Sagrado</option>
+                        <option value="Puno">Puno · Lago Titicaca</option>
+                        <option value="Arequipa">Arequipa · Ciudad Blanca</option>
+                        <option value="Lima">Lima · Miraflores &amp; Centro</option>
+                        <option value="Todos">Todo Perú &amp; Cusco</option>
                       </select>
                     </div>
                   </div>
@@ -1069,26 +1111,56 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                   </div>
                 )}
 
+                {/* Tipo de Alojamiento (Estrellas, Boutique, Hospedaje, Hostel, Airbnb, Casas de campo) */}
+                <div className="space-y-1.5 pt-1">
+                  <span className="block text-[10px] font-extrabold uppercase tracking-wider text-[#8C7330] dark:text-[#C8AE5E]">
+                    Tipo de Alojamiento
+                  </span>
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
+                    {LODGING_CATEGORY_OPTIONS.map((opt) => (
+                      <button
+                        key={`hub-lg-${opt.key}`}
+                        type="button"
+                        onClick={() => {
+                          playArcadeMenuConfirm();
+                          setHotelLodgingFilter(opt.key);
+                        }}
+                        className={`min-h-[36px] px-3 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap shrink-0 ${
+                          hotelLodgingFilter === opt.key
+                            ? 'bg-[#16A34A] text-white border-[#16A34A]'
+                            : 'bg-[#F4FAF6] dark:bg-[#162219] text-[#041E42] dark:text-[#D5EFE0] border-[#CBE3D1] dark:border-white/15'
+                        }`}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Tipo de Habitación + Ordenamiento */}
                 <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    {(['all', 'Doble', 'Matrimonial', 'Suite', 'Estándar'] as const).map((rt) => (
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-1 max-w-full">
+                    {(Object.keys(ROOM_TYPE_FILTER_LABELS) as RoomTypeFilter[]).map((rt) => (
                       <button
                         key={rt}
                         type="button"
-                        onClick={() => setHotelRoomTypeFilter(rt)}
-                        className={`min-h-[36px] px-3 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap ${
+                        onClick={() => {
+                          playArcadeMenuConfirm();
+                          setHotelRoomTypeFilter(rt);
+                        }}
+                        className={`min-h-[36px] px-3 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap shrink-0 ${
                           hotelRoomTypeFilter === rt
                             ? 'bg-[#041E42] text-[#F6C700] border-[#041E42] dark:bg-[#A6904B] dark:text-white'
                             : 'bg-white dark:bg-[#1B271D] text-[#4F5B69] dark:text-[#D5CBB8] border-[#D5CBB8] dark:border-white/15'
                         }`}
                       >
-                        {rt === 'all' ? 'Todas las habitaciones' : `Hab. ${rt}`}
+                        {rt === 'all' ? 'Todas las habitaciones' : `Hab. ${ROOM_TYPE_FILTER_LABELS[rt]}`}
                       </button>
                     ))}
                     <button
                       type="button"
                       onClick={() => setHotelDealsOnly((v) => !v)}
-                      className={`min-h-[36px] px-3 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap ${
+                      className={`min-h-[36px] px-3 rounded-xl text-xs font-bold border transition-colors whitespace-nowrap shrink-0 ${
                         hotelDealsOnly
                           ? 'bg-[#16A34A] text-white border-[#16A34A]'
                           : 'bg-white dark:bg-[#1B271D] text-[#15803D] dark:text-[#4ADE80] border-emerald-400/50'
@@ -1113,7 +1185,8 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                       onClick={() =>
                         onOpenSkyMap(
                           'hotel',
-                          hotelRoomTypeFilter === 'all' ? 'all' : hotelRoomTypeFilter
+                          hotelRoomTypeFilter === 'all' ? 'all' : hotelRoomTypeFilter,
+                          hotelLodgingFilter
                         )
                       }
                       className="min-h-[40px] px-4 rounded-xl bg-[#1D56F0] hover:bg-[#1647CC] text-white text-xs font-extrabold inline-flex items-center gap-1.5 whitespace-nowrap shadow-xs sf-arcade-btn"
@@ -1162,7 +1235,7 @@ export const BookingCuscoHub: React.FC<BookingCuscoHubProps> = ({
                       <button
                         key={c.city}
                         type="button"
-                        onClick={() => setHotelDest(c.city === 'Lima' || c.city === 'Arequipa' ? 'Todos' : c.city)}
+                        onClick={() => setHotelDest(c.city)}
                         className={`w-48 shrink-0 rounded-2xl overflow-hidden border text-left transition-all ${
                           hotelDest === c.city
                             ? 'border-[#F6C700] ring-2 ring-[#F6C700]/40'
