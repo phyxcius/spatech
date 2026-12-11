@@ -652,23 +652,21 @@ export const EmergencyDispatchCenter: React.FC = () => {
   // ============================================================================
   if (!authSession) {
     return (
-      <section className="-mx-4 sm:-mx-6 -mt-4 min-h-[calc(100dvh-4.5rem)] bg-[#F5F2EA] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] px-4 sm:px-8 py-6 flex flex-col justify-center">
-        <div className="w-full max-w-3xl mx-auto rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] p-5 sm:p-8 shadow-sm space-y-6">
-          <div className="flex items-start gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-[#E11D48] text-white flex items-center justify-center shrink-0 shadow-sm">
+      <section className="flex-1 w-full min-h-[calc(100dvh-3.5rem)] bg-[#FAF7F0] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] px-4 sm:px-8 py-6 sm:py-10 pb-24 flex flex-col justify-center">
+        <div className="w-full max-w-xl mx-auto space-y-6">
+          <div className="text-center space-y-2">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-[#E11D48] text-white flex items-center justify-center shadow-sm">
               <Lock className="w-6 h-6" />
             </div>
-            <div>
-              <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-[#8C7330] dark:text-[#C8AE5E]">
-                {t.sosPinEyebrow}
-              </p>
-              <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#041E42] dark:text-[#F5F2E9] mt-0.5 leading-tight">
-                {t.sosPinTitle}
-              </h2>
-              <p className="text-xs sm:text-sm text-[#4F5B69] dark:text-[#D5CBB8] mt-1.5 leading-relaxed">
-                {t.sosPinSubtitle}
-              </p>
-            </div>
+            <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-[#8C7330] dark:text-[#C8AE5E]">
+              {t.sosPinEyebrow}
+            </p>
+            <h2 className="font-display text-2xl sm:text-3xl font-bold text-[#041E42] dark:text-[#F5F2E9] leading-tight">
+              {t.sosPinTitle}
+            </h2>
+            <p className="text-xs sm:text-sm text-[#4F5B69] dark:text-[#D5CBB8] leading-relaxed">
+              {t.sosPinSubtitle}
+            </p>
           </div>
 
           <form onSubmit={handleEmergencyLogin} className="space-y-4">
@@ -687,7 +685,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
                   className={`min-h-[48px] px-3.5 rounded-2xl border text-xs font-bold text-left transition-all chuspa-tactile-btn ${
                     loginEntity === item.id
                       ? 'border-[#041E42] dark:border-[#C8AE5E] bg-[#041E42] dark:bg-[#A6904B] text-white dark:text-[#0E150F] shadow-sm ring-2 ring-[#F6C700]/50 dark:ring-[#C8AE5E]/40'
-                      : 'border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-[#FAF7F0] dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] hover:border-[#041E42] dark:hover:border-[#C8AE5E]'
+                      : 'border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#18241A] text-[#041E42] dark:text-[#F5F2E9] hover:border-[#041E42] dark:hover:border-[#C8AE5E]'
                   }`}
                 >
                   {item.label}
@@ -712,13 +710,13 @@ export const EmergencyDispatchCenter: React.FC = () => {
                   value={loginPin}
                   onChange={(e) => setLoginPin(e.target.value.replace(/\D/g, '').slice(0, 4))}
                   placeholder={t.sosPinPlaceholder}
-                  className="w-full min-h-[48px] pl-10 pr-4 rounded-2xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-[#FAF7F0] dark:bg-[#18241A] text-sm font-mono-tabular tracking-[0.25em] text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#7A8490] placeholder:tracking-normal focus:outline-none focus:border-[#041E42] dark:focus:border-[#C8AE5E]"
+                  className="w-full min-h-[48px] pl-10 pr-4 rounded-2xl border border-[#D5CBB8] dark:border-[#C8AE5E]/30 bg-white dark:bg-[#18241A] text-sm font-mono-tabular tracking-[0.25em] text-[#041E42] dark:text-[#F5F2E9] placeholder:text-[#7A8490] placeholder:tracking-normal focus:outline-none focus:border-[#041E42] dark:focus:border-[#C8AE5E]"
                 />
               </div>
               <button
                 type="submit"
                 disabled={loginLoading}
-                className="min-h-[48px] px-6 rounded-2xl bg-[#E11D48] hover:bg-rose-600 text-white text-xs font-extrabold uppercase tracking-wider shadow-sm chuspa-tactile-btn whitespace-nowrap"
+                className="min-h-[50px] px-6 rounded-2xl bg-[#E11D48] hover:bg-rose-600 text-white text-xs font-extrabold uppercase tracking-wider shadow-sm chuspa-tactile-btn whitespace-nowrap"
               >
                 {loginLoading ? '...' : t.sosPinSubmit}
               </button>
@@ -746,7 +744,7 @@ export const EmergencyDispatchCenter: React.FC = () => {
   // PANEL PRINCIPAL DE EMERGENCIAS (CÁLIDO, BORDE COMPLETO, MENÚ SOLICITUDES / RUTA)
   // ============================================================================
   return (
-    <section className="-mx-4 sm:-mx-6 -mt-4 min-h-[calc(100dvh-4.5rem)] bg-[#F5F2EA] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] px-4 sm:px-6 py-5 pb-32 space-y-5">
+    <section className="w-full min-h-[calc(100dvh-3.5rem)] bg-[#FAF7F0] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] px-3 sm:px-6 py-4 sm:py-5 pb-32 space-y-5">
       {/* Barra Superior de Central */}
       <div className="rounded-3xl border border-[#E2D9C6] dark:border-[#C8AE5E]/25 bg-white dark:bg-[#141E16] p-4 sm:p-5 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-center gap-3">

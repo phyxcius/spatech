@@ -173,6 +173,9 @@ export const AdminPanel: React.FC = () => {
   // Rechazo motivo y motivos de regla de negocio
   const [rejectMotivos, setRejectMotivos] = useState<Record<number, string>>({});
   const [estadoMotivos, setEstadoMotivos] = useState<Record<number, string>>({});
+  const [updatingEstadoBizId, setUpdatingEstadoBizId] = useState<number | null>(null);
+  const [bizCardFeedback, setBizCardFeedback] = useState<Record<number, { type: 'ok' | 'err'; text: string }>>({});
+  const panelLoadSeqRef = useRef(0);
 
   // Ajuste manual
   const [adjNegId, setAdjNegId] = useState<number>(1);
@@ -467,9 +470,11 @@ export const AdminPanel: React.FC = () => {
 
   async function loadPanel() {
     if (!token) return;
+    const seq = ++panelLoadSeqRef.current;
     const t0 = performance.now();
     try {
       const res = await apiFetch<AdminPanelData>('/api/admin/panel', { token });
+      if (seq !== panelLoadSeqRef.current) return;
       const safeRecargas = Array.isArray(res.recargas) ? res.recargas : [];
       const safeNegocios = Array.isArray(res.negocios) ? res.negocios : [];
       const safeEmergencias = Array.isArray(res.emergencias) ? res.emergencias : [];
@@ -683,8 +688,14 @@ export const AdminPanel: React.FC = () => {
     negocioNombre: string,
     estadoRegla: EstadoRegla
   ) {
-    if (!token) return;
+    if (!token || updatingEstadoBizId === negocioId) return;
     setStatusMsg(null);
+    setUpdatingEstadoBizId(negocioId);
+    setBizCardFeedback((prev) => {
+      const next = { ...prev };
+      delete next[negocioId];
+      return next;
+    });
     const motivo = (estadoMotivos[negocioId] || '').trim();
     const defaultMotivo =
       estadoRegla === 'ACTIVO'
@@ -693,19 +704,59 @@ export const AdminPanel: React.FC = () => {
         ? 'Incumplimiento de tiempos o condiciones del servicio'
         : 'Reporte crítico por estafa o cobro irregular';
     try {
-      await apiFetch(`/api/admin/negocios/${negocioId}/estado`, {
+      const targetBiz = data?.negocios.find((b) => b.id === negocioId);
+      const res = await apiFetch<{
+        ok: boolean;
+        activo: boolean;
+        estado_regla: EstadoRegla;
+        motivo_estado: string | null;
+      }>(`/api/admin/negocios/${negocioId}/estado`, {
         method: 'PATCH',
         body: {
           activo: estadoRegla === 'ACTIVO',
           estado_regla: estadoRegla,
           motivo_estado: motivo || defaultMotivo,
+          codigo: targetBiz?.codigo,
         },
         token,
       });
-      setStatusMsg({
-        type: 'ok',
-        text: `${negocioNombre} actualizado a ${estadoRegla}.`,
-      });
+
+      // Invalidar cualquier polling en vuelo y reflejar al instante en UI
+      panelLoadSeqRef.current += 1;
+      setData((prev) =>
+        prev
+          ? {
+              ...prev,
+              negocios: prev.negocios.map((b) =>
+                b.id === negocioId
+                  ? {
+                      ...b,
+                      activo: res.activo ? 1 : 0,
+                      estado_regla: res.estado_regla || estadoRegla,
+                      motivo_estado:
+                        res.motivo_estado !== undefined
+                          ? res.motivo_estado
+                          : estadoRegla === 'ACTIVO'
+                          ? null
+                          : motivo || defaultMotivo,
+                    }
+                  : b
+              ),
+            }
+          : prev
+      );
+      if (estadoRegla === 'ACTIVO') {
+        setEstadoMotivos((prev) => ({ ...prev, [negocioId]: '' }));
+      }
+      const feedbackText =
+        estadoRegla === 'ACTIVO'
+          ? `${negocioNombre} activado y habilitado correctamente.`
+          : `${negocioNombre} actualizado a ${estadoRegla}.`;
+      setStatusMsg({ type: 'ok', text: feedbackText });
+      setBizCardFeedback((prev) => ({
+        ...prev,
+        [negocioId]: { type: 'ok', text: feedbackText },
+      }));
       emitCenterNotification({
         id: `admin-rule-${negocioId}-${estadoRegla}-${Date.now()}`,
         title: `Estado Regla: ${estadoRegla}`,
@@ -715,10 +766,19 @@ export const AdminPanel: React.FC = () => {
       });
       await loadPanel();
     } catch (err) {
-      setStatusMsg({
-        type: 'err',
-        text: err instanceof Error ? err.message : 'Error cambiando estado del negocio',
-      });
+      if (err instanceof ApiError && err.status === 401) {
+        setToken(null);
+        setAuthError('Sesión de administrador expirada. Ingresa tu PIN nuevamente.');
+        return;
+      }
+      const errText = err instanceof Error ? err.message : 'Error cambiando estado del negocio';
+      setStatusMsg({ type: 'err', text: errText });
+      setBizCardFeedback((prev) => ({
+        ...prev,
+        [negocioId]: { type: 'err', text: errText },
+      }));
+    } finally {
+      setUpdatingEstadoBizId((curr) => (curr === negocioId ? null : curr));
     }
   }
 
@@ -842,16 +902,16 @@ export const AdminPanel: React.FC = () => {
 
   if (!token) {
     return (
-      <div className="max-w-md mx-auto py-8 pb-24">
-        <div className="glass-card-elevated rounded-3xl border-[#C8AE5E]/40 bg-gradient-to-br from-[#FAF7F0]/95 via-white/90 to-[#F5F2EA]/85 dark:from-[#18241A]/95 dark:via-[#141E16]/90 dark:to-[#0E150F]/95 p-6 sm:p-8 space-y-5 chuspa-google-border">
-          <div>
-            <p className="text-xs uppercase tracking-[0.2em] font-bold text-[#8C7330] dark:text-[#C8AE5E]">
+      <div className="flex-1 w-full min-h-[calc(100dvh-3.5rem)] bg-[#FAF7F0] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] px-4 sm:px-8 py-8 sm:py-12 pb-24 flex flex-col justify-center">
+        <div className="w-full max-w-md mx-auto space-y-6">
+          <div className="text-center space-y-1.5">
+            <p className="text-[11px] uppercase tracking-[0.18em] font-bold text-[#8C7330] dark:text-[#C8AE5E]">
               Tesorería Dorada & Auditoría HQ
             </p>
-            <h1 className="font-display text-3xl font-semibold mt-1 text-[#041E42] dark:text-[#F5F2E9]">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#041E42] dark:text-[#F5F2E9]">
               {requiresClaim ? 'Configurar PIN Maestro' : 'Administrador La Chuspa'}
             </h1>
-            <p className="text-xs text-[#4F5B69] dark:text-[#D5CBB8] mt-1">
+            <p className="text-xs sm:text-sm text-[#4F5B69] dark:text-[#D5CBB8]">
               {requiresClaim
                 ? 'Primer arranque en vista previa: define tu PIN maestro de administración (mínimo 4 caracteres).'
                 : 'Ingresa el PIN maestro de administración para auditar el libro contable y aprobar recargas.'}
@@ -859,26 +919,26 @@ export const AdminPanel: React.FC = () => {
           </div>
 
           {authError && (
-            <div className="glass-badge glass-badge-danger w-full justify-start rounded-xl px-4 py-3 text-xs">
+            <div className="rounded-xl border border-rose-300 bg-rose-50 dark:bg-rose-950/30 dark:border-rose-500/40 px-4 py-3 text-xs text-rose-700 dark:text-rose-300 font-semibold">
               {authError}
             </div>
           )}
 
           <form onSubmit={handleAdminAuth} className="space-y-4">
-            <div className="relative">
-              <KeyRound className="w-4 h-4 text-[#8C7330] dark:text-[#C8AE5E] absolute left-3.5 top-3.5" />
+            <div className="rounded-2xl border border-[#E2D9C6] dark:border-[#C8AE5E]/30 bg-white dark:bg-[#141E16] px-4 py-3.5 flex items-center gap-3">
+              <KeyRound className="w-4 h-4 text-[#8C7330] dark:text-[#C8AE5E] shrink-0" />
               <input
                 type="password"
                 required
                 value={pinInput}
                 onChange={(e) => setPinInput(e.target.value)}
                 placeholder={requiresClaim ? 'Define nuevo PIN maestro' : 'PIN maestro'}
-                className="glass-input w-full min-h-[48px] pl-10 pr-4 rounded-xl text-sm font-mono-tabular"
+                className="flex-1 min-w-0 min-h-[42px] bg-transparent text-sm font-mono-tabular text-[#041E42] dark:text-[#F5F2E9] focus:outline-none"
               />
             </div>
             <button
               type="submit"
-              className="w-full min-h-[48px] rounded-xl bg-[#F6C700] hover:bg-[#E4B800] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#041E42] dark:text-[#0E150F] text-sm font-bold shadow-lg chuspa-google-btn"
+              className="w-full min-h-[52px] rounded-2xl bg-[#041E42] hover:bg-[#0A2B5C] dark:bg-[#A6904B] dark:hover:bg-[#917C3D] text-[#F6C700] dark:text-[#0E150F] text-sm font-bold shadow-sm chuspa-tactile-btn"
             >
               {requiresClaim ? 'Guardar PIN Maestro e Ingresar' : 'Ingresar a Administración'}
             </button>
@@ -889,7 +949,7 @@ export const AdminPanel: React.FC = () => {
   }
 
   return (
-    <div className="space-y-6 pb-24 md:pb-12">
+    <div className="w-full min-h-[calc(100dvh-3.5rem)] bg-[#FAF7F0] dark:bg-[#0E150F] px-3 sm:px-6 py-4 sm:py-6 space-y-6 pb-24 md:pb-12">
       {/* Cabecera Admin · Luxury Andino */}
       <section className="glass-card-elevated rounded-3xl border-[#C8AE5E]/40 bg-gradient-to-br from-[#FAF7F0]/90 via-white/85 to-[#F5F2EA]/80 dark:from-[#18241A]/90 dark:via-[#141E16]/85 dark:to-[#0E150F]/95 p-6 space-y-5 chuspa-google-border">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
@@ -1472,29 +1532,45 @@ export const AdminPanel: React.FC = () => {
                             )}
                             <button
                               type="button"
+                              disabled={updatingEstadoBizId === n.id}
                               onClick={() => handleChangeBusinessEstado(n.id, n.nombre, 'ACTIVO')}
-                              className="min-h-[38px] px-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold"
+                              className={`min-h-[38px] px-3 rounded-xl bg-[#16A34A] hover:bg-[#15803D] text-white text-xs font-bold cursor-pointer active:scale-95 transition-all disabled:opacity-60 ${
+                                rule === 'ACTIVO' ? 'ring-2 ring-emerald-400/50' : ''
+                              }`}
                             >
-                              Activar
+                              {updatingEstadoBizId === n.id ? 'Activando...' : 'Activar'}
                             </button>
                             <button
                               type="button"
+                              disabled={updatingEstadoBizId === n.id}
                               onClick={() =>
                                 handleChangeBusinessEstado(n.id, n.nombre, 'INCUMPLIMIENTO')
                               }
-                              className="min-h-[38px] px-3 rounded-xl bg-[#F6C700] text-[#041E42] text-xs font-bold"
+                              className="min-h-[38px] px-3 rounded-xl bg-[#F6C700] hover:bg-[#E4B800] text-[#041E42] text-xs font-bold cursor-pointer active:scale-95 transition-all disabled:opacity-60"
                             >
-                              Incumplimiento
+                              {updatingEstadoBizId === n.id ? '...' : 'Incumplimiento'}
                             </button>
                             <button
                               type="button"
+                              disabled={updatingEstadoBizId === n.id}
                               onClick={() => handleChangeBusinessEstado(n.id, n.nombre, 'ESTAFA')}
-                              className="min-h-[38px] px-3 rounded-xl bg-rose-600 text-white text-xs font-bold"
+                              className="min-h-[38px] px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer active:scale-95 transition-all disabled:opacity-60"
                             >
-                              Estafa
+                              {updatingEstadoBizId === n.id ? '...' : 'Estafa'}
                             </button>
                           </div>
                         </div>
+                        {bizCardFeedback[n.id] && (
+                          <div
+                            className={`rounded-xl px-3 py-2 text-xs font-semibold ${
+                              bizCardFeedback[n.id].type === 'ok'
+                                ? 'bg-emerald-500/15 text-[#15803D] dark:text-[#4ADE80] border border-emerald-500/35'
+                                : 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border border-rose-500/35'
+                            }`}
+                          >
+                            {bizCardFeedback[n.id].text}
+                          </div>
+                        )}
                       </div>
                     );
                   })}

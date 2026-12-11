@@ -4920,10 +4920,18 @@ export async function handleFirebaseRtdbRequest<T>(
   if (cleanPath.startsWith('/api/admin/')) {
     const expectedAdminToken = snap.admin?.pin_hash ? `rtdb-admin:${snap.admin.pin_hash.slice(0, 24)}` : null;
     if (!expectedAdminToken || token !== expectedAdminToken) {
-      throw new Error('Sesión de administrador inválida o expirada.');
+      throw Object.assign(new Error('Sesión de administrador inválida o expirada.'), { status: 401 });
     }
 
-    const negocios = toArray(snap.negocios);
+    const negEntries =
+      snap.negocios && !Array.isArray(snap.negocios)
+        ? Object.entries(snap.negocios as Record<string, RtdbNegocio>).filter(([, v]) => Boolean(v))
+        : toArray(snap.negocios).map((n, idx) => [String(n.codigo || idx), n] as [string, RtdbNegocio]);
+    const negocios = negEntries.map(([entryKey, n], idx) => ({
+      ...n,
+      id: Number.isFinite(Number(n.id)) && Number(n.id) > 0 ? Number(n.id) : idx + 1,
+      _rtdbKey: entryKey,
+    }));
     const bizById = new Map(negocios.map((n) => [n.id, n]));
 
     if (cleanPath === '/api/admin/panel' && method === 'GET') {
@@ -5133,8 +5141,11 @@ export async function handleFirebaseRtdbRequest<T>(
 
     const negEstadoMatch = cleanPath.match(/^\/api\/admin\/negocios\/(\d+)\/estado$/);
     if (negEstadoMatch && method === 'PATCH') {
-      const biz = bizById.get(Number(negEstadoMatch[1]));
-      if (!biz) throw new Error('Negocio no encontrado.');
+      const targetId = Number(negEstadoMatch[1]);
+      const biz =
+        bizById.get(targetId) ||
+        negocios.find((n) => Number(n.id) === targetId || (payload.codigo && n.codigo === String(payload.codigo)));
+      if (!biz) throw Object.assign(new Error('Negocio no encontrado.'), { status: 404 });
       const nextRegla: EstadoRegla =
         payload.estado_regla === 'ACTIVO' || payload.estado_regla === 'INCUMPLIMIENTO' || payload.estado_regla === 'ESTAFA'
           ? payload.estado_regla
@@ -5149,7 +5160,8 @@ export async function handleFirebaseRtdbRequest<T>(
             (nextRegla === 'ESTAFA'
               ? 'Suspendido por reporte de estafa'
               : 'Suspendido por incumplimiento de reglas');
-      await rtdbFetch(`negocios/${biz.codigo}`, 'PATCH', {
+      const targetKey = (biz as RtdbNegocio & { _rtdbKey?: string })._rtdbKey || biz.codigo;
+      await rtdbFetch(`negocios/${targetKey}`, 'PATCH', {
         activo: nextActivo,
         estado_regla: nextRegla,
         motivo_estado: nextMotivo,

@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import {
+  ArrowLeft,
   BadgeCheck,
   BedDouble,
   Briefcase,
@@ -737,6 +738,68 @@ function AppContent({
     );
   }
 
+  const isOperationalPanelView =
+    view === 'NEGOCIO' || view === 'CENTRAL_SOS' || view === 'ADMIN';
+
+  if (!userSession && isOperationalPanelView) {
+    const opHeaderTitle =
+      view === 'NEGOCIO'
+        ? 'Portal Multinegocio'
+        : view === 'CENTRAL_SOS'
+        ? 'Central de Emergencias'
+        : 'Administración HQ';
+    return (
+      <div className="min-h-[100dvh] w-full max-w-full bg-[#FAF7F0] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] flex flex-col overflow-x-hidden">
+        <GlowingNotificationCardHost />
+        <header className="h-14 w-full bg-[#041E42] text-white border-b border-[#C8AE5E]/25 px-3 sm:px-6 flex items-center justify-between gap-2 sticky top-0 z-30 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              playArcadeMenuWhoosh();
+              setView('CONCIERGE');
+            }}
+            aria-label={t.backToLogin}
+            className="min-h-[40px] min-w-[40px] -ml-1 px-2 flex items-center gap-1.5 text-white rounded-xl hover:bg-white/10 shrink-0 sf-arcade-btn"
+          >
+            <ArrowLeft className="w-5 h-5 shrink-0" />
+            <span className="hidden sm:inline text-xs font-semibold">Inicio</span>
+          </button>
+          <span className="text-sm font-bold text-[#F6C700] truncate text-center px-1">
+            {opHeaderTitle}
+          </span>
+          <div className="flex items-center gap-1.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setDarkMode((v) => !v)}
+              aria-label={darkMode ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'}
+              className="min-h-[38px] min-w-[38px] rounded-xl bg-white/10 hover:bg-white/18 border border-white/18 flex items-center justify-center text-[#F6C700] dark:text-[#C8AE5E] shrink-0"
+            >
+              {darkMode ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+            </button>
+            <button
+              type="button"
+              onClick={triggerSosModal}
+              aria-label={t.btnSos}
+              className="min-h-[38px] px-2.5 sm:px-3 rounded-xl bg-[#E11D48] hover:bg-rose-600 text-white text-xs font-extrabold tracking-wide whitespace-nowrap shrink-0 flex items-center gap-1 shadow-sm"
+            >
+              <Siren className="w-3.5 h-3.5 shrink-0" />
+              <span>{t.btnSos}</span>
+            </button>
+          </div>
+        </header>
+        <main className="flex-1 w-full flex flex-col">
+          {view === 'NEGOCIO' ? (
+            <BusinessPanel />
+          ) : view === 'CENTRAL_SOS' ? (
+            <EmergencyDispatchCenter />
+          ) : (
+            <AdminPanel />
+          )}
+        </main>
+      </div>
+    );
+  }
+
   const centerHubModules: Array<{
     id: ViewMode | 'CHAT_AGENTE';
     label: string;
@@ -1053,8 +1116,14 @@ function AppContent({
   ];
 
   return (
-    <div className="relative min-h-screen flex flex-col glass-app-canvas text-[#041E42] dark:text-[#F5F2E9]">
-      {world3DCanvasNode}
+    <div
+      className={`relative min-h-screen flex flex-col ${
+        isOperationalPanelView
+          ? 'bg-[#FAF7F0] dark:bg-[#0E150F]'
+          : 'glass-app-canvas'
+      } text-[#041E42] dark:text-[#F5F2E9]`}
+    >
+      {!isOperationalPanelView && world3DCanvasNode}
 
       {explore3DMode && (
         <div className="fixed top-4 left-4 right-4 z-[900] flex items-center justify-between gap-2 pointer-events-none">
@@ -1412,8 +1481,14 @@ function AppContent({
 
       {/* Layout Principal: Sidebar Glassmorphism (Desktop) + Contenido Principal */}
       <div
-        className={`flex-1 max-w-[1440px] w-full mx-auto px-3 sm:px-6 flex items-start gap-6 ${
-          view === 'CONCIERGE' && wechatTab === 'CENTER_HUB' && isStaticHome ? 'pt-2' : 'pt-4'
+        className={`flex-1 max-w-[1440px] w-full mx-auto flex items-start gap-6 ${
+          isOperationalPanelView ? 'px-0 sm:px-6 pt-0 sm:pt-4' : 'px-3 sm:px-6'
+        } ${
+          isOperationalPanelView
+            ? ''
+            : view === 'CONCIERGE' && wechatTab === 'CENTER_HUB' && isStaticHome
+            ? 'pt-2'
+            : 'pt-4'
         } ${
           userSession
             ? view === 'CONCIERGE' && wechatTab === 'CENTER_HUB' && isStaticHome
@@ -1562,9 +1637,7 @@ function AppContent({
           ) : view === 'NEGOCIO' ? (
             <BusinessPanel />
           ) : view === 'CENTRAL_SOS' ? (
-            <div className="pb-24 space-y-4">
-              <EmergencyDispatchCenter />
-            </div>
+            <EmergencyDispatchCenter />
           ) : (
             <AdminPanel />
           )}

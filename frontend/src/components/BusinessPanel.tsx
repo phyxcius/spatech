@@ -2065,23 +2065,23 @@ export const BusinessPanel: React.FC = () => {
 
   if (!session) {
     return (
-      <div className="min-h-[calc(100dvh-6rem)] w-full pb-24 flex flex-col">
-        <div className="glass-card-elevated max-w-4xl mx-auto w-full px-5 sm:px-8 py-6 sm:py-8 space-y-6 rounded-3xl">
-          <div className="space-y-1.5">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-[#8C7330] dark:text-[#C8AE5E]">
+      <div className="flex-1 w-full min-h-[calc(100dvh-3.5rem)] bg-[#FAF7F0] dark:bg-[#0E150F] text-[#041E42] dark:text-[#F5F2E9] px-4 sm:px-8 py-6 sm:py-10 pb-24 flex flex-col">
+        <div className="w-full max-w-2xl mx-auto flex-1 flex flex-col space-y-6">
+          <div className="text-center space-y-1.5 pt-1">
+            <p className="text-[11px] font-bold uppercase tracking-[0.18em] text-[#8C7330] dark:text-[#C8AE5E]">
               Portal Multinegocio La Chuspa
             </p>
-            <h1 className="font-display text-3xl sm:text-4xl font-bold text-[#041E42] dark:text-[#F5F2E9]">
+            <h1 className="font-display text-2xl sm:text-3xl font-bold text-[#041E42] dark:text-[#F5F2E9]">
               {authMode === 'LOGIN' ? 'Acceso al Panel del Negocio' : 'Registra y Configura tu Negocio'}
             </h1>
-            <p className="text-sm text-[#4F5B69] dark:text-[#B8B2A4]">
+            <p className="text-xs sm:text-sm text-[#4F5B69] dark:text-[#B8B2A4]">
               {authMode === 'LOGIN'
                 ? 'Sesión protegida con PIN de 4 dígitos. Selecciona tu comercio en el rollo y digita tu PIN.'
                 : 'Crea tu cuenta de prestador (Taxi, Restaurante, Botica, Turismo, Hotel, Oficio o Divisas) y configura tu panel.'}
             </p>
           </div>
 
-          <div className="grid grid-cols-2 gap-2 p-1.5 rounded-2xl bg-[#FAF7F0] dark:bg-[#18241A] border border-[#E2D9C6] dark:border-[#243227]">
+          <div className="grid grid-cols-2 gap-2 p-1 rounded-2xl bg-[#EFE9DA] dark:bg-[#18241A] border border-[#E2D9C6] dark:border-[#243227]">
             <button
               type="button"
               onClick={() => {
@@ -2090,7 +2090,7 @@ export const BusinessPanel: React.FC = () => {
               }}
               className={`min-h-[44px] rounded-xl text-xs font-bold transition-colors ${
                 authMode === 'LOGIN'
-                  ? 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] chuspa-tactile-btn'
+                  ? 'bg-white dark:bg-[#A6904B] text-[#041E42] dark:text-[#0E150F] shadow-xs'
                   : 'text-[#4F5B69] dark:text-[#B8B2A4] hover:text-[#041E42] dark:hover:text-[#F5F2E9]'
               }`}
             >
@@ -2104,7 +2104,7 @@ export const BusinessPanel: React.FC = () => {
               }}
               className={`min-h-[44px] rounded-xl text-xs font-bold transition-colors ${
                 authMode === 'REGISTER'
-                  ? 'bg-[#041E42] dark:bg-[#A6904B] text-[#F6C700] dark:text-[#0E150F] chuspa-tactile-btn'
+                  ? 'bg-white dark:bg-[#A6904B] text-[#041E42] dark:text-[#0E150F] shadow-xs'
                   : 'text-[#4F5B69] dark:text-[#B8B2A4] hover:text-[#041E42] dark:hover:text-[#F5F2E9]'
               }`}
             >
@@ -2113,13 +2113,13 @@ export const BusinessPanel: React.FC = () => {
           </div>
 
           {loginError && (
-            <div className="glass-badge glass-badge-danger w-full justify-start rounded-xl px-4 py-3 text-xs">
+            <div className="rounded-xl border border-rose-300 bg-rose-50 dark:bg-rose-950/30 dark:border-rose-500/40 px-4 py-3 text-xs text-rose-700 dark:text-rose-300 font-semibold">
               {loginError}
             </div>
           )}
 
           {authMode === 'LOGIN' ? (
-            <form onSubmit={handleLogin} className="max-w-4xl mx-auto space-y-5">
+            <form onSubmit={handleLogin} className="w-full space-y-5">
               <BusinessRollerBox
                 title="Rollo de Negocios · Selecciona tu comercio"
                 subtitle="Gira o busca tu negocio por nombre, rubro o código"
@@ -2516,7 +2516,7 @@ export const BusinessPanel: React.FC = () => {
     : [];
 
   return (
-    <div className={`space-y-5 ${session.rubro === 'TRANSPORTE' ? 'pb-36 md:pb-24' : 'pb-24 md:pb-12'}`}>
+    <div className={`w-full min-h-[calc(100dvh-3.5rem)] bg-[#FAF7F0] dark:bg-[#0E150F] px-3 sm:px-6 py-4 sm:py-6 space-y-5 ${session.rubro === 'TRANSPORTE' ? 'pb-36 md:pb-24' : 'pb-24 md:pb-12'}`}>
       <div className="flex flex-col sm:flex-row sm:items-start gap-2.5">
         <div className="flex-1 min-w-0">
           <BusinessRollerBox

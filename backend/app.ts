@@ -5850,6 +5850,13 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
   app.patch('/api/admin/negocios/:id/estado', requireAdminAuth, (req, res, next) => {
     try {
       const id = Number(req.params.id);
+      if (!Number.isFinite(id) || id <= 0) {
+        return res.status(400).json({ error: 'ID de negocio inválido' });
+      }
+      const existing = db.prepare('SELECT id FROM negocios WHERE id = ?').get(id) as { id: number } | undefined;
+      if (!existing) {
+        return res.status(404).json({ error: 'Negocio no encontrado' });
+      }
       const { activo, estado_regla, motivo_estado } = req.body || {};
 
       let nextEstadoRegla: EstadoRegla;
