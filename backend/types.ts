@@ -199,6 +199,8 @@ export interface NegocioRow {
   tapp_verificado_bcrp?: number;
   tapp_proveedor_acceso?: TappProveedorAcceso | null;
   tapp_proveedor_api_key?: string | null;
+  beta_catalog_seeded?: number;
+  catalogo_limpiado_manual?: number;
   created_at: string;
 }
 

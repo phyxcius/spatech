@@ -541,6 +541,10 @@ export const BusinessPanel: React.FC = () => {
     new Date().toISOString().slice(0, 10)
   );
   const pinSectionRef = useRef<HTMLDivElement | null>(null);
+  const tabContentRef = useRef<HTMLDivElement | null>(null);
+  const inFlightWorkspaceRef = useRef(false);
+  const debounceRefreshTimerRef = useRef<number | null>(null);
+  const hasLoadedMultiRef = useRef(false);
 
   async function refreshDirectorio() {
     try {
@@ -582,30 +586,37 @@ export const BusinessPanel: React.FC = () => {
       seenPaidOrderIdsRef.current.clear();
       seededChatMsgIdsRef.current = false;
       seenClientMsgIdsRef.current.clear();
+      hasLoadedMultiRef.current = false;
+      inFlightWorkspaceRef.current = false;
       setChatThreads([]);
       setChatsUnreadTotal(0);
       setActiveChatUserId(null);
       return;
     }
+
+    const scheduleWorkspaceRefresh = () => {
+      if (debounceRefreshTimerRef.current !== null && typeof window !== 'undefined') {
+        window.clearTimeout(debounceRefreshTimerRef.current);
+      }
+      debounceRefreshTimerRef.current = window.setTimeout(() => {
+        debounceRefreshTimerRef.current = null;
+        void loadWorkspace(true);
+      }, 350);
+    };
+
     void loadWorkspace(true);
-    const id = setInterval(() => void loadWorkspace(true), 2500);
-    const unsubPedidos = subscribeFirebaseRtdbPath('pedidos', () => {
-      void loadWorkspace(true);
-    });
-    const unsubFcmEvents = subscribeFirebaseRtdbPath('fcm_events', () => {
-      void loadWorkspace(true);
-    });
-    const unsubFcmLocal = subscribeOrderPaidEvents(() => {
-      void loadWorkspace(true);
-    });
-    const unsubNegocios = subscribeFirebaseRtdbPath('negocios', () => {
-      void loadWorkspace(true);
-    });
-    const unsubChats = subscribeFirebaseRtdbPath('usuario_chats', () => {
-      void loadWorkspace(true);
-    });
+    const id = setInterval(() => void loadWorkspace(true), 5000);
+    const unsubPedidos = subscribeFirebaseRtdbPath('pedidos', scheduleWorkspaceRefresh);
+    const unsubFcmEvents = subscribeFirebaseRtdbPath('fcm_events', scheduleWorkspaceRefresh);
+    const unsubFcmLocal = subscribeOrderPaidEvents(scheduleWorkspaceRefresh);
+    const unsubNegocios = subscribeFirebaseRtdbPath('negocios', scheduleWorkspaceRefresh);
+    const unsubChats = subscribeFirebaseRtdbPath('usuario_chats', scheduleWorkspaceRefresh);
     return () => {
       clearInterval(id);
+      if (debounceRefreshTimerRef.current !== null && typeof window !== 'undefined') {
+        window.clearTimeout(debounceRefreshTimerRef.current);
+        debounceRefreshTimerRef.current = null;
+      }
       unsubPedidos();
       unsubFcmEvents();
       unsubFcmLocal();
@@ -616,6 +627,8 @@ export const BusinessPanel: React.FC = () => {
 
   async function loadWorkspace(silent = false) {
     if (!session) return;
+    if (silent && inFlightWorkspaceRef.current) return;
+    inFlightWorkspaceRef.current = true;
     const t0 = performance.now();
     try {
       const [resRes, pedRes, guiasRes, chatsRes] = await Promise.all([
@@ -709,7 +722,8 @@ export const BusinessPanel: React.FC = () => {
         setRefGuiaKey(`${g.negocio_id}:${g.servicio_id}`);
       }
 
-      if (tab === 'REFERIDOS' || multiServicios.length === 0) {
+      if (tab === 'REFERIDOS' || !hasLoadedMultiRef.current) {
+        hasLoadedMultiRef.current = true;
         void fetchMultiservicios(multiQuery, multiRubro, true);
       }
 
@@ -837,6 +851,8 @@ export const BusinessPanel: React.FC = () => {
           text: err instanceof Error ? err.message : 'Error cargando datos',
         });
       }
+    } finally {
+      inFlightWorkspaceRef.current = false;
     }
   }
 
@@ -2780,6 +2796,11 @@ export const BusinessPanel: React.FC = () => {
                       void handleMarkChatRead(activeChatUserId);
                     }
                   }
+                  if (typeof window !== 'undefined' && window.innerWidth < 768) {
+                    window.setTimeout(() => {
+                      tabContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }, 60);
+                  }
                 }}
                 className={`min-h-[44px] px-4 rounded-xl text-xs font-semibold border whitespace-nowrap shrink-0 transition-colors flex items-center gap-1.5 ${
                   tab === t.id
@@ -2797,6 +2818,8 @@ export const BusinessPanel: React.FC = () => {
           </div>
         </section>
       )}
+
+      <div ref={tabContentRef} className="scroll-mt-3" />
 
       {actionMsg && (
         <div
@@ -4485,6 +4508,16 @@ export const BusinessPanel: React.FC = () => {
       )}
 
       {/* TAB CONFIGURACIÓN COMPLETA DEL PANEL DEL NEGOCIO */}
+      {tab === 'CONFIGURACION' && !resumen && (
+        <div className="chuspa-paper-card p-6 text-center space-y-2">
+          <p className="text-sm font-bold text-[#041E42] dark:text-[#F5F2E9]">
+            Cargando configuración de tu negocio...
+          </p>
+          <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
+            Sincronizando credenciales, horarios y métodos de pago.
+          </p>
+        </div>
+      )}
       {tab === 'CONFIGURACION' && resumen && (
         <BusinessConfigTab
           negocioId={session.negocioId}
@@ -4496,6 +4529,16 @@ export const BusinessPanel: React.FC = () => {
       )}
 
       {/* TAB GESTION */}
+      {tab === 'GESTION' && !resumen && (
+        <div className="chuspa-paper-card p-6 text-center space-y-2">
+          <p className="text-sm font-bold text-[#041E42] dark:text-[#F5F2E9]">
+            Cargando catálogo y movimientos...
+          </p>
+          <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
+            Preparando tus habitaciones, productos y saldos contables.
+          </p>
+        </div>
+      )}
       {tab === 'GESTION' && resumen && (() => {
         const availableUnits = Array.from(
           new Set([
@@ -4507,6 +4550,105 @@ export const BusinessPanel: React.FC = () => {
 
         return (
           <div className="space-y-6">
+            {session.rubro !== 'CASA_CAMBIO' && (
+              <div className="chuspa-paper-card p-5 space-y-3 border-2 border-[#C8AE5E]/40">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="font-display text-xl font-bold text-[#041E42] dark:text-[#F5F2E9]">
+                    Mi Catálogo Activo ({resumen.servicios.length})
+                  </h3>
+                  <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/35 text-emerald-700 dark:text-emerald-300 text-[11px] font-bold">
+                    Visible al instante en reservas
+                  </span>
+                </div>
+                {resumen.servicios.length === 0 ? (
+                  <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
+                    Tu catálogo está vacío. Agrega tu primer producto, servicio o habitación abajo.
+                  </p>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-[28rem] overflow-y-auto pr-1">
+                    {resumen.servicios.map((s) => {
+                      const hasPhoto = isSafePhotoUrl(s.foto_url);
+                      const isUpdatingPhoto = updatingServFotoId === s.id;
+                      return (
+                        <div
+                          key={s.id}
+                          className="chuspa-cream-card p-3 flex items-start justify-between gap-3 text-xs"
+                        >
+                          <div className="flex items-start gap-3 min-w-0 flex-1">
+                            {hasPhoto ? (
+                              <img
+                                src={s.foto_url || ''}
+                                alt={s.nombre}
+                                referrerPolicy="no-referrer"
+                                className="w-14 h-14 rounded-xl object-cover border border-[#D5CBB8] dark:border-[#2E3D31] shrink-0"
+                              />
+                            ) : (
+                              <div className="w-14 h-14 rounded-xl bg-white dark:bg-[#141E16] border border-[#E2D9C6] dark:border-[#243227] flex items-center justify-center text-[#4F5B69] dark:text-[#B8B2A4] shrink-0">
+                                <ImageIcon className="w-5 h-5 opacity-60" />
+                              </div>
+                            )}
+                            <div className="min-w-0 space-y-1 flex-1">
+                              <p className="font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">{s.nombre}</p>
+                              <p className="font-mono-tabular text-[11px] text-[#16A34A] dark:text-[#4ADE80] font-bold">
+                                {formatSoles(s.precio_centavos)} / {s.unidad_medida || 'Unidad'} · Stock {s.stock}
+                              </p>
+                              <div className="flex flex-wrap items-center gap-2 pt-0.5">
+                                <label className="text-[11px] font-semibold text-[#1D56F0] dark:text-[#C8AE5E] hover:underline cursor-pointer inline-flex items-center gap-1">
+                                  <Camera className="w-3 h-3" />
+                                  <span>
+                                    {isUpdatingPhoto
+                                      ? 'Subiendo...'
+                                      : hasPhoto
+                                      ? 'Cambiar foto'
+                                      : 'Subir foto'}
+                                  </span>
+                                  <input
+                                    type="file"
+                                    accept="image/*"
+                                    disabled={isUpdatingPhoto}
+                                    onChange={(e) => {
+                                      const f = e.target.files?.[0] || null;
+                                      e.target.value = '';
+                                      void handleUpdateExistingServFoto(s.id, f);
+                                    }}
+                                    className="hidden"
+                                  />
+                                </label>
+                                {hasPhoto && (
+                                  <button
+                                    type="button"
+                                    disabled={isUpdatingPhoto}
+                                    onClick={() => void handleClearExistingServFoto(s.id)}
+                                    className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4] hover:text-[#B91C1C] dark:hover:text-rose-400"
+                                  >
+                                    Quitar foto
+                                  </button>
+                                )}
+                              </div>
+                              <DynamicRubroFields
+                                mode="display"
+                                schema={panelIa}
+                                unidadMedida={s.unidad_medida}
+                                atributos={s.atributos}
+                              />
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => void handleDeleteServiceFromMgmt(s.id)}
+                            title="Eliminar del catálogo"
+                            className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-[#B91C1C] dark:text-rose-400 hover:bg-[#FFF5F7] dark:hover:bg-rose-950/35 shrink-0"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
+
             {panelIa && <AiDynamicToolsBar panelIa={panelIa} />}
 
             {/* Panel de Control Especializado por Categoría (Hoteles Booking / Agencias & Vuelos / Rent a Car & Traslados) */}
@@ -5003,100 +5145,6 @@ export const BusinessPanel: React.FC = () => {
                       </span>
                     </button>
                   </form>
-                )}
-
-                {session.rubro !== 'CASA_CAMBIO' && (
-                  <div className="chuspa-paper-card p-5 space-y-3">
-                    <h3 className="font-display text-xl font-bold text-[#041E42] dark:text-[#F5F2E9]">
-                      Mi Catálogo Activo ({resumen.servicios.length})
-                    </h3>
-                    {resumen.servicios.length === 0 ? (
-                      <p className="text-xs text-[#4F5B69] dark:text-[#B8B2A4]">
-                        Agrega tu primer producto o servicio arriba.
-                      </p>
-                    ) : (
-                      <div className="space-y-2.5 max-h-96 overflow-y-auto pr-1">
-                        {resumen.servicios.map((s) => {
-                          const hasPhoto = isSafePhotoUrl(s.foto_url);
-                          const isUpdatingPhoto = updatingServFotoId === s.id;
-                          return (
-                            <div
-                              key={s.id}
-                              className="chuspa-cream-card p-3 flex items-start justify-between gap-3 text-xs"
-                            >
-                              <div className="flex items-start gap-3 min-w-0 flex-1">
-                                {hasPhoto ? (
-                                  <img
-                                    src={s.foto_url || ''}
-                                    alt={s.nombre}
-                                    referrerPolicy="no-referrer"
-                                    className="w-14 h-14 rounded-xl object-cover border border-[#D5CBB8] dark:border-[#2E3D31] shrink-0"
-                                  />
-                                ) : (
-                                  <div className="w-14 h-14 rounded-xl bg-white dark:bg-[#141E16] border border-[#E2D9C6] dark:border-[#243227] flex items-center justify-center text-[#4F5B69] dark:text-[#B8B2A4] shrink-0">
-                                    <ImageIcon className="w-5 h-5 opacity-60" />
-                                  </div>
-                                )}
-                                <div className="min-w-0 space-y-1 flex-1">
-                                  <p className="font-bold text-[#041E42] dark:text-[#F5F2E9] truncate">{s.nombre}</p>
-                                  <p className="font-mono-tabular text-[11px] text-[#16A34A] dark:text-[#4ADE80] font-bold">
-                                    {formatSoles(s.precio_centavos)} / {s.unidad_medida || 'Unidad'} · Stock {s.stock}
-                                  </p>
-                                  <div className="flex flex-wrap items-center gap-2 pt-0.5">
-                                    <label className="text-[11px] font-semibold text-[#1D56F0] dark:text-[#C8AE5E] hover:underline cursor-pointer inline-flex items-center gap-1">
-                                      <Camera className="w-3 h-3" />
-                                      <span>
-                                        {isUpdatingPhoto
-                                          ? 'Subiendo...'
-                                          : hasPhoto
-                                          ? 'Cambiar foto'
-                                          : 'Subir foto'}
-                                      </span>
-                                      <input
-                                        type="file"
-                                        accept="image/*"
-                                        disabled={isUpdatingPhoto}
-                                        onChange={(e) => {
-                                          const f = e.target.files?.[0] || null;
-                                          e.target.value = '';
-                                          void handleUpdateExistingServFoto(s.id, f);
-                                        }}
-                                        className="hidden"
-                                      />
-                                    </label>
-                                    {hasPhoto && (
-                                      <button
-                                        type="button"
-                                        disabled={isUpdatingPhoto}
-                                        onClick={() => void handleClearExistingServFoto(s.id)}
-                                        className="text-[11px] text-[#4F5B69] dark:text-[#B8B2A4] hover:text-[#B91C1C] dark:hover:text-rose-400"
-                                      >
-                                        Quitar foto
-                                      </button>
-                                    )}
-                                  </div>
-                                  <DynamicRubroFields
-                                    mode="display"
-                                    schema={panelIa}
-                                    unidadMedida={s.unidad_medida}
-                                    atributos={s.atributos}
-                                  />
-                                </div>
-                              </div>
-                              <button
-                                type="button"
-                                onClick={() => void handleDeleteServiceFromMgmt(s.id)}
-                                title="Eliminar del catálogo"
-                                className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-[#B91C1C] dark:text-rose-400 hover:bg-[#FFF5F7] dark:hover:bg-rose-950/35 shrink-0"
-                              >
-                                <Trash2 className="w-3.5 h-3.5" />
-                              </button>
-                            </div>
-                          );
-                        })}
-                      </div>
-                    )}
-                  </div>
                 )}
 
                 {session.rubro === 'CASA_CAMBIO' && resumen.tasas.length > 0 && (

@@ -38,6 +38,7 @@ import {
   splitTravelCompositorByProvider,
 } from './travelCompositor.ts';
 import {
+  buildServerBetaStarterCatalogForRubro,
   generateRooms,
   generateSeats,
   generateSlots,
@@ -3945,12 +3946,18 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         salt
       );
 
-      // Si el agente IA generó catálogo inicial, poblar servicios_catalogo automáticamente
-      const starterItems: Array<Record<string, any>> = Array.isArray(catalogo_inicial)
+      // Si el agente IA generó catálogo inicial, o si aplica catálogo beta inicial para el rubro, poblar servicios_catalogo automáticamente
+      const rawStarterItems: Array<Record<string, any>> = Array.isArray(catalogo_inicial)
         ? catalogo_inicial
         : Array.isArray((rawPanelObj as Record<string, any> | null)?.catalogo_inicial)
           ? ((rawPanelObj as Record<string, any>).catalogo_inicial as Array<Record<string, any>>)
           : [];
+      const fallbackStarterItems =
+        rawStarterItems.length === 0 && ['HOTEL', 'RESTAURANTE', 'FARMACIA', 'TURISMO'].includes(rubro)
+          ? buildServerBetaStarterCatalogForRubro(rubro, nextOficioEspecifico)
+          : [];
+      const starterItems: Array<Record<string, any>> =
+        rawStarterItems.length > 0 ? rawStarterItems : fallbackStarterItems;
 
       if (starterItems.length > 0 && rubro !== 'TRANSPORTE' && rubro !== 'CASA_CAMBIO') {
         const insertServ = db.prepare(`
@@ -3959,6 +3966,7 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           )
           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
         `);
+        let insertedCount = 0;
         for (const item of starterItems.slice(0, 12)) {
           const itemName = typeof item?.nombre === 'string' ? item.nombre.trim().slice(0, 120) : '';
           const itemPrice = Math.round(Number(item?.precio_centavos) || 0);
@@ -3980,7 +3988,11 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
                 : 'Unidad',
               attrJson
             );
+            insertedCount += 1;
           }
+        }
+        if (insertedCount > 0) {
+          db.prepare('UPDATE negocios SET beta_catalog_seeded = 1 WHERE id = ?').run(id);
         }
       }
 
@@ -4122,9 +4134,43 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
       const recargas = db
         .prepare('SELECT * FROM negocios_recargas WHERE negocio_id = ? ORDER BY id DESC LIMIT 20')
         .all(negocioId);
-      const rawServicios = db
+      let rawServicios = db
         .prepare('SELECT * FROM servicios_catalogo WHERE negocio_id = ? AND categoria = ? ORDER BY id DESC')
         .all(negocioId, negocio.rubro) as Array<Record<string, unknown>>;
+      if (
+        rawServicios.length === 0 &&
+        !negocio.beta_catalog_seeded &&
+        !negocio.catalogo_limpiado_manual &&
+        ['HOTEL', 'RESTAURANTE', 'FARMACIA', 'TURISMO'].includes(negocio.rubro)
+      ) {
+        const autoCatalog = buildServerBetaStarterCatalogForRubro(negocio.rubro, negocio.oficio_especifico);
+        if (autoCatalog.length > 0) {
+          const insertServ = db.prepare(`
+            INSERT INTO servicios_catalogo (
+              negocio_id, categoria, nombre, descripcion, precio_centavos, duracion_min, stock, unidad_medida, atributos_json, disponible
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+          `);
+          for (const item of autoCatalog) {
+            insertServ.run(
+              negocioId,
+              negocio.rubro,
+              item.nombre,
+              item.descripcion,
+              item.precio_centavos,
+              item.duracion_min,
+              item.stock,
+              item.unidad_medida,
+              item.atributos ? JSON.stringify(item.atributos) : null
+            );
+          }
+          db.prepare('UPDATE negocios SET beta_catalog_seeded = 1 WHERE id = ?').run(negocioId);
+          rawServicios = db
+            .prepare('SELECT * FROM servicios_catalogo WHERE negocio_id = ? AND categoria = ? ORDER BY id DESC')
+            .all(negocioId, negocio.rubro) as Array<Record<string, unknown>>;
+          void syncSnapshotToFirebaseRtdb(db);
+        }
+      }
       const servicios = rawServicios.map((s) => ({
         ...s,
         atributos: safeParseJson(s.atributos_json),
@@ -5320,6 +5366,14 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
           servicioId,
           negocioId
         );
+        const remaining = db
+          .prepare('SELECT COUNT(*) AS cnt FROM servicios_catalogo WHERE negocio_id = ?')
+          .get(negocioId) as { cnt: number } | undefined;
+        if ((remaining?.cnt ?? 0) === 0) {
+          db.prepare('UPDATE negocios SET beta_catalog_seeded = 1, catalogo_limpiado_manual = 1 WHERE id = ?').run(
+            negocioId
+          );
+        }
         void deleteRtdbNode(`servicios/${servicioId}`);
         void syncSnapshotToFirebaseRtdb(db);
         res.json({ ok: true });
@@ -5837,6 +5891,31 @@ export function createApp(options: { db: DatabaseSync; skipRateLimit?: boolean }
         hash,
         salt
       );
+      if (['HOTEL', 'RESTAURANTE', 'FARMACIA', 'TURISMO'].includes(rubro)) {
+        const autoCatalog = buildServerBetaStarterCatalogForRubro(rubro, nextTipoNegocio);
+        if (autoCatalog.length > 0) {
+          const insertServ = db.prepare(`
+            INSERT INTO servicios_catalogo (
+              negocio_id, categoria, nombre, descripcion, precio_centavos, duracion_min, stock, unidad_medida, atributos_json, disponible
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1)
+          `);
+          for (const item of autoCatalog) {
+            insertServ.run(
+              id,
+              rubro,
+              item.nombre,
+              item.descripcion,
+              item.precio_centavos,
+              item.duracion_min,
+              item.stock,
+              item.unidad_medida,
+              item.atributos ? JSON.stringify(item.atributos) : null
+            );
+          }
+          db.prepare('UPDATE negocios SET beta_catalog_seeded = 1 WHERE id = ?').run(id);
+        }
+      }
       const negocio = db.prepare('SELECT * FROM negocios WHERE id = ?').get(id) as unknown as NegocioRow;
       void syncNegocioPinToFirebaseRtdb(negocio.codigo, pinInicial);
       void syncSnapshotToFirebaseRtdb(db);

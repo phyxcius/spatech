@@ -3189,5 +3189,73 @@ test('26) Reserva en hotel dinámico y unidades srch-/dir-hotel- sin error Recur
   }
 });
 
+test('27) Catálogo beta automático para hoteles/comercios y sincronización en vivo sin sobrescribir borrados manuales', async () => {
+  const { server, req } = await startTestServer();
+  try {
+    // 1. Registrar hotel sin catalogo_inicial
+    const regRes = await req('POST', '/api/public/negocios/registro', {
+      rubro: 'HOTEL',
+      nombre: 'Hotel Beta Sync Cusco',
+      telefono: '+51984112233',
+      pin: '5678',
+      zona: 'Wanchaq, Cusco',
+      documento_tipo: 'RUC',
+      documento_numero: '10424235496',
+      razon_social: 'Hotel Beta Sync Cusco EIRL',
+    });
+    assert.equal(regRes.status, 201);
+    const hotelId = Number(regRes.data.negocio.id);
+    const hotelToken = String(regRes.data.token);
+
+    // 2. El resumen del dueño ya incluye las 4 habitaciones beta iniciales (incl. Hab. 201)
+    const res1 = await req('GET', `/api/negocio/${hotelId}/resumen`, undefined, hotelToken);
+    assert.equal(res1.status, 200);
+    assert.equal(res1.data.servicios.length, 4);
+    assert.ok(
+      res1.data.servicios.some((s: any) => String(s.nombre).includes('Hab. 201')),
+      'Debe incluir Hab. 201 inicial en catálogo del hotel'
+    );
+
+    // 3. /api/public/reservables sincroniza esas habitaciones reales y refleja nuevas habitaciones creadas
+    const addRoom = await req(
+      'POST',
+      `/api/negocio/${hotelId}/servicios`,
+      {
+        nombre: 'Suite 401 · Presidencial Cusco',
+        descripcion: 'Suite panorámica agregada por el dueño en producción',
+        precio_centavos: 45000,
+        duracion_min: 1440,
+        stock: 2,
+        unidad_medida: 'Noche',
+      },
+      hotelToken
+    );
+    assert.equal(addRoom.status, 201);
+
+    const listRes = await req('GET', '/api/public/reservables');
+    assert.equal(listRes.status, 200);
+    const hotelUnit = (listRes.data.units as Array<any>).find((u) => u.id === `dir-hotel-${hotelId}`);
+    assert.ok(hotelUnit);
+    assert.ok(
+      Array.isArray(hotelUnit.rooms) &&
+        hotelUnit.rooms.some((r: any) => String(r.label).includes('Suite 401')),
+      'La habitación agregada en producción debe aparecer en /api/public/reservables'
+    );
+
+    // 4. Si el dueño elimina todo su catálogo manualmente, resumen NO vuelve a sembrar datos beta
+    const resBeforeDel = await req('GET', `/api/negocio/${hotelId}/resumen`, undefined, hotelToken);
+    for (const s of resBeforeDel.data.servicios) {
+      const delRes = await req('DELETE', `/api/negocio/${hotelId}/servicios/${s.id}`, undefined, hotelToken);
+      assert.equal(delRes.status, 200);
+    }
+    const resAfterDel = await req('GET', `/api/negocio/${hotelId}/resumen`, undefined, hotelToken);
+    assert.equal(resAfterDel.status, 200);
+    assert.equal(resAfterDel.data.servicios.length, 0);
+  } finally {
+    server.close();
+  }
+});
+
+
 
 

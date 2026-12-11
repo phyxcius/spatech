@@ -470,6 +470,8 @@ export function initDatabase(dbPath = path.resolve(process.cwd(), 'data', 'lachu
     ['tapp_verificado_bcrp', 'INTEGER NOT NULL DEFAULT 0'],
     ['tapp_proveedor_acceso', "TEXT NOT NULL DEFAULT 'gmoney'"],
     ['tapp_proveedor_api_key', 'TEXT'],
+    ['beta_catalog_seeded', 'INTEGER NOT NULL DEFAULT 0'],
+    ['catalogo_limpiado_manual', 'INTEGER NOT NULL DEFAULT 0'],
   ]);
 
   ensureCols('servicios_catalogo', [

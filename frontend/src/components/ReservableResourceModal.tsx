@@ -505,7 +505,13 @@ export const ReservableResourceModal: React.FC<ReservableResourceModalProps> = (
           : undefined,
       });
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : 'No se pudo completar la reserva');
+      const rawMsg = err instanceof Error ? err.message : '';
+      const isTimeout = /timed out|signal timed out|timeout|aborted/i.test(rawMsg);
+      setErrorMsg(
+        isTimeout
+          ? 'Tiempo de espera agotado al conectar con el servidor. Toca confirmar nuevamente.'
+          : rawMsg || 'No se pudo completar la reserva'
+      );
     } finally {
       setSubmitting(false);
     }

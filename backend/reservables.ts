@@ -173,6 +173,244 @@ export function generateRooms(basePriceSoles: number, occupiedIds: string[] = []
   }));
 }
 
+export interface ServerStarterCatalogItem {
+  nombre: string;
+  descripcion: string;
+  precio_centavos: number;
+  duracion_min: number;
+  stock: number;
+  unidad_medida: string;
+  atributos?: Record<string, string>;
+}
+
+export function buildServerBetaStarterCatalogForRubro(
+  rubro: string,
+  oficioEspecifico?: string
+): ServerStarterCatalogItem[] {
+  const cleanRubro = String(rubro || '').toUpperCase();
+  if (cleanRubro === 'HOTEL') {
+    return [
+      {
+        nombre: 'Hab. 101 · Estándar Patio Cusco',
+        descripcion: 'Habitación acogedora con cama Queen, calefacción, Wi-Fi fibra y desayuno andino incluido.',
+        precio_centavos: 22000,
+        duracion_min: 1440,
+        stock: 6,
+        unidad_medida: 'Noche',
+        atributos: {
+          room_code: 'room-101',
+          tipo_habitacion: 'Estándar',
+          capacidad: '1 cama Queen · 2 huésp.',
+          m2: '24',
+          desayuno: 'Incluido',
+          cancelacion: 'Gratis',
+          vista: 'Patio colonial Cusco',
+        },
+      },
+      {
+        nombre: 'Hab. 102 · Doble Twin Mirador',
+        descripcion: 'Dos camas individuales confort con edredones de pluma, ducha lluvia y desayuno buffet.',
+        precio_centavos: 25960,
+        duracion_min: 1440,
+        stock: 5,
+        unidad_medida: 'Noche',
+        atributos: {
+          room_code: 'room-102',
+          tipo_habitacion: 'Doble',
+          capacidad: '2 camas Twin · 2 huésp.',
+          m2: '30',
+          desayuno: 'Incluido',
+          cancelacion: 'Gratis',
+          vista: 'Centro Histórico Cusco',
+        },
+      },
+      {
+        nombre: 'Hab. 201 · Matrimonial Balcón Imperial',
+        descripcion: 'Habitación matrimonial luminosa con cama King Size, balcón hacia los tejados de Cusco y café.',
+        precio_centavos: 29040,
+        duracion_min: 1440,
+        stock: 4,
+        unidad_medida: 'Noche',
+        atributos: {
+          room_code: 'room-201',
+          tipo_habitacion: 'Matrimonial',
+          capacidad: '1 cama King Size imperial · 2 huésp.',
+          m2: '32',
+          desayuno: 'Incluido',
+          cancelacion: 'Gratis',
+          vista: 'Balcón hacia tejados de Cusco',
+        },
+      },
+      {
+        nombre: 'Suite 301 · Junior Suite Panorámica O2',
+        descripcion: 'Suite insignia con oxígeno suplementario, tina relajante, vista panorámica y desayuno VIP.',
+        precio_centavos: 39600,
+        duracion_min: 1440,
+        stock: 3,
+        unidad_medida: 'Noche',
+        atributos: {
+          room_code: 'room-301',
+          tipo_habitacion: 'Suite',
+          capacidad: '1 cama King + sofá lounge · 3 huésp.',
+          m2: '45',
+          desayuno: 'Incluido',
+          cancelacion: 'Gratis',
+          vista: 'Terraza panorámica Cusco',
+        },
+      },
+    ];
+  }
+  if (cleanRubro === 'RESTAURANTE') {
+    return [
+      {
+        nombre: 'Lomo Saltado Clásico al Wok',
+        descripcion: 'Lomo fino flambeado con cebolla morada, tomate, papas doradas y arroz con choclo.',
+        precio_centavos: 4800,
+        duracion_min: 25,
+        stock: 30,
+        unidad_medida: 'Plato',
+      },
+      {
+        nombre: 'Trucha del Valle a la Plancha & Quinoto',
+        descripcion: 'Filete fresco de trucha cusqueña con quinoto cremoso de hierbas andinas.',
+        precio_centavos: 5400,
+        duracion_min: 25,
+        stock: 25,
+        unidad_medida: 'Plato',
+      },
+      {
+        nombre: 'Menú Ejecutivo Andino (Entrada + Fondo + Bebida)',
+        descripcion: 'Almuerzo completo preparado al momento con empaque térmico para entrega rápida.',
+        precio_centavos: 3200,
+        duracion_min: 20,
+        stock: 40,
+        unidad_medida: 'Porción',
+      },
+    ];
+  }
+  if (cleanRubro === 'FARMACIA') {
+    return [
+      {
+        nombre: 'Kit Alivio Altura Cusco (Oxígeno + Electrolitos)',
+        descripcion: 'Balón portátil de oxígeno + sales rehidratantes y caramelos de coca para aclimatación.',
+        precio_centavos: 7800,
+        duracion_min: 15,
+        stock: 25,
+        unidad_medida: 'Kit',
+      },
+      {
+        nombre: 'Analgésico & Antifebril Express (Caja x 10)',
+        descripcion: 'Alivio rápido para dolor de cabeza por altura con entrega inmediata a domicilio u hotel.',
+        precio_centavos: 2400,
+        duracion_min: 15,
+        stock: 50,
+        unidad_medida: 'Caja',
+      },
+      {
+        nombre: 'Infusión Concentrada de Muña Digestiva',
+        descripcion: 'Preparado natural andino para malestar estomacal y digestión en altura.',
+        precio_centavos: 2800,
+        duracion_min: 15,
+        stock: 40,
+        unidad_medida: 'Frasco',
+      },
+    ];
+  }
+  if (cleanRubro === 'TURISMO') {
+    const label = oficioEspecifico && oficioEspecifico.length >= 3 ? oficioEspecifico : 'Cusco Imperial';
+    return [
+      {
+        nombre: `City Tour Arqueológico · ${label}`,
+        descripcion: 'Visita guiada por Qorikancha, Sacsayhuamán, Qenqo, Puka Pukara y Tambomachay.',
+        precio_centavos: 12000,
+        duracion_min: 240,
+        stock: 15,
+        unidad_medida: 'Persona',
+      },
+      {
+        nombre: 'Excursión Valle Sagrado Full Day (Pisac + Ollantaytambo)',
+        descripcion: 'Transporte turístico, guía oficial bilingüe y almuerzo buffet en Urubamba.',
+        precio_centavos: 18500,
+        duracion_min: 540,
+        stock: 15,
+        unidad_medida: 'Persona',
+      },
+      {
+        nombre: 'Aventura Montaña de 7 Colores Vinicunca',
+        descripcion: 'Salida amanecer 04:30 AM con desayuno, almuerzo, bastones de trekking y oxígeno.',
+        precio_centavos: 14500,
+        duracion_min: 660,
+        stock: 16,
+        unidad_medida: 'Persona',
+      },
+    ];
+  }
+  return [];
+}
+
+function inferServerRoomType(label: string, attrs?: Record<string, string> | null): RoomItem['roomType'] {
+  const hint = `${attrs?.tipo_habitacion || ''} ${label}`.toLowerCase();
+  if (/suite|vip|panoram|jacuzzi|lujo|claustro/.test(hint)) return 'Suite';
+  if (/matrimonial|king|queen/.test(hint)) return 'Matrimonial';
+  if (/doble|twin|familiar|2 camas/.test(hint)) return 'Doble';
+  return 'Estándar';
+}
+
+export function buildServerRoomsFromServicios(
+  servicios: Array<{
+    id: number;
+    nombre: string;
+    descripcion?: string;
+    precio_centavos: number;
+    stock?: number;
+    disponible?: number;
+    atributos_json?: string | null;
+    atributos?: Record<string, string> | null;
+  }>,
+  businessOnline: boolean,
+  basePriceFallback = 220,
+  existingRooms: RoomItem[] = []
+): RoomItem[] {
+  const active = servicios.filter((s) => (s.disponible ?? 1) !== 0);
+  if (active.length === 0) {
+    return generateRooms(basePriceFallback, businessOnline ? [] : ['room-101', 'room-102']);
+  }
+  const existingMap = new Map(existingRooms.map((r) => [r.id, r]));
+  const usedIds = new Set<string>();
+  return active.map((s, idx) => {
+    let attrs: Record<string, string> | null = s.atributos || null;
+    if (!attrs && s.atributos_json) {
+      try {
+        attrs = JSON.parse(s.atributos_json) as Record<string, string>;
+      } catch {
+        attrs = null;
+      }
+    }
+    const codeMatch = /(?:Hab\.|Suite)\s*(\d{3})/i.exec(s.nombre || '');
+    const preferredId = attrs?.room_code || (codeMatch ? `room-${codeMatch[1]}` : `svc-${s.id}`);
+    const id = !usedIds.has(preferredId) ? preferredId : `svc-${s.id}-${idx}`;
+    usedIds.add(id);
+    const prevRoom = existingMap.get(id);
+    const rType = inferServerRoomType(s.nombre, attrs);
+    const isOut = !businessOnline || (s.stock ?? 1) <= 0 || prevRoom?.status === 'occupied';
+    const price = Math.max(10, Number(((s.precio_centavos || basePriceFallback * 100) / 100).toFixed(2)));
+    return {
+      id,
+      label: s.nombre,
+      roomType: rType,
+      capacityGuests: rType === 'Suite' ? 3 : rType === 'Doble' ? 2 : 2,
+      floorLabel: codeMatch ? `Piso ${codeMatch[1][0]}` : 'Disponible',
+      amenities: [
+        'Wi-Fi Fibra',
+        attrs?.desayuno && /no|opcional/i.test(attrs.desayuno) ? 'Alojamiento Cusco' : 'Desayuno incluido',
+        /ox[ií]geno|\bo2\b/i.test(`${s.nombre} ${s.descripcion || ''}`) ? 'Oxígeno O2' : 'Agua caliente 24h',
+      ],
+      status: isOut ? 'occupied' : 'available',
+      price,
+    };
+  });
+}
+
 export function generateSlots(basePriceSoles: number, occupiedIds: string[] = []): ServiceSlotItem[] {
   const occ = new Set(occupiedIds);
   const templates: Array<{
@@ -609,20 +847,58 @@ export function mergeDirectoryAndRoutesIntoServerReservables(db: DatabaseSync): 
   }>;
 
   const svcStmt = db.prepare(
-    'SELECT id, precio_centavos FROM servicios_catalogo WHERE negocio_id = ? AND disponible = 1 ORDER BY precio_centavos ASC'
+    'SELECT id, nombre, descripcion, precio_centavos, stock, disponible, atributos_json FROM servicios_catalogo WHERE negocio_id = ? AND disponible = 1 ORDER BY precio_centavos ASC'
   );
 
   for (const hotelBiz of hoteles) {
-    const existingByBiz = Array.from(map.values()).some(
-      (u) => u.type === 'hotel' && u.businessId === String(hotelBiz.id)
-    );
-    if (existingByBiz) continue;
-    const svcs = svcStmt.all(hotelBiz.id) as Array<{ id: number; precio_centavos: number }>;
+    const svcs = svcStmt.all(hotelBiz.id) as Array<{
+      id: number;
+      nombre: string;
+      descripcion: string;
+      precio_centavos: number;
+      stock: number;
+      disponible: number;
+      atributos_json: string | null;
+    }>;
     const minCentavos = svcs.reduce(
       (min, s) => (s.precio_centavos > 0 && (min === 0 || s.precio_centavos < min) ? s.precio_centavos : min),
-      22000
+      svcs.length > 0 ? 0 : 22000
     );
-    const basePrice = Math.max(80, Number((minCentavos / 100).toFixed(2)));
+    const basePrice = Math.max(80, Number(((minCentavos || 22000) / 100).toFixed(2)));
+    const existingUnit = Array.from(map.values()).find(
+      (u) => u.type === 'hotel' && u.businessId === String(hotelBiz.id)
+    );
+    if (existingUnit) {
+      if (svcs.length > 0) {
+        const syncedRooms = buildServerRoomsFromServicios(
+          svcs,
+          hotelBiz.en_linea === 1,
+          basePrice,
+          existingUnit.rooms || []
+        );
+        const minRoomPrice = syncedRooms.reduce(
+          (m, r) => (r.price > 0 && (m === 0 || r.price < m) ? r.price : m),
+          basePrice
+        );
+        map.set(existingUnit.id, {
+          ...existingUnit,
+          businessName: hotelBiz.nombre,
+          name: hotelBiz.nombre,
+          zone: hotelBiz.zona,
+          lat: hotelBiz.lat,
+          lng: hotelBiz.lng,
+          isAvailable: hotelBiz.en_linea === 1 && syncedRooms.some((r) => r.status === 'available'),
+          unavailableReason:
+            hotelBiz.en_linea === 1 ? undefined : 'Establecimiento temporalmente sin habitaciones en línea.',
+          priceFrom: minRoomPrice,
+          sourceServiceId: svcs[0]?.id ?? existingUnit.sourceServiceId,
+          rooms: syncedRooms,
+        });
+      }
+      continue;
+    }
+
+    const rooms = buildServerRoomsFromServicios(svcs, hotelBiz.en_linea === 1, basePrice);
     const id = `dir-hotel-${hotelBiz.id}`;
     map.set(id, {
       id,
@@ -634,11 +910,11 @@ export function mergeDirectoryAndRoutesIntoServerReservables(db: DatabaseSync): 
       zone: hotelBiz.zona,
       lat: hotelBiz.lat,
       lng: hotelBiz.lng,
-      isAvailable: hotelBiz.en_linea === 1,
+      isAvailable: hotelBiz.en_linea === 1 && rooms.some((r) => r.status === 'available'),
       unavailableReason:
         hotelBiz.en_linea === 1 ? undefined : 'Establecimiento temporalmente sin habitaciones en línea.',
-      capacity: 12,
-      priceFrom: basePrice,
+      capacity: Math.max(4, rooms.length * 3),
+      priceFrom: rooms.reduce((m, r) => (r.price > 0 && (m === 0 || r.price < m) ? r.price : m), basePrice),
       shift: 'tarde',
       shiftLabel: 'Check-in 14:00',
       availableDates: ['today', 'tomorrow', 'in_2_days'],
@@ -646,7 +922,7 @@ export function mergeDirectoryAndRoutesIntoServerReservables(db: DatabaseSync): 
       rubro: 'HOTEL',
       sourceServiceId: svcs[0]?.id,
       lastUpdated: new Date().toISOString(),
-      rooms: generateRooms(basePrice, hotelBiz.en_linea === 1 ? [] : ['room-101', 'room-102']),
+      rooms,
     });
   }
 

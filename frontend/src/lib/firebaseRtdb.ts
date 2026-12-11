@@ -14,6 +14,7 @@ import {
   type TappTipoId,
 } from '../types.ts';
 import {
+  buildBetaStarterCatalogForRubro,
   buildSeedReservableUnits,
   generateRoomsForHotel,
   generateSeatsForVehicle,
@@ -287,6 +288,8 @@ interface RtdbNegocio {
   tapp_configurado?: boolean;
   estado_regla?: EstadoRegla;
   motivo_estado?: string | null;
+  beta_catalog_seeded?: boolean | number;
+  catalogo_limpiado_manual?: boolean | number;
   pin_salt: string;
   pin_hash: string;
 }
@@ -520,6 +523,27 @@ function sanitizeRtdbPath(rawPath: string): string {
     .join('/');
 }
 
+const SNAPSHOT_CACHE_TTL_MS = 3000;
+let cachedSnapshot: RtdbSnapshot | null = null;
+let cachedSnapshotAt = 0;
+let inflightSnapshotPromise: Promise<RtdbSnapshot> | null = null;
+
+export function invalidateRtdbSnapshotCache(): void {
+  cachedSnapshot = null;
+  cachedSnapshotAt = 0;
+}
+
+function isAbortOrTimeoutError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const name = (err as { name?: string }).name || '';
+  const msg = (err as { message?: string }).message || '';
+  return (
+    name === 'TimeoutError' ||
+    name === 'AbortError' ||
+    /timed out|signal timed out|timeout|aborted/i.test(msg)
+  );
+}
+
 async function fetchRtdbWithRetry(url: string, init: RequestInit): Promise<Response> {
   let lastErr: unknown;
   for (let attempt = 0; attempt < 2; attempt++) {
@@ -527,7 +551,7 @@ async function fetchRtdbWithRetry(url: string, init: RequestInit): Promise<Respo
       return await fetch(url, {
         ...init,
         ...(typeof AbortSignal !== 'undefined' && 'timeout' in AbortSignal
-          ? { signal: AbortSignal.timeout(10000) }
+          ? { signal: AbortSignal.timeout(22000) }
           : {}),
       });
     } catch (err) {
@@ -537,12 +561,20 @@ async function fetchRtdbWithRetry(url: string, init: RequestInit): Promise<Respo
       }
     }
   }
+  if (isAbortOrTimeoutError(lastErr)) {
+    throw new Error('Tiempo de espera agotado al sincronizar con Firebase. Reintenta en unos segundos.');
+  }
   throw lastErr instanceof Error ? lastErr : new Error('No se pudo conectar con Firebase RTDB');
 }
 
 async function rtdbFetch<T>(nodePath: string, method: 'GET' | 'PUT' | 'PATCH' | 'POST' = 'GET', data?: unknown): Promise<T> {
   const clean = sanitizeRtdbPath(nodePath);
-  const url = `${FIREBASE_RTDB_URL}/lachuspa/${clean}.json`;
+  const url = clean
+    ? `${FIREBASE_RTDB_URL}/lachuspa/${clean}.json`
+    : `${FIREBASE_RTDB_URL}/lachuspa.json`;
+  if (method !== 'GET') {
+    invalidateRtdbSnapshotCache();
+  }
   const res = await fetchRtdbWithRetry(url, {
     method,
     ...(method === 'GET' ? { cache: 'no-store' as RequestCache } : {}),
@@ -559,6 +591,9 @@ async function rtdbFetch<T>(nodePath: string, method: 'GET' | 'PUT' | 'PATCH' | 
 async function rtdbRootFetch<T>(rootPath: string, method: 'GET' | 'PUT' | 'PATCH' = 'GET', data?: unknown): Promise<T> {
   const clean = sanitizeRtdbPath(rootPath);
   const url = `${FIREBASE_RTDB_URL}/${clean}.json`;
+  if (method !== 'GET') {
+    invalidateRtdbSnapshotCache();
+  }
   const res = await fetchRtdbWithRetry(url, {
     method,
     ...(method === 'GET' ? { cache: 'no-store' as RequestCache } : {}),
@@ -1115,52 +1150,161 @@ async function buildInitialSeed(): Promise<RtdbSnapshot> {
 
 let seedPromise: Promise<RtdbSnapshot> | null = null;
 
-async function getSnapshot(): Promise<RtdbSnapshot> {
-  const existing = await rtdbFetch<RtdbSnapshot | null>('', 'GET');
-  if (existing && existing.meta?.seeded && existing.negocios && !Array.isArray(existing.negocios)) {
-    const existingNegocios = existing.negocios as Record<string, RtdbNegocio>;
-    const existingServicios =
-      existing.servicios && !Array.isArray(existing.servicios)
-        ? (existing.servicios as Record<string, RtdbServicio>)
-        : {};
-    if (!existingNegocios['NEG-RC-01'] || !existingNegocios['NEG-VU-01']) {
-      const freshSeed = await buildInitialSeed();
-      const freshNegocios = (freshSeed.negocios || {}) as Record<string, RtdbNegocio>;
-      const freshServicios = (freshSeed.servicios || {}) as Record<string, RtdbServicio>;
-      const patchedNegocios: Record<string, RtdbNegocio> = { ...existingNegocios };
-      const patchedServicios: Record<string, RtdbServicio> = { ...existingServicios };
-      for (const code of ['NEG-RC-01', 'NEG-VU-01']) {
-        if (!patchedNegocios[code] && freshNegocios[code]) {
-          patchedNegocios[code] = freshNegocios[code];
-        }
+function resolveRtdbNegocioKey(snap: RtdbSnapshot, biz: RtdbNegocio): string {
+  if (snap.negocios && !Array.isArray(snap.negocios)) {
+    for (const [k, v] of Object.entries(snap.negocios)) {
+      if (v && (Number(v.id) === Number(biz.id) || v.codigo === biz.codigo)) {
+        return k;
       }
-      for (const sid of ['12', '13', '14', '15']) {
-        if (!patchedServicios[sid] && freshServicios[sid]) {
-          patchedServicios[sid] = freshServicios[sid];
-        }
-      }
-      await rtdbFetch('', 'PATCH', {
-        negocios: patchedNegocios,
-        servicios: patchedServicios,
-      });
-      return {
-        ...existing,
-        negocios: patchedNegocios,
-        servicios: patchedServicios,
+    }
+  }
+  return biz.codigo;
+}
+
+async function ensureBetaCatalogForRtdbBusinesses(
+  snap: RtdbSnapshot,
+  targetBizId?: number
+): Promise<RtdbServicio[]> {
+  const negociosList = toArray(snap.negocios);
+  const existingServicios = toArray(snap.servicios);
+  const patchServicios: Record<string, RtdbServicio> = {};
+  const patchNegocios: Record<string, Record<string, unknown>> = {};
+  const addedList: RtdbServicio[] = [];
+  let seq = Date.now();
+
+  for (const biz of negociosList) {
+    if (targetBizId !== undefined && Number(biz.id) !== targetBizId) continue;
+    if (biz.activo === 0) continue;
+    if (biz.beta_catalog_seeded || biz.catalogo_limpiado_manual) continue;
+    if (!['HOTEL', 'RESTAURANTE', 'FARMACIA', 'TURISMO'].includes(biz.rubro)) continue;
+    const currentBizSvcs = existingServicios.filter((s) => Number(s.negocio_id) === Number(biz.id));
+    if (currentBizSvcs.length > 0) continue;
+
+    const starter = buildBetaStarterCatalogForRubro(
+      biz.rubro,
+      biz.oficio_especifico || biz.tipo_negocio
+    );
+    if (starter.length === 0) continue;
+
+    for (const item of starter) {
+      seq += 1;
+      const srvId = seq;
+      const srv: RtdbServicio = {
+        id: srvId,
+        negocio_id: biz.id,
+        negocio_nombre: biz.nombre,
+        zona: biz.zona,
+        calificacion: biz.calificacion || 4.9,
+        categoria: biz.rubro,
+        nombre: item.nombre,
+        descripcion: item.descripcion,
+        precio_centavos: item.precio_centavos,
+        duracion_min: item.duracion_min,
+        stock: item.stock,
+        unidad_medida: item.unidad_medida,
+        ...(item.atributos ? { atributos: item.atributos } : {}),
+        disponible: 1,
+      };
+      patchServicios[String(srvId)] = srv;
+      addedList.push(srv);
+    }
+
+    const negKey = resolveRtdbNegocioKey(snap, biz);
+    patchNegocios[negKey] = { beta_catalog_seeded: 1 };
+    biz.beta_catalog_seeded = 1;
+  }
+
+  if (addedList.length > 0) {
+    if (snap.servicios && !Array.isArray(snap.servicios)) {
+      Object.assign(snap.servicios as Record<string, RtdbServicio>, patchServicios);
+    } else {
+      snap.servicios = {
+        ...Object.fromEntries(existingServicios.map((s) => [String(s.id), s])),
+        ...patchServicios,
       };
     }
-    return existing;
+    await Promise.all([
+      rtdbFetch('servicios', 'PATCH', patchServicios).catch(() => {}),
+      ...Object.entries(patchNegocios).map(([k, val]) =>
+        rtdbFetch(`negocios/${k}`, 'PATCH', val).catch(() => {})
+      ),
+    ]);
   }
-  if (!seedPromise) {
-    seedPromise = (async () => {
-      const seed = await buildInitialSeed();
-      await rtdbFetch('', 'PATCH', seed);
-      return seed;
-    })().finally(() => {
-      seedPromise = null;
+
+  return addedList;
+}
+
+async function getSnapshot(forceFresh = false): Promise<RtdbSnapshot> {
+  if (!forceFresh && cachedSnapshot && Date.now() - cachedSnapshotAt < SNAPSHOT_CACHE_TTL_MS) {
+    return cachedSnapshot;
+  }
+  if (!forceFresh && inflightSnapshotPromise) {
+    return inflightSnapshotPromise;
+  }
+
+  const runner = (async (): Promise<RtdbSnapshot> => {
+    const existing = await rtdbFetch<RtdbSnapshot | null>('', 'GET');
+    if (existing && existing.meta?.seeded && existing.negocios && !Array.isArray(existing.negocios)) {
+      const existingNegocios = existing.negocios as Record<string, RtdbNegocio>;
+      const existingServicios =
+        existing.servicios && !Array.isArray(existing.servicios)
+          ? (existing.servicios as Record<string, RtdbServicio>)
+          : {};
+      if (!existingNegocios['NEG-RC-01'] || !existingNegocios['NEG-VU-01']) {
+        const freshSeed = await buildInitialSeed();
+        const freshNegocios = (freshSeed.negocios || {}) as Record<string, RtdbNegocio>;
+        const freshServicios = (freshSeed.servicios || {}) as Record<string, RtdbServicio>;
+        const patchedNegocios: Record<string, RtdbNegocio> = { ...existingNegocios };
+        const patchedServicios: Record<string, RtdbServicio> = { ...existingServicios };
+        for (const code of ['NEG-RC-01', 'NEG-VU-01']) {
+          if (!patchedNegocios[code] && freshNegocios[code]) {
+            patchedNegocios[code] = freshNegocios[code];
+          }
+        }
+        for (const sid of ['12', '13', '14', '15']) {
+          if (!patchedServicios[sid] && freshServicios[sid]) {
+            patchedServicios[sid] = freshServicios[sid];
+          }
+        }
+        await rtdbFetch('', 'PATCH', {
+          negocios: patchedNegocios,
+          servicios: patchedServicios,
+        });
+        const nextSnap: RtdbSnapshot = {
+          ...existing,
+          negocios: patchedNegocios,
+          servicios: patchedServicios,
+        };
+        cachedSnapshot = nextSnap;
+        cachedSnapshotAt = Date.now();
+        return nextSnap;
+      }
+      cachedSnapshot = existing;
+      cachedSnapshotAt = Date.now();
+      return existing;
+    }
+    if (!seedPromise) {
+      seedPromise = (async () => {
+        const seed = await buildInitialSeed();
+        await rtdbFetch('', 'PATCH', seed);
+        return seed;
+      })().finally(() => {
+        seedPromise = null;
+      });
+    }
+    const seeded = await seedPromise;
+    cachedSnapshot = seeded;
+    cachedSnapshotAt = Date.now();
+    return seeded;
+  })();
+
+  if (!forceFresh) {
+    inflightSnapshotPromise = runner.finally(() => {
+      inflightSnapshotPromise = null;
     });
+    return inflightSnapshotPromise;
   }
-  return seedPromise;
+  return runner;
 }
 
 function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
@@ -2077,6 +2221,7 @@ export async function handleFirebaseRtdbRequest<T>(
   }
 
   if (cleanPath === '/api/public/directorio') {
+    await ensureBetaCatalogForRtdbBusinesses(snap);
     return {
       negocios: toArray(snap.negocios).map(({ pin_hash: _ph, pin_salt: _ps, ...pub }) => ({
         ...pub,
@@ -2457,6 +2602,7 @@ export async function handleFirebaseRtdbRequest<T>(
   }
 
   if (cleanPath === '/api/public/reservables' && method === 'GET') {
+    await ensureBetaCatalogForRtdbBusinesses(snap);
     let baseList = toArray(snap.reservables);
     if (baseList.length === 0) {
       baseList = buildSeedReservableUnits();
@@ -2681,12 +2827,14 @@ export async function handleFirebaseRtdbRequest<T>(
           updatedUnit.unavailableReason = 'Sin cupo · Últimos asientos completados.';
         }
       }
-      if (unit.sourceRouteId) {
-        const occNums = (updatedUnit.seats || [])
-          .filter((s) => s.status === 'occupied' && typeof s.seatNumber === 'number')
-          .map((s) => s.seatNumber as number);
-        await rtdbFetch(`butacas/${unit.sourceRouteId}/asientos_ocupados`, 'PUT', occNums);
-      }
+      const routeOccupiedNums =
+        unit.sourceRouteId
+          ? (updatedUnit.seats || [])
+              .filter((s) => s.status === 'occupied' && typeof s.seatNumber === 'number')
+              .map((s) => s.seatNumber as number)
+          : null;
+      (updatedUnit as ReservableUnit & { _pendingButacasOcc?: number[] })._pendingButacasOcc =
+        routeOccupiedNums || undefined;
     } else if (unit.type === 'hotel') {
       const currentRooms =
         Array.isArray(unit.rooms) && unit.rooms.length > 0
@@ -2743,8 +2891,6 @@ export async function handleFirebaseRtdbRequest<T>(
         updatedUnit.unavailableReason = 'Todos los turnos están completos.';
       }
     }
-
-    await rtdbFetch(`reservables/${updatedUnit.id}`, 'PUT', updatedUnit).catch(() => {});
 
     const bizIdNum = Number(unit.businessId) || 1;
     const biz = toArray(snap.negocios).find((n) => Number(n.id) === bizIdNum);
@@ -2827,7 +2973,20 @@ export async function handleFirebaseRtdbRequest<T>(
       comision_retenida_centavos: 0,
     };
 
-    await rtdbFetch(`pedidos/${codigo}`, 'PUT', pedido);
+    const pendingButacasOcc = (updatedUnit as ReservableUnit & { _pendingButacasOcc?: number[] })
+      ._pendingButacasOcc;
+    delete (updatedUnit as ReservableUnit & { _pendingButacasOcc?: number[] })._pendingButacasOcc;
+
+    const writeOps: Promise<unknown>[] = [
+      rtdbFetch(`pedidos/${codigo}`, 'PUT', pedido),
+      rtdbFetch(`reservables/${updatedUnit.id}`, 'PUT', updatedUnit).catch(() => {}),
+    ];
+    if (unit.sourceRouteId && Array.isArray(pendingButacasOcc)) {
+      writeOps.push(
+        rtdbFetch(`butacas/${unit.sourceRouteId}/asientos_ocupados`, 'PUT', pendingButacasOcc)
+      );
+    }
+    await Promise.all(writeOps);
     return {
       pedido,
       cliente_pin: pin,
@@ -3826,12 +3985,19 @@ export async function handleFirebaseRtdbRequest<T>(
       }
     }
 
-    const starterItems = Array.isArray(payload.catalogo_inicial)
+    const rawStarterItems = Array.isArray(payload.catalogo_inicial)
       ? payload.catalogo_inicial
       : Array.isArray(nextPanelIa?.catalogo_inicial)
         ? nextPanelIa.catalogo_inicial
         : [];
+    const starterItems =
+      rawStarterItems.length > 0
+        ? rawStarterItems
+        : ['HOTEL', 'RESTAURANTE', 'FARMACIA', 'TURISMO'].includes(rubro)
+          ? buildBetaStarterCatalogForRubro(rubro, newBiz.oficio_especifico || newBiz.tipo_negocio)
+          : [];
     if (starterItems.length > 0 && rubro !== 'TRANSPORTE' && rubro !== 'CASA_CAMBIO') {
+      const srvPatch: Record<string, RtdbServicio> = {};
       for (let idx = 0; idx < Math.min(starterItems.length, 10); idx++) {
         const item = starterItems[idx];
         const srvId = id + idx + 1;
@@ -3851,8 +4017,12 @@ export async function handleFirebaseRtdbRequest<T>(
           ...(item.atributos ? { atributos: item.atributos } : {}),
           disponible: 1,
         };
-        await rtdbFetch(`servicios/${srvId}`, 'PUT', srv);
+        srvPatch[String(srvId)] = srv;
       }
+      await Promise.all([
+        rtdbFetch('servicios', 'PATCH', srvPatch),
+        rtdbFetch(`negocios/${codigo}`, 'PATCH', { beta_catalog_seeded: 1 }).catch(() => {}),
+      ]);
     }
 
     return {
@@ -3927,7 +4097,10 @@ export async function handleFirebaseRtdbRequest<T>(
         porcentaje_plataforma: 3,
         porcentaje_referido: 0,
       };
-      const devCfg = await leerDevApiConfig(FIREBASE_RTDB_URL);
+      const [devCfg] = await Promise.all([
+        leerDevApiConfig(FIREBASE_RTDB_URL),
+        ensureBetaCatalogForRtdbBusinesses(snap, biz.id),
+      ]);
       return {
         negocio: {
           id: biz.id,
@@ -3984,7 +4157,7 @@ export async function handleFirebaseRtdbRequest<T>(
           .filter((m) => m.negocio_id === biz.id || m.negocio_nombre === biz.nombre)
           .sort((a, b) => b.id - a.id),
         recargas: toArray(snap.recargas).filter((r) => r.negocio_id === biz.id),
-        servicios: toArray(snap.servicios).filter((s) => s.negocio_id === biz.id),
+        servicios: toArray(snap.servicios).filter((s) => Number(s.negocio_id) === Number(biz.id)),
         unidades: toArray(snap.unidades).filter((u) => u.negocio_id === biz.id),
         tasas: toArray(snap.divisas).filter((d) => d.negocio_id === biz.id),
       } as T;
@@ -4072,6 +4245,16 @@ export async function handleFirebaseRtdbRequest<T>(
       const srvId = sub.split('/')[1];
       if (method === 'DELETE') {
         await rtdbFetch(`servicios/${srvId}`, 'PUT', null);
+        const remainingForBiz = toArray(snap.servicios).filter(
+          (s) => Number(s.negocio_id) === Number(biz.id) && String(s.id) !== String(srvId)
+        );
+        if (remainingForBiz.length === 0) {
+          const negKey = resolveRtdbNegocioKey(snap, biz);
+          await rtdbFetch(`negocios/${negKey}`, 'PATCH', {
+            beta_catalog_seeded: 1,
+            catalogo_limpiado_manual: 1,
+          }).catch(() => {});
+        }
         return { ok: true } as T;
       }
       await rtdbFetch(`servicios/${srvId}`, 'PATCH', {
@@ -5131,6 +5314,35 @@ export async function handleFirebaseRtdbRequest<T>(
         pin_hash: hashed.hash,
       };
       await rtdbFetch(`negocios/${codigo}`, 'PUT', newBiz);
+      if (['HOTEL', 'RESTAURANTE', 'FARMACIA', 'TURISMO'].includes(rubro)) {
+        const starter = buildBetaStarterCatalogForRubro(rubro, String(payload.tipo_negocio || ''));
+        if (starter.length > 0) {
+          const srvPatch: Record<string, RtdbServicio> = {};
+          starter.forEach((item, idx) => {
+            const srvId = newBiz.id + idx + 1;
+            srvPatch[String(srvId)] = {
+              id: srvId,
+              negocio_id: newBiz.id,
+              negocio_nombre: nombre,
+              zona: newBiz.zona,
+              calificacion: 4.9,
+              categoria: rubro,
+              nombre: item.nombre,
+              descripcion: item.descripcion,
+              precio_centavos: item.precio_centavos,
+              duracion_min: item.duracion_min,
+              stock: item.stock,
+              unidad_medida: item.unidad_medida,
+              ...(item.atributos ? { atributos: item.atributos } : {}),
+              disponible: 1,
+            };
+          });
+          await Promise.all([
+            rtdbFetch('servicios', 'PATCH', srvPatch),
+            rtdbFetch(`negocios/${codigo}`, 'PATCH', { beta_catalog_seeded: 1 }).catch(() => {}),
+          ]);
+        }
+      }
       return { negocio: newBiz, pin_inicial: pinInicial } as T;
     }
 
